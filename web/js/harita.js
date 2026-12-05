@@ -40,8 +40,7 @@ function _oncelikliRenkAdi(islerListesi) {
 function _haritaOlustur() {
   var map, katmanGrubu;
   var tiklaGeriCagir = null;
-  var mahsulIsaretListesi = [];
-  var MAHSUL_ISARET_MIN_ZOOM = 15;
+  var MAHSUL_ISARET_BOYUT = 22;
 
   function baslat(konteynerId) {
     map = L.map(konteynerId, { tap: true }).setView([40.4, 26.6], 13);
@@ -59,20 +58,7 @@ function _haritaOlustur() {
     L.control.layers({ 'Uydu': uydu, 'Harita': osm }, {}, { position: 'topright' }).addTo(map);
 
     katmanGrubu = L.layerGroup().addTo(map);
-    map.on('zoomend', _mahsulIsaretGorunurluguGuncelle);
     return map;
-  }
-
-  // Uzaktan (zoom < 15) 109 tarlanin rozeti ust uste binip harita okunmaz
-  // hale geliyordu (Hakki'nin geri bildirimi); rozet boyutu sabit kalir,
-  // sadece tarlaya yeterince yaklasinca gorunur olur.
-  function _mahsulIsaretGorunurluguGuncelle() {
-    if (!map) return;
-    var goster = map.getZoom() >= MAHSUL_ISARET_MIN_ZOOM;
-    mahsulIsaretListesi.forEach(function (isaret) {
-      var el = isaret.getElement();
-      if (el) el.style.display = goster ? '' : 'none';
-    });
   }
 
   // Ilk veri gelince haritayi tarlalarin bulundugu bolgeye (ornegin Evrese)
@@ -89,7 +75,6 @@ function _haritaOlustur() {
   function ciz(tarlalar, islerTarlaGore, tiklandiginda) {
     tiklaGeriCagir = tiklandiginda;
     katmanGrubu.clearLayers();
-    mahsulIsaretListesi = [];
 
     tarlalar.forEach(function (t) {
       if (!t.geometri) return;
@@ -102,23 +87,26 @@ function _haritaOlustur() {
       var katman = L.geoJSON(t.geometri, {
         style: function () {
           return renk
-            ? { color: cizgiRengi, weight: 2, fillColor: cizgiRengi, fillOpacity: 0.55 }
-            : { color: cizgiRengi, weight: mahsulBilgi ? 2.5 : 1, fillOpacity: mahsulBilgi ? 0.45 : 0.03 };
+            ? { color: cizgiRengi, weight: 2, fillColor: cizgiRengi, fillOpacity: 0.7 }
+            : { color: cizgiRengi, weight: mahsulBilgi ? 2.5 : 1, fillOpacity: mahsulBilgi ? 0.6 : 0.03 };
         }
       }).addTo(katmanGrubu);
       katman.on('click', function () { if (tiklaGeriCagir) tiklaGeriCagir(t.tarla_id); });
 
+      // Rozet boyutu zoom ne olursa olsun sabit kalir (tarla sinirinin
+      // cizgi kalinligi gibi); kullanici buyuyup kuculmesini istemedi.
       if (!renk && mahsulBilgi && t.merkez && t.merkez.enlem && t.merkez.boylam) {
-        var isaret = L.marker([t.merkez.enlem, t.merkez.boylam], {
-          icon: L.divIcon({ className: 'mahsul-isaret', html: _mahsulRozetHtml(t.mahsul, 22), iconSize: [22, 22], iconAnchor: [11, 11] }),
+        L.marker([t.merkez.enlem, t.merkez.boylam], {
+          icon: L.divIcon({
+            className: 'mahsul-isaret', html: _mahsulRozetHtml(t.mahsul, MAHSUL_ISARET_BOYUT),
+            iconSize: [MAHSUL_ISARET_BOYUT, MAHSUL_ISARET_BOYUT],
+            iconAnchor: [MAHSUL_ISARET_BOYUT / 2, MAHSUL_ISARET_BOYUT / 2]
+          }),
           interactive: false,
           keyboard: false
         }).addTo(katmanGrubu);
-        mahsulIsaretListesi.push(isaret);
       }
     });
-
-    _mahsulIsaretGorunurluguGuncelle();
   }
 
   function git(enlem, boylam, zoom) {

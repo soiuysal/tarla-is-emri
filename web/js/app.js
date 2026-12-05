@@ -94,7 +94,9 @@ var Uygulama = (function () {
   function guncelleEkrani() {
     var gorunurIsler = filtreliIsEmirleri();
     Arayuz.ozetGuncelle(hal.isEmirleri);
-    Arayuz.lejantGuncelle(hal.tarlalar, 'mahsul-lejant');
+    // Mahsul lejanti sadece Tarlalarim panelinde gosterilir: Faaliyet
+    // haritasi artik sadece gorunur islerin tarlalarini cizdigi icin (bir
+    // ust satirdaki degisiklik), orada mahsul rengi hic kullanilmiyor.
     Arayuz.lejantGuncelle(hal.tarlalar, 'tarlalarim-lejant');
     Arayuz.cipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, function (f) {
       hal.aktifFiltre = f;
@@ -109,14 +111,14 @@ var Uygulama = (function () {
       ? 'tumu'
       : hal.aktifFiltre + (hal.aktifAltFiltre !== 'tumu' ? ' · ' + hal.aktifAltFiltre : '');
     Arayuz.faaliyetOzetGuncelle(gorunurIsler, filtreEtiketi);
-    // Belirli bir is turu secildiginde (Tumu disinda), haritada sadece o
-    // faaliyetin planlandigi tarlalar gosterilir; digerleri (mahsul rengi ya
-    // da yonbulma cizgisi dahil) tamamen gizlenir (kullanici talebi).
-    var haritaTarlalari = hal.aktifFiltre === 'tumu'
-      ? hal.tarlalar
-      : hal.tarlalar.filter(function (t) {
-          return gorunurIsler.some(function (i) { return i.tarla_id === t.tarla_id; });
-        });
+    // Faaliyet haritasinda (Tumu dahil) sadece gorunur islerin tarlalari
+    // gosterilir; isi olmayan tarlalar (mahsul rengi ya da yonbulma cizgisi
+    // dahil) tamamen gizlenir. Mahsul/alan gorunumu Tarlalarim panelinin
+    // isidir, Faaliyet panelinde karisikliga yol actigi icin kaldirildi
+    // (kullanici talebi).
+    var haritaTarlalari = hal.tarlalar.filter(function (t) {
+      return gorunurIsler.some(function (i) { return i.tarla_id === t.tarla_id; });
+    });
     Harita.ciz(haritaTarlalari, islerTarlaGore(gorunurIsler), tarlaTiklandi);
     HaritaTarlalarim.ciz(hal.tarlalar, {}, tarlaTiklandi);
     tarlalarimBirKezOrtala();
