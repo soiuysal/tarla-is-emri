@@ -139,6 +139,11 @@ var Uygulama = (function () {
     Arayuz.onayAc('Bu işi tamamlandı olarak işaretlemek istiyor musun?', function () {
       var is = bulIs(isId);
       if (is) {
+        // Geri al optimistik guncellemesinde kullanilmak uzere, tamamlanmadan
+        // onceki durumu is nesnesinin uzerinde saklariz (sunucudaki deger
+        // kolonunun istemci tarafindaki karsiligi).
+        is._oncekiDurum = is.durum;
+        is._oncekiYuzde = is.ilerleme_yuzde;
         is.durum = 'Tamamlandı';
         is.ilerleme_yuzde = 100;
         is.tamamlayan = hal.kullaniciAdi;
@@ -151,6 +156,17 @@ var Uygulama = (function () {
 
   function eylemGeriAl(isId) {
     Arayuz.onayAc('Son durumu geri almak istiyor musun?', function () {
+      var is = bulIs(isId);
+      if (is) {
+        // Buton tekrar tekrar tiklanip ayni istegi defalarca kuyruga
+        // eklemesin diye ekran hemen guncellenir (bir sonraki durum
+        // taramasi sunucudaki kesin degerle duzeltir).
+        is.durum = is._oncekiDurum || 'Yapılacak';
+        is.ilerleme_yuzde = is._oncekiYuzde || '';
+        is.tamamlayan = '';
+        is.tamamlanma_zamani = '';
+        guncelleEkrani();
+      }
       Kuyruk.ekle('geri_al', { is_id: isId });
       Arayuz.toastGoster('Geri alma gönderildi, kısa süre içinde güncellenecek.', 'bilgi');
     });
