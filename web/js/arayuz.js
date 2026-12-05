@@ -65,6 +65,23 @@ var Arayuz = (function () {
     });
   }
 
+  // ---- Mahsul lejanti (harita uzerindeki renk/ikon aciklamasi) ----
+  function lejantGuncelle(tarlalar) {
+    var konteyner = document.getElementById('mahsul-lejant');
+    if (!konteyner) return;
+    var mevcut = [];
+    tarlalar.forEach(function (t) {
+      if (t.mahsul && Harita.MAHSUL_SIRA.indexOf(t.mahsul) > -1 && mevcut.indexOf(t.mahsul) === -1) {
+        mevcut.push(t.mahsul);
+      }
+    });
+    mevcut.sort(function (a, b) { return Harita.MAHSUL_SIRA.indexOf(a) - Harita.MAHSUL_SIRA.indexOf(b); });
+
+    konteyner.innerHTML = mevcut.map(function (ad) {
+      return '<div class="lejant-satir">' + Harita.mahsulRozetHtml(ad, 20) + '<span>' + esc(ad) + '</span></div>';
+    }).join('');
+  }
+
   // ---- Liste gorunumu ----
   var DURUM_ONCELIK = { 'Yapılacak': 0, 'Başlandı': 1, 'Yarım kaldı': 1, 'Tamamlandı': 2 };
 
@@ -290,6 +307,7 @@ var Arayuz = (function () {
 
   return {
     ozetGuncelle: ozetGuncelle,
+    lejantGuncelle: lejantGuncelle,
     cipleriGuncelle: cipleriGuncelle,
     listeyiGuncelle: listeyiGuncelle,
     kartGoster: kartGoster,

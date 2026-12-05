@@ -10,6 +10,25 @@ var Harita = (function () {
 
   var RENK = { yapilacak: '#d32f2f', devam: '#f9a825', tamam: '#2e7d32', pasif: '#9e9e9e' };
 
+  // Is yokken tarlanin o yilki mahsulune gore gosterilen renk/ikon. Tarlalar!
+  // mahsul alani bos olan (5 tarla) ya da bu listede olmayan mahsuller icin
+  // RENK.pasif ve ikonsuz gosterim devam eder.
+  var MAHSUL_BILGI = {
+    'Buğday': { renk: '#9c7a3c', ikon: '🌾' },
+    'Ayçiçeği': { renk: '#6a4c93', ikon: '🌻' },
+    'Kanola': { renk: '#5c7a99', resim: 'icons/mahsul-kanola.png' }
+  };
+  var MAHSUL_SIRA = ['Buğday', 'Ayçiçeği', 'Kanola'];
+
+  function _mahsulRozetHtml(mahsulAdi, boyutPx) {
+    var bilgi = MAHSUL_BILGI[mahsulAdi];
+    var renk = bilgi ? bilgi.renk : RENK.pasif;
+    var icHtml = bilgi ? (bilgi.resim ? '<img src="' + bilgi.resim + '" alt="">' : bilgi.ikon) : '';
+    var fontBoyut = Math.round(boyutPx * 0.6);
+    return '<div class="mahsul-rozet" style="width:' + boyutPx + 'px;height:' + boyutPx +
+      'px;font-size:' + fontBoyut + 'px;background:' + renk + '">' + icHtml + '</div>';
+  }
+
   function baslat(konteynerId) {
     map = L.map(konteynerId, { tap: true }).setView([40.4, 26.6], 13);
 
@@ -57,15 +76,25 @@ var Harita = (function () {
       var isler = islerTarlaGore[t.tarla_id] || [];
       var renkAdi = _oncelikliRenkAdi(isler);
       var renk = renkAdi ? RENK[renkAdi] : null;
+      var mahsulBilgi = !renkAdi ? MAHSUL_BILGI[t.mahsul] : null;
+      var cizgiRengi = renk || (mahsulBilgi ? mahsulBilgi.renk : RENK.pasif);
 
       var katman = L.geoJSON(t.geometri, {
         style: function () {
           return renk
-            ? { color: renk, weight: 2, fillColor: renk, fillOpacity: 0.35 }
-            : { color: RENK.pasif, weight: 1, fillOpacity: 0.03 };
+            ? { color: cizgiRengi, weight: 2, fillColor: cizgiRengi, fillOpacity: 0.35 }
+            : { color: cizgiRengi, weight: mahsulBilgi ? 1.5 : 1, fillOpacity: mahsulBilgi ? 0.08 : 0.03 };
         }
       }).addTo(katmanGrubu);
       katman.on('click', function () { if (tiklaGeriCagir) tiklaGeriCagir(t.tarla_id); });
+
+      if (!renk && mahsulBilgi && t.merkez && t.merkez.enlem && t.merkez.boylam) {
+        L.marker([t.merkez.enlem, t.merkez.boylam], {
+          icon: L.divIcon({ className: 'mahsul-isaret', html: _mahsulRozetHtml(t.mahsul, 22), iconSize: [22, 22], iconAnchor: [11, 11] }),
+          interactive: false,
+          keyboard: false
+        }).addTo(katmanGrubu);
+      }
     });
   }
 
@@ -77,5 +106,8 @@ var Harita = (function () {
     if (map) map.invalidateSize();
   }
 
-  return { baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle, ilkGorunumeSigdir: ilkGorunumeSigdir };
+  return {
+    baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle, ilkGorunumeSigdir: ilkGorunumeSigdir,
+    mahsulRozetHtml: _mahsulRozetHtml, MAHSUL_SIRA: MAHSUL_SIRA
+  };
 })();

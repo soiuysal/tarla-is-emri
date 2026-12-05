@@ -3,7 +3,7 @@
 // dosyadan gecmez; onlar normal agdan gider, cevrimdisi kuyruk app.js /
 // kuyruk.js tarafinda yonetilir.
 
-var ONBELLEK_ADI = 'tarla-is-emri-v2';
+var ONBELLEK_ADI = 'tarla-is-emri-v3';
 var ONBELLEK_DOSYALARI = [
   './',
   'index.html',
@@ -19,7 +19,8 @@ var ONBELLEK_DOSYALARI = [
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  'icons/mahsul-kanola.png'
 ];
 
 self.addEventListener('install', function (e) {

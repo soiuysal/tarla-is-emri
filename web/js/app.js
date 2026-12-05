@@ -76,6 +76,7 @@ var Uygulama = (function () {
   function guncelleEkrani() {
     var gorunurIsler = filtreliIsEmirleri();
     Arayuz.ozetGuncelle(hal.isEmirleri);
+    Arayuz.lejantGuncelle(hal.tarlalar);
     Arayuz.cipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, function (f) {
       hal.aktifFiltre = f;
       guncelleEkrani();
