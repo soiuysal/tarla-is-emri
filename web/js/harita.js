@@ -102,8 +102,8 @@ function _haritaOlustur() {
       var katman = L.geoJSON(t.geometri, {
         style: function () {
           return renk
-            ? { color: cizgiRengi, weight: 2, fillColor: cizgiRengi, fillOpacity: 0.35 }
-            : { color: cizgiRengi, weight: mahsulBilgi ? 2 : 1, fillOpacity: mahsulBilgi ? 0.22 : 0.03 };
+            ? { color: cizgiRengi, weight: 2, fillColor: cizgiRengi, fillOpacity: 0.55 }
+            : { color: cizgiRengi, weight: mahsulBilgi ? 2.5 : 1, fillOpacity: mahsulBilgi ? 0.45 : 0.03 };
         }
       }).addTo(katmanGrubu);
       katman.on('click', function () { if (tiklaGeriCagir) tiklaGeriCagir(t.tarla_id); });

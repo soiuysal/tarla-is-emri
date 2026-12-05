@@ -122,6 +122,45 @@ button {
 
 #alt-filtre-cipler.gizli { display: none; }
 
+/* Faaliyet ozeti: filtrelenmis islerin toplam/tamamlanan donum ve yuzdesi
+   (CLAUDE.md bolum 8.4). Tiklaninca alt-sayfa ile detay acilir. */
+
+.faaliyet-ozet-satir {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: var(--zemin);
+  border-bottom: 1px solid var(--kenarlik);
+  padding: 10px 14px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--metin);
+}
+
+.faaliyet-ozet-satir::after {
+  content: ' ›';
+  color: var(--gri);
+  font-weight: 700;
+}
+
+#faaliyet-ozet-detay-icerik h3 {
+  margin: 4px 0 10px;
+  font-size: 17px;
+}
+
+.ozet-detay-satir {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--kenarlik);
+  font-size: 15px;
+}
+
+.ozet-detay-satir:last-child { border-bottom: none; }
+
 .cip-ikincil {
   font-size: 13px;
   padding: 6px 14px;

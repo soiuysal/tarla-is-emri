@@ -105,7 +105,19 @@ var Uygulama = (function () {
       hal.aktifAltFiltre = alt;
       guncelleEkrani();
     });
-    Harita.ciz(hal.tarlalar, islerTarlaGore(gorunurIsler), tarlaTiklandi);
+    var filtreEtiketi = hal.aktifFiltre === 'tumu'
+      ? 'tumu'
+      : hal.aktifFiltre + (hal.aktifAltFiltre !== 'tumu' ? ' · ' + hal.aktifAltFiltre : '');
+    Arayuz.faaliyetOzetGuncelle(gorunurIsler, filtreEtiketi);
+    // Belirli bir is turu secildiginde (Tumu disinda), haritada sadece o
+    // faaliyetin planlandigi tarlalar gosterilir; digerleri (mahsul rengi ya
+    // da yonbulma cizgisi dahil) tamamen gizlenir (kullanici talebi).
+    var haritaTarlalari = hal.aktifFiltre === 'tumu'
+      ? hal.tarlalar
+      : hal.tarlalar.filter(function (t) {
+          return gorunurIsler.some(function (i) { return i.tarla_id === t.tarla_id; });
+        });
+    Harita.ciz(haritaTarlalari, islerTarlaGore(gorunurIsler), tarlaTiklandi);
     HaritaTarlalarim.ciz(hal.tarlalar, {}, tarlaTiklandi);
     tarlalarimBirKezOrtala();
     Arayuz.listeyiGuncelle(gorunurIsler, hal.tarlalarMap, tarlaTiklandi);
@@ -307,6 +319,7 @@ var Uygulama = (function () {
     if (kapatButon) kapatButon.addEventListener('click', kartiKapat);
     document.getElementById('yarim-modal-arkaplan').addEventListener('click', Arayuz.yarimModalKapat);
     document.getElementById('onay-modal-arkaplan').addEventListener('click', Arayuz.onayModalKapat);
+    document.getElementById('faaliyet-ozet-detay-arkaplan').addEventListener('click', Arayuz.faaliyetOzetDetayKapat);
 
     Kuyruk.dinle(Arayuz.kuyrukSayaciGuncelle);
     Kuyruk.sonucDinle(Arayuz.kuyrukSonucBildir);

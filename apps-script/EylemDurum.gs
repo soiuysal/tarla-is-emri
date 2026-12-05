@@ -78,6 +78,7 @@ function eylemDurum_(params, kimlik) {
       is_turu: isTuru,
       kisaltma: turToKisaltma[isTuru] || '',
       alt_tur: row[baslik.indexOf('alt_tur')],
+      alan_da: alanDa,
       girdiler: girdilerListesi,
       plan_notu: row[baslik.indexOf('plan_notu')],
       durum: durum,

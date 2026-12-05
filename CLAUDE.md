@@ -215,7 +215,7 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 
 ### 7.3 Şoföre gönderilen alanlar (beyaz liste)
 **Tarla:** `tarla_id`, `ad`, `koy`, `mahsul`, `alan_da`, `merkez`, `yol_tarifi_url`, `geometri`
-**İş emri:** `is_id`, `tarla_id`, `planlanan_tarih`, `is_turu`, `kisaltma`, `alt_tur`, `girdiler` [{`ad`, `doz`, `birim`, `toplam`}], `plan_notu`, `durum`, `ilerleme_yuzde`, `baslayanlar`, `baslama_zamani`, `tamamlayan`, `tamamlanma_zamani`, `sofor_notu`
+**İş emri:** `is_id`, `tarla_id`, `planlanan_tarih`, `is_turu`, `kisaltma`, `alt_tur`, `alan_da`, `girdiler` [{`ad`, `doz`, `birim`, `toplam`}], `plan_notu`, `durum`, `ilerleme_yuzde`, `baslayanlar`, `baslama_zamani`, `tamamlayan`, `tamamlanma_zamani`, `sofor_notu`
 **Konum:** `sofor`, `enlem`, `boylam`, `zaman`
 
 Başka hiçbir alan gönderilmez. `ic_not`, `ada`, `parsel` ve telefon numaraları bu listede yoktur.

@@ -100,21 +100,89 @@ var Arayuz = (function () {
     });
   }
 
-  // ---- Mahsul lejanti (harita uzerindeki renk/ikon aciklamasi) ----
+  // ---- Mahsul lejanti (harita uzerindeki renk/ikon aciklamasi + tarlalarda
+  // ne kadar alanda ne ekili oldugunun ozeti) ----
   function lejantGuncelle(tarlalar, konteynerId) {
     var konteyner = document.getElementById(konteynerId || 'mahsul-lejant');
     if (!konteyner) return;
-    var mevcut = [];
+
+    var alanlar = {};
+    var belirsizAlan = 0;
     tarlalar.forEach(function (t) {
-      if (t.mahsul && Harita.MAHSUL_SIRA.indexOf(t.mahsul) > -1 && mevcut.indexOf(t.mahsul) === -1) {
-        mevcut.push(t.mahsul);
+      var alan = Number(t.alan_da) || 0;
+      if (t.mahsul && Harita.MAHSUL_SIRA.indexOf(t.mahsul) > -1) {
+        alanlar[t.mahsul] = (alanlar[t.mahsul] || 0) + alan;
+      } else {
+        belirsizAlan += alan;
       }
     });
-    mevcut.sort(function (a, b) { return Harita.MAHSUL_SIRA.indexOf(a) - Harita.MAHSUL_SIRA.indexOf(b); });
 
-    konteyner.innerHTML = mevcut.map(function (ad) {
-      return '<div class="lejant-satir">' + Harita.mahsulRozetHtml(ad, 20) + '<span>' + esc(ad) + '</span></div>';
-    }).join('');
+    var satirlar = Harita.MAHSUL_SIRA.filter(function (ad) { return alanlar[ad]; }).map(function (ad) {
+      return '<div class="lejant-satir">' + Harita.mahsulRozetHtml(ad, 20) + '<span>' + esc(ad) + ' · ' + sayiStr(alanlar[ad]) + ' da</span></div>';
+    });
+    if (belirsizAlan > 0) {
+      satirlar.push('<div class="lejant-satir">' + Harita.mahsulRozetHtml(null, 20) + '<span>Mahsul girilmemiş · ' + sayiStr(belirsizAlan) + ' da</span></div>');
+    }
+
+    konteyner.innerHTML = satirlar.join('');
+  }
+
+  // ---- Faaliyet ozeti: gorunur (filtrelenmis) islerin toplam/tamamlanan/
+  // kalan alani ve tamamlanma yuzdesi. Ust bardaki genel ozetten farkli
+  // olarak aktif filtreye gore degisir (CLAUDE.md bolum 8.4). ----
+  function _faaliyetMetrikleriHesapla(isler) {
+    var toplamAlan = 0, tamamAlan = 0, kalanAlan = 0;
+    var sayac = { yapilacak: 0, devam: 0, tamam: 0 };
+    isler.forEach(function (i) {
+      var alan = Number(i.alan_da) || 0;
+      toplamAlan += alan;
+      if (i.durum === 'Tamamlandı') {
+        tamamAlan += alan;
+        sayac.tamam++;
+      } else {
+        kalanAlan += alan;
+        if (i.durum === 'Başlandı' || i.durum === 'Yarım kaldı') sayac.devam++;
+        else sayac.yapilacak++;
+      }
+    });
+    var yuzde = toplamAlan ? Math.round((tamamAlan / toplamAlan) * 100) : 0;
+    return { toplamAlan: toplamAlan, tamamAlan: tamamAlan, kalanAlan: kalanAlan, yuzde: yuzde, sayac: sayac };
+  }
+
+  function faaliyetOzetGuncelle(gorunurIsler, filtreEtiketi) {
+    var satir = document.getElementById('faaliyet-ozet-satir');
+    if (!satir) return;
+    var m = _faaliyetMetrikleriHesapla(gorunurIsler);
+
+    if (!gorunurIsler.length) {
+      satir.textContent = 'Görünen iş yok.';
+    } else {
+      satir.textContent = sayiStr(m.toplamAlan) + ' da ' +
+        (filtreEtiketi && filtreEtiketi !== 'tumu' ? filtreEtiketi.toLocaleLowerCase('tr') : 'iş') +
+        ' · tamamlanan %' + m.yuzde;
+    }
+    satir.onclick = function () { faaliyetOzetDetayAc(gorunurIsler, filtreEtiketi); };
+  }
+
+  function faaliyetOzetDetayAc(gorunurIsler, filtreEtiketi) {
+    var m = _faaliyetMetrikleriHesapla(gorunurIsler);
+    var baslik = filtreEtiketi && filtreEtiketi !== 'tumu' ? esc(filtreEtiketi) : 'Tüm faaliyetler';
+
+    var html = '<h3>' + baslik + ' özeti</h3>';
+    html += '<div class="ozet-detay-satir"><span>Toplam alan</span><span>' + sayiStr(m.toplamAlan) + ' da</span></div>';
+    html += '<div class="ozet-detay-satir"><span>Tamamlanan</span><span>' + sayiStr(m.tamamAlan) + ' da (%' + m.yuzde + ')</span></div>';
+    html += '<div class="ozet-detay-satir"><span>Kalan</span><span>' + sayiStr(m.kalanAlan) + ' da</span></div>';
+    html += '<div class="ozet-detay-satir"><span>İş sayısı</span><span>Yapılacak ' + m.sayac.yapilacak +
+      ' · Devam ' + m.sayac.devam + ' · Tamamlandı ' + m.sayac.tamam + '</span></div>';
+
+    document.getElementById('faaliyet-ozet-detay-icerik').innerHTML = html;
+    document.getElementById('faaliyet-ozet-detay').classList.remove('gizli');
+    document.getElementById('faaliyet-ozet-detay-arkaplan').classList.remove('gizli');
+  }
+
+  function faaliyetOzetDetayKapat() {
+    document.getElementById('faaliyet-ozet-detay').classList.add('gizli');
+    document.getElementById('faaliyet-ozet-detay-arkaplan').classList.add('gizli');
   }
 
   // ---- Liste gorunumu ----
@@ -345,6 +413,8 @@ var Arayuz = (function () {
     lejantGuncelle: lejantGuncelle,
     cipleriGuncelle: cipleriGuncelle,
     altCipleriGuncelle: altCipleriGuncelle,
+    faaliyetOzetGuncelle: faaliyetOzetGuncelle,
+    faaliyetOzetDetayKapat: faaliyetOzetDetayKapat,
     listeyiGuncelle: listeyiGuncelle,
     kartGoster: kartGoster,
     kartGizle: kartGizle,
