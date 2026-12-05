@@ -40,7 +40,7 @@ function _oncelikliRenkAdi(islerListesi) {
 function _haritaOlustur() {
   var map, katmanGrubu;
   var tiklaGeriCagir = null;
-  var MAHSUL_ISARET_BOYUT = 22;
+  var MAHSUL_ISARET_BOYUT = 12;
 
   function baslat(konteynerId) {
     map = L.map(konteynerId, { tap: true }).setView([40.4, 26.6], 13);
