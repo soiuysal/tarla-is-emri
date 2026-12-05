@@ -11,8 +11,15 @@ var Uygulama = (function () {
     aktifFiltre: 'tumu',
     yenilemeSaniye: 20,
     durumZamanlayici: null,
-    aciKartTarlaId: null
+    aciKartTarlaId: null,
+    haritaOrtalandiMi: false
   };
+
+  function haritayiBirKezOrtala() {
+    if (hal.haritaOrtalandiMi || !hal.tarlalar.length) return;
+    hal.haritaOrtalandiMi = true;
+    Harita.ilkGorunumeSigdir(hal.tarlalar);
+  }
 
   function tarlalarMapOlustur(liste) {
     var m = {};
@@ -184,6 +191,7 @@ var Uygulama = (function () {
       hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
       Depo.kaydet('tarlalar', yanit);
       guncelleEkrani();
+      haritayiBirKezOrtala();
     }).catch(function () { /* ag hatasi: onbellekteki veriyle devam */ }).finally(function () {
       setTimeout(tarlalariYukle, 5 * 60 * 1000);
     });
@@ -277,6 +285,7 @@ var Uygulama = (function () {
       Arayuz.cevrimdisiBannerAyarla(false, 'Çevrimdışı — son güncelleme ' + saatStrFromMs(onbellekDurum.zaman));
     }
     if (onbellekTarlalar || onbellekDurum) guncelleEkrani();
+    haritayiBirKezOrtala();
 
     tarlalariYukle();
     durumuYukle(true);

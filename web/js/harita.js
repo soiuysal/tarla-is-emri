@@ -14,18 +14,29 @@ var Harita = (function () {
     var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap katkida bulunanlar'
-    }).addTo(map);
+    });
 
     var uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19,
       attribution: 'Esri, Maxar, Earthstar Geographics, GIS Kullanici Toplulugu'
-    });
+    }).addTo(map);
 
-    L.control.layers({ 'Harita': osm, 'Uydu': uydu }, {}, { position: 'topright' }).addTo(map);
+    L.control.layers({ 'Uydu': uydu, 'Harita': osm }, {}, { position: 'topright' }).addTo(map);
 
     katmanGrubu = L.layerGroup().addTo(map);
     map.on('zoomend', _etiketGorunurluguGuncelle);
     return map;
+  }
+
+  // Ilk veri gelince haritayi tarlalarin bulundugu bolgeye (ornegin Evrese)
+  // ortalar; kullanici sonradan haritada gezinirse bir daha cagrilmaz.
+  function ilkGorunumeSigdir(tarlalar) {
+    var noktalar = [];
+    tarlalar.forEach(function (t) {
+      if (t.merkez && t.merkez.enlem && t.merkez.boylam) noktalar.push([t.merkez.enlem, t.merkez.boylam]);
+    });
+    if (!noktalar.length) return;
+    map.fitBounds(L.latLngBounds(noktalar), { padding: [30, 30], maxZoom: 15 });
   }
 
   function _oncelikliRenkAdi(islerListesi) {
@@ -89,5 +100,5 @@ var Harita = (function () {
     if (map) map.invalidateSize();
   }
 
-  return { baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle };
+  return { baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle, ilkGorunumeSigdir: ilkGorunumeSigdir };
 })();
