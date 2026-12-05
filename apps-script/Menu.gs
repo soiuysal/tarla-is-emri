@@ -1,0 +1,13 @@
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Operasyon')
+    .addItem('Ilk kurulumu yap', 'ilkKurulum')
+    .addSeparator()
+    .addItem('Tarlalari ice aktar / guncelle', 'tarlalariIceAktar')
+    .addItem('Girdileri ice aktar / guncelle', 'girdileriIceAktar')
+    .addSeparator()
+    .addItem('Yeni sofor tokeni uret', 'yeniSoforTokenUret')
+    .addItem('Yonetici tokenini goster / uret', 'yoneticiTokeniGosterVeyaUret')
+    .addItem('Bugunun ozeti', 'bugununOzeti')
+    .addToUi();
+}

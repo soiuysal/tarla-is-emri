@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Tarla İş Emri</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2e7d32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tarla İş">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="cevrimdisi-banner" class="gizli"></div>
+<div id="hosgeldin-toast" class="toast gizli"></div>
+<div id="bildirim-toast" class="toast gizli"></div>
+
+<header id="ust-bar">
+  <div id="ozet-satir">Yükleniyor…</div>
+  <div id="kuyruk-sayac" class="gizli"></div>
+</header>
+
+<div id="filtre-cipler"></div>
+
+<nav id="sekme-bar">
+  <button class="sekme-buton aktif" data-sekme="harita">Harita</button>
+  <button class="sekme-buton" data-sekme="liste">Liste</button>
+</nav>
+
+<main>
+  <div id="harita-gorunumu" class="gorunum gizli">
+    <div id="harita"></div>
+  </div>
+  <div id="liste-gorunumu" class="gorunum gizli">
+    <ul id="liste-icerik"></ul>
+  </div>
+</main>
+
+<div id="tarla-karti-arkaplan" class="karti-arkaplan gizli"></div>
+<div id="tarla-karti" class="alt-sayfa gizli">
+  <div class="alt-sayfa-tutamac"></div>
+  <button id="tarla-karti-kapat" aria-label="Kapat"
+    style="position:absolute;top:10px;right:14px;border:none;background:none;font-size:20px;color:#999;min-height:40px;min-width:40px;">✕</button>
+  <div id="tarla-karti-icerik"></div>
+</div>
+
+<div id="yarim-modal-arkaplan" class="karti-arkaplan gizli"></div>
+<div id="yarim-modal" class="alt-sayfa gizli">
+  <div class="alt-sayfa-tutamac"></div>
+  <h3>Ne kadarı bitti?</h3>
+  <div class="yuzde-secim">
+    <button data-yuzde="25">%25</button>
+    <button data-yuzde="50">%50</button>
+    <button data-yuzde="75">%75</button>
+  </div>
+  <textarea id="yarim-not" placeholder="Not (isteğe bağlı)"></textarea>
+  <div class="modal-butonlar">
+    <button id="yarim-vazgec" class="buton buton-ikincil">Vazgeç</button>
+    <button id="yarim-onayla" class="buton buton-birincil" disabled>Kaydet</button>
+  </div>
+</div>
+
+<div id="onay-modal-arkaplan" class="karti-arkaplan gizli"></div>
+<div id="onay-modal" class="alt-sayfa gizli">
+  <div class="alt-sayfa-tutamac"></div>
+  <p id="onay-mesaj"></p>
+  <div class="modal-butonlar">
+    <button id="onay-vazgec" class="buton buton-ikincil">Vazgeç</button>
+    <button id="onay-onayla" class="buton buton-birincil">Onayla</button>
+  </div>
+</div>
+
+<div id="yetkisiz-ekran" class="tam-ekran-mesaj gizli">
+  <p>Bu bağlantı geçersiz görünüyor.<br>Lütfen sana gönderilen özel bağlantıyı kullan.</p>
+</div>
+
+<div id="yonetici-yer-tutucu" class="tam-ekran-mesaj gizli">
+  <p>Yönetici ekranı hazırlanıyor.<br>Yakında burada olacak.</p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/oturum.js"></script>
+<script src="js/depo.js"></script>
+<script src="js/api.js"></script>
+<script src="js/kuyruk.js"></script>
+<script src="js/harita.js"></script>
+<script src="js/arayuz.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

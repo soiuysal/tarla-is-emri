@@ -1,0 +1,309 @@
+// Ekran parcalari: ozet satiri, filtre cipleri, liste, tarla karti,
+// yarim-kaldi modali, toast bildirimleri (CLAUDE.md bolum 8).
+
+var Arayuz = (function () {
+  var DURUM_RENK = {
+    'Yapılacak': 'yapilacak',
+    'Başlandı': 'devam',
+    'Yarım kaldı': 'devam',
+    'Tamamlandı': 'tamam'
+  };
+
+  var HATA_METNI = {
+    yetkisiz: 'Bu islem icin yetkin yok ya da baglantin suresi doldu.',
+    is_bulunamadi: 'Bu is artik bulunamiyor, listesi guncellendi mi kontrol et.',
+    gecersiz_yuzde: 'Yuzde degeri gecersiz.',
+    sunucu_yogun: 'Sunucu su an yogun, birazdan tekrar denenecek.',
+    kayit_bulunamadi: 'Geri alinacak bir islem bulunamadi.',
+    sure_gecti: 'Geri alma suresi (30 dakika) gecti.',
+    sunucu_hatasi: 'Sunucuda bir hata oldu, tekrar deneniyor.',
+    bilinmeyen_eylem: 'Beklenmeyen bir hata oldu.'
+  };
+
+  function sayiStr(n) {
+    if (n === '' || n === null || n === undefined) return '';
+    var x = Number(n);
+    if (isNaN(x)) return String(n);
+    return (Math.round(x * 10) / 10).toString().replace('.', ',');
+  }
+
+  function renkSinifi(durum) { return 'renk-' + (DURUM_RENK[durum] || 'yapilacak'); }
+
+  // ---- Ozet satiri ----
+  function ozetGuncelle(isEmirleri) {
+    var acik = 0, devam = 0, biten = 0;
+    isEmirleri.forEach(function (i) {
+      if (i.durum === 'Tamamlandı') { biten++; return; }
+      acik++;
+      if (i.durum === 'Başlandı' || i.durum === 'Yarım kaldı') devam++;
+    });
+    document.getElementById('ozet-satir').textContent =
+      'Açık ' + acik + ' · Devam ' + devam + ' · Bugün biten ' + biten;
+  }
+
+  // ---- Filtre cipleri ----
+  function cipleriGuncelle(isEmirleri, aktifFiltre, tiklandiginda) {
+    var turler = [];
+    isEmirleri.forEach(function (i) {
+      if (i.is_turu && turler.indexOf(i.is_turu) === -1) turler.push(i.is_turu);
+    });
+    var konteyner = document.getElementById('filtre-cipler');
+    konteyner.innerHTML = '';
+
+    var tumuCip = document.createElement('button');
+    tumuCip.className = 'cip' + (aktifFiltre === 'tumu' ? ' secili' : '');
+    tumuCip.textContent = 'Tümü';
+    tumuCip.addEventListener('click', function () { tiklandiginda('tumu'); });
+    konteyner.appendChild(tumuCip);
+
+    turler.forEach(function (tur) {
+      var cip = document.createElement('button');
+      cip.className = 'cip' + (aktifFiltre === tur ? ' secili' : '');
+      cip.textContent = tur;
+      cip.addEventListener('click', function () { tiklandiginda(tur); });
+      konteyner.appendChild(cip);
+    });
+  }
+
+  // ---- Liste gorunumu ----
+  var DURUM_ONCELIK = { 'Yapılacak': 0, 'Başlandı': 1, 'Yarım kaldı': 1, 'Tamamlandı': 2 };
+
+  function listeyiGuncelle(isEmirleri, tarlalarMap, tiklandiginda) {
+    var ul = document.getElementById('liste-icerik');
+    ul.innerHTML = '';
+
+    if (!isEmirleri.length) {
+      var bos = document.createElement('li');
+      bos.className = 'liste-bos';
+      bos.textContent = 'Görünen iş yok.';
+      ul.appendChild(bos);
+      return;
+    }
+
+    var siraliListe = isEmirleri.slice().sort(function (a, b) {
+      var oa = DURUM_ONCELIK[a.durum] != null ? DURUM_ONCELIK[a.durum] : 0;
+      var ob = DURUM_ONCELIK[b.durum] != null ? DURUM_ONCELIK[b.durum] : 0;
+      if (oa !== ob) return oa - ob;
+      var ta = (tarlalarMap[a.tarla_id] || {}).ad || '';
+      var tb = (tarlalarMap[b.tarla_id] || {}).ad || '';
+      return ta.localeCompare(tb, 'tr');
+    });
+
+    siraliListe.forEach(function (i) {
+      var tarla = tarlalarMap[i.tarla_id] || { ad: '(tarla bulunamadı)', koy: '' };
+      var li = document.createElement('li');
+      li.className = 'liste-oge ' + renkSinifi(i.durum);
+
+      var durumMetni = i.durum;
+      if (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde) durumMetni += ' (%' + i.ilerleme_yuzde + ')';
+
+      li.innerHTML =
+        '<div class="liste-oge-ust"><span>' + (i.kisaltma ? i.kisaltma + ' · ' : '') + esc(tarla.ad) + '</span>' +
+        '<span>' + esc(durumMetni) + '</span></div>' +
+        '<div class="liste-oge-alt">' + esc(tarla.koy || '') + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</div>';
+      li.addEventListener('click', function () { tiklandiginda(i.tarla_id); });
+      ul.appendChild(li);
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // ---- Tarla karti ----
+  function kartGoster(ctx) {
+    var tarla = ctx.tarla, isler = ctx.isler, eylemler = ctx.eylemler;
+    var el = document.getElementById('tarla-karti-icerik');
+
+    var html = '<h2>' + esc(tarla.ad) + '</h2>';
+    html += '<div class="tarla-karti-alt-bilgi">' + esc(tarla.koy || '') +
+      (tarla.mahsul ? ' · ' + esc(tarla.mahsul) : '') +
+      (tarla.alan_da ? ' · ' + sayiStr(tarla.alan_da) + ' da' : '') + '</div>';
+
+    if (!isler.length) {
+      html += '<p class="plan-notu">Bu tarlada şu an açık bir iş yok.</p>';
+    } else {
+      isler.forEach(function (i) {
+        html += '<div class="is-blok" data-is-id="' + esc(i.is_id) + '">';
+        html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
+          '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
+          (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
+        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + '</div>';
+
+        (i.girdiler || []).forEach(function (g) {
+          html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + sayiStr(g.doz) + ' ' + esc(g.birim) + '/da' +
+            (g.toplam !== '' ? ' → toplam ' + sayiStr(g.toplam) + ' ' + esc(g.birim) : '') + '</div>';
+        });
+
+        if (i.plan_notu) html += '<div class="plan-notu">Not: ' + esc(i.plan_notu) + '</div>';
+
+        var durumBilgisi = '';
+        if (i.baslayanlar) durumBilgisi += esc(i.baslayanlar) + ' başladı' + (i.baslama_zamani ? ' (' + saatStr(i.baslama_zamani) + ')' : '') + '. ';
+        if (i.durum === 'Yarım kaldı' && i.sofor_notu) durumBilgisi += 'Not: ' + esc(i.sofor_notu) + '. ';
+        if (i.durum === 'Tamamlandı') durumBilgisi += esc(i.tamamlayan) + ' tamamladı' + (i.tamamlanma_zamani ? ' (' + saatStr(i.tamamlanma_zamani) + ')' : '') + '. ';
+        if (durumBilgisi) html += '<div class="durum-bilgisi">' + durumBilgisi + '</div>';
+
+        html += '<div class="buton-grup">';
+        if (i.durum !== 'Tamamlandı') {
+          if (i.durum === 'Yapılacak') html += '<button class="buton buton-ikincil" data-eylem="basla">Başladım</button>';
+          html += '<button class="buton buton-ikincil" data-eylem="yarim">Yarım kaldı</button>';
+          html += '<button class="buton buton-birincil" data-eylem="tamamla">Tamamlandı</button>';
+        } else if (ctx.geriAlMumkunMu(i)) {
+          html += '<button class="buton buton-tehlike" data-eylem="geri_al">Geri al</button>';
+        }
+        html += '</div></div>';
+      });
+    }
+
+    if (tarla.yol_tarifi_url) {
+      html += '<a class="yol-tarifi-buton" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi</a>';
+    }
+
+    el.innerHTML = html;
+
+    el.querySelectorAll('[data-eylem]').forEach(function (buton) {
+      buton.addEventListener('click', function () {
+        var isId = buton.closest('.is-blok').getAttribute('data-is-id');
+        var eylem = buton.getAttribute('data-eylem');
+        if (eylem === 'basla') eylemler.basla(isId);
+        else if (eylem === 'yarim') eylemler.yarimAc(isId);
+        else if (eylem === 'tamamla') eylemler.tamamla(isId);
+        else if (eylem === 'geri_al') eylemler.geriAl(isId);
+      });
+    });
+
+    document.getElementById('tarla-karti').classList.remove('gizli');
+    document.getElementById('tarla-karti-arkaplan').classList.remove('gizli');
+  }
+
+  function saatStr(isoStr) {
+    var m = String(isoStr).match(/T(\d{2}):(\d{2})/);
+    return m ? m[1] + ':' + m[2] : '';
+  }
+
+  function kartGizle() {
+    document.getElementById('tarla-karti').classList.add('gizli');
+    document.getElementById('tarla-karti-arkaplan').classList.add('gizli');
+  }
+
+  // ---- Yarim-kaldi modali ----
+  var seciliYuzde = null;
+
+  function yarimModalAc(onKaydet) {
+    seciliYuzde = null;
+    var not = document.getElementById('yarim-not');
+    not.value = '';
+    document.querySelectorAll('.yuzde-secim button').forEach(function (b) {
+      b.classList.remove('secili');
+      b.onclick = function () {
+        seciliYuzde = Number(b.getAttribute('data-yuzde'));
+        document.querySelectorAll('.yuzde-secim button').forEach(function (x) { x.classList.remove('secili'); });
+        b.classList.add('secili');
+        document.getElementById('yarim-onayla').disabled = false;
+      };
+    });
+    document.getElementById('yarim-onayla').disabled = true;
+    document.getElementById('yarim-onayla').onclick = function () {
+      if (!seciliYuzde) return;
+      yarimModalKapat();
+      onKaydet(seciliYuzde, not.value.trim());
+    };
+    document.getElementById('yarim-vazgec').onclick = yarimModalKapat;
+
+    document.getElementById('yarim-modal').classList.remove('gizli');
+    document.getElementById('yarim-modal-arkaplan').classList.remove('gizli');
+  }
+
+  function yarimModalKapat() {
+    document.getElementById('yarim-modal').classList.add('gizli');
+    document.getElementById('yarim-modal-arkaplan').classList.add('gizli');
+  }
+
+  // ---- Genel onay modali (native confirm() yerine; bazi PWA ortamlarinda
+  // confirm() guvenilir calismiyor) ----
+
+  function onayAc(mesaj, onayCallback) {
+    document.getElementById('onay-mesaj').textContent = mesaj;
+    document.getElementById('onay-onayla').onclick = function () {
+      onayModalKapat();
+      onayCallback();
+    };
+    document.getElementById('onay-vazgec').onclick = onayModalKapat;
+    document.getElementById('onay-modal').classList.remove('gizli');
+    document.getElementById('onay-modal-arkaplan').classList.remove('gizli');
+  }
+
+  function onayModalKapat() {
+    document.getElementById('onay-modal').classList.add('gizli');
+    document.getElementById('onay-modal-arkaplan').classList.add('gizli');
+  }
+
+  // ---- Toast ----
+  var toastZamanlayici = null;
+
+  function toastGoster(metin, tur) {
+    var el = document.getElementById('bildirim-toast');
+    el.textContent = metin;
+    el.className = 'toast' + (tur === 'hata' ? ' toast-hata' : ' toast-bilgi');
+    el.classList.remove('gizli');
+    if (toastZamanlayici) clearTimeout(toastZamanlayici);
+    toastZamanlayici = setTimeout(function () { el.classList.add('gizli'); }, 4500);
+  }
+
+  function hosgeldinGoster(ad) {
+    var el = document.getElementById('hosgeldin-toast');
+    el.textContent = 'Merhaba ' + ad;
+    el.classList.remove('gizli');
+    setTimeout(function () { el.classList.add('gizli'); }, 3000);
+  }
+
+  // ---- Cevrimdisi banner ----
+  function cevrimdisiBannerAyarla(gizliMi, metin) {
+    var el = document.getElementById('cevrimdisi-banner');
+    if (gizliMi) { el.classList.add('gizli'); return; }
+    el.textContent = metin;
+    el.classList.remove('gizli');
+  }
+
+  // ---- Kuyruk sayaci ----
+  function kuyrukSayaciGuncelle(n) {
+    var el = document.getElementById('kuyruk-sayac');
+    if (n > 0) {
+      el.textContent = 'Gönderilmeyi bekliyor: ' + n;
+      el.classList.remove('gizli');
+    } else {
+      el.classList.add('gizli');
+    }
+  }
+
+  function kuyrukSonucBildir(kayit, yanit) {
+    if (!yanit || yanit.ok) {
+      if (yanit && yanit.zatenTamam) {
+        toastGoster('Bu iş zaten ' + (yanit.tamamlayan || '') + ' tarafından tamamlanmıştı.', 'bilgi');
+      }
+      return;
+    }
+    toastGoster(HATA_METNI[yanit.hata] || 'Bir hata oldu, tekrar denendi.', 'hata');
+  }
+
+  return {
+    ozetGuncelle: ozetGuncelle,
+    cipleriGuncelle: cipleriGuncelle,
+    listeyiGuncelle: listeyiGuncelle,
+    kartGoster: kartGoster,
+    kartGizle: kartGizle,
+    yarimModalAc: yarimModalAc,
+    yarimModalKapat: yarimModalKapat,
+    onayAc: onayAc,
+    onayModalKapat: onayModalKapat,
+    toastGoster: toastGoster,
+    hosgeldinGoster: hosgeldinGoster,
+    cevrimdisiBannerAyarla: cevrimdisiBannerAyarla,
+    kuyrukSayaciGuncelle: kuyrukSayaciGuncelle,
+    kuyrukSonucBildir: kuyrukSonucBildir,
+    renkSinifi: renkSinifi,
+    sayiStr: sayiStr
+  };
+})();

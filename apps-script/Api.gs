@@ -1,0 +1,62 @@
+// Web App giris noktasi (CLAUDE.md bolum 4 ve 7). Yayinlanirken:
+// "Execute as: Me", "Who has access: Anyone".
+
+var EYLEM_ROLLER = {
+  tarlalar: ['sofor', 'yonetici'],
+  durum: ['sofor', 'yonetici'],
+  basla: ['sofor'],
+  yarim: ['sofor'],
+  tamamla: ['sofor'],
+  geri_al: ['sofor', 'yonetici'],
+  not_ekle: ['sofor'],
+  konum: ['sofor'],
+  ozet: ['yonetici']
+};
+
+var EYLEM_YONTEM = {
+  tarlalar: 'GET', durum: 'GET', ozet: 'GET',
+  basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST'
+};
+
+function doGet(e) {
+  return istekIsle_(e, 'GET');
+}
+
+function doPost(e) {
+  return istekIsle_(e, 'POST');
+}
+
+function istekIsle_(e, yontem) {
+  try {
+    var params;
+    if (yontem === 'GET') {
+      params = e.parameter;
+    } else {
+      params = JSON.parse(e.postData.contents);
+    }
+
+    var action = params.action;
+    var kimlik = tokenDogrula_(params.token);
+    if (!kimlik) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
+
+    if (!EYLEM_ROLLER[action]) return jsonYanit_({ ok: false, hata: 'bilinmeyen_eylem' });
+    if (EYLEM_YONTEM[action] !== yontem) return jsonYanit_({ ok: false, hata: 'yontem_hatali' });
+    if (EYLEM_ROLLER[action].indexOf(kimlik.rol) === -1) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
+
+    var sonuc;
+    switch (action) {
+      case 'tarlalar': sonuc = eylemTarlalar_(kimlik); break;
+      case 'durum': sonuc = eylemDurum_(params, kimlik); break;
+      case 'ozet': sonuc = eylemOzet_(params, kimlik); break;
+      default: sonuc = yaziEylemi_(action, params, kimlik);
+    }
+    return jsonYanit_(sonuc);
+  } catch (err) {
+    Logger.log('API hatasi: ' + err.message); // token/parametre degerleri loglanmaz
+    return jsonYanit_({ ok: false, hata: 'sunucu_hatasi' });
+  }
+}
+
+function jsonYanit_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

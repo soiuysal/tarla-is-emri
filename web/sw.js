@@ -1,0 +1,62 @@
+// PWA service worker: uygulama kabugunu onbellege alir, cevrimdisi acilisi
+// mumkun kilar (CLAUDE.md bolum 11). API istekleri (script.google.com) bu
+// dosyadan gecmez; onlar normal agdan gider, cevrimdisi kuyruk app.js /
+// kuyruk.js tarafinda yonetilir.
+
+var ONBELLEK_ADI = 'tarla-is-emri-v2';
+var ONBELLEK_DOSYALARI = [
+  './',
+  'index.html',
+  'css/style.css',
+  'js/config.js',
+  'js/oturum.js',
+  'js/depo.js',
+  'js/api.js',
+  'js/kuyruk.js',
+  'js/harita.js',
+  'js/arayuz.js',
+  'js/app.js',
+  'manifest.json',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(
+    caches.open(ONBELLEK_ADI).then(function (c) { return c.addAll(ONBELLEK_DOSYALARI); })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys().then(function (anahtarlar) {
+      return Promise.all(anahtarlar.filter(function (a) { return a !== ONBELLEK_ADI; }).map(function (a) { return caches.delete(a); }));
+    })
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', function (e) {
+  var istekUrl = e.request.url;
+  if (istekUrl.indexOf('script.google.com') > -1 || istekUrl.indexOf('googleusercontent.com') > -1) {
+    return; // API istekleri her zaman aga gider
+  }
+  if (e.request.method !== 'GET') return;
+
+  // Ag-once stratejisi: cevrimici iken her zaman en guncel dosya gelir
+  // (kod guncellemeleri hemen etkili olur); cevrimdisi iken onbellege
+  // duser (CLAUDE.md bolum 11).
+  e.respondWith(
+    fetch(e.request).then(function (agYaniti) {
+      if (agYaniti && agYaniti.ok) {
+        var kopya = agYaniti.clone();
+        caches.open(ONBELLEK_ADI).then(function (c) { c.put(e.request, kopya); });
+      }
+      return agYaniti;
+    }).catch(function () {
+      return caches.match(e.request);
+    })
+  );
+});

@@ -1,0 +1,293 @@
+// Ana orkestrasyon: mod tespiti, veri yukleme, polling, ekran olaylari
+// (CLAUDE.md bolum 8 ve 11). Konum (bolum 10) Asama 5'te eklenecek.
+
+var Uygulama = (function () {
+  var hal = {
+    tarlalar: [],
+    tarlalarMap: {},
+    isEmirleri: [],
+    isEmirleriOnceki: null,
+    kullaniciAdi: null,
+    aktifFiltre: 'tumu',
+    yenilemeSaniye: 20,
+    durumZamanlayici: null,
+    aciKartTarlaId: null
+  };
+
+  function tarlalarMapOlustur(liste) {
+    var m = {};
+    liste.forEach(function (t) { m[t.tarla_id] = t; });
+    return m;
+  }
+
+  function bulIs(isId) {
+    for (var i = 0; i < hal.isEmirleri.length; i++) {
+      if (hal.isEmirleri[i].is_id === isId) return hal.isEmirleri[i];
+    }
+    return null;
+  }
+
+  function islerTarlaGore(liste) {
+    var m = {};
+    liste.forEach(function (i) { (m[i.tarla_id] = m[i.tarla_id] || []).push(i); });
+    return m;
+  }
+
+  function filtreliIsEmirleri() {
+    if (hal.aktifFiltre === 'tumu') return hal.isEmirleri;
+    return hal.isEmirleri.filter(function (i) { return i.is_turu === hal.aktifFiltre; });
+  }
+
+  function p2(n) { return String(n).padStart(2, '0'); }
+
+  function yerelZamanDamgasi() {
+    var d = new Date();
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
+      'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+  }
+
+  function saatStrFromMs(ms) {
+    var d = new Date(ms);
+    return p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+
+  // Not: Date.now() her zaman gercek UTC zamani dondurur; Date.parse ise
+  // "yyyy-MM-ddTHH:mm:ss" (saat dilimi belirtilmeyen) sunucu zaman damgasini
+  // cihazin kendi saat dilimine gore yorumlar. Soforun telefonu Turkiye'de
+  // ve saat dilimi otomatikse (beklenen durum) bu dogru sonuc verir. Yanlis
+  // ayarli bir cihazda sadece "Geri al" butonunun gorunurlugu etkilenir;
+  // sunucu 30 dakika kuralini kendisi de ayrica denetler (bolum 7.2).
+  function geriAlMumkunMu(is) {
+    if (is.durum !== 'Tamamlandı' || is.tamamlayan !== hal.kullaniciAdi) return false;
+    var tamamlanma = Date.parse(is.tamamlanma_zamani);
+    if (isNaN(tamamlanma)) return false;
+    return (Date.now() - tamamlanma) / 60000 <= 30;
+  }
+
+  // ---- Ekran guncelleme ----
+
+  function guncelleEkrani() {
+    var gorunurIsler = filtreliIsEmirleri();
+    Arayuz.ozetGuncelle(hal.isEmirleri);
+    Arayuz.cipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, function (f) {
+      hal.aktifFiltre = f;
+      guncelleEkrani();
+    });
+    Harita.ciz(hal.tarlalar, islerTarlaGore(gorunurIsler), tarlaTiklandi);
+    Arayuz.listeyiGuncelle(gorunurIsler, hal.tarlalarMap, tarlaTiklandi);
+    if (hal.aciKartTarlaId) tarlaTiklandi(hal.aciKartTarlaId);
+  }
+
+  function tarlaTiklandi(tarlaId) {
+    var tarla = hal.tarlalarMap[tarlaId];
+    if (!tarla) return;
+    hal.aciKartTarlaId = tarlaId;
+    var isler = islerTarlaGore(hal.isEmirleri)[tarlaId] || [];
+    Arayuz.kartGoster({
+      tarla: tarla,
+      isler: isler,
+      geriAlMumkunMu: geriAlMumkunMu,
+      eylemler: {
+        basla: eylemBasla,
+        yarimAc: eylemYarimAc,
+        tamamla: eylemTamamla,
+        geriAl: eylemGeriAl
+      }
+    });
+  }
+
+  function kartiKapat() {
+    hal.aciKartTarlaId = null;
+    Arayuz.kartGizle();
+  }
+
+  // ---- Is eylemleri (iyimser guncelleme + kuyruk) ----
+
+  function eylemBasla(isId) {
+    var is = bulIs(isId);
+    if (is) {
+      is.durum = 'Başlandı';
+      var isimler = String(is.baslayanlar || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      if (isimler.indexOf(hal.kullaniciAdi) === -1) isimler.push(hal.kullaniciAdi);
+      is.baslayanlar = isimler.join(', ');
+      guncelleEkrani();
+    }
+    Kuyruk.ekle('basla', { is_id: isId });
+  }
+
+  function eylemYarimAc(isId) {
+    Arayuz.yarimModalAc(function (yuzde, not) {
+      var is = bulIs(isId);
+      if (is) {
+        is.durum = 'Yarım kaldı';
+        is.ilerleme_yuzde = yuzde;
+        if (not) is.sofor_notu = not;
+        guncelleEkrani();
+      }
+      Kuyruk.ekle('yarim', { is_id: isId, yuzde: yuzde, not: not || '' });
+    });
+  }
+
+  function eylemTamamla(isId) {
+    Arayuz.onayAc('Bu işi tamamlandı olarak işaretlemek istiyor musun?', function () {
+      var is = bulIs(isId);
+      if (is) {
+        is.durum = 'Tamamlandı';
+        is.ilerleme_yuzde = 100;
+        is.tamamlayan = hal.kullaniciAdi;
+        is.tamamlanma_zamani = yerelZamanDamgasi();
+        guncelleEkrani();
+      }
+      Kuyruk.ekle('tamamla', { is_id: isId });
+    });
+  }
+
+  function eylemGeriAl(isId) {
+    Arayuz.onayAc('Son durumu geri almak istiyor musun?', function () {
+      Kuyruk.ekle('geri_al', { is_id: isId });
+      Arayuz.toastGoster('Geri alma gönderildi, kısa süre içinde güncellenecek.', 'bilgi');
+    });
+  }
+
+  // ---- Diger soforlerin degisikliklerini bildir ----
+
+  function digerSoforDegisikliginiBildir(yeniListe) {
+    if (!hal.isEmirleriOnceki) return;
+    yeniListe.forEach(function (i) {
+      var onceki = hal.isEmirleriOnceki[i.is_id];
+      if (!onceki || onceki.durum === i.durum) return;
+      var tarla = hal.tarlalarMap[i.tarla_id] || {};
+
+      if (i.durum === 'Tamamlandı' && i.tamamlayan && i.tamamlayan !== hal.kullaniciAdi) {
+        Arayuz.toastGoster(i.tamamlayan + ' — ' + (tarla.ad || '') + ' tamamlandı', 'bilgi');
+      } else if (i.durum === 'Başlandı' || i.durum === 'Yarım kaldı') {
+        var isimler = String(i.baslayanlar || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (isimler.length && isimler.indexOf(hal.kullaniciAdi) === -1) {
+          Arayuz.toastGoster(isimler[isimler.length - 1] + ' — ' + (tarla.ad || '') + ' ' + i.durum.toLowerCase(), 'bilgi');
+        }
+      }
+    });
+  }
+
+  function onizlemeHaritasiOlustur(liste) {
+    var m = {};
+    liste.forEach(function (i) { m[i.is_id] = { durum: i.durum, tamamlayan: i.tamamlayan, baslayanlar: i.baslayanlar }; });
+    return m;
+  }
+
+  // ---- Veri yukleme ----
+
+  function tarlalariYukle() {
+    Api.get('tarlalar').then(function (yanit) {
+      if (!yanit.ok) return;
+      hal.tarlalar = yanit.tarlalar;
+      hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
+      Depo.kaydet('tarlalar', yanit);
+      guncelleEkrani();
+    }).catch(function () { /* ag hatasi: onbellekteki veriyle devam */ }).finally(function () {
+      setTimeout(tarlalariYukle, 5 * 60 * 1000);
+    });
+  }
+
+  function durumuYukle(ilkYukleme) {
+    if (!ilkYukleme && document.visibilityState !== 'visible') {
+      planlaDurumPoll();
+      return;
+    }
+    Api.get('durum').then(function (yanit) {
+      if (!yanit.ok) { planlaDurumPoll(); return; }
+      Arayuz.cevrimdisiBannerAyarla(true);
+      digerSoforDegisikliginiBildir(yanit.is_emirleri);
+      hal.isEmirleri = yanit.is_emirleri;
+      hal.isEmirleriOnceki = onizlemeHaritasiOlustur(yanit.is_emirleri);
+      hal.kullaniciAdi = yanit.kullanici_adi;
+      hal.yenilemeSaniye = yanit.yenileme_saniye || 20;
+      Depo.kaydet('durum', yanit);
+      guncelleEkrani();
+
+      if (ilkYukleme && hal.kullaniciAdi && !sessionStorage.getItem('tarla_hosgeldin')) {
+        Arayuz.hosgeldinGoster(hal.kullaniciAdi);
+        sessionStorage.setItem('tarla_hosgeldin', '1');
+      }
+      planlaDurumPoll();
+    }).catch(function () {
+      var onbellek = Depo.oku('durum');
+      if (onbellek) Arayuz.cevrimdisiBannerAyarla(false, 'Çevrimdışı — son güncelleme ' + saatStrFromMs(onbellek.zaman));
+      planlaDurumPoll();
+    });
+  }
+
+  function planlaDurumPoll() {
+    if (hal.durumZamanlayici) clearTimeout(hal.durumZamanlayici);
+    hal.durumZamanlayici = setTimeout(function () { durumuYukle(false); }, hal.yenilemeSaniye * 1000);
+  }
+
+  // ---- Baslatma ----
+
+  function olaylariBagla() {
+    document.querySelectorAll('.sekme-buton').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sekme = b.getAttribute('data-sekme');
+        document.querySelectorAll('.sekme-buton').forEach(function (x) { x.classList.toggle('aktif', x === b); });
+        document.getElementById('harita-gorunumu').classList.toggle('gizli', sekme !== 'harita');
+        document.getElementById('liste-gorunumu').classList.toggle('gizli', sekme !== 'liste');
+        if (sekme === 'harita') Harita.boyutGuncelle();
+      });
+    });
+
+    document.getElementById('tarla-karti-arkaplan').addEventListener('click', kartiKapat);
+    var kapatButon = document.getElementById('tarla-karti-kapat');
+    if (kapatButon) kapatButon.addEventListener('click', kartiKapat);
+    document.getElementById('yarim-modal-arkaplan').addEventListener('click', Arayuz.yarimModalKapat);
+    document.getElementById('onay-modal-arkaplan').addEventListener('click', Arayuz.onayModalKapat);
+
+    Kuyruk.dinle(Arayuz.kuyrukSayaciGuncelle);
+    Kuyruk.sonucDinle(Arayuz.kuyrukSonucBildir);
+    Arayuz.kuyrukSayaciGuncelle(Kuyruk.sayisi());
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') durumuYukle(false);
+    });
+  }
+
+  function baslat() {
+    if (!Oturum.gecerliMi()) {
+      document.getElementById('yetkisiz-ekran').classList.remove('gizli');
+      return;
+    }
+    if (Oturum.mod() === 'yonetici') {
+      document.getElementById('yonetici-yer-tutucu').classList.remove('gizli');
+      return;
+    }
+
+    document.getElementById('harita-gorunumu').classList.remove('gizli');
+    Harita.baslat('harita');
+    olaylariBagla();
+
+    var onbellekTarlalar = Depo.oku('tarlalar');
+    var onbellekDurum = Depo.oku('durum');
+    if (onbellekTarlalar) {
+      hal.tarlalar = onbellekTarlalar.veri.tarlalar;
+      hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
+    }
+    if (onbellekDurum) {
+      hal.isEmirleri = onbellekDurum.veri.is_emirleri;
+      hal.isEmirleriOnceki = onizlemeHaritasiOlustur(onbellekDurum.veri.is_emirleri);
+      hal.kullaniciAdi = onbellekDurum.veri.kullanici_adi;
+      Arayuz.cevrimdisiBannerAyarla(false, 'Çevrimdışı — son güncelleme ' + saatStrFromMs(onbellekDurum.zaman));
+    }
+    if (onbellekTarlalar || onbellekDurum) guncelleEkrani();
+
+    tarlalariYukle();
+    durumuYukle(true);
+  }
+
+  return { baslat: baslat };
+})();
+
+document.addEventListener('DOMContentLoaded', function () {
+  Uygulama.baslat();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* yoksay */ });
+  }
+});
