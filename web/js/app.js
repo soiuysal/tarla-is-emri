@@ -9,16 +9,29 @@ var Uygulama = (function () {
     isEmirleriOnceki: null,
     kullaniciAdi: null,
     aktifFiltre: 'tumu',
+    aktifAltFiltre: 'tumu',
     yenilemeSaniye: 20,
     durumZamanlayici: null,
     aciKartTarlaId: null,
-    haritaOrtalandiMi: false
+    haritaOrtalandiMi: false,
+    tarlalarimOrtalandiMi: false
   };
 
   function haritayiBirKezOrtala() {
     if (hal.haritaOrtalandiMi || !hal.tarlalar.length) return;
     hal.haritaOrtalandiMi = true;
     Harita.ilkGorunumeSigdir(hal.tarlalar);
+  }
+
+  // Tarlalarim paneli varsayilan olarak gizli acildigi icin (Faaliyet
+  // varsayilan sekmedir), fitBounds'u sadece panel gercekten gorunur
+  // oldugunda deneriz; gizliyken cagrilirsa konteyner 0 boyutlu oldugundan
+  // yanlis hesaplar.
+  function tarlalarimBirKezOrtala() {
+    if (hal.tarlalarimOrtalandiMi || !hal.tarlalar.length) return;
+    if (document.getElementById('tarlalarim-gorunumu').classList.contains('gizli')) return;
+    hal.tarlalarimOrtalandiMi = true;
+    HaritaTarlalarim.ilkGorunumeSigdir(hal.tarlalar);
   }
 
   function tarlalarMapOlustur(liste) {
@@ -41,8 +54,13 @@ var Uygulama = (function () {
   }
 
   function filtreliIsEmirleri() {
-    if (hal.aktifFiltre === 'tumu') return hal.isEmirleri;
-    return hal.isEmirleri.filter(function (i) { return i.is_turu === hal.aktifFiltre; });
+    var liste = hal.aktifFiltre === 'tumu'
+      ? hal.isEmirleri
+      : hal.isEmirleri.filter(function (i) { return i.is_turu === hal.aktifFiltre; });
+    if (hal.aktifFiltre !== 'tumu' && hal.aktifAltFiltre !== 'tumu') {
+      liste = liste.filter(function (i) { return (i.alt_tur || '') === hal.aktifAltFiltre; });
+    }
+    return liste;
   }
 
   function p2(n) { return String(n).padStart(2, '0'); }
@@ -76,12 +94,20 @@ var Uygulama = (function () {
   function guncelleEkrani() {
     var gorunurIsler = filtreliIsEmirleri();
     Arayuz.ozetGuncelle(hal.isEmirleri);
-    Arayuz.lejantGuncelle(hal.tarlalar);
+    Arayuz.lejantGuncelle(hal.tarlalar, 'mahsul-lejant');
+    Arayuz.lejantGuncelle(hal.tarlalar, 'tarlalarim-lejant');
     Arayuz.cipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, function (f) {
       hal.aktifFiltre = f;
+      hal.aktifAltFiltre = 'tumu';
+      guncelleEkrani();
+    });
+    Arayuz.altCipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, hal.aktifAltFiltre, function (alt) {
+      hal.aktifAltFiltre = alt;
       guncelleEkrani();
     });
     Harita.ciz(hal.tarlalar, islerTarlaGore(gorunurIsler), tarlaTiklandi);
+    HaritaTarlalarim.ciz(hal.tarlalar, {}, tarlaTiklandi);
+    tarlalarimBirKezOrtala();
     Arayuz.listeyiGuncelle(gorunurIsler, hal.tarlalarMap, tarlaTiklandi);
     if (hal.aciKartTarlaId) tarlaTiklandi(hal.aciKartTarlaId);
   }
@@ -250,10 +276,26 @@ var Uygulama = (function () {
   // ---- Baslatma ----
 
   function olaylariBagla() {
-    document.querySelectorAll('.sekme-buton').forEach(function (b) {
+    document.querySelectorAll('#ust-sekme-bar .sekme-buton').forEach(function (b) {
       b.addEventListener('click', function () {
-        var sekme = b.getAttribute('data-sekme');
-        document.querySelectorAll('.sekme-buton').forEach(function (x) { x.classList.toggle('aktif', x === b); });
+        var sekme = b.getAttribute('data-ust-sekme');
+        document.querySelectorAll('#ust-sekme-bar .sekme-buton').forEach(function (x) { x.classList.toggle('aktif', x === b); });
+        document.getElementById('tarlalarim-gorunumu').classList.toggle('gizli', sekme !== 'tarlalarim');
+        document.getElementById('faaliyet-gorunumu').classList.toggle('gizli', sekme !== 'faaliyet');
+        if (sekme === 'tarlalarim') {
+          HaritaTarlalarim.boyutGuncelle();
+          tarlalarimBirKezOrtala();
+        } else {
+          var altAktifButon = document.querySelector('#alt-sekme-bar .sekme-buton.aktif');
+          if (altAktifButon && altAktifButon.getAttribute('data-alt-sekme') === 'harita') Harita.boyutGuncelle();
+        }
+      });
+    });
+
+    document.querySelectorAll('#alt-sekme-bar .sekme-buton').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sekme = b.getAttribute('data-alt-sekme');
+        document.querySelectorAll('#alt-sekme-bar .sekme-buton').forEach(function (x) { x.classList.toggle('aktif', x === b); });
         document.getElementById('harita-gorunumu').classList.toggle('gizli', sekme !== 'harita');
         document.getElementById('liste-gorunumu').classList.toggle('gizli', sekme !== 'liste');
         if (sekme === 'harita') Harita.boyutGuncelle();
@@ -285,8 +327,12 @@ var Uygulama = (function () {
       return;
     }
 
+    document.querySelector('#ust-sekme-bar [data-ust-sekme="faaliyet"]').classList.add('aktif');
+    document.querySelector('#alt-sekme-bar [data-alt-sekme="harita"]').classList.add('aktif');
+    document.getElementById('faaliyet-gorunumu').classList.remove('gizli');
     document.getElementById('harita-gorunumu').classList.remove('gizli');
     Harita.baslat('harita');
+    HaritaTarlalarim.baslat('tarlalarim-harita');
     olaylariBagla();
 
     var onbellekTarlalar = Depo.oku('tarlalar');

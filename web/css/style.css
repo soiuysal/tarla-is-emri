@@ -108,9 +108,30 @@ button {
   border-color: var(--yesil);
 }
 
-/* Sekme bar: Harita / Liste */
+/* Ikinci kademe filtre: Faaliyet icinde is turu secilince alt_tur cipleri */
 
-#sekme-bar {
+#alt-filtre-cipler {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 10px;
+  overflow-x: auto;
+  background: var(--zemin);
+  border-bottom: 1px solid var(--kenarlik);
+  -webkit-overflow-scrolling: touch;
+}
+
+#alt-filtre-cipler.gizli { display: none; }
+
+.cip-ikincil {
+  font-size: 13px;
+  padding: 6px 14px;
+  min-height: 32px;
+}
+
+/* Sekme barlari: ust duzey (Tarlalarım / Faaliyet) ve Faaliyet icindeki
+   alt duzey (Harita / Liste) ayni gorunumu paylasir. */
+
+#ust-sekme-bar, #alt-sekme-bar {
   display: flex;
   background: var(--zemin);
   border-bottom: 1px solid var(--kenarlik);
@@ -144,9 +165,29 @@ main {
   inset: 0;
 }
 
-#harita {
+#harita, #tarlalarim-harita {
   width: 100%;
   height: 100%;
+}
+
+/* Faaliyet paneli kendi icinde Harita/Liste ikilisini barindirir: ust
+   duzey .gorunum'un icinde filtre + alt-sekme-bar sabit, geri kalan alan
+   (#faaliyet-govde) .alt-gorunum'lari aynen .gorunum gibi ust uste yigar. */
+
+#faaliyet-gorunumu {
+  display: flex;
+  flex-direction: column;
+}
+
+#faaliyet-govde {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.alt-gorunum {
+  position: absolute;
+  inset: 0;
 }
 
 /* Mahsul rozetleri: tarla uzerindeki isaret ve lejanttaki aciklama ayni

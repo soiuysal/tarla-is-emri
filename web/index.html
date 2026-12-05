@@ -27,20 +27,35 @@
   <div id="kuyruk-sayac" class="gizli"></div>
 </header>
 
-<div id="filtre-cipler"></div>
-
-<nav id="sekme-bar">
-  <button class="sekme-buton aktif" data-sekme="harita">Harita</button>
-  <button class="sekme-buton" data-sekme="liste">Liste</button>
+<nav id="ust-sekme-bar">
+  <button class="sekme-buton" data-ust-sekme="tarlalarim">Tarlalarım</button>
+  <button class="sekme-buton" data-ust-sekme="faaliyet">Faaliyet</button>
 </nav>
 
 <main>
-  <div id="harita-gorunumu" class="gorunum gizli">
-    <div id="harita"></div>
-    <div id="mahsul-lejant" class="mahsul-lejant"></div>
+  <div id="tarlalarim-gorunumu" class="gorunum gizli">
+    <div id="tarlalarim-harita"></div>
+    <div id="tarlalarim-lejant" class="mahsul-lejant"></div>
   </div>
-  <div id="liste-gorunumu" class="gorunum gizli">
-    <ul id="liste-icerik"></ul>
+
+  <div id="faaliyet-gorunumu" class="gorunum gizli">
+    <div id="filtre-cipler"></div>
+    <div id="alt-filtre-cipler" class="gizli"></div>
+
+    <nav id="alt-sekme-bar">
+      <button class="sekme-buton" data-alt-sekme="harita">Harita</button>
+      <button class="sekme-buton" data-alt-sekme="liste">Liste</button>
+    </nav>
+
+    <div id="faaliyet-govde">
+      <div id="harita-gorunumu" class="alt-gorunum gizli">
+        <div id="harita"></div>
+        <div id="mahsul-lejant" class="mahsul-lejant"></div>
+      </div>
+      <div id="liste-gorunumu" class="alt-gorunum gizli">
+        <ul id="liste-icerik"></ul>
+      </div>
+    </div>
   </div>
 </main>
 

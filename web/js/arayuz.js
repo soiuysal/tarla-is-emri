@@ -65,9 +65,44 @@ var Arayuz = (function () {
     });
   }
 
+  // ---- Ikinci kademe filtre: is turu secilince alt_tur cipleri ----
+  function altCipleriGuncelle(isEmirleri, aktifTur, aktifAltFiltre, tiklandiginda) {
+    var konteyner = document.getElementById('alt-filtre-cipler');
+    if (!konteyner) return;
+
+    var altTurler = [];
+    if (aktifTur !== 'tumu') {
+      isEmirleri.forEach(function (i) {
+        if (i.is_turu === aktifTur && i.alt_tur && altTurler.indexOf(i.alt_tur) === -1) altTurler.push(i.alt_tur);
+      });
+    }
+
+    if (!altTurler.length) {
+      konteyner.innerHTML = '';
+      konteyner.classList.add('gizli');
+      return;
+    }
+    konteyner.classList.remove('gizli');
+    konteyner.innerHTML = '';
+
+    var tumuCip = document.createElement('button');
+    tumuCip.className = 'cip cip-ikincil' + (aktifAltFiltre === 'tumu' ? ' secili' : '');
+    tumuCip.textContent = 'Tümü';
+    tumuCip.addEventListener('click', function () { tiklandiginda('tumu'); });
+    konteyner.appendChild(tumuCip);
+
+    altTurler.forEach(function (tur) {
+      var cip = document.createElement('button');
+      cip.className = 'cip cip-ikincil' + (aktifAltFiltre === tur ? ' secili' : '');
+      cip.textContent = tur;
+      cip.addEventListener('click', function () { tiklandiginda(tur); });
+      konteyner.appendChild(cip);
+    });
+  }
+
   // ---- Mahsul lejanti (harita uzerindeki renk/ikon aciklamasi) ----
-  function lejantGuncelle(tarlalar) {
-    var konteyner = document.getElementById('mahsul-lejant');
+  function lejantGuncelle(tarlalar, konteynerId) {
+    var konteyner = document.getElementById(konteynerId || 'mahsul-lejant');
     if (!konteyner) return;
     var mevcut = [];
     tarlalar.forEach(function (t) {
@@ -309,6 +344,7 @@ var Arayuz = (function () {
     ozetGuncelle: ozetGuncelle,
     lejantGuncelle: lejantGuncelle,
     cipleriGuncelle: cipleriGuncelle,
+    altCipleriGuncelle: altCipleriGuncelle,
     listeyiGuncelle: listeyiGuncelle,
     kartGoster: kartGoster,
     kartGizle: kartGizle,
