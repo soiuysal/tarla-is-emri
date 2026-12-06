@@ -68,8 +68,14 @@
     <div id="yonetici-harita-alan">
       <div id="yonetici-harita"></div>
       <a id="yonetici-sheet-link" class="sheet-link gizli" href="#" target="_blank" rel="noopener">Sheet'i aç ↗</a>
+      <button id="tarla-ekle-buton" type="button" class="tarla-ekle-buton">➕ Tarla ekle</button>
+      <div id="tarla-ekle-menu" class="tarla-ekle-menu gizli">
+        <button type="button" id="tarla-ekle-haritadan">✏️ Haritadan çiz</button>
+        <button type="button" id="tarla-ekle-dosya" disabled>📁 Dosyadan yükle <span>(yakında)</span></button>
+      </div>
       <button id="olcum-buton" type="button" class="olcum-buton">📏 Ölç</button>
       <div id="olcum-panel" class="olcum-panel gizli"></div>
+      <div id="tarla-ciz-panel" class="olcum-panel tarla-ciz-panel gizli"></div>
     </div>
   </div>
 </main>
@@ -137,6 +143,7 @@
 <script src="js/kuyruk.js"></script>
 <script src="js/konum.js"></script>
 <script src="js/olcum.js"></script>
+<script src="js/tarla-ciz.js"></script>
 <script src="js/harita.js"></script>
 <script src="js/arayuz.js"></script>
 <script src="js/app.js"></script>

@@ -561,7 +561,7 @@ main {
 
 .sheet-link {
   position: absolute;
-  top: 10px;
+  top: 102px;
   right: 10px;
   z-index: 450;
   background: #1565c0;
@@ -753,3 +753,79 @@ main {
 }
 
 .olcum-aktif { cursor: crosshair; }
+
+/* Yeni tarla cizme (yonetici haritasi) */
+
+.tarla-ekle-buton {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 450;
+  background: #2e7d32;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 40px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.tarla-ekle-menu {
+  position: absolute;
+  top: 56px;
+  right: 10px;
+  z-index: 470;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.tarla-ekle-menu button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #2e7d32;
+  background: #fff;
+  color: #2e7d32;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tarla-ekle-menu button:disabled { border-color: #bbb; color: #888; }
+.tarla-ekle-menu button span { font-weight: 400; font-size: 12px; }
+
+.tarla-ciz-panel { max-height: 70%; overflow-y: auto; }
+
+.tc-birincil, .olcum-eylemler .tc-birincil-satir {
+  min-height: 44px;
+  border: none;
+  background: #2e7d32;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.tc-birincil { width: 100%; margin-top: 8px; }
+.olcum-eylemler .tc-birincil-satir { flex: 1; }
+.tarla-ciz-panel button:disabled { opacity: 0.5; }
+
+.tc-etiket { display: block; margin: 8px 0 4px; font-size: 13px; font-weight: 700; color: #455a64; }
+.tc-girdi {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--kenarlik);
+  border-radius: 8px;
+  font-size: 16px;
+  background: #fff;
+}
+.tc-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.tc-hata { color: #b71c1c; font-size: 13px; font-weight: 700; min-height: 18px; margin: 6px 0; }
+.tc-not { font-size: 12px; color: #607d8b; margin: 6px 0 8px; }

@@ -206,9 +206,16 @@ var Olcum = (function () {
       bildir();
     }
 
+    function noktalarAyarla(liste) {
+      durum.noktalar = liste.map(function (n) { return { enlem: n.enlem, boylam: n.boylam }; });
+      cizimiYenile(true);
+      bildir();
+    }
+
     map.on('click', haritaTiklandi);
 
     return {
+      noktalarAyarla: noktalarAyarla,
       ac: ac,
       kapat: kapat,
       geriAl: geriAl,

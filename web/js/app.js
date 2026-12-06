@@ -503,6 +503,16 @@ var Uygulama = (function () {
     });
   }
 
+  // Yeni tarla eklenince listeyi bir kez tazeler (5 dakikalik dongu ayri calisir).
+  function yoneticiTarlalariTazele() {
+    Api.get('tarlalar').then(function (yanit) {
+      if (!yanit.ok) return;
+      hal.tarlalar = yanit.tarlalar;
+      hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
+      yoneticiEkraniGuncelle();
+    }).catch(function () { /* sonraki 5 dakikalik yenilemede duzelir */ });
+  }
+
   function yoneticiDurumuYukle(ilkYukleme) {
     if (!ilkYukleme && document.visibilityState !== 'visible') {
       yoneticiPlanlaDurumPoll();
@@ -568,12 +578,24 @@ var Uygulama = (function () {
     document.getElementById('olcum-buton').addEventListener('click', function () { olcum.ac('mesafe'); });
   }
 
+  function yoneticiTarlaCiziminiBagla() {
+    TarlaCiz.baglan(HaritaYonetici.harita(), {
+      acilisTiklamasiEngelle: function (acik) {
+        hal.olcumAcik = acik;
+        if (acik) yoneticiKartiKapat();
+      },
+      tarlalarYenile: yoneticiTarlalariTazele,
+      toast: Arayuz.toastGoster
+    });
+  }
+
   function yoneticiBaslat() {
     document.getElementById('yonetici-gorunumu').classList.remove('gizli');
     document.getElementById('ust-sekme-bar').classList.add('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
     HaritaYonetici.baslat('yonetici-harita');
     yoneticiOlcumunuBagla();
+    yoneticiTarlaCiziminiBagla();
     yoneticiOlaylariBagla();
     yoneticiTarlalariYukle();
     yoneticiDurumuYukle(true);

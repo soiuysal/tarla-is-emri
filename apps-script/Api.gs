@@ -13,13 +13,14 @@ var EYLEM_ROLLER = {
   ozet: ['yonetici'],
   gecmis: ['yonetici'],
   tarla_ekle: ['yonetici'],
+  tarla_guncelle: ['yonetici'],
   tarla_isleri: ['yonetici']
 };
 
 var EYLEM_YONTEM = {
   tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET',
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST',
-  tarla_ekle: 'POST'
+  tarla_ekle: 'POST', tarla_guncelle: 'POST'
 };
 
 function doGet(e) {
