@@ -12,9 +12,9 @@ var RENK = { yapilacak: '#d32f2f', devam: '#f9a825', tamam: '#2e7d32', pasif: '#
 // mahsul alani bos olan (5 tarla) ya da bu listede olmayan mahsuller icin
 // RENK.pasif ve ikonsuz gosterim devam eder.
 var MAHSUL_BILGI = {
-  'Buğday': { renk: '#9c7a3c', ikon: '🌾' },
+  'Buğday': { renk: '#fbc02d', ikon: '🌾' },
   'Ayçiçeği': { renk: '#6a4c93', ikon: '🌻' },
-  'Kanola': { renk: '#5c7a99', resim: 'icons/mahsul-kanola.png' }
+  'Kanola': { renk: '#1976d2', resim: 'icons/mahsul-kanola.png' }
 };
 var MAHSUL_SIRA = ['Buğday', 'Ayçiçeği', 'Kanola'];
 
@@ -40,7 +40,9 @@ function _oncelikliRenkAdi(islerListesi) {
 function _haritaOlustur() {
   var map, katmanGrubu;
   var tiklaGeriCagir = null;
-  var MAHSUL_ISARET_BOYUT = 12;
+  var mahsulIsaretListesi = [];
+  var MAHSUL_ISARET_BOYUT = 16;
+  var MAHSUL_ISARET_MIN_ZOOM = 15;
 
   function baslat(konteynerId) {
     map = L.map(konteynerId, { tap: true }).setView([40.4, 26.6], 13);
@@ -58,7 +60,19 @@ function _haritaOlustur() {
     L.control.layers({ 'Uydu': uydu, 'Harita': osm }, {}, { position: 'topright' }).addTo(map);
 
     katmanGrubu = L.layerGroup().addTo(map);
+    map.on('zoomend', _mahsulIsaretGorunurluguGuncelle);
     return map;
+  }
+
+  // Rozet boyutu sabit kalir, ama tarladan yeterince uzaklasinca (zoom < 15)
+  // tamamen kaybolur; yakinlasinca geri gelir (kullanici talebi).
+  function _mahsulIsaretGorunurluguGuncelle() {
+    if (!map) return;
+    var goster = map.getZoom() >= MAHSUL_ISARET_MIN_ZOOM;
+    mahsulIsaretListesi.forEach(function (isaret) {
+      var el = isaret.getElement();
+      if (el) el.style.display = goster ? '' : 'none';
+    });
   }
 
   // Ilk veri gelince haritayi tarlalarin bulundugu bolgeye (ornegin Evrese)
@@ -75,6 +89,7 @@ function _haritaOlustur() {
   function ciz(tarlalar, islerTarlaGore, tiklandiginda) {
     tiklaGeriCagir = tiklandiginda;
     katmanGrubu.clearLayers();
+    mahsulIsaretListesi = [];
 
     tarlalar.forEach(function (t) {
       if (!t.geometri) return;
@@ -93,10 +108,10 @@ function _haritaOlustur() {
       }).addTo(katmanGrubu);
       katman.on('click', function () { if (tiklaGeriCagir) tiklaGeriCagir(t.tarla_id); });
 
-      // Rozet boyutu zoom ne olursa olsun sabit kalir (tarla sinirinin
-      // cizgi kalinligi gibi); kullanici buyuyup kuculmesini istemedi.
+      // Rozet boyutu sabit (tarla sinirinin cizgi kalinligi gibi); sadece
+      // uzaktan (zoom < 15) tamamen gizlenir.
       if (!renk && mahsulBilgi && t.merkez && t.merkez.enlem && t.merkez.boylam) {
-        L.marker([t.merkez.enlem, t.merkez.boylam], {
+        var isaret = L.marker([t.merkez.enlem, t.merkez.boylam], {
           icon: L.divIcon({
             className: 'mahsul-isaret', html: _mahsulRozetHtml(t.mahsul, MAHSUL_ISARET_BOYUT),
             iconSize: [MAHSUL_ISARET_BOYUT, MAHSUL_ISARET_BOYUT],
@@ -105,8 +120,11 @@ function _haritaOlustur() {
           interactive: false,
           keyboard: false
         }).addTo(katmanGrubu);
+        mahsulIsaretListesi.push(isaret);
       }
     });
+
+    _mahsulIsaretGorunurluguGuncelle();
   }
 
   function git(enlem, boylam, zoom) {

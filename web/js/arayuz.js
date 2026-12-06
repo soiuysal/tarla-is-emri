@@ -107,24 +107,28 @@ var Arayuz = (function () {
     if (!konteyner) return;
 
     var alanlar = {};
-    var belirsizAlan = 0;
     tarlalar.forEach(function (t) {
       var alan = Number(t.alan_da) || 0;
       if (t.mahsul && Harita.MAHSUL_SIRA.indexOf(t.mahsul) > -1) {
         alanlar[t.mahsul] = (alanlar[t.mahsul] || 0) + alan;
-      } else {
-        belirsizAlan += alan;
       }
     });
 
+    // Varsayilan olarak kompakt (sadece rozet + ad); tiklaninca dekar
+    // degerleri de gorunur (CSS .genisletilmis). Ekranda az yer kaplasin
+    // diye mahsulu girilmemis tarlalar bu lejantta hic gosterilmez.
     var satirlar = Harita.MAHSUL_SIRA.filter(function (ad) { return alanlar[ad]; }).map(function (ad) {
-      return '<div class="lejant-satir">' + Harita.mahsulRozetHtml(ad, 20) + '<span>' + esc(ad) + ' · ' + sayiStr(alanlar[ad]) + ' da</span></div>';
+      return '<div class="lejant-satir">' + Harita.mahsulRozetHtml(ad, 20) +
+        '<span>' + esc(ad) + '<span class="lejant-deger"> · ' + sayiStr(alanlar[ad]) + ' da</span></span></div>';
     });
-    if (belirsizAlan > 0) {
-      satirlar.push('<div class="lejant-satir">' + Harita.mahsulRozetHtml(null, 20) + '<span>Mahsul girilmemiş · ' + sayiStr(belirsizAlan) + ' da</span></div>');
-    }
 
     konteyner.innerHTML = satirlar.join('');
+    if (!konteyner.dataset.tiklamaBagli) {
+      konteyner.dataset.tiklamaBagli = '1';
+      konteyner.addEventListener('click', function () {
+        konteyner.classList.toggle('genisletilmis');
+      });
+    }
   }
 
   // ---- Faaliyet ozeti: gorunur (filtrelenmis) islerin toplam/tamamlanan/

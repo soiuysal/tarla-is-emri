@@ -269,10 +269,15 @@ main {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  pointer-events: none;
+  cursor: pointer;
 }
 
 .mahsul-lejant:empty { display: none; }
+
+/* Dekar degerleri sadece lejanta tiklaninca gorunur; varsayilan kompakt
+   kalir (ekranda az yer kaplasin). */
+.lejant-deger { display: none; }
+.mahsul-lejant.genisletilmis .lejant-deger { display: inline; }
 
 .lejant-satir {
   display: flex;
