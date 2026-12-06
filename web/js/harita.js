@@ -57,19 +57,12 @@ function _haritaOlustur() {
     // yakinlasilabilir.
     map = L.map(konteynerId, { tap: true, maxZoom: 20 }).setView([40.4, 26.6], 13);
 
-    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      attribution: '&copy; OpenStreetMap katkida bulunanlar'
-    });
-
-    var uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    // Sadece uydu katmani kullanilir (tarlalari gormek icin); katman secici yok.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 20,
       maxNativeZoom: 18,
       attribution: 'Esri, Maxar, Earthstar Geographics, GIS Kullanici Toplulugu'
     }).addTo(map);
-
-    L.control.layers({ 'Uydu': uydu, 'Harita': osm }, {}, { position: 'topright' }).addTo(map);
 
     katmanGrubu = L.layerGroup().addTo(map);
     konumKatmanGrubu = L.layerGroup().addTo(map);
