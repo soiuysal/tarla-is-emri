@@ -208,6 +208,7 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 | `not_ekle` | POST | şoför | `is_id`, `not` |
 | `konum` | POST | şoför | `enlem`, `boylam`, `dogruluk_m`. `Konumlar`'daki satırın üzerine yazar |
 | `ozet` | GET | yönetici | Günün sayıları, şoför başına tamamlanan iş sayısı. Yönetici ayrıca tarih aralığı filtresiyle `durum` çağırabilir |
+| `gecmis` | GET | yönetici | `is_id`. O iş emrinin `Kayitlar`'daki tam değişiklik geçmişi (yönetici ekranı iş kartında) |
 
 - Her POST bir `istemci_islem_id` (UUID) taşır. Aynı id ikinci kez gelirse işlem tekrarlanmaz ve önceki sonuç döner. Bu, çevrimdışı kuyruktan gelen tekrar denemeleri için gerekli.
 - Her durum değişikliği `Kayitlar`'a yazılır.
@@ -217,8 +218,11 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 **Tarla:** `tarla_id`, `ad`, `koy`, `mahsul`, `alan_da`, `merkez`, `yol_tarifi_url`, `geometri`
 **İş emri:** `is_id`, `tarla_id`, `planlanan_tarih`, `is_turu`, `kisaltma`, `alt_tur`, `alan_da`, `girdiler` [{`ad`, `doz`, `birim`, `toplam`}], `plan_notu`, `durum`, `ilerleme_yuzde`, `baslayanlar`, `baslama_zamani`, `tamamlayan`, `tamamlanma_zamani`, `sofor_notu`
 **Konum:** `sofor`, `enlem`, `boylam`, `zaman`
+**Geçmiş** (`gecmis` eylemi, sadece yönetici): `is_id`, `zaman`, `sofor`, `eylem`, `onceki_durum`, `yeni_durum`, `deger`
 
 Başka hiçbir alan gönderilmez. `ic_not`, `ada`, `parsel` ve telefon numaraları bu listede yoktur.
+
+`durum` yanıtında yöneticiye ek olarak `sheet_url` (Operasyon Sheet'inin linki) gönderilir; bu alan şoföre hiç gönderilmez ve repoda sabit olarak durmaz, sadece kimlik doğrulanmış API yanıtında gelir (bölüm 9, 12).
 
 ### 7.4 Görünürlük kuralları (`durum` eylemi)
 - Şoför görür: durumu Yapılacak, Başlandı ya da Yarım kaldı olan ve `planlanan_tarih <= bugün` olan işler (bitmeyen işler açık kalır), artı **bugün** tamamlanan işler (yeşil göstermek için).

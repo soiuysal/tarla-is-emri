@@ -14,7 +14,17 @@ var Uygulama = (function () {
     durumZamanlayici: null,
     aciKartTarlaId: null,
     haritaOrtalandiMi: false,
-    tarlalarimOrtalandiMi: false
+    tarlalarimOrtalandiMi: false,
+    // Yonetici ekrani (CLAUDE.md bolum 9) kendi alanlarini kullanir, sofor
+    // akisiyla karismaz.
+    yoneticiTarihAnahtari: 'bugun',
+    yoneticiSeciliTarih: null,
+    yoneticiIsEmirleri: [],
+    konumlar: [],
+    yoneticiAciKartTarlaId: null,
+    yoneticiDurumZamanlayici: null,
+    yoneticiYenilemeSaniye: 20,
+    yoneticiHaritaOrtalandiMi: false
   };
 
   function haritayiBirKezOrtala() {
@@ -287,6 +297,153 @@ var Uygulama = (function () {
     hal.durumZamanlayici = setTimeout(function () { durumuYukle(false); }, hal.yenilemeSaniye * 1000);
   }
 
+  // ======== Yonetici ekrani (CLAUDE.md bolum 9) ========
+
+  function yTarihStr(d) {
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  }
+
+  // "Bu hafta" Pazartesi'den Pazar'a hesaplanir (TR takvim alfabesi).
+  function yoneticiTarihAraligi() {
+    var simdi = new Date();
+    if (hal.yoneticiTarihAnahtari === 'yarin') {
+      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1);
+      return { baslangic: yTarihStr(yarin), bitis: yTarihStr(yarin), etiket: 'Yarın' };
+    }
+    if (hal.yoneticiTarihAnahtari === 'hafta') {
+      var gun = simdi.getDay();
+      var pazartesiFark = gun === 0 ? -6 : 1 - gun;
+      var pazartesi = new Date(simdi); pazartesi.setDate(pazartesi.getDate() + pazartesiFark);
+      var pazar = new Date(pazartesi); pazar.setDate(pazar.getDate() + 6);
+      return { baslangic: yTarihStr(pazartesi), bitis: yTarihStr(pazar), etiket: 'Bu hafta' };
+    }
+    if (hal.yoneticiTarihAnahtari === 'sec') {
+      var secili = hal.yoneticiSeciliTarih || yTarihStr(simdi);
+      return { baslangic: secili, bitis: secili, etiket: secili };
+    }
+    return { baslangic: yTarihStr(simdi), bitis: yTarihStr(simdi), etiket: 'Bugün' };
+  }
+
+  function yoneticiHaritayiBirKezOrtala() {
+    if (hal.yoneticiHaritaOrtalandiMi || !hal.tarlalar.length) return;
+    hal.yoneticiHaritaOrtalandiMi = true;
+    HaritaYonetici.ilkGorunumeSigdir(hal.tarlalar);
+  }
+
+  function yoneticiEkraniGuncelle() {
+    var aralik = yoneticiTarihAraligi();
+    Arayuz.yoneticiTarihCipleriGuncelle(hal.yoneticiTarihAnahtari, function (anahtar) {
+      hal.yoneticiTarihAnahtari = anahtar;
+      document.getElementById('yonetici-tarih-sec').classList.toggle('gizli', anahtar !== 'sec');
+      yoneticiDurumuYukle(false);
+    });
+    document.getElementById('yonetici-tarih-sec').classList.toggle('gizli', hal.yoneticiTarihAnahtari !== 'sec');
+
+    Arayuz.yoneticiOzetGuncelle(hal.yoneticiIsEmirleri, aralik.etiket);
+
+    HaritaYonetici.ciz(hal.tarlalar, islerTarlaGore(hal.yoneticiIsEmirleri), yoneticiTarlaTiklandi);
+    HaritaYonetici.konumlariGuncelle(hal.konumlar);
+    yoneticiHaritayiBirKezOrtala();
+
+    if (hal.yoneticiAciKartTarlaId) yoneticiTarlaTiklandi(hal.yoneticiAciKartTarlaId);
+  }
+
+  function yoneticiTarlaTiklandi(tarlaId) {
+    var tarla = hal.tarlalarMap[tarlaId];
+    if (!tarla) return;
+    hal.yoneticiAciKartTarlaId = tarlaId;
+    var isler = islerTarlaGore(hal.yoneticiIsEmirleri)[tarlaId] || [];
+    Arayuz.yoneticiKartGoster({
+      tarla: tarla,
+      isler: isler,
+      eylemler: { geriAl: yoneticiEylemGeriAl, gecmisGetir: yoneticiGecmisGetir }
+    });
+  }
+
+  function yoneticiKartiKapat() {
+    hal.yoneticiAciKartTarlaId = null;
+    Arayuz.kartGizle();
+  }
+
+  function yoneticiEylemGeriAl(isId) {
+    Arayuz.onayAc('Bu işin son durumunu geri almak istiyor musun?', function () {
+      Kuyruk.ekle('geri_al', { is_id: isId });
+      Arayuz.toastGoster('Geri alma gönderildi, kısa süre içinde güncellenecek.', 'bilgi');
+    });
+  }
+
+  function yoneticiGecmisGetir(isId, callback) {
+    Api.get('gecmis', { is_id: isId }).then(function (yanit) {
+      callback(yanit.ok ? yanit.kayitlar : []);
+    }).catch(function () { callback([]); });
+  }
+
+  function yoneticiTarlalariYukle() {
+    Api.get('tarlalar').then(function (yanit) {
+      if (!yanit.ok) return;
+      hal.tarlalar = yanit.tarlalar;
+      hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
+      yoneticiEkraniGuncelle();
+    }).catch(function () { /* ag hatasi: bir sonraki denemede duzelir */ }).finally(function () {
+      setTimeout(yoneticiTarlalariYukle, 5 * 60 * 1000);
+    });
+  }
+
+  function yoneticiDurumuYukle(ilkYukleme) {
+    if (!ilkYukleme && document.visibilityState !== 'visible') {
+      yoneticiPlanlaDurumPoll();
+      return;
+    }
+    var aralik = yoneticiTarihAraligi();
+    Api.get('durum', { baslangic: aralik.baslangic, bitis: aralik.bitis }).then(function (yanit) {
+      if (!yanit.ok) { yoneticiPlanlaDurumPoll(); return; }
+      hal.yoneticiIsEmirleri = yanit.is_emirleri;
+      hal.konumlar = yanit.konumlar || [];
+      hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
+      Arayuz.sheetLinkAyarla(yanit.sheet_url || null);
+      yoneticiEkraniGuncelle();
+      yoneticiPlanlaDurumPoll();
+    }).catch(function () { yoneticiPlanlaDurumPoll(); });
+  }
+
+  function yoneticiPlanlaDurumPoll() {
+    if (hal.yoneticiDurumZamanlayici) clearTimeout(hal.yoneticiDurumZamanlayici);
+    hal.yoneticiDurumZamanlayici = setTimeout(function () { yoneticiDurumuYukle(false); }, hal.yoneticiYenilemeSaniye * 1000);
+  }
+
+  function yoneticiOlaylariBagla() {
+    document.getElementById('tarla-karti-arkaplan').addEventListener('click', yoneticiKartiKapat);
+    var kapatButon = document.getElementById('tarla-karti-kapat');
+    if (kapatButon) kapatButon.addEventListener('click', yoneticiKartiKapat);
+    document.getElementById('onay-modal-arkaplan').addEventListener('click', Arayuz.onayModalKapat);
+    document.getElementById('faaliyet-ozet-detay-arkaplan').addEventListener('click', Arayuz.faaliyetOzetDetayKapat);
+
+    document.getElementById('yonetici-tarih-sec').addEventListener('change', function (e) {
+      hal.yoneticiSeciliTarih = e.target.value;
+      if (hal.yoneticiSeciliTarih) yoneticiDurumuYukle(false);
+    });
+
+    Kuyruk.dinle(Arayuz.kuyrukSayaciGuncelle);
+    Kuyruk.sonucDinle(function (kayit, yanit) {
+      Arayuz.kuyrukSonucBildir(kayit, yanit);
+      if (kayit.eylem === 'geri_al') yoneticiDurumuYukle(false);
+    });
+    Arayuz.kuyrukSayaciGuncelle(Kuyruk.sayisi());
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') yoneticiDurumuYukle(false);
+    });
+  }
+
+  function yoneticiBaslat() {
+    document.getElementById('yonetici-gorunumu').classList.remove('gizli');
+    document.getElementById('ozet-satir').textContent = 'Yönetici';
+    HaritaYonetici.baslat('yonetici-harita');
+    yoneticiOlaylariBagla();
+    yoneticiTarlalariYukle();
+    yoneticiDurumuYukle(true);
+  }
+
   // ---- Baslatma ----
 
   function olaylariBagla() {
@@ -338,7 +495,7 @@ var Uygulama = (function () {
       return;
     }
     if (Oturum.mod() === 'yonetici') {
-      document.getElementById('yonetici-yer-tutucu').classList.remove('gizli');
+      yoneticiBaslat();
       return;
     }
 

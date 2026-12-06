@@ -37,8 +37,14 @@ function _oncelikliRenkAdi(islerListesi) {
 
 // Her cagrı bagimsiz bir Leaflet haritasi (kendi map/katmanGrubu durumuyla)
 // uretir; Tarlalarim ve Faaliyet panelleri ayri birer ornek kullanir.
+function _escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
 function _haritaOlustur() {
-  var map, katmanGrubu;
+  var map, katmanGrubu, konumKatmanGrubu;
   var tiklaGeriCagir = null;
   var mahsulIsaretListesi = [];
   var MAHSUL_ISARET_BOYUT = 16;
@@ -60,8 +66,32 @@ function _haritaOlustur() {
     L.control.layers({ 'Uydu': uydu, 'Harita': osm }, {}, { position: 'topright' }).addTo(map);
 
     katmanGrubu = L.layerGroup().addTo(map);
+    konumKatmanGrubu = L.layerGroup().addTo(map);
     map.on('zoomend', _mahsulIsaretGorunurluguGuncelle);
     return map;
+  }
+
+  // Soforlerin son konumlarini isim + "x dk once" etiketiyle gosterir
+  // (sadece Yonetici haritasi kullanir; CLAUDE.md bolum 9). 15 dakikadan
+  // eski konumlar gri gosterilir; sunucu zaten 2 saatten eskileri hic
+  // gondermez.
+  function konumlariGuncelle(konumlar) {
+    if (!konumKatmanGrubu) return;
+    konumKatmanGrubu.clearLayers();
+    (konumlar || []).forEach(function (k) {
+      if (k.enlem == null || k.boylam == null || k.enlem === '' || k.boylam === '') return;
+      var dakika = Math.round((Date.now() - Date.parse(k.zaman)) / 60000);
+      if (isNaN(dakika)) dakika = 0;
+      var eski = dakika > 15;
+      var etiket = dakika < 1 ? 'az önce' : dakika + ' dk önce';
+      var html = '<div class="sofor-konum-nokta' + (eski ? ' eski' : '') + '"></div>' +
+        '<div class="sofor-konum-etiket' + (eski ? ' eski' : '') + '">' + _escHtml(k.sofor) + ' · ' + etiket + '</div>';
+      L.marker([k.enlem, k.boylam], {
+        icon: L.divIcon({ className: 'sofor-konum-isaret', html: html, iconSize: null }),
+        interactive: false,
+        keyboard: false
+      }).addTo(konumKatmanGrubu);
+    });
   }
 
   // Rozet boyutu sabit kalir, ama tarladan yeterince uzaklasinca (zoom < 15)
@@ -137,7 +167,7 @@ function _haritaOlustur() {
 
   return {
     baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle, ilkGorunumeSigdir: ilkGorunumeSigdir,
-    mahsulRozetHtml: _mahsulRozetHtml, MAHSUL_SIRA: MAHSUL_SIRA
+    mahsulRozetHtml: _mahsulRozetHtml, MAHSUL_SIRA: MAHSUL_SIRA, konumlariGuncelle: konumlariGuncelle
   };
 }
 
@@ -148,3 +178,7 @@ var Harita = _haritaOlustur();
 // Tarlalarim panelinin haritasi: her zaman bos is listesiyle cizilir, bu
 // yuzden ciz() durum renklerini hic uretmez, sadece mahsule gore boyar.
 var HaritaTarlalarim = _haritaOlustur();
+
+// Yonetici panelinin haritasi: Faaliyet ile ayni durum renklerini kullanir,
+// ek olarak soforlerin son konumlarini gosterir (konumlariGuncelle).
+var HaritaYonetici = _haritaOlustur();

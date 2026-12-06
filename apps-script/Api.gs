@@ -10,11 +10,12 @@ var EYLEM_ROLLER = {
   geri_al: ['sofor', 'yonetici'],
   not_ekle: ['sofor'],
   konum: ['sofor'],
-  ozet: ['yonetici']
+  ozet: ['yonetici'],
+  gecmis: ['yonetici']
 };
 
 var EYLEM_YONTEM = {
-  tarlalar: 'GET', durum: 'GET', ozet: 'GET',
+  tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET',
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST'
 };
 
@@ -48,6 +49,7 @@ function istekIsle_(e, yontem) {
       case 'tarlalar': sonuc = eylemTarlalar_(kimlik); break;
       case 'durum': sonuc = eylemDurum_(params, kimlik); break;
       case 'ozet': sonuc = eylemOzet_(params, kimlik); break;
+      case 'gecmis': sonuc = eylemGecmis_(params, kimlik); break;
       default: sonuc = yaziEylemi_(action, params, kimlik);
     }
     return jsonYanit_(sonuc);

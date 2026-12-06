@@ -93,7 +93,7 @@ function eylemDurum_(params, kimlik) {
 
   var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
 
-  return {
+  var sonuc = {
     ok: true,
     sunucu_zamani: Utilities.formatDate(new Date(), tz, "yyyy-MM-dd'T'HH:mm:ss"),
     yenileme_saniye: Number(ayarlar.yenileme_saniye) || 20,
@@ -101,6 +101,13 @@ function eylemDurum_(params, kimlik) {
     is_emirleri: isEmirleri,
     konumlar: konumlariGetir_(tz)
   };
+  // Operasyon Sheet linki sadece yoneticiye gonderilir; repoda hic yer
+  // almaz, sadece kimlik dogrulanmis API yanitinda doner (CLAUDE.md
+  // bolum 1, 9 ve 12).
+  if (kimlik.rol === 'yonetici') {
+    sonuc.sheet_url = SpreadsheetApp.getActiveSpreadsheet().getUrl();
+  }
+  return sonuc;
 }
 
 function tarihStrYap_(deger, tz) {

@@ -189,6 +189,88 @@ var Arayuz = (function () {
     document.getElementById('faaliyet-ozet-detay-arkaplan').classList.add('gizli');
   }
 
+  // ---- Yonetici ekrani: tarih filtresi cipleri ----
+  var YONETICI_TARIH_SECENEKLERI = [
+    { anahtar: 'bugun', etiket: 'Bugün' },
+    { anahtar: 'yarin', etiket: 'Yarın' },
+    { anahtar: 'hafta', etiket: 'Bu hafta' },
+    { anahtar: 'sec', etiket: 'Tarih seç' }
+  ];
+
+  function yoneticiTarihCipleriGuncelle(aktifAnahtar, tiklandiginda) {
+    var konteyner = document.getElementById('yonetici-tarih-cipler');
+    if (!konteyner) return;
+    konteyner.innerHTML = '';
+    YONETICI_TARIH_SECENEKLERI.forEach(function (secenek) {
+      var cip = document.createElement('button');
+      cip.className = 'cip' + (aktifAnahtar === secenek.anahtar ? ' secili' : '');
+      cip.textContent = secenek.etiket;
+      cip.addEventListener('click', function () { tiklandiginda(secenek.anahtar); });
+      konteyner.appendChild(cip);
+    });
+  }
+
+  // ---- Yonetici ekrani: filtrelenmis donemin ozeti (toplam/tamamlanan/
+  // kalan donum, is sayilari, sofor basina bugun tamamlanan) ----
+  function _yoneticiMetrikleriHesapla(isler) {
+    var m = _faaliyetMetrikleriHesapla(isler);
+    var soforBasina = {};
+    isler.forEach(function (i) {
+      if (i.durum === 'Tamamlandı' && i.tamamlayan) {
+        soforBasina[i.tamamlayan] = (soforBasina[i.tamamlayan] || 0) + 1;
+      }
+    });
+    m.soforBasina = soforBasina;
+    return m;
+  }
+
+  function yoneticiOzetGuncelle(isler, donemEtiketi) {
+    var satir = document.getElementById('yonetici-ozet-satir');
+    if (!satir) return;
+    var m = _yoneticiMetrikleriHesapla(isler);
+
+    if (!isler.length) {
+      satir.textContent = donemEtiketi + ' için iş yok.';
+    } else {
+      satir.textContent = donemEtiketi + ': ' + sayiStr(m.toplamAlan) + ' da · tamamlanan %' + m.yuzde;
+    }
+    satir.onclick = function () { yoneticiOzetDetayAc(isler, donemEtiketi); };
+  }
+
+  function yoneticiOzetDetayAc(isler, donemEtiketi) {
+    var m = _yoneticiMetrikleriHesapla(isler);
+
+    var html = '<h3>' + esc(donemEtiketi) + ' özeti</h3>';
+    html += '<div class="ozet-detay-satir"><span>Toplam iş</span><span>' + isler.length + '</span></div>';
+    html += '<div class="ozet-detay-satir"><span>Yapılacak / Devam / Tamamlandı</span><span>' +
+      m.sayac.yapilacak + ' / ' + m.sayac.devam + ' / ' + m.sayac.tamam + '</span></div>';
+    html += '<div class="ozet-detay-satir"><span>Toplam alan</span><span>' + sayiStr(m.toplamAlan) + ' da</span></div>';
+    html += '<div class="ozet-detay-satir"><span>Tamamlanan</span><span>' + sayiStr(m.tamamAlan) + ' da (%' + m.yuzde + ')</span></div>';
+    html += '<div class="ozet-detay-satir"><span>Kalan</span><span>' + sayiStr(m.kalanAlan) + ' da</span></div>';
+
+    var soforSatirlari = Object.keys(m.soforBasina);
+    if (soforSatirlari.length) {
+      html += '<div class="ozet-detay-satir"><span>Şoför başına tamamlanan</span><span>' +
+        soforSatirlari.map(function (ad) { return esc(ad) + ' (' + m.soforBasina[ad] + ')'; }).join(', ') +
+        '</span></div>';
+    }
+
+    document.getElementById('faaliyet-ozet-detay-icerik').innerHTML = html;
+    document.getElementById('faaliyet-ozet-detay').classList.remove('gizli');
+    document.getElementById('faaliyet-ozet-detay-arkaplan').classList.remove('gizli');
+  }
+
+  function sheetLinkAyarla(url) {
+    var a = document.getElementById('yonetici-sheet-link');
+    if (!a) return;
+    if (url) {
+      a.href = url;
+      a.classList.remove('gizli');
+    } else {
+      a.classList.add('gizli');
+    }
+  }
+
   // ---- Liste gorunumu ----
   var DURUM_ONCELIK = { 'Yapılacak': 0, 'Başlandı': 1, 'Yarım kaldı': 1, 'Tamamlandı': 2 };
 
@@ -307,6 +389,98 @@ var Arayuz = (function () {
     return m ? m[1] + ':' + m[2] : '';
   }
 
+  // ---- Yonetici ekrani: tarla karti (sadece goruntuleme + geri al + tam
+  // gecmis; CLAUDE.md bolum 9) ----
+  var GECMIS_EYLEM_METNI = {
+    basla: 'başlattı', yarim: 'yarım bildirdi', tamamla: 'tamamladı',
+    geri_al: 'geri aldı', not_ekle: 'not ekledi'
+  };
+
+  function yoneticiKartGoster(ctx) {
+    var tarla = ctx.tarla, isler = ctx.isler, eylemler = ctx.eylemler;
+    var el = document.getElementById('tarla-karti-icerik');
+
+    var html = '<h2>' + esc(tarla.ad) + '</h2>';
+    html += '<div class="tarla-karti-alt-bilgi">' + esc(tarla.koy || '') +
+      (tarla.mahsul ? ' · ' + esc(tarla.mahsul) : '') +
+      (tarla.alan_da ? ' · ' + sayiStr(tarla.alan_da) + ' da' : '') + '</div>';
+
+    if (!isler.length) {
+      html += '<p class="plan-notu">Bu tarlada seçili dönemde iş yok.</p>';
+    } else {
+      isler.forEach(function (i) {
+        html += '<div class="is-blok" data-is-id="' + esc(i.is_id) + '">';
+        html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
+          '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
+          (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
+        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + '</div>';
+
+        (i.girdiler || []).forEach(function (g) {
+          html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + sayiStr(g.doz) + ' ' + esc(g.birim) + '/da' +
+            (g.toplam !== '' ? ' → toplam ' + sayiStr(g.toplam) + ' ' + esc(g.birim) : '') + '</div>';
+        });
+
+        if (i.plan_notu) html += '<div class="plan-notu">Not: ' + esc(i.plan_notu) + '</div>';
+
+        var durumBilgisi = '';
+        if (i.baslayanlar) durumBilgisi += esc(i.baslayanlar) + ' başladı' + (i.baslama_zamani ? ' (' + saatStr(i.baslama_zamani) + ')' : '') + '. ';
+        if (i.durum === 'Yarım kaldı' && i.sofor_notu) durumBilgisi += 'Not: ' + esc(i.sofor_notu) + '. ';
+        if (i.durum === 'Tamamlandı') durumBilgisi += esc(i.tamamlayan) + ' tamamladı' + (i.tamamlanma_zamani ? ' (' + saatStr(i.tamamlanma_zamani) + ')' : '') + '. ';
+        if (durumBilgisi) html += '<div class="durum-bilgisi">' + durumBilgisi + '</div>';
+
+        html += '<div class="buton-grup">';
+        if (i.durum !== 'Yapılacak') html += '<button class="buton buton-tehlike" data-eylem="geri_al">Geri al</button>';
+        html += '<button class="buton buton-ikincil" data-eylem="gecmis">Geçmiş</button>';
+        html += '</div>';
+        html += '<div class="gecmis-liste gizli"></div>';
+        html += '</div>';
+      });
+    }
+
+    if (tarla.yol_tarifi_url) {
+      html += '<a class="yol-tarifi-buton" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi</a>';
+    }
+
+    el.innerHTML = html;
+
+    el.querySelectorAll('[data-eylem]').forEach(function (buton) {
+      buton.addEventListener('click', function () {
+        var blok = buton.closest('.is-blok');
+        var isId = blok.getAttribute('data-is-id');
+        var eylem = buton.getAttribute('data-eylem');
+        if (eylem === 'geri_al') {
+          eylemler.geriAl(isId);
+        } else if (eylem === 'gecmis') {
+          var liste = blok.querySelector('.gecmis-liste');
+          if (!liste.classList.contains('gizli')) { liste.classList.add('gizli'); return; }
+          liste.classList.remove('gizli');
+          liste.textContent = 'Yükleniyor…';
+          eylemler.gecmisGetir(isId, function (kayitlar) {
+            liste.innerHTML = gecmisListesiHtml(kayitlar);
+          });
+        }
+      });
+    });
+
+    document.getElementById('tarla-karti').classList.remove('gizli');
+    document.getElementById('tarla-karti-arkaplan').classList.remove('gizli');
+  }
+
+  function gecmisListesiHtml(kayitlar) {
+    if (!kayitlar || !kayitlar.length) return '<div class="gecmis-satir">Henüz bir kayıt yok.</div>';
+    return kayitlar.map(function (k) {
+      var metin = esc(k.sofor || '') + ' ' + (GECMIS_EYLEM_METNI[k.eylem] || esc(k.eylem));
+      if (k.onceki_durum && k.yeni_durum) metin += ' (' + esc(k.onceki_durum) + ' → ' + esc(k.yeni_durum) + ')';
+      else if (k.eylem === 'not_ekle' && k.deger) metin += ': ' + esc(k.deger);
+      return '<div class="gecmis-satir">' + saatVeTarihStr(k.zaman) + ' — ' + metin + '</div>';
+    }).join('');
+  }
+
+  function saatVeTarihStr(isoStr) {
+    var m = String(isoStr).match(/(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/);
+    return m ? m[1] + ' ' + m[2] + ':' + m[3] : '';
+  }
+
   function kartGizle() {
     document.getElementById('tarla-karti').classList.add('gizli');
     document.getElementById('tarla-karti-arkaplan').classList.add('gizli');
@@ -419,6 +593,10 @@ var Arayuz = (function () {
     altCipleriGuncelle: altCipleriGuncelle,
     faaliyetOzetGuncelle: faaliyetOzetGuncelle,
     faaliyetOzetDetayKapat: faaliyetOzetDetayKapat,
+    yoneticiTarihCipleriGuncelle: yoneticiTarihCipleriGuncelle,
+    yoneticiOzetGuncelle: yoneticiOzetGuncelle,
+    sheetLinkAyarla: sheetLinkAyarla,
+    yoneticiKartGoster: yoneticiKartGoster,
     listeyiGuncelle: listeyiGuncelle,
     kartGoster: kartGoster,
     kartGizle: kartGizle,
