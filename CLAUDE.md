@@ -264,10 +264,10 @@ Başka hiçbir alan gönderilmez. `ic_not`, `ada`, `parsel` ve telefon numaralar
 - **Yol tarifi** butonu `yol_tarifi_url`'yi yeni sekmede açar (telefonda Google Maps uygulaması açılır).
 
 ### 8.4 Diğer
-- **En yakın açık tarla** butonu: konum (bölüm 10/Aşama 5) henüz yapılmadı, bu özellik de onunla birlikte eklenecek.
+- **En yakın açık tarla** butonu (Faaliyet haritasında, sol altta): konum bilinince filtreyle uyumlu, tamamlanmamış işi olan en yakın tarlayı gösterir; dokununca haritayı oraya götürür ve kartı açar. Konum yoksa gizlidir. Liste görünümünde aynı durum grubunda yakın olan üste gelir ve satırda uzaklık yazar (`js/konum.js`, `app.js` `enYakinGuncelle`).
 - Sayfa `yenileme_saniye`'de bir (varsayılan 20) `durum`'u çeker. Sayfa arka plandayken çekmez, öne gelince hemen yeniler.
 - Başkasının yaptığı bir değişiklik geldiğinde kısa bir bildirim gösterilir: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).
-- İlk açılışta (oturum başına bir kez): "Merhaba Ahmet" hoş geldin mesajı. Konum açıklaması Aşama 5 ile birlikte eklenecek (bölüm 10).
+- İlk açılışta (oturum başına bir kez): "Merhaba Ahmet" hoş geldin mesajı. Konum açıklaması (bölüm 10) cihaz başına bir kez, hoş geldin mesajından sonra bir alt sayfa olarak gösterilir.
 
 ---
 
@@ -351,9 +351,9 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 - [ ] E-posta bildirimi açılıp kapatılabiliyor — `tamamla` sonrası e-posta kodu zaten vardı (Aşama 2); yönetici ekranından açma/kapama arayüzü henüz yok, `Ayarlar` sekmesinden elle değiştiriliyor
 
 ### Aşama 5 — Konum
-- [ ] Açıklama metni, açma ve kapama anahtarı, kendi noktası, diğer şoförlerin noktaları ve son görülme süresi çalışıyor — henüz başlanmadı
-- [ ] `Konumlar`'da her şoför için tek satır var; kapatınca satır siliniyor — henüz başlanmadı
-- [ ] En yakın açık tarla ve uzaklık bilgisi çalışıyor — henüz başlanmadı
+- [ ] Açıklama metni, açma ve kapama anahtarı, kendi noktası, diğer şoförlerin noktaları ve son görülme süresi çalışıyor — kod yazıldı ve mock `geolocation`/API ile tarayıcıda test edildi (2026-12-06: açıklama, anahtar, mavi nokta, 60 sn/50 m gönderim kuralı, gizli sayfada durma, izin reddi, anahtarı kapatınca `{sil:true}`); gerçek telefonda (iPhone + Android) ve iki şoförle henüz denenmedi
+- [ ] `Konumlar`'da her şoför için tek satır var; kapatınca satır siliniyor — istemci doğru isteği gönderiyor (mock ile doğrulandı; ağ yokken silme isteği ağ gelince tekrar denenir), ama gerçek Sheet'te gözle teyit edilmedi
+- [ ] En yakın açık tarla ve uzaklık bilgisi çalışıyor — kart, liste ve buton mock konumla test edildi; gerçek cihazda henüz denenmedi
 
 ### Aşama 6 — Pilot hazırlığı
 - [ ] Iso için 1 sayfalık "Nasıl kullanılır" (iş girme, token üretme, link gönderme) — içerik 2026-12-06'da sohbette verildi, henüz dosya olarak kaydedilmedi

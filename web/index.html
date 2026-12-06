@@ -23,6 +23,8 @@
 <div id="bildirim-toast" class="toast gizli"></div>
 
 <header id="ust-bar">
+  <img id="ust-logo" src="icons/logo.svg" alt="Fieldmate">
+  <button id="konum-buton" type="button" class="gizli" aria-pressed="false">📍 Konum kapalı</button>
   <div id="ozet-satir">Yükleniyor…</div>
   <div id="kuyruk-sayac" class="gizli"></div>
 </header>
@@ -51,6 +53,7 @@
     <div id="faaliyet-govde">
       <div id="harita-gorunumu" class="alt-gorunum gizli">
         <div id="harita"></div>
+        <button id="en-yakin-buton" type="button" class="gizli"></button>
       </div>
       <div id="liste-gorunumu" class="alt-gorunum gizli">
         <ul id="liste-icerik"></ul>
@@ -103,6 +106,17 @@
   </div>
 </div>
 
+<div id="konum-modal-arkaplan" class="karti-arkaplan gizli"></div>
+<div id="konum-modal" class="alt-sayfa gizli">
+  <div class="alt-sayfa-tutamac"></div>
+  <h3>Konumunu paylaşmak ister misin?</h3>
+  <p id="konum-modal-metin">Konumun sadece bu sayfa açıkken alınır. Diğer şoförler ve yönetici son konumunu haritada görür. Konum geçmişi saklanmaz. İstediğin zaman kapatabilirsin.</p>
+  <div class="modal-butonlar">
+    <button id="konum-modal-vazgec" class="buton buton-ikincil">Şimdi değil</button>
+    <button id="konum-modal-paylas" class="buton buton-birincil">Konumumu paylaş</button>
+  </div>
+</div>
+
 <div id="faaliyet-ozet-detay-arkaplan" class="karti-arkaplan gizli"></div>
 <div id="faaliyet-ozet-detay" class="alt-sayfa gizli">
   <div class="alt-sayfa-tutamac"></div>
@@ -119,6 +133,7 @@
 <script src="js/depo.js"></script>
 <script src="js/api.js"></script>
 <script src="js/kuyruk.js"></script>
+<script src="js/konum.js"></script>
 <script src="js/harita.js"></script>
 <script src="js/arayuz.js"></script>
 <script src="js/app.js"></script>

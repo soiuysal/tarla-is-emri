@@ -20,6 +20,7 @@ js/oturum.js       URL'den token/mod okuma (?s= / ?y=)
 js/depo.js         localStorage sarmalayıcı: son durum/tarlalar önbelleği, çevrimdışı kuyruk
 js/api.js          fetch sarmalayıcı: GET (?action=...&token=...) ve POST (text/plain + JSON.stringify)
 js/kuyruk.js       Giden işlem kuyruğu: istemci_islem_id, yeniden deneme (15 sn / online olayı)
+js/konum.js        Şoför konumu: "Konumumu paylaş" anahtarı, watchPosition, 60 sn / 50 m gönderim, kapatınca silme. Konum istekleri offline kuyruğa girmez
 js/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
 js/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
 js/app.js          Durum makinesi ve olay bağlama: baslat(), periyodik durumuYukle(), şoför ve yönetici akışları

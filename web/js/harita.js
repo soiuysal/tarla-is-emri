@@ -44,7 +44,7 @@ function _escHtml(s) {
 }
 
 function _haritaOlustur() {
-  var map, katmanGrubu, konumKatmanGrubu;
+  var map, katmanGrubu, konumKatmanGrubu, benimKatmanGrubu;
   var tiklaGeriCagir = null;
   var mahsulIsaretListesi = [];
   var MAHSUL_ISARET_BOYUT = 16;
@@ -67,6 +67,7 @@ function _haritaOlustur() {
 
     katmanGrubu = L.layerGroup().addTo(map);
     konumKatmanGrubu = L.layerGroup().addTo(map);
+    benimKatmanGrubu = L.layerGroup().addTo(map);
     map.on('zoomend', _mahsulIsaretGorunurluguGuncelle);
     return map;
   }
@@ -92,6 +93,26 @@ function _haritaOlustur() {
         keyboard: false
       }).addTo(konumKatmanGrubu);
     });
+  }
+
+  // Soforun kendi konumu (CLAUDE.md bolum 10): mavi nokta + dogruluk
+  // dairesi. null verilirse kaldirilir.
+  function benimKonumunuGuncelle(k) {
+    if (!benimKatmanGrubu) return;
+    benimKatmanGrubu.clearLayers();
+    if (!k) return;
+    if (k.dogruluk_m > 0 && k.dogruluk_m < 500) {
+      L.circle([k.enlem, k.boylam], {
+        radius: k.dogruluk_m, color: '#1565c0', weight: 1, fillColor: '#1565c0', fillOpacity: 0.12,
+        interactive: false
+      }).addTo(benimKatmanGrubu);
+    }
+    L.marker([k.enlem, k.boylam], {
+      icon: L.divIcon({ className: 'benim-konum-isaret', html: '<div class="benim-konum-nokta"></div>', iconSize: [20, 20] }),
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: 1000
+    }).addTo(benimKatmanGrubu);
   }
 
   // Rozet boyutu sabit kalir, ama tarladan yeterince uzaklasinca (zoom < 15)
@@ -167,7 +188,8 @@ function _haritaOlustur() {
 
   return {
     baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle, ilkGorunumeSigdir: ilkGorunumeSigdir,
-    mahsulRozetHtml: _mahsulRozetHtml, MAHSUL_SIRA: MAHSUL_SIRA, konumlariGuncelle: konumlariGuncelle
+    mahsulRozetHtml: _mahsulRozetHtml, MAHSUL_SIRA: MAHSUL_SIRA, konumlariGuncelle: konumlariGuncelle,
+    benimKonumunuGuncelle: benimKonumunuGuncelle
   };
 }
 

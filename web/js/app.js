@@ -1,5 +1,5 @@
 // Ana orkestrasyon: mod tespiti, veri yukleme, polling, ekran olaylari
-// (CLAUDE.md bolum 8 ve 11). Konum (bolum 10) Asama 5'te eklenecek.
+// (CLAUDE.md bolum 8, 10 ve 11). Konum paylasimi js/konum.js'te.
 
 var Uygulama = (function () {
   var hal = {
@@ -24,7 +24,10 @@ var Uygulama = (function () {
     yoneticiAciKartTarlaId: null,
     yoneticiDurumZamanlayici: null,
     yoneticiYenilemeSaniye: 20,
-    yoneticiHaritaOrtalandiMi: false
+    yoneticiHaritaOrtalandiMi: false,
+    // Sofor konumu: liste/en yakin hesabi en son bu noktada yapildi (50 m'den
+    // az hareketlerde ekran gereksiz yere yeniden cizilmesin).
+    konumHesapNoktasi: null
   };
 
   function haritayiBirKezOrtala() {
@@ -132,8 +135,108 @@ var Uygulama = (function () {
     Harita.ciz(haritaTarlalari, islerTarlaGore(gorunurIsler), tarlaTiklandi);
     HaritaTarlalarim.ciz(hal.tarlalar, {}, tarlaTiklandi);
     tarlalarimBirKezOrtala();
-    Arayuz.listeyiGuncelle(gorunurIsler, hal.tarlalarMap, tarlaTiklandi);
+    Arayuz.listeyiGuncelle(gorunurIsler, hal.tarlalarMap, tarlaTiklandi, tarlaMesafesi);
+    // Diger soforlerin son konumlari (kendi konumumuz ayri katmanda).
+    Harita.konumlariGuncelle(hal.konumlar);
+    HaritaTarlalarim.konumlariGuncelle(hal.konumlar);
+    enYakinGuncelle(gorunurIsler);
     if (hal.aciKartTarlaId) tarlaTiklandi(hal.aciKartTarlaId);
+  }
+
+  // ---- Konum (CLAUDE.md bolum 10) ----
+
+  // Tarlanin merkezine uzaklik (metre); konum bilinmiyorsa null.
+  function tarlaMesafesi(tarla) {
+    return tarla && tarla.merkez ? Konum.mesafe(tarla.merkez) : null;
+  }
+
+  // Acik (tamamlanmamis) isi olan, filtreyle uyumlu en yakin tarla.
+  function enYakinAcikTarla(gorunurIsler) {
+    var en = null;
+    gorunurIsler.forEach(function (i) {
+      if (i.durum === 'Tamamlandı') return;
+      var tarla = hal.tarlalarMap[i.tarla_id];
+      var m = tarlaMesafesi(tarla);
+      if (m == null) return;
+      if (!en || m < en.metre) en = { tarla: tarla, metre: m };
+    });
+    return en;
+  }
+
+  function enYakinGuncelle(gorunurIsler) {
+    var en = enYakinAcikTarla(gorunurIsler || filtreliIsEmirleri());
+    Arayuz.enYakinButonuGuncelle(en && en.tarla, en && en.metre);
+  }
+
+  function enYakinaGit() {
+    var en = enYakinAcikTarla(filtreliIsEmirleri());
+    if (!en) return;
+    Harita.git(en.tarla.merkez.enlem, en.tarla.merkez.boylam, 16);
+    tarlaTiklandi(en.tarla.tarla_id);
+  }
+
+  function konumDegisti() {
+    var k = Konum.mevcut();
+    Arayuz.konumButonuGuncelle(Konum.acikMi(), Konum.izinReddedildiMi());
+    Harita.benimKonumunuGuncelle(k);
+    HaritaTarlalarim.benimKonumunuGuncelle(k);
+    if (!k) {
+      // Konum kapandi ya da yok: uzaklik ozellikleri gizlenir.
+      hal.konumHesapNoktasi = null;
+      Arayuz.listeyiGuncelle(filtreliIsEmirleri(), hal.tarlalarMap, tarlaTiklandi, tarlaMesafesi);
+      enYakinGuncelle();
+      Arayuz.kartMesafeGuncelle('');
+      return;
+    }
+    // Acik kartin mesafesi her olcumde guncellenir (ucuz, sadece metin).
+    if (hal.aciKartTarlaId) {
+      var m = tarlaMesafesi(hal.tarlalarMap[hal.aciKartTarlaId]);
+      Arayuz.kartMesafeGuncelle(m != null ? Konum.mesafeMetni(m) : '');
+    }
+    // Liste ve "en yakin" ilk olcumde, sonra 50 m'den fazla hareket edilince.
+    var onceki = hal.konumHesapNoktasi;
+    if (!onceki || Konum.mesafeMetre(onceki, k) > 50) {
+      hal.konumHesapNoktasi = { enlem: k.enlem, boylam: k.boylam };
+      Arayuz.listeyiGuncelle(filtreliIsEmirleri(), hal.tarlalarMap, tarlaTiklandi, tarlaMesafesi);
+      enYakinGuncelle();
+    }
+  }
+
+  function konumButonunaTiklandi() {
+    if (Konum.acikMi()) {
+      Konum.kapat();
+      Arayuz.toastGoster('Konum paylaşımı kapatıldı.', 'bilgi');
+    } else if (!Konum.aciklamaGorulduMu()) {
+      konumAciklamasiniGoster();
+    } else {
+      Konum.ac();
+    }
+  }
+
+  function konumAciklamasiniGoster() {
+    Arayuz.konumAciklamaAc(function () {
+      Konum.aciklamaGorulduYap();
+      Konum.ac();
+    }, function () {
+      Konum.aciklamaGorulduYap();
+    });
+  }
+
+  function konumuBaslat() {
+    var buton = document.getElementById('konum-buton');
+    if (!buton || !navigator.geolocation) return; // desteklemeyen tarayici: ozellik hic gorunmez
+    buton.classList.remove('gizli');
+    buton.addEventListener('click', konumButonunaTiklandi);
+    document.getElementById('konum-modal-arkaplan').addEventListener('click', Arayuz.konumModalKapat);
+    document.getElementById('en-yakin-buton').addEventListener('click', enYakinaGit);
+    Konum.dinle(konumDegisti);
+    Konum.izinReddedildiDinle(function () {
+      Arayuz.toastGoster('Konum izni verilmedi. Uygulama konumsuz çalışmaya devam ediyor.', 'hata');
+    });
+    Konum.baslat();
+    Arayuz.konumButonuGuncelle(Konum.acikMi(), false);
+    // Ilk acilista kisa aciklama (bolum 10); hosgeldin mesajindan sonra.
+    if (!Konum.aciklamaGorulduMu() && !Konum.acikMi()) setTimeout(konumAciklamasiniGoster, 3500);
   }
 
   function tarlaTiklandi(tarlaId) {
@@ -144,6 +247,7 @@ var Uygulama = (function () {
     Arayuz.kartGoster({
       tarla: tarla,
       isler: isler,
+      mesafeMetni: (function () { var m = tarlaMesafesi(tarla); return m != null ? Konum.mesafeMetni(m) : ''; })(),
       geriAlMumkunMu: geriAlMumkunMu,
       eylemler: {
         basla: eylemBasla,
@@ -277,7 +381,11 @@ var Uygulama = (function () {
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(yanit.is_emirleri);
       hal.kullaniciAdi = yanit.kullanici_adi;
       hal.yenilemeSaniye = yanit.yenileme_saniye || 20;
-      Depo.kaydet('durum', yanit);
+      if (yanit.konum_saniye) Konum.gonderimSaniyeAyarla(Number(yanit.konum_saniye));
+      // Kendi konumumuz zaten ayri (mavi) nokta olarak cizilir.
+      hal.konumlar = (yanit.konumlar || []).filter(function (k) { return k.sofor !== yanit.kullanici_adi; });
+      // Diger soforlerin konumlari cihaza yazilmaz (bolum 3/10).
+      Depo.kaydet('durum', Object.assign({}, yanit, { konumlar: [] }));
       guncelleEkrani();
 
       if (ilkYukleme && hal.kullaniciAdi && !sessionStorage.getItem('tarla_hosgeldin')) {
@@ -506,6 +614,7 @@ var Uygulama = (function () {
     Harita.baslat('harita');
     HaritaTarlalarim.baslat('tarlalarim-harita');
     olaylariBagla();
+    konumuBaslat();
 
     var onbellekTarlalar = Depo.oku('tarlalar');
     var onbellekDurum = Depo.oku('durum');

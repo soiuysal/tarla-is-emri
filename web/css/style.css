@@ -57,13 +57,21 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px 10px;
   flex-wrap: wrap;
 }
 
+#ust-logo {
+  height: 26px;
+  width: auto;
+  flex: 0 0 auto;
+}
+
 #ozet-satir {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
+  flex: 1 1 auto;
+  text-align: right;
 }
 
 #kuyruk-sayac {
@@ -625,4 +633,53 @@ main {
   text-align: center;
   font-size: 16px;
   color: var(--gri);
+}
+
+/* Konum (Asama 5): ust cubuk anahtari, kendi nokta, "En yakin" butonu */
+
+#konum-buton {
+  border: 1.5px solid var(--kenarlik);
+  background: #fff;
+  color: var(--metin);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 0 12px;
+  min-height: 40px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+#konum-buton.acik { background: #e3f2fd; border-color: #1565c0; color: #0d47a1; }
+#konum-buton.reddedildi { color: var(--gri); }
+
+#konum-modal-metin { margin: 0 0 16px; font-size: 16px; line-height: 1.4; }
+#konum-modal h3 { margin: 0 0 8px; }
+
+.leaflet-div-icon.benim-konum-isaret { background: transparent; border: none; }
+
+.benim-konum-nokta {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1565c0;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.35), 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+}
+
+#en-yakin-buton {
+  position: absolute;
+  left: 10px;
+  bottom: 22px;
+  z-index: 450;
+  min-height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 24px;
+  background: #1565c0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
