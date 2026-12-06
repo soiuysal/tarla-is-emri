@@ -30,16 +30,19 @@ var Uygulama = (function () {
     konumHesapNoktasi: null
   };
 
+  // Faaliyet haritasi varsayilan olarak gizli acilir (Tarlalarim ilk
+  // sekmedir); gizliyken fitBounds yanlis hesaplanir, bu yuzden sadece
+  // gercekten gorunur oldugunda ortalanir (tarlalarimBirKezOrtala gibi).
   function haritayiBirKezOrtala() {
     if (hal.haritaOrtalandiMi || !hal.tarlalar.length) return;
+    if (document.getElementById('faaliyet-gorunumu').classList.contains('gizli') ||
+        document.getElementById('harita-gorunumu').classList.contains('gizli')) return;
     hal.haritaOrtalandiMi = true;
     Harita.ilkGorunumeSigdir(hal.tarlalar);
   }
 
-  // Tarlalarim paneli varsayilan olarak gizli acildigi icin (Faaliyet
-  // varsayilan sekmedir), fitBounds'u sadece panel gercekten gorunur
-  // oldugunda deneriz; gizliyken cagrilirsa konteyner 0 boyutlu oldugundan
-  // yanlis hesaplar.
+  // Ortalama sadece panel gercekten gorunur oldugunda yapilir; gizliyken
+  // cagrilirsa konteyner 0 boyutlu oldugundan fitBounds yanlis hesaplar.
   function tarlalarimBirKezOrtala() {
     if (hal.tarlalarimOrtalandiMi || !hal.tarlalar.length) return;
     if (document.getElementById('tarlalarim-gorunumu').classList.contains('gizli')) return;
@@ -566,7 +569,10 @@ var Uygulama = (function () {
           tarlalarimBirKezOrtala();
         } else {
           var altAktifButon = document.querySelector('#alt-sekme-bar .sekme-buton.aktif');
-          if (altAktifButon && altAktifButon.getAttribute('data-alt-sekme') === 'harita') Harita.boyutGuncelle();
+          if (altAktifButon && altAktifButon.getAttribute('data-alt-sekme') === 'harita') {
+            Harita.boyutGuncelle();
+            haritayiBirKezOrtala();
+          }
         }
       });
     });
@@ -577,7 +583,10 @@ var Uygulama = (function () {
         document.querySelectorAll('#alt-sekme-bar .sekme-buton').forEach(function (x) { x.classList.toggle('aktif', x === b); });
         document.getElementById('harita-gorunumu').classList.toggle('gizli', sekme !== 'harita');
         document.getElementById('liste-gorunumu').classList.toggle('gizli', sekme !== 'liste');
-        if (sekme === 'harita') Harita.boyutGuncelle();
+        if (sekme === 'harita') {
+          Harita.boyutGuncelle();
+          haritayiBirKezOrtala();
+        }
       });
     });
 
@@ -607,9 +616,11 @@ var Uygulama = (function () {
       return;
     }
 
-    document.querySelector('#ust-sekme-bar [data-ust-sekme="faaliyet"]').classList.add('aktif');
+    // Uygulama Tarlalarim sekmesiyle acilir (kullanici talebi); Faaliyet
+    // paneli ve onun Harita alt sekmesi hazir bekler.
+    document.querySelector('#ust-sekme-bar [data-ust-sekme="tarlalarim"]').classList.add('aktif');
     document.querySelector('#alt-sekme-bar [data-alt-sekme="harita"]').classList.add('aktif');
-    document.getElementById('faaliyet-gorunumu').classList.remove('gizli');
+    document.getElementById('tarlalarim-gorunumu').classList.remove('gizli');
     document.getElementById('harita-gorunumu').classList.remove('gizli');
     Harita.baslat('harita');
     HaritaTarlalarim.baslat('tarlalarim-harita');
