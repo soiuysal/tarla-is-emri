@@ -15,7 +15,7 @@ var SEKME = {
 
 var BASLIKLAR = {
   Tarlalar: ['tarla_id', 'ad', 'mahsul', 'koy', 'ada', 'parsel', 'alan_da',
-    'merkez_enlem', 'merkez_boylam', 'yol_tarifi_url', 'geometri', 'aktif', 'ic_not'],
+    'merkez_enlem', 'merkez_boylam', 'yol_tarifi_url', 'geometri', 'aktif', 'ic_not', 'kaynak'],
   Girdiler: ['girdi_adi', 'kategori', 'birim', 'doz_bugday', 'doz_aycicegi', 'doz_kanola', 'aktif'],
   Is_Turleri: ['is_turu', 'girdi_gerekir', 'kisaltma'],
   Is_Emirleri: ['is_id', 'planlanan_tarih', 'tarla', 'is_turu', 'alt_tur',

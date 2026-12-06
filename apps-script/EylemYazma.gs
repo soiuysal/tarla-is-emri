@@ -5,7 +5,7 @@
 function yaziEylemi_(eylem, params, kimlik) {
   var islemId = params.istemci_islem_id;
 
-  if (eylem !== 'konum' && islemId && kayitVarMi_(islemId)) {
+  if (eylem !== 'konum' && eylem !== 'tarla_ekle' && islemId && kayitVarMi_(islemId)) {
     return { ok: true, tekrar: true };
   }
 
@@ -13,7 +13,7 @@ function yaziEylemi_(eylem, params, kimlik) {
   var kilitAlindi = lock.tryLock(10000);
   if (!kilitAlindi) return { ok: false, hata: 'sunucu_yogun' };
   try {
-    if (eylem !== 'konum' && islemId && kayitVarMi_(islemId)) {
+    if (eylem !== 'konum' && eylem !== 'tarla_ekle' && islemId && kayitVarMi_(islemId)) {
       return { ok: true, tekrar: true };
     }
     switch (eylem) {
@@ -23,6 +23,7 @@ function yaziEylemi_(eylem, params, kimlik) {
       case 'geri_al': return geriAlIsle_(params, kimlik);
       case 'not_ekle': return notEkleIsle_(params, kimlik);
       case 'konum': return konumIsle_(params, kimlik);
+      case 'tarla_ekle': return tarlaEkleIsle_(params, kimlik);
       default: return { ok: false, hata: 'bilinmeyen_eylem' };
     }
   } finally {

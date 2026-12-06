@@ -11,12 +11,15 @@ var EYLEM_ROLLER = {
   not_ekle: ['sofor'],
   konum: ['sofor'],
   ozet: ['yonetici'],
-  gecmis: ['yonetici']
+  gecmis: ['yonetici'],
+  tarla_ekle: ['yonetici'],
+  tarla_isleri: ['yonetici']
 };
 
 var EYLEM_YONTEM = {
-  tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET',
-  basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST'
+  tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET',
+  basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST',
+  tarla_ekle: 'POST'
 };
 
 function doGet(e) {
@@ -50,6 +53,7 @@ function istekIsle_(e, yontem) {
       case 'durum': sonuc = eylemDurum_(params, kimlik); break;
       case 'ozet': sonuc = eylemOzet_(params, kimlik); break;
       case 'gecmis': sonuc = eylemGecmis_(params, kimlik); break;
+      case 'tarla_isleri': sonuc = eylemTarlaIsleri_(params, kimlik); break;
       default: sonuc = yaziEylemi_(action, params, kimlik);
     }
     return jsonYanit_(sonuc);

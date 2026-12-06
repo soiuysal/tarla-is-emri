@@ -151,17 +151,32 @@ function tarlalariIceAktar() {
     return satir;
   });
 
+  // Uygulamada cizilen tarlalar (kaynak = uygulama) kaynak dosyada yoktur;
+  // silinmesin diye aynen korunur ve kaynak satirlarinin ardina yazilir.
+  tarlalarKaynakBasliginiGarantile_(tarlalarSheet);
+  var korunan = icAktarKorunacakSatirlar_(mevcutVeri, baslik);
+  var korunanAdlar = {};
+  korunan.forEach(function (r) { korunanAdlar[tarlaAdiAnahtari_(r[adIdx])] = true; });
+  cikacakSatirlar = cikacakSatirlar.filter(function (satir) {
+    if (korunanAdlar[tarlaAdiAnahtari_(satir[adIdx])]) {
+      atlananlar.push(satir[adIdx] + ' (ayni adli uygulama tarlasi var, kaynak satiri atlandi)');
+      return false;
+    }
+    return true;
+  });
+  var tumSatirlar = cikacakSatirlar.concat(korunan);
+
   if (mevcutSonSatir > 1) {
     tarlalarSheet.getRange(2, 1, mevcutSonSatir - 1, baslik.length).clearContent();
   }
-  if (cikacakSatirlar.length) {
-    tarlalarSheet.getRange(2, 1, cikacakSatirlar.length, baslik.length).setValues(cikacakSatirlar);
+  if (tumSatirlar.length) {
+    tarlalarSheet.getRange(2, 1, tumSatirlar.length, baslik.length).setValues(tumSatirlar);
   }
 
-  var toplamAlan = cikacakSatirlar.reduce(function (s, r) { return s + (Number(r[alanIdx]) || 0); }, 0);
+  var toplamAlan = tumSatirlar.reduce(function (s, r) { return s + (Number(r[alanIdx]) || 0); }, 0);
 
   var mesaj = 'Tarlalar ice aktarildi.\n' +
-    'Toplam: ' + cikacakSatirlar.length + ' tarla (' + yeniSayisi + ' yeni, ' + guncellenenSayisi + ' guncellendi)\n' +
+    'Toplam: ' + tumSatirlar.length + ' tarla (' + yeniSayisi + ' yeni, ' + guncellenenSayisi + ' guncellendi, ' + korunan.length + ' uygulama tarlasi korundu)\n' +
     'Toplam alan: ' + toplamAlan.toFixed(1) + ' da\n';
   if (atlananlar.length) mesaj += '\nAtlanan tekrar kayitlar:\n- ' + atlananlar.join('\n- ') + '\n';
   if (eslesemeyenler.length) mesaj += '\nUYARI - GeoJSON ile eslesmeyen tarlalar (geometrisi bos kaldi):\n- ' + eslesemeyenler.join('\n- ');
