@@ -1,6 +1,6 @@
 {
-  "name": "Tarla İş Emri",
-  "short_name": "Tarla İş",
+  "name": "Fieldmate",
+  "short_name": "Fieldmate",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
