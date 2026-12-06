@@ -19,7 +19,7 @@
 
 ## 2. Amaç ve kullanıcılar
 
-Gelibolu/Evreşe'deki aile tarım işletmesinde (109 tarla, yaklaşık 1.130 dekar) tarla işlerinin planlanması ve sahada takibi.
+Gelibolu/Evreşe'deki aile tarım işletmesinde (108 tarla, yaklaşık 1.127 dekar) tarla işlerinin planlanması ve sahada takibi.
 
 | Rol | Kim | Ne yapar |
 |---|---|---|
@@ -108,7 +108,7 @@ Gelibolu/Evreşe'deki aile tarım işletmesinde (109 tarla, yaklaşık 1.130 dek
 Drive > Tarım > 06 Harita ve Koordinatlar > `tarlalar_xfarm_2026-12-04.geojson` (ID `1ME3y7EbyOsL924n1j0nMQjqLpjnRKWx_`)
 - FeatureCollection, 109 Polygon, en fazla 60 köşe.
 - properties: `ad`, `mahsul_2027`, `alan_ha`.
-- **Dikkat:** `Kavak Erikli Trala-2` adı iki kez geçiyor. Eşleştirmede ada/parsel ya da merkez koordinatına en yakın olanı kullan. Görünen adlar benzersiz olmalı (ikincisine " (B)" ekle ve kullanıcıya bildir).
+- **Çözüldü:** `Kavak Erikli Trala-2`, kaynak "Tarla Koordinatları" sekmesinde aynı köy/ada/parselde iki kez geçiyordu (biri mahsulsüz, xFarm'ın mükerrer kaydı) — içe aktarma bunu otomatik ayıklıyor: aynı (ad, köy, ada, parsel) kombinasyonu birden fazla kez geçerse mahsullu olan satır alınır, diğeri atlanır ve kullanıcıya rapor edilir (bkz. `IceAktarTarlalar.gs`). Sonuçta tek bir "Kavak Erikli Trala-2" tarlası var; ikinci bir isim ya da "(B)" soneki gerekmedi (bkz. bölüm 15).
 
 ---
 
@@ -233,20 +233,26 @@ Başka hiçbir alan gönderilmez. `ic_not`, `ada`, `parsel` ve telefon numaralar
 
 ## 8. Şoför ekranı
 
-**Genel:** Mobil öncelikli, büyük dokunma alanları (en az 48px), güneşte okunur yüksek kontrast, tek elle kullanım.
+**Genel:** Mobil öncelikli, büyük dokunma alanları (en az 48px), güneşte okunur yüksek kontrast, tek elle kullanım. Üstte iki sekme: **Tarlalarım** ve **Faaliyet** (bkz. `index.html` `#ust-sekme-bar`).
 
-### 8.1 Harita (ana ekran)
-- Leaflet. Altlıkta OpenStreetMap, sağ üstte "Uydu" geçişi (ör. Esri World Imagery; kullanım koşullarını ve atıf gereksinimini kontrol et).
-- İşi olan tarlalar dolgu rengiyle gösterilir:
-  - 🔴 Yapılacak `#d32f2f`
-  - 🟡 Başlandı veya Yarım kaldı `#f9a825` (yarımda % etiketi)
-  - 🟢 Bugün tamamlandı `#2e7d32`
-- İşi olmayan aktif tarlalar ince gri çizgiyle gösterilir (yön bulmak için).
-- Tarla etiketi: iş türü kısaltması ve kısa ad, örneğin "İL · Alasdere". Yakınlaştırınca görünür.
-- Üstte iş türü filtresi (çipler) ve özet satırı: "Açık 7 · Devam 2 · Bugün biten 4".
-- Bir tarlada birden fazla açık iş varsa en kritik durumun rengi kullanılır. Kartta işlerin hepsi listelenir.
+### 8.1 Tarlalarım sekmesi
+- Leaflet haritası, tüm aktif tarlaları gösterir; iş durumunu **hiç** göstermez (`harita.js`'teki Tarlalarım örneği boş iş listesiyle çağrılır).
+- Her tarla o yılki mahsule göre boyanır ve merkezine küçük bir **mahsul rozeti** konur (`MAHSUL_BILGI`: Buğday 🌾 sarı, Ayçiçeği 🌻 mor, Kanola mavi görsel ikon). Mahsulü boş/bilinmeyen tarlalar gri ince çizgiyle gösterilir, rozetsiz.
+- Rozet boyutu sabittir (16px); sadece zoom 15'in altına inince tamamen gizlenir, yakınlaşınca geri gelir.
+- Altında **mahsul lejantı**: her mahsül için rozet + ad + toplam dekar (ör. "🌾 Buğday · 420,5 da"). Varsayılan kompakt görünür, tıklanınca dekar değerleri açılır/kapanır.
 
-### 8.2 Tarla kartı (tarlaya dokununca alttan açılır)
+### 8.2 Faaliyet sekmesi
+- Üstte iş türü filtre çipleri ("Tümü" + görünen iş türleri). Bir iş türü seçilince, o türde `alt_tur`'u olan işler varsa **ikinci kademe** alt_tur çipleri belirir (ör. İlaçlama seçiliyken "1. ilaçlama" / "2. ilaçlama").
+- Altında **Faaliyet özeti** satırı: aktif filtreye göre değişen toplam alan ve tamamlanma yüzdesi (ör. "180,0 da ilaçlama · tamamlanan %40"); tıklanınca toplam/tamamlanan/kalan alan ve Yapılacak/Devam/Tamamlandı iş sayılarını gösteren bir detay açılır.
+- **Harita** / **Liste** alt-sekmeleri:
+  - **Harita:** aynı Leaflet altyapısı, ama işi olan tarlalar durumuna göre boyanır:
+    - 🔴 Yapılacak `#d32f2f`
+    - 🟡 Başlandı veya Yarım kaldı `#f9a825`
+    - 🟢 Bugün tamamlandı `#2e7d32`
+    İşi olmayan aktif tarlalar ince gri çizgiyle gösterilir. Bir tarlada birden fazla açık iş varsa en kritik durumun rengi kullanılır (Yapılacak > Başlandı/Yarım kaldı > Tamam). Haritada tarla adı **sürekli görünmez**; tarlaya dokununca kart açılır.
+  - **Liste:** açık işler önce, filtreyle uyumlu.
+
+### 8.3 Tarla kartı (tarlaya dokununca alttan açılır)
 - Tarla adı, köy, mahsul, alan (da), varsa kullanıcıya uzaklığı ("1,2 km")
 - Her açık iş için:
   - İş türü ve alt tür, planlanan tarih
@@ -257,14 +263,11 @@ Başka hiçbir alan gönderilmez. `ic_not`, `ada`, `parsel` ve telefon numaralar
   - Tamamlandıktan sonra 30 dakika boyunca **Geri al**
 - **Yol tarifi** butonu `yol_tarifi_url`'yi yeni sekmede açar (telefonda Google Maps uygulaması açılır).
 
-### 8.3 Liste görünümü
-Haritaya alternatif sekme: açık işler önce, kullanıcıya en yakın olan üstte.
-
 ### 8.4 Diğer
-- **En yakın açık tarla** butonu (konum izni varsa) haritayı oraya götürür ve kartı açar.
+- **En yakın açık tarla** butonu: konum (bölüm 10/Aşama 5) henüz yapılmadı, bu özellik de onunla birlikte eklenecek.
 - Sayfa `yenileme_saniye`'de bir (varsayılan 20) `durum`'u çeker. Sayfa arka plandayken çekmez, öne gelince hemen yeniler.
-- Başkasının yaptığı bir değişiklik geldiğinde kısa bir bildirim gösterilir: "Mehmet — Sogutdere tamamlandı".
-- İlk açılışta: "Merhaba Ahmet" ve konum açıklaması (bölüm 10).
+- Başkasının yaptığı bir değişiklik geldiğinde kısa bir bildirim gösterilir: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).
+- İlk açılışta (oturum başına bir kez): "Merhaba Ahmet" hoş geldin mesajı. Konum açıklaması Aşama 5 ile birlikte eklenecek (bölüm 10).
 
 ---
 
@@ -314,48 +317,48 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 ## 13. Aşamalar ve kabul kriterleri
 
 ### Aşama 0 — Hazırlık
-- [ ] Node.js kurulu, `clasp` yüklü, kullanıcı `clasp login` ile Drive'daki aynı Google hesabına girdi
-- [ ] Apps Script API kullanıcı ayarlarından açıldı
-- [ ] GitHub hesabı var, repo oluşturuldu (adı: `tarla-is-emri`)
-- [ ] Proje klasör yapısı: `/apps-script` (clasp), `/web` (GitHub Pages kaynağı)
+- [x] Node.js kurulu, `clasp` yüklü, kullanıcı `clasp login` ile Drive'daki aynı Google hesabına girdi
+- [x] Apps Script API kullanıcı ayarlarından açıldı
+- [x] GitHub hesabı var, repo oluşturuldu (adı: `tarla-is-emri`)
+- [x] Proje klasör yapısı: `/apps-script` (clasp), `/web` (GitHub Pages kaynağı)
 
 ### Aşama 1 — Operasyon Sheet'i ve içe aktarma
-- [ ] "Tarım Operasyon" Sheet'i Tarım klasöründe oluşturuldu, bölüm 6'daki sekmeler ve başlıklar hazır
-- [ ] Menüden içe aktarma: 109 tarla `Tarlalar`'da, benzersiz adlarla, geometrileri dolu (aynı adlı tarla için kullanıcıya rapor verildi)
-- [ ] Her tarlada `alan_da` = çizim alanı (ha) × 10; toplam yaklaşık 1.131 da (GeoJSON `alan_ha` toplamı 113,1 ile uyumlu)
-- [ ] Tarla Listesi sekmesi hiç okunmadı
-- [ ] `Girdiler`: sadece izin verilen kategoriler, dozlar doğru, **fiyat kolonu yok**
-- [ ] `Is_Emirleri`'nde açılır listeler çalışıyor; girdi seçilince doz otomatik geliyor; `is_id` otomatik atanıyor
-- [ ] İçe aktarma tekrar çalıştırılınca mevcut `tarla_id`'ler değişmiyor, Iso'nun elle düzelttiği `alan_da` ve `yol_tarifi_url` ezilmiyor
-- [ ] Mahsul Planı dosyasının revizyon geçmişinde yeni bir değişiklik yok (yazma yapılmadığının kanıtı)
+- [x] "Tarım Operasyon" Sheet'i Tarım klasöründe oluşturuldu, bölüm 6'daki sekmeler ve başlıklar hazır
+- [x] Menüden içe aktarma: **108 tarla** `Tarlalar`'da (başlangıçta tahmin edilen 109 değil — bkz. bölüm 5.4/15, kaynaktaki mükerrer kayıt otomatik ayıklandı), benzersiz adlarla, geometrileri dolu
+- [x] Her tarlada `alan_da` = çizim alanı (ha) × 10; toplam yaklaşık **1.127 da** (başlangıçta tahmin edilen ~1.131 değil, aynı dedup'tan ötürü)
+- [x] Tarla Listesi sekmesi hiç okunmadı
+- [x] `Girdiler`: sadece izin verilen kategoriler, dozlar doğru, **fiyat kolonu yok**
+- [x] `Is_Emirleri`'nde açılır listeler çalışıyor; girdi seçilince doz otomatik geliyor; `is_id` otomatik atanıyor
+- [x] İçe aktarma tekrar çalıştırılınca mevcut `tarla_id`'ler değişmiyor, Iso'nun elle düzelttiği `alan_da` ve `yol_tarifi_url` ezilmiyor
+- [x] Mahsul Planı dosyasının revizyon geçmişinde yeni bir değişiklik yok (yazma yapılmadığının kanıtı)
 
 ### Aşama 2 — API
-- [ ] Web App yayınlandı; geçersiz token ile `yetkisiz` dönüyor
-- [ ] `tarlalar` ve `durum` yanıtlarında **sadece** 7.3'teki alanlar var (otomatik test: yanıttaki anahtarlar beyaz listeyle karşılaştırılır)
-- [ ] `basla`, `yarim`, `tamamla`, `geri_al`, `not_ekle` Sheet'i doğru güncelliyor ve `Kayitlar`'a yazıyor
-- [ ] Aynı `istemci_islem_id` ile iki istek tek kayıt oluşturuyor
-- [ ] Aynı işe aynı anda iki `tamamla` gelince tek tamamlayan kaydediliyor
+- [x] Web App yayınlandı; geçersiz token ile `yetkisiz` dönüyor
+- [x] `tarlalar` ve `durum` yanıtlarında **sadece** 7.3'teki alanlar var (otomatik test: yanıttaki anahtarlar beyaz listeyle karşılaştırılır)
+- [x] `basla`, `yarim`, `tamamla`, `geri_al`, `not_ekle` Sheet'i doğru güncelliyor ve `Kayitlar`'a yazıyor
+- [x] Aynı `istemci_islem_id` ile iki istek tek kayıt oluşturuyor
+- [x] Aynı işe aynı anda iki `tamamla` gelince tek tamamlayan kaydediliyor
 
 ### Aşama 3 — Şoför ekranı (konum hariç) ve çevrimdışı kuyruk
-- [ ] iPhone Safari ve Android Chrome'da açılıyor, harita ve renkler doğru
-- [ ] Kart, butonlar, yol tarifi, liste görünümü ve filtre çalışıyor
-- [ ] İki telefonla test: birinde basılan "Tamamlandı" diğerinde 30 saniye içinde yeşile dönüyor
-- [ ] Uçak modunda "Tamamlandı" basılıyor, bağlantı gelince Sheet'e yazılıyor
-- [ ] Sayfa kaynağında ve ağ yanıtlarında fiyat, kira ya da sahip bilgisi yok
+- [ ] iPhone Safari ve Android Chrome'da açılıyor, harita ve renkler doğru — Hakkı kendi telefonundan gerçek testi yaptı (bkz. Aşama 6), ama hangi platform net teyit edilmedi; ikinci platform ayrıca denenmeli
+- [x] Kart, butonlar, yol tarifi, liste görünümü ve filtre çalışıyor
+- [ ] İki telefonla test: birinde basılan "Tamamlandı" diğerinde 30 saniye içinde yeşile dönüyor — henüz yapılmadı (Iso "Daha sonra" dedi, 2026-12-06)
+- [x] Uçak modunda "Tamamlandı" basılıyor, bağlantı gelince Sheet'e yazılıyor — Hakkı'nın 2026-12-05 testinde IE-0004 notu "uçak modu testi icin" diyor, `Kayitlar`'da doğrulandı
+- [x] Sayfa kaynağında ve ağ yanıtlarında fiyat, kira ya da sahip bilgisi yok
 
 ### Aşama 4 — Yönetici ekranı ve e-posta
-- [ ] Tarih filtresi, özet ve geçmiş çalışıyor
-- [ ] E-posta bildirimi açılıp kapatılabiliyor
+- [ ] Tarih filtresi, özet ve geçmiş çalışıyor — kod yazıldı ve mock veriyle tarayıcıda test edildi (2026-12-06), ama Iso henüz gerçek Sheet verisiyle kendisi denemedi
+- [ ] E-posta bildirimi açılıp kapatılabiliyor — `tamamla` sonrası e-posta kodu zaten vardı (Aşama 2); yönetici ekranından açma/kapama arayüzü henüz yok, `Ayarlar` sekmesinden elle değiştiriliyor
 
 ### Aşama 5 — Konum
-- [ ] Açıklama metni, açma ve kapama anahtarı, kendi noktası, diğer şoförlerin noktaları ve son görülme süresi çalışıyor
-- [ ] `Konumlar`'da her şoför için tek satır var; kapatınca satır siliniyor
-- [ ] En yakın açık tarla ve uzaklık bilgisi çalışıyor
+- [ ] Açıklama metni, açma ve kapama anahtarı, kendi noktası, diğer şoförlerin noktaları ve son görülme süresi çalışıyor — henüz başlanmadı
+- [ ] `Konumlar`'da her şoför için tek satır var; kapatınca satır siliniyor — henüz başlanmadı
+- [ ] En yakın açık tarla ve uzaklık bilgisi çalışıyor — henüz başlanmadı
 
 ### Aşama 6 — Pilot hazırlığı
-- [ ] Iso için 1 sayfalık "Nasıl kullanılır" (iş girme, token üretme, link gönderme)
-- [ ] Şoförler için WhatsApp'a yapıştırılacak kısa Türkçe talimat ve link mesajı şablonu
-- [ ] Gerçek tarlalarla 3-5 iş emriyle uçtan uca deneme
+- [ ] Iso için 1 sayfalık "Nasıl kullanılır" (iş girme, token üretme, link gönderme) — içerik 2026-12-06'da sohbette verildi, henüz dosya olarak kaydedilmedi
+- [ ] Şoförler için WhatsApp'a yapıştırılacak kısa Türkçe talimat ve link mesajı şablonu — içerik 2026-12-06'da sohbette verildi, henüz dosya olarak kaydedilmedi (gerçek şoför token'ı içerdiğinden repoya değil)
+- [x] Gerçek tarlalarla 3-5 iş emriyle uçtan uca deneme — Hakkı 2026-12-05'te 4 gerçek iş emriyle (Alasdere, Alihsanin Dam 1, Annemin Yeri, Armutluk Temel Abi) Başladım/Tamamlandı/Yarım kaldı/Geri al akışını denedi
 
 ---
 
@@ -372,8 +375,10 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 
 ---
 
-## 15. Açık noktalar (Iso'ya sor, tahmin etme)
+## 15. Açık noktalar — çözüldü
 
-1. `Kavak Erikli Trala-2` için iki tarlaya hangi adlar verilecek?
-2. Mahsulü boş 5 tarlada varsayılan doz nasıl belirlenecek? (Önerilen: dozu Iso elle girer)
-3. Uydu altlığı için hangi servisin kullanılacağı (kullanım koşullarına göre)
+Aşağıdaki üç nokta yapım sırasında açıktı; gerçek içe aktarma ve kod bunları şöyle çözdü:
+
+1. `Kavak Erikli Trala-2` için iki tarlaya hangi adlar verilecek? → **Gerekmedi.** Gerçekte iki ayrı tarla değil, kaynaktaki mükerrer bir kayıttı (bkz. bölüm 5.4); içe aktarma bunu tek tarlaya (`Kavak Erikli Trala-2`) indirdi.
+2. Mahsulü boş tarlalarda varsayılan doz nasıl belirlenecek? → **Önerilen şekilde çözüldü:** `Is_Emirleri`'nde mahsulü boş/bilinmeyen bir tarla seçilince doz otomatik gelmiyor, Iso elle giriyor (`IsEmirleriOnEdit.gs` → `dozDoldur_`). İçe aktarma sonrası gerçekte mahsulü boş kalan 4 tarla var: `gultekinin mehmet bademin arkasi`, `kavak mehmet kazanin yer`, `kavak seralilarin yer`, `Kirlar Salih Yorgancinin Yer`.
+3. Uydu altlığı için hangi servis kullanılacak? → **Çözüldü:** Esri World Imagery (`harita.js`).

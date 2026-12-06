@@ -1,4 +1,4 @@
-// Leaflet harita: tarla poligonlarini cizer (CLAUDE.md bolum 8.1, 9). Iki
+// Leaflet harita: tarla poligonlarini cizer (CLAUDE.md bolum 8.1, 8.2, 9). Iki
 // panel iki ayri harita ornegi kullanir: Faaliyet paneli acik islerin
 // durumuna gore renklendirir (birden fazla acik is varsa en kritik durumun
 // rengi kullanilir: Yapilacak > Baslandi/Yarim kaldi > Tamam); Tarlalarim

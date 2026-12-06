@@ -1,3 +1,42 @@
 # web
 
-GitHub Pages kaynagi. Sofor ve yonetici sayfalari burada olacak (index.html, config.js, vb).
+GitHub Pages kaynağı. Tek sayfalık statik uygulama (`index.html` + düz JS/CSS, framework ve build adımı yok). Mod URL parametresinden belirlenir:
+
+- Şoför: `?s=<sofor_token>`
+- Yönetici: `?y=<yonetici_token>`
+
+Ayrıntılı tasarım için bkz. proje köküdeki `CLAUDE.md` (bölüm 4, 8, 9, 10, 11).
+
+## Dosyalar
+
+```
+index.html        Tüm ekranların iskeleti (şoför + yönetici + modallar), <script> sırası önemli
+manifest.json      PWA: ana ekrana ekleme
+sw.js              Service worker: uygulama dosyalarını önbelleğe alır
+icons/             PWA ikonları + mahsul rozeti görseli (icons/mahsul-kanola.png)
+css/style.css      Tüm stiller (tek dosya)
+js/config.js       API_URL (Apps Script Web App exec linki) — tek "gizli" görünen ama token olmadan işe yaramayan bilgi
+js/oturum.js       URL'den token/mod okuma (?s= / ?y=)
+js/depo.js         localStorage sarmalayıcı: son durum/tarlalar önbelleği, çevrimdışı kuyruk
+js/api.js          fetch sarmalayıcı: GET (?action=...&token=...) ve POST (text/plain + JSON.stringify)
+js/kuyruk.js       Giden işlem kuyruğu: istemci_islem_id, yeniden deneme (15 sn / online olayı)
+js/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
+js/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
+js/app.js          Durum makinesi ve olay bağlama: baslat(), periyodik durumuYukle(), şoför ve yönetici akışları
+```
+
+## Mod ayrımı
+
+- `?s=<token>` → şoför ekranı: **Tarlalarım** ve **Faaliyet** üst sekmeleri (CLAUDE.md bölüm 8).
+- `?y=<token>` → yönetici ekranı: tarih filtresi, özet paneli, tüm şoförlerin konumu, Sheet'e link (CLAUDE.md bölüm 9). v1'de sadece görüntüleme ve geri alma yapar; planlama Google Sheet'te kalır.
+- Token eksik/geçersizse `#yetkisiz-ekran` gösterilir; hiçbir veri çekilmez.
+
+## Geliştirme
+
+Build adımı yok, bu yüzden `index.html`'i doğrudan bir statik sunucuyla açmak yeterli:
+
+```bash
+python3 -m http.server 8000
+```
+
+Gerçek API ile test etmek için `js/config.js`'teki `API_URL`'in güncel deployment'a işaret ettiğinden emin ol. Mock veriyle tek dosyalık test harness'leri (`_test_*.html`) depoya **commit edilmez**, sadece geçici doğrulama için kullanılıp silinir.

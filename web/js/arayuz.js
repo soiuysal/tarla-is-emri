@@ -133,7 +133,7 @@ var Arayuz = (function () {
 
   // ---- Faaliyet ozeti: gorunur (filtrelenmis) islerin toplam/tamamlanan/
   // kalan alani ve tamamlanma yuzdesi. Ust bardaki genel ozetten farkli
-  // olarak aktif filtreye gore degisir (CLAUDE.md bolum 8.4). ----
+  // olarak aktif filtreye gore degisir (CLAUDE.md bolum 8.2). ----
   function _faaliyetMetrikleriHesapla(isler) {
     var toplamAlan = 0, tamamAlan = 0, kalanAlan = 0;
     var sayac = { yapilacak: 0, devam: 0, tamam: 0 };
