@@ -22,6 +22,7 @@ var Uygulama = (function () {
     yoneticiIsEmirleri: [],
     konumlar: [],
     yoneticiAciKartTarlaId: null,
+    olcumAcik: false,
     yoneticiDurumZamanlayici: null,
     yoneticiYenilemeSaniye: 20,
     yoneticiHaritaOrtalandiMi: false,
@@ -460,6 +461,8 @@ var Uygulama = (function () {
   }
 
   function yoneticiTarlaTiklandi(tarlaId) {
+    // Olcme acikken dokunuslar nokta ekler; tarla karti acilmaz.
+    if (hal.olcumAcik) return;
     var tarla = hal.tarlalarMap[tarlaId];
     if (!tarla) return;
     hal.yoneticiAciKartTarlaId = tarlaId;
@@ -546,10 +549,24 @@ var Uygulama = (function () {
     });
   }
 
+  // Olcme araci (mesafe / alan). Acikken tarla kartlari acilmaz ve acik kart kapanir.
+  function yoneticiOlcumunuBagla() {
+    var olcum = Olcum.baglan(HaritaYonetici.harita(), {
+      panelId: 'olcum-panel',
+      acilisTiklamasiEngelle: function (acik) {
+        hal.olcumAcik = acik;
+        document.getElementById('olcum-buton').classList.toggle('gizli', acik);
+        if (acik) yoneticiKartiKapat();
+      }
+    });
+    document.getElementById('olcum-buton').addEventListener('click', function () { olcum.ac('mesafe'); });
+  }
+
   function yoneticiBaslat() {
     document.getElementById('yonetici-gorunumu').classList.remove('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
     HaritaYonetici.baslat('yonetici-harita');
+    yoneticiOlcumunuBagla();
     yoneticiOlaylariBagla();
     yoneticiTarlalariYukle();
     yoneticiDurumuYukle(true);

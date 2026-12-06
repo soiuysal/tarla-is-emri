@@ -192,10 +192,13 @@ function _haritaOlustur() {
     if (map) map.invalidateSize();
   }
 
+  // Olcum modulu gibi eklentilerin ayni Leaflet haritasina baglanmasi icin.
+  function haritaGetir() { return map; }
+
   return {
     baslat: baslat, ciz: ciz, git: git, boyutGuncelle: boyutGuncelle, ilkGorunumeSigdir: ilkGorunumeSigdir,
     mahsulRozetHtml: _mahsulRozetHtml, MAHSUL_SIRA: MAHSUL_SIRA, konumlariGuncelle: konumlariGuncelle,
-    benimKonumunuGuncelle: benimKonumunuGuncelle
+    benimKonumunuGuncelle: benimKonumunuGuncelle, harita: haritaGetir
   };
 }
 
