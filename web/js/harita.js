@@ -51,15 +51,21 @@ function _haritaOlustur() {
   var MAHSUL_ISARET_MIN_ZOOM = 15;
 
   function baslat(konteynerId) {
-    map = L.map(konteynerId, { tap: true }).setView([40.4, 26.6], 13);
+    // Esri uydu goruntusu bu bolgede zoom 19'da "Map data not yet available"
+    // karosu donduruyor; gercek karo 18'e kadar var. 18'den sonrasi 18.
+    // seviye karonun buyutulmesiyle (bulanik ama bos ekran yok) 20'ye kadar
+    // yakinlasilabilir.
+    map = L.map(konteynerId, { tap: true, maxZoom: 20 }).setView([40.4, 26.6], 13);
 
     var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+      maxZoom: 20,
+      maxNativeZoom: 19,
       attribution: '&copy; OpenStreetMap katkida bulunanlar'
     });
 
     var uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
+      maxZoom: 20,
+      maxNativeZoom: 18,
       attribution: 'Esri, Maxar, Earthstar Geographics, GIS Kullanici Toplulugu'
     }).addTo(map);
 
