@@ -1,0 +1,62 @@
+// Arayuz ile veritabani/veri katmani arasindaki uyum denetimleri (mock'un gizledigi hatalari yakalar).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { veri as mock } from '../../web/js/finans/veri-mock.js';
+
+const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const oku = (g) => readFileSync(join(KOK, g), 'utf8');
+
+test('sezonGaranti tarihsiz cagrilamaz; uygulama bugunun tarihini gecirir (C1)', async () => {
+  await assert.rejects(() => mock.sezonGaranti(), /tarih gerekli/);
+  assert.match(oku('web/js/finans/uygulama.js'), /sezonGaranti\(Bicim\.bugunIso\(\)\)/);
+});
+
+test('veri.js ve veri-mock.js ayni yontemleri sunar', () => {
+  const gercek = [...oku('web/js/finans/veri.js').matchAll(/^  async (\w+)\(/gm)].map((m) => m[1]).sort();
+  const sahte = Object.keys(mock).sort();
+  assert.deepEqual(sahte, gercek);
+});
+
+const kisit = (dosya, tablo) => {
+  const m = oku(dosya).match(new RegExp(`create table ${tablo} \\([\\s\\S]*?yontem text not null check \\(yontem in \\(([^)]*)\\)\\)`));
+  return [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]);
+};
+const arayuzYontemleri = (dosya) => {
+  const m = oku(dosya).match(/const YONTEMLER = \{([^}]*)\}/);
+  return [...m[1].matchAll(/(\w+):\s*'/g)].map((x) => x[1]);
+};
+
+test('kira ve alim odeme yontemleri veritabani kisitlariyla uyumlu (I4)', () => {
+  for (const y of arayuzYontemleri('web/js/finans/ekran-kira.js')) assert.ok(kisit('finans/supabase/migrations/005_kira.sql', 'kira_odemeleri').includes(y), `kira: ${y} kisitta yok`);
+  for (const y of arayuzYontemleri('web/js/finans/ekran-odemeler.js')) assert.ok(kisit('finans/supabase/migrations/002_alim_odeme.sql', 'odemeler').includes(y), `odeme: ${y} kisitta yok`);
+});
+
+test('mock borclu alimlar tum borclari verir ve odeme iptali borcu geri getirir (I5/I7)', async () => {
+  const once = await mock.borcluAlimlariListele();
+  assert.ok(once.length >= 2 && once.every((a) => a.borc > 0 && a.odeme_sekli !== 'urunle'));
+  const alim = once.find((a) => a.odeme_sekli === 'nakit');
+  const [o] = await mock.odemeleriListele(alim.alim_id);
+  await mock.odemeIptal(o.id);
+  const sonra = (await mock.borcluAlimlariListele()).find((a) => a.alim_id === alim.alim_id);
+  assert.equal(sonra.borc, alim.borc + o.tutar);
+});
+
+test('mock krediler ve satislar: ekleme, iptal ve tahsilat (hesapli sutunlar SQL ile ayni)', async () => {
+  const once = await mock.kredileriListele();
+  const id = await mock.krediEkle({ banka: 'Test Bank', tutar: 100000, faiz_yillik_yuzde: 20, kullanim_tarihi: '2026-12-01' });
+  assert.equal((await mock.kredileriListele()).length, once.length + 1);
+  await mock.krediIptal(id);
+  assert.equal((await mock.kredileriListele()).length, once.length);
+
+  const sid = await mock.satisEkle(1, { mahsul: 'Buğday', tarih: '2027-07-15', alici_id: 6, miktar_ton: 100, birim_fiyat: 8500, stopaj_yuzde: 2, diger_kesinti: 3000, beklenen_tahsilat: '2027-08-14' });
+  const s = (await mock.satislariListele(1)).find((x) => x.id === sid);
+  assert.deepEqual([s.brut_tutar, s.stopaj_tutari, s.net_tutar], [850000, 17000, 830000]);
+  assert.equal(s.alici_ad, 'Trakya Birlik');
+  await mock.satisTahsilEt(sid, '2027-08-20');
+  assert.equal((await mock.satislariListele(1)).find((x) => x.id === sid).tahsil_tarihi, '2027-08-20');
+  await mock.satisTahsilEt(sid, null);
+  assert.equal((await mock.satislariListele(1)).find((x) => x.id === sid).tahsil_tarihi, null);
+});

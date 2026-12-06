@@ -9,5 +9,8 @@ function onOpen() {
     .addItem('Yeni sofor tokeni uret', 'yeniSoforTokenUret')
     .addItem('Yonetici tokenini goster / uret', 'yoneticiTokeniGosterVeyaUret')
     .addItem('Bugunun ozeti', 'bugununOzeti')
+    .addSeparator()
+    .addItem('Finans yedegini simdi al', 'finansYedegiAl_')
+    .addItem('Haftalik finans yedegini kur', 'haftalikYedekKur_')
     .addToUi();
 }

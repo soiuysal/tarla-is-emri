@@ -1,0 +1,227 @@
+// Veri katmani: Supabase'e ince sarmalayici. Tum fonksiyonlar Promise doner, hata firlatirsa mesaj Turkcedir
+// (Postgres'in Turkce raise exception iletileri oldugu gibi gecer). Mock modu (yalniz localhost ve ?mock=1)
+// ayni arayuzu sahte veriyle saglar.
+import { MOCK, istemci } from './oturum.js';
+
+function al({ data, error }) {
+  if (error) throw new Error(error.message || 'Beklenmeyen bir hata oluştu.');
+  return data;
+}
+const db = () => istemci();
+
+function adHaritasi(satirlar) {
+  return Object.fromEntries((satirlar || []).map((s) => [s.id, s.ad]));
+}
+
+async function zenginlestir(alimlar) {
+  if (!alimlar.length) return [];
+  const ids = alimlar.map((a) => a.alim_id);
+  const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
+  const kalemler = al(await db().from('alim_kalemleri').select('alim_id, aciklama').in('alim_id', ids));
+  const ozet = {};
+  for (const k of kalemler) (ozet[k.alim_id] ||= []).push(k.aciklama);
+  return alimlar.map((a) => ({ ...a, muhatap_ad: muhatap[a.muhatap_id] || '-', ozet: (ozet[a.alim_id] || []).filter(Boolean).join(', ') }));
+}
+
+const gercek = {
+  async sezonlariListele() {
+    return al(await db().from('sezonlar').select('id, ad, baslangic, bitis').order('baslangic', { ascending: false }));
+  },
+  async sezonGaranti(tarih) {
+    if (!tarih) throw new Error('Sezon için tarih gerekli.');
+    return al(await db().rpc('sezon_garanti', { p_tarih: tarih }));
+  },
+  async kategorileriListele() {
+    return al(await db().from('gider_kategorileri').select('id, ad, ust_kategori, personel_mi, maliyete_girer').eq('aktif', true).order('ad'));
+  },
+  async muhatapListele() {
+    return al(await db().from('muhataplar').select('id, ad, tur').order('ad'));
+  },
+  async muhatapEkle(ad, tur) {
+    return al(await db().from('muhataplar').insert({ ad, tur }).select('id, ad, tur').single());
+  },
+
+  async alimlariListele(sezonId) {
+    return zenginlestir(al(await db().from('alim_ozeti').select('*').eq('sezon_id', sezonId).order('tarih', { ascending: false })));
+  },
+  /** Tum sezonlardaki borclu (urunle olmayan) alimlar: borc sezon sinirini asar. */
+  async borcluAlimlariListele() {
+    return zenginlestir(al(await db().from('alim_ozeti').select('*').gt('borc', 0).neq('odeme_sekli', 'urunle').order('vade_tarihi', { ascending: true, nullsFirst: false })));
+  },
+  async alimKalemleri(alimId) {
+    return al(await db().from('alim_kalemleri')
+      .select('id, aciklama, miktar, birim, birim_fiyat, tutar, mahsul, gider_kategorileri(ad), girdiler(ad)').eq('alim_id', alimId).order('id'));
+  },
+  async alimKaydet(taslak) {
+    return al(await db().rpc('alim_kaydet', { p_taslak: taslak }));
+  },
+  async alimIptal(alimId) {
+    al(await db().from('alimlar').update({ iptal: true }).eq('id', alimId));
+  },
+  async odemeleriListele(alimId) {
+    return al(await db().from('odemeler').select('id, tarih, tutar, yontem, notlar').eq('alim_id', alimId).eq('iptal', false).order('tarih'));
+  },
+  async odemeIptal(odemeId) {
+    al(await db().from('odemeler').update({ iptal: true }).eq('id', odemeId));
+  },
+  async odemeEkle(alimId, tarih, tutar, yontem, not) {
+    al(await db().from('odemeler').insert({ alim_id: alimId, tarih, tutar, yontem, notlar: not || null }));
+  },
+
+  async girdileriListele() {
+    const girdiler = al(await db().from('girdiler').select('id, ad, kategori, birim, stoklu').eq('aktif', true).order('ad'));
+    const fiyat = Object.fromEntries(al(await db().from('guncel_fiyat').select('girdi_id, birim_fiyat, tarih')).map((f) => [f.girdi_id, f]));
+    return girdiler.map((g) => ({ ...g, guncel_fiyat: fiyat[g.id]?.birim_fiyat ?? null, fiyat_tarihi: fiyat[g.id]?.tarih ?? null }));
+  },
+  async girdiEkle({ ad, kategori, birim, stoklu }) {
+    return al(await db().from('girdiler').insert({ ad, kategori: kategori || null, birim, stoklu: !!stoklu }).select('id, ad, kategori, birim, stoklu').single());
+  },
+  async fiyatGecmisi(girdiId) {
+    const gecmis = al(await db().from('girdi_fiyat_gecmisi').select('alim_id, tarih, muhatap_id, birim_fiyat').eq('girdi_id', girdiId).order('tarih', { ascending: false }));
+    const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
+    return gecmis.map((g) => ({ ...g, muhatap_ad: muhatap[g.muhatap_id] || '-' }));
+  },
+
+  async stokOzeti() {
+    return al(await db().from('stok_ozeti').select('girdi_id, ad, birim, miktar, ortalama_maliyet, deger').order('ad'));
+  },
+  /** {tur: 'kullanim'|'duzeltme'|'yok'|'acilis', miktar, tutar, dagilim: [{mahsul, miktar, tutar}]} */
+  async sayimKaydet(girdiId, tarih, sayilan, acilis, birimMaliyet) {
+    const sayimId = al(await db().rpc('sayim_kaydet', {
+      p_girdi_id: girdiId, p_tarih: tarih, p_sayilan: sayilan, p_acilis: !!acilis, p_birim_maliyet: birimMaliyet ?? null,
+    }));
+    const hareketler = al(await db().from('stok_hareketleri').select('id, tur, miktar, birim_maliyet').eq('kaynak_sayim_id', sayimId));
+    if (!hareketler.length) return { tur: 'yok', miktar: 0, tutar: 0, dagilim: [] };
+    const h = hareketler[0];
+    const dagilim = h.tur === 'kullanim'
+      ? al(await db().from('kullanim_dagitimlari').select('mahsul, miktar, tutar').eq('hareket_id', h.id).order('mahsul')) : [];
+    return { tur: h.tur, miktar: Math.abs(Number(h.miktar)), tutar: dagilim.reduce((s, d) => s + Number(d.tutar), 0), dagilim };
+  },
+
+  async kiraOzeti(sezonId) {
+    const satirlar = al(await db().from('kira_ozeti').select('*').eq('sezon_id', sezonId));
+    const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
+    return satirlar.map((k) => ({ ...k, sahip: muhatap[k.muhatap_id] || '-' })).sort((a, b) => a.sahip.localeCompare(b.sahip, 'tr'));
+  },
+  async kiraSozlesmeleri(sezonId, muhatapId) {
+    const soz = al(await db().from('kira_sozlesmeleri').select('id, tur, anlasilan_tutar, baslangic, bitis').eq('sezon_id', sezonId).eq('muhatap_id', muhatapId).eq('iptal', false));
+    const out = [];
+    for (const s of soz) {
+      const odemeler = al(await db().from('kira_odemeleri').select('id, tarih, tutar, yontem').eq('kira_id', s.id).eq('iptal', false).order('tarih'));
+      out.push({ ...s, odemeler });
+    }
+    return out;
+  },
+  async kiraOdemeIptal(odemeId) {
+    al(await db().from('kira_odemeleri').update({ iptal: true }).eq('id', odemeId));
+  },
+  async tarlalariListele() {
+    return al(await db().from('tarlalar').select('id, ad, mahsul, alan_da').eq('aktif', true).order('ad'));
+  },
+  /** s: {muhatap_id, tur, anlasilan_tutar, baslangic, bitis}; tarlalar: [{tarla_id, kira_alani_da}]. Tarla baglanamazsa sozlesme iptal edilir. */
+  async kiraSozlesmesiEkle(sezonId, s, tarlalar) {
+    const yeni = al(await db().from('kira_sozlesmeleri').insert({ sezon_id: sezonId, muhatap_id: s.muhatap_id, tur: s.tur,
+      anlasilan_tutar: s.anlasilan_tutar ?? null, baslangic: s.baslangic || null, bitis: s.bitis || null }).select('id').single());
+    const { error } = await db().from('kira_tarlalari').insert(tarlalar.map((t) => ({ kira_id: yeni.id, tarla_id: t.tarla_id, kira_alani_da: t.kira_alani_da })));
+    if (error) {
+      await db().from('kira_sozlesmeleri').update({ iptal: true }).eq('id', yeni.id);
+      throw new Error(error.message || 'Tarlalar bağlanamadı.');
+    }
+    return yeni.id;
+  },
+  async kiraTutariniGuncelle(kiraId, tutar) {
+    al(await db().from('kira_sozlesmeleri').update({ anlasilan_tutar: tutar }).eq('id', kiraId));
+  },
+  async kiraOdemeEkle(kiraId, tarih, tutar, yontem) {
+    al(await db().from('kira_odemeleri').insert({ kira_id: kiraId, tarih, tutar, yontem }));
+  },
+
+  async mahsulMaliyeti(sezonId, bugun) {
+    return al(await db().rpc('mahsul_maliyet_raporu', { p_sezon_id: sezonId, p_bugun: bugun ?? null }));
+  },
+  async stoktaBekleyenPara(sezonId, bugun) {
+    return al(await db().rpc('stokta_bekleyen_para', { p_sezon_id: sezonId, p_bugun: bugun ?? null }));
+  },
+  async kategoriOzeti(sezonId) {
+    return al(await db().rpc('kategori_ozeti', { p_sezon_id: sezonId }));
+  },
+  async personelOzeti(sezonId) {
+    return al(await db().rpc('personel_ozeti', { p_sezon_id: sezonId }));
+  },
+  async borcYaslandirma(bugun) {
+    return al(await db().rpc('borc_yaslandirma', { p_bugun: bugun ?? null }));
+  },
+  async vadeKiyasi(alimId) {
+    const r = al(await db().rpc('vade_kiyasi', { p_alim_id: alimId }));
+    return Array.isArray(r) ? r[0] : r;
+  },
+
+  /** {oranlar: [{gecerliTarih, yillikYuzde}], satisTarihleri: [{mahsul, tarih}], mahsuller: [ad]} */
+  async finansmanAyariniAl(sezonId) {
+    const oranlar = al(await db().from('finansman_oranlari').select('gecerli_tarih, yillik_yuzde, kredi_yuzde, mevduat_yuzde, kredi_payi_yuzde').order('gecerli_tarih'));
+    const satis = al(await db().from('mahsul_satis_tarihleri').select('mahsul, satis_tarihi').eq('sezon_id', sezonId));
+    const tarlalar = al(await db().from('tarlalar').select('mahsul').eq('aktif', true).not('mahsul', 'is', null));
+    return {
+      oranlar: oranlar.map((o) => ({ gecerliTarih: o.gecerli_tarih, yillikYuzde: Number(o.yillik_yuzde),
+        krediYuzde: o.kredi_yuzde == null ? null : Number(o.kredi_yuzde), mevduatYuzde: o.mevduat_yuzde == null ? null : Number(o.mevduat_yuzde),
+        krediPayiYuzde: o.kredi_payi_yuzde == null ? null : Number(o.kredi_payi_yuzde) })),
+      satisTarihleri: satis.map((s) => ({ mahsul: s.mahsul, tarih: s.satis_tarihi })),
+      mahsuller: [...new Set(tarlalar.map((t) => t.mahsul))].sort((a, b) => a.localeCompare(b, 'tr')),
+    };
+  },
+  /** Gecmis oran satiri degistirilemez; yalniz yeni gecerli_tarih eklenir. */
+  async finansmanAyariniKaydet(sezonId, oranlar, satisTarihleri) {
+    const mevcut = Object.fromEntries(al(await db().from('finansman_oranlari').select('gecerli_tarih, yillik_yuzde'))
+      .map((o) => [o.gecerli_tarih, Number(o.yillik_yuzde)]));
+    for (const o of oranlar) {
+      if (mevcut[o.gecerliTarih] !== undefined) {
+        if (mevcut[o.gecerliTarih] !== Number(o.yillikYuzde)) throw new Error('Geçmiş oran değiştirilemez; yeni bir tarihle satır ekle.');
+        continue;
+      }
+      al(await db().from('finansman_oranlari').insert({ gecerli_tarih: o.gecerliTarih, yillik_yuzde: o.yillikYuzde,
+        kredi_yuzde: o.krediYuzde ?? null, mevduat_yuzde: o.mevduatYuzde ?? null, kredi_payi_yuzde: o.krediPayiYuzde ?? null }));
+    }
+    for (const s of satisTarihleri) {
+      if (!s.tarih) continue;
+      al(await db().from('mahsul_satis_tarihleri').upsert({ sezon_id: sezonId, mahsul: s.mahsul, satis_tarihi: s.tarih }, { onConflict: 'sezon_id,mahsul' }));
+    }
+  },
+  async kredileriListele() {
+    const k = al(await db().from('krediler').select('id, banka, tutar, faiz_yillik_yuzde, kullanim_tarihi, vade_tarihi, masraf_tutari, kullanim_amaci, notlar, iptal')
+      .eq('iptal', false).order('kullanim_tarihi', { ascending: false }));
+    return k.map((x) => ({ ...x, tutar: Number(x.tutar), faiz_yillik_yuzde: Number(x.faiz_yillik_yuzde), masraf_tutari: Number(x.masraf_tutari) }));
+  },
+  async krediEkle(k) {
+    return al(await db().from('krediler').insert({ banka: k.banka, tutar: k.tutar, faiz_yillik_yuzde: k.faiz_yillik_yuzde, kullanim_tarihi: k.kullanim_tarihi,
+      vade_tarihi: k.vade_tarihi || null, masraf_tutari: k.masraf_tutari || 0, kullanim_amaci: k.kullanim_amaci || null, notlar: k.notlar || null }).select('id').single()).id;
+  },
+  async krediIptal(krediId) {
+    al(await db().from('krediler').update({ iptal: true }).eq('id', krediId));
+  },
+
+  async satislariListele(sezonId) {
+    const satirlar = al(await db().from('satislar').select('id, mahsul, tarih, alici_id, miktar_ton, birim_fiyat, stopaj_yuzde, diger_kesinti, brut_tutar, stopaj_tutari, net_tutar, beklenen_tahsilat, tahsil_tarihi, notlar')
+      .eq('sezon_id', sezonId).eq('iptal', false).order('tarih', { ascending: false }));
+    const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
+    const sayi = (v) => Number(v);
+    return satirlar.map((x) => ({ ...x, alici_ad: muhatap[x.alici_id] || '-', miktar_ton: sayi(x.miktar_ton), birim_fiyat: sayi(x.birim_fiyat), stopaj_yuzde: sayi(x.stopaj_yuzde),
+      diger_kesinti: sayi(x.diger_kesinti), brut_tutar: sayi(x.brut_tutar), stopaj_tutari: sayi(x.stopaj_tutari), net_tutar: sayi(x.net_tutar) }));
+  },
+  async satisEkle(sezonId, s) {
+    return al(await db().from('satislar').insert({ sezon_id: sezonId, mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat,
+      stopaj_yuzde: s.stopaj_yuzde || 0, diger_kesinti: s.diger_kesinti || 0, beklenen_tahsilat: s.beklenen_tahsilat, notlar: s.notlar || null }).select('id').single()).id;
+  },
+  /** tarih verilirse tahsil edildi olarak isaretler; null verilirse geri alir. */
+  async satisTahsilEt(satisId, tarih) {
+    al(await db().from('satislar').update({ tahsil_tarihi: tarih || null }).eq('id', satisId));
+  },
+  async satisIptal(satisId) {
+    al(await db().from('satislar').update({ iptal: true }).eq('id', satisId));
+  },
+  async sonYedek() {
+    const r = al(await db().from('ayarlar').select('deger').eq('anahtar', 'son_yedek_zamani'));
+    return r[0]?.deger ?? null;
+  },
+};
+
+export const veri = MOCK ? (await import('./veri-mock.js')).veri : gercek;

@@ -40,6 +40,7 @@ Gelibolu/Evreşe'deki aile tarım işletmesinde (108 tarla, yaklaşık 1.127 dek
 4. Tarlalar sekmesindeki `ic_not` kolonu sadece yönetici içindir ve şoför yanıtına girmez. Kaynaktaki "Not" kolonunda hisse ya da akraba payı bilgisi olabilir.
 5. Repo herkese açık olabilir (GitHub Pages), bu yüzden **repoda hiçbir veri dosyası olmaz**: GeoJSON, tarla listesi, token yok. Tüm veriler token ile API'den gelir.
 6. Konum: sadece uygulama açıkken ve şoför izin verdiyse alınır. Her şoförün **sadece son konumu** saklanır, geçmiş tutulmaz (bölüm 10).
+7. Finans verisi (alım, ödeme, kira, maliyet, stok) **yalnız yöneticidedir ve Supabase'te** durur (bölüm 16). Şoför API'sine, `index.html`'e ve bu sayfanın JS dosyalarına hiç girmez; `finans/test/gizlilik.test.mjs` bunu her testte denetler. **Bilinen açık (kabul edildi, 2026-12-06):** `web/sw.js` kökte çalıştığı için finans sayfasının Supabase yanıtları da yönetici cihazının tarayıcı önbelleğine yazılır; bkz. bölüm 16.
 
 ---
 
@@ -370,7 +371,7 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 - "Tamamlandı" anındaki konumla doğrulama (v2 adayı)
 - Hasatta verim veya römork verisi (v2 adayı)
 - XAG APC2 entegrasyonu (tablet internete bağlı değil)
-- Stok takibi, hava durumu, maliyet hesabı
+- Stok takibi, hava durumu, maliyet hesabı (stok ve maliyet, şoför tarafına girmeden yalnız yönetici tarafında `finans/` modülünde yapıldı, bkz. bölüm 16; hava durumu hâlâ kapsam dışı)
 - Mahsul Planı'na geri yazma
 
 ---
@@ -382,3 +383,18 @@ Aşağıdaki üç nokta yapım sırasında açıktı; gerçek içe aktarma ve ko
 1. `Kavak Erikli Trala-2` için iki tarlaya hangi adlar verilecek? → **Gerekmedi.** Gerçekte iki ayrı tarla değil, kaynaktaki mükerrer bir kayıttı (bkz. bölüm 5.4); içe aktarma bunu tek tarlaya (`Kavak Erikli Trala-2`) indirdi.
 2. Mahsulü boş tarlalarda varsayılan doz nasıl belirlenecek? → **Önerilen şekilde çözüldü:** `Is_Emirleri`'nde mahsulü boş/bilinmeyen bir tarla seçilince doz otomatik gelmiyor, Iso elle giriyor (`IsEmirleriOnEdit.gs` → `dozDoldur_`). İçe aktarma sonrası gerçekte mahsulü boş kalan 4 tarla var: `gultekinin mehmet bademin arkasi`, `kavak mehmet kazanin yer`, `kavak seralilarin yer`, `Kirlar Salih Yorgancinin Yer`.
 3. Uydu altlığı için hangi servis kullanılacak? → **Çözüldü:** Esri World Imagery (`harita.js`).
+
+---
+
+## 16. Finans modülü (v2, yalnız yönetici)
+
+Şoför uygulamasından **tamamen ayrı** bir modüldür; Iso'nun alım/ödeme defteri, girdi fiyat geçmişi, envanter, kira ve mahsul maliyeti ekranlarını içerir.
+
+- **Veritabanı:** Supabase (Postgres, Frankfurt, ücretsiz plan). Şema `finans/supabase/migrations/001…007`; satır düzeyi güvenlik (RLS) ile yalnız `yoneticiler` tablosundaki kullanıcı okuyabilir/yazabilir; kayıt kapalı, giriş parolasız e-posta bağlantısıyla.
+- **Sayfa:** `web/finans.html` + `web/js/finans/` (ES modülleri, build yok, `noindex`). Service worker önbelleğinde **yoktur**. Yalnızca `localhost` + `?mock=1` ile sahte veriyle açılır (`veri-mock.js`).
+- **Sekmeler:** Özet, Alımlar, Ödemeler, Girdiler, Envanter, Kira, **Krediler** (kredi kayıtları + paranın maliyeti oranı), **Satışlar** (gelir, stopaj, tahsilat, tahmini satış tarihleri), Maliyet. Alımda vade ay olarak seçilir (1/2/3/6/12 ay ya da belirli tarih). **Planlama** sekmesi (Excel Nakit Akışı gibi plan ve gerçekleşen) yönetici ekranı bitince yapılacak; satışta gerçek tahsilat tarihinin fırsat maliyetine bağlanması da sonraya kaldı.
+- **Maliyet modeli (üç katman, çifte sayım yok):** mal bedeli (ağırlıklı ortalama, KDV dahil); vade faizi (alım→vade, alım toplamı üzerinden sabit); paranın fırsat maliyeti (ödeme günü→mahsul satışı, ödeme gününün oranıyla). Stoklu girdinin kullanılmayan kısmı mahsula yüklenmez ("stokta bekleyen para" ayrı satır).
+- **Testler:** `cd finans && npm test` (PGlite ile yerel SQL testleri, ayrıca alım taslağı ve gizlilik taraması).
+- **Gizli bilgi:** `service_role` anahtarı repoda, sohbette ya da `ayar.js`'te durmaz; yalnız Apps Script Script Properties'te (günlük yedek). `ayar.js`'teki anon anahtar gizli değildir, koruma RLS'tedir.
+- **Tasarım ve plan:** `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `docs/superpowers/plans/2026-12-06-finans-altyapi.md`. Kurulum adımları `finans/README.md`'de.
+- **Bilinen güvenlik açığı (Iso kabul etti, 2026-12-06):** Şoför uygulamasının servis çalışanı (`web/sw.js`) kök kapsamda olduğundan, yönetici `finans.html`'i açtığında Supabase GET yanıtları cihazın Cache Storage'ına şifresiz yazılır ve çevrimdışıyken oturum sorulmadan geri verilebilir. Şu an risk düşük kabul edildi (çalışanlar önbelleği okuyacak kapasitede değil, Supabase'te henüz gerçek veri yok). Çözüm seçenekleri: `sw.js`'e çapraz kaynaklı istekleri ve `/finans` yolunu atlama kuralı (önerilen), finansı `web/finans/` altında kendi servis çalışanıyla ayırmak ya da ayrı depo. Kısıtlı çalışan ekranı ve güvenlik kurgusu yapılırken kapatılacak.

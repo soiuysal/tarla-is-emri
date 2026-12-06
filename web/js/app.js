@@ -510,7 +510,13 @@ var Uygulama = (function () {
     }
     var aralik = yoneticiTarihAraligi();
     Api.get('durum', { baslangic: aralik.baslangic, bitis: aralik.bitis }).then(function (yanit) {
-      if (!yanit.ok) { yoneticiPlanlaDurumPoll(); return; }
+      if (!yanit.ok) {
+        document.getElementById('yonetici-ozet-satir').textContent = yanit.hata === 'yetkisiz'
+          ? 'Yönetici bağlantısı geçersiz: linkteki ?y= kodunu kontrol et.'
+          : 'Sunucu hata verdi: ' + (yanit.hata || 'bilinmeyen hata');
+        yoneticiPlanlaDurumPoll();
+        return;
+      }
       hal.yoneticiIsEmirleri = yanit.is_emirleri;
       hal.konumlar = yanit.konumlar || [];
       hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
@@ -564,6 +570,7 @@ var Uygulama = (function () {
 
   function yoneticiBaslat() {
     document.getElementById('yonetici-gorunumu').classList.remove('gizli');
+    document.getElementById('ust-sekme-bar').classList.add('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
     HaritaYonetici.baslat('yonetici-harita');
     yoneticiOlcumunuBagla();

@@ -1,0 +1,12 @@
+{
+  "name": "fieldmate-finans",
+  "private": true,
+  "type": "module",
+  "description": "Fieldmate finans modulu: Postgres sema ve hesap fonksiyonlari testleri (PGlite)",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

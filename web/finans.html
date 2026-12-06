@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fieldmate Finans</title>
+  <link rel="stylesheet" href="css/finans.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="mock-seridi" hidden>Örnek veri — gerçek kayıt değil</div>
+
+  <section id="acilis-bolumu" class="orta-kutu"><p>Yükleniyor…</p></section>
+
+  <section id="giris-bolumu" class="orta-kutu" hidden>
+    <h1>Fieldmate Finans</h1>
+    <form id="giris-formu">
+      <label class="alan"><span class="alan-etiket">E-posta</span>
+        <input id="giris-eposta" type="email" autocomplete="email" inputmode="email" required></label>
+      <button id="giris-dugmesi" type="submit" class="dugme birincil">Giriş bağlantısı gönder</button>
+      <p id="giris-mesaji" role="status"></p>
+    </form>
+  </section>
+
+  <section id="yetkisiz-bolumu" class="orta-kutu" hidden>
+    <h1>Fieldmate Finans</h1>
+    <p>Bu sayfa yalnızca yöneticiye açıktır.</p>
+    <button type="button" class="dugme cikis-dugmesi">Çıkış</button>
+  </section>
+
+  <div id="uygulama-bolumu" hidden>
+    <header class="ust-bar">
+      <strong>Fieldmate Finans</strong>
+      <label class="sezon">Sezon <select id="sezon-secici"></select></label>
+      <span class="ust-sag"><span id="kullanici-eposta"></span> <button type="button" class="dugme kucuk cikis-dugmesi">Çıkış</button></span>
+    </header>
+    <nav id="sekmeler" role="tablist" aria-label="Bölümler"></nav>
+    <main id="ekran"></main>
+  </div>
+
+  <script type="module" src="js/finans/uygulama.js"></script>
+</body>
+</html>

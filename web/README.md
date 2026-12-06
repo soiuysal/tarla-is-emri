@@ -24,6 +24,9 @@ js/konum.js        Şoför konumu: "Konumumu paylaş" anahtarı, watchPosition, 
 js/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
 js/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
 js/app.js          Durum makinesi ve olay bağlama: baslat(), periyodik durumuYukle(), şoför ve yönetici akışları
+finans.html         Yalnız yönetici: finans modülü (Supabase). Şoför uygulamasından bağımsız, service worker önbelleğinde yok
+css/finans.css     finans.html stilleri
+js/finans/         finans.html'in ES modülleri (ekran-*.js, veri.js, veri-mock.js, oturum.js, ayar.js …). Bkz. CLAUDE.md bölüm 16
 ```
 
 ## Mod ayrımı
