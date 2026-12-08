@@ -3,7 +3,8 @@
 var YEDEK_TABLOLARI_ = ['sezonlar', 'muhataplar', 'tarlalar', 'girdiler', 'girdi_dozlari', 'mazot_katsayilari',
   'gider_kategorileri', 'ayarlar', 'finansman_oranlari', 'mahsul_satis_tarihleri', 'yoneticiler', 'alimlar',
   'alim_kalemleri', 'odemeler', 'sayimlar', 'stok_hareketleri', 'kullanim_dagitimlari', 'kira_sozlesmeleri',
-  'kira_tarlalari', 'kira_odemeleri', 'krediler', 'satislar'];
+  'kira_tarlalari', 'kira_odemeleri', 'krediler', 'satislar',
+  'tarla_mahsul_gecmisi', 'tarla_kadastro'];
 
 // Sayfalama icin kararli siralama: birincil anahtar (cogu tabloda id).
 var YEDEK_SIRA_ = { girdi_dozlari: 'girdi_id', ayarlar: 'anahtar', finansman_oranlari: 'gecerli_tarih', yoneticiler: 'kullanici_id' };

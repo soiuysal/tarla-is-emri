@@ -470,7 +470,48 @@ var Uygulama = (function () {
     Arayuz.yoneticiKartGoster({
       tarla: tarla,
       isler: isler,
-      eylemler: { geriAl: yoneticiEylemGeriAl, gecmisGetir: yoneticiGecmisGetir }
+      eylemler: {
+        geriAl: yoneticiEylemGeriAl,
+        gecmisGetir: yoneticiGecmisGetir,
+        detayAc: function () { yoneticiDetayAc(tarla); }
+      }
+    });
+  }
+
+  // Tarla detay sayfasi sofor ekraninda hic yuklenmesin diye ilk acilista cekilir.
+  var detayYuklemesi = null;
+  function betikYukle(src) {
+    return new Promise(function (tamam, hata) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = tamam;
+      s.onerror = function () { s.remove(); hata(); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function yoneticiDetayAc(tarla) {
+    yoneticiKartiKapat();
+    if (!detayYuklemesi) {
+      detayYuklemesi = betikYukle('js/tarla-veri.js').then(function () { return betikYukle('js/tarla-detay.js'); });
+    }
+    detayYuklemesi.then(function () {
+      TarlaDetay.ac(tarla, {
+        toast: Arayuz.toastGoster,
+        gecmisHtml: function (isId, cb) {
+          yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
+        },
+        // Haritadaki mahsul rengi Sheet'ten gelir. Yalniz uygulamada cizilen
+        // tarlalar guncellenir; digerlerinde sunucu reddeder, sorun degil.
+        mahsulDegisti: function (tarlaId, mahsul) {
+          Api.post('tarla_guncelle', { tarla_id: tarlaId, mahsul: mahsul, istemci_islem_id: tarlaId + '-mahsul-' + Date.now() })
+            .then(function (y) { if (y.ok) yoneticiTarlalariTazele(); })
+            .catch(function () { /* bir sonraki kayitta yeniden denenir */ });
+        }
+      });
+    }).catch(function () {
+      detayYuklemesi = null;
+      Arayuz.toastGoster('Tarla detayı açılamadı, internetini kontrol et.', 'hata');
     });
   }
 

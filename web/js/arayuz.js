@@ -418,6 +418,7 @@ var Arayuz = (function () {
     html += '<div class="tarla-karti-alt-bilgi">' + esc(tarla.koy || '') +
       (tarla.mahsul ? ' · ' + esc(tarla.mahsul) : '') +
       (tarla.alan_da ? ' · ' + sayiStr(tarla.alan_da) + ' da' : '') + '</div>';
+    html += '<button type="button" id="tarla-detay-ac" class="buton buton-birincil td-ac">Tarla detayı →</button>';
 
     if (!isler.length) {
       html += '<p class="plan-notu">Bu tarlada seçili dönemde iş yok.</p>';
@@ -456,6 +457,7 @@ var Arayuz = (function () {
     }
 
     el.innerHTML = html;
+    el.querySelector('#tarla-detay-ac').addEventListener('click', function () { eylemler.detayAc(); });
 
     el.querySelectorAll('[data-eylem]').forEach(function (buton) {
       buton.addEventListener('click', function () {
@@ -659,6 +661,7 @@ var Arayuz = (function () {
     listeyiGuncelle: listeyiGuncelle,
     kartGoster: kartGoster,
     kartGizle: kartGizle,
+    gecmisListesiHtml: gecmisListesiHtml,
     yarimModalAc: yarimModalAc,
     yarimModalKapat: yarimModalKapat,
     onayAc: onayAc,

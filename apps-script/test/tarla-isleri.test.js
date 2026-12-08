@@ -26,3 +26,11 @@ test('tarlaIsleriFiltrele_: bilinmeyen ya da bos tarla_id bos liste', () => {
   assert.strictEqual(g.tarlaIsleriFiltrele_(isler, 'T999').length, 0);
   assert.strictEqual(g.tarlaIsleriFiltrele_(isler, '').length, 0);
 });
+
+test('tarlaKadastroBul_: yalniz ada ve parsel doner (ic_not ya da baska alan degil)', () => {
+  const baslik = ['tarla_id', 'ad', 'ada', 'parsel', 'ic_not'];
+  const satirlar = [['T001', 'A', 101, 7, 'gizli'], ['T002', 'B', '', '', '']];
+  assert.strictEqual(JSON.stringify(g.tarlaKadastroBul_(baslik, satirlar, 'T001')), JSON.stringify({ ada: '101', parsel: '7' }));
+  assert.strictEqual(JSON.stringify(g.tarlaKadastroBul_(baslik, satirlar, 'T002')), JSON.stringify({ ada: '', parsel: '' }));
+  assert.strictEqual(g.tarlaKadastroBul_(baslik, satirlar, 'T009'), null);
+});

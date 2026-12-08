@@ -3,7 +3,7 @@
 // dosyadan gecmez; onlar normal agdan gider, cevrimdisi kuyruk app.js /
 // kuyruk.js tarafinda yonetilir.
 
-var ONBELLEK_ADI = 'tarla-is-emri-v8';
+var ONBELLEK_ADI = 'tarla-is-emri-v9';
 var ONBELLEK_DOSYALARI = [
   './',
   'index.html',
@@ -50,6 +50,8 @@ self.addEventListener('fetch', function (e) {
     return; // API istekleri her zaman aga gider
   }
   if (e.request.method !== 'GET') return;
+  // Kimlik baslikli istekler (yonetici veritabani) cihaz onbellegine yazilmaz.
+  if (e.request.headers.has('authorization') || e.request.headers.has('apikey')) return;
 
   // Ag-once stratejisi: cevrimici iken her zaman en guncel dosya gelir
   // (kod guncellemeleri hemen etkili olur); cevrimdisi iken onbellege
