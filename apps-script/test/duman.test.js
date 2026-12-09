@@ -67,7 +67,7 @@ function kur() {
   sekme('Is_Emirleri', [
     { is_id: 'IE-0001', planlanan_tarih: '2026-01-01', tarla: 'Dere', girdi_1: 'Ilac', doz_1: 2, alan_da: 10, durum: 'Yapılacak' },
     { is_id: 'IE-0002', planlanan_tarih: '2026-01-01', tarla: 'Dere', alan_da: 10, durum: 'Tamamlandı' }
-  ], 1);
+  ], 2);
   sekme('Girdiler', [{ girdi_adi: 'Ilac', birim: 'L', doz_bugday: 3 }, { girdi_adi: 'Eski', birim: 'L', aktif: 'Hayır' }]);
   sekme('Is_Turleri', [{ is_turu: 'İlaçlama', girdi_gerekir: 'Evet' }]);
   ['Kayitlar', 'Konumlar', 'Ayarlar'].forEach((ad) => sekme(ad, []));
@@ -169,4 +169,24 @@ test('is_iptal: yalniz baslanmamis is; tumu=1 listesinde iptal gorunur', () => {
   const tumu = g.eylemDurum_({ tumu: '1' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri;
   assert.strictEqual(tumu.length, 2);
   assert.strictEqual(isler().length, 2);
+});
+
+test('tarih araligi: yoneticide aralikta gorunur, sofor bitis tarihini gormez', () => {
+  const { g, B, sayfalar, oku } = kur();
+  assert.strictEqual(g.isOlusturIsle_(istek({ bitis_tarihi: '2030-03-04' }), { ad: 'Y' }).hata, 'bitis_gecersiz');
+  assert.strictEqual(g.isOlusturIsle_(istek({ bitis_tarihi: '2030-03-12' }), { ad: 'Y' }).ok, true);
+  assert.strictEqual(sayfalar.Is_Emirleri.d[0][B.Is_Emirleri.indexOf('bitis_tarihi')], 'bitis_tarihi');
+  assert.ok(oku('Is_Emirleri', 3, 'bitis_tarihi'));
+  const gunde = (gun) => g.eylemDurum_({ baslangic: gun, bitis: gun }, { rol: 'yonetici', ad: 'Y' }).is_emirleri;
+  assert.strictEqual(gunde('2030-03-08').length, 2);
+  assert.strictEqual(gunde('2030-03-08')[0].bitis_tarihi, '2030-03-12');
+  assert.strictEqual(gunde('2030-03-13').length, 0);
+  const sofor = g.eylemDurum_({}, { rol: 'sofor', ad: 'S' }).is_emirleri;
+  assert.ok(sofor.every((i) => !('bitis_tarihi' in i)));
+});
+
+test('tek gunluk iste bitis tarihi bos kalir', () => {
+  const { g, oku } = kur();
+  g.isOlusturIsle_(istek({ bitis_tarihi: '2030-03-05' }), { ad: 'Y' });
+  assert.strictEqual(oku('Is_Emirleri', 3, 'bitis_tarihi'), '');
 });

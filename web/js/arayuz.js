@@ -350,7 +350,7 @@ var Arayuz = (function () {
         html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
           '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
           (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
-        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + '</div>';
+        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + '</div>';
 
         (i.girdiler || []).forEach(function (g) {
           html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + sayiStr(g.doz) + ' ' + esc(g.birim) + '/da' +
@@ -428,7 +428,7 @@ var Arayuz = (function () {
         html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
           '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
           (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
-        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + '</div>';
+        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + '</div>';
 
         (i.girdiler || []).forEach(function (g) {
           html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + sayiStr(g.doz) + ' ' + esc(g.birim) + '/da' +

@@ -24,6 +24,11 @@ var YoneticiFaaliyet = (function () {
     return m ? m[3] + '.' + m[2] + '.' + m[1] : 'tarihsiz';
   }
 
+  // Tek gunluk is: tarih; aralikli is: baslangic – bitis.
+  function aralikYaz(i) {
+    return tarihYaz(i.planlanan_tarih) + (i.bitis_tarihi ? ' – ' + tarihYaz(i.bitis_tarihi) : '');
+  }
+
   // opts: { kap, tarla(id), gecmisHtml(isId, cb), detayAc(tarla), toast, degisti() }
   function baglan(opts) {
     var durum = { isler: null, grup: 'plan', tur: '', acikIs: null, hata: '' };
@@ -80,15 +85,16 @@ var YoneticiFaaliyet = (function () {
     }
 
     function satirHtml(i) {
-      var gecikti = i.durum === 'Yapılacak' && i.planlanan_tarih && i.planlanan_tarih < bugunStr();
+      var sonGun = i.bitis_tarihi || i.planlanan_tarih;
+      var gecikti = i.durum === 'Yapılacak' && sonGun && sonGun < bugunStr();
       var kim = i.durum === 'Tamamlandı' ? i.tamamlayan : i.baslayanlar;
       var html = '<li class="yf-satir" data-is="' + esc(i.is_id) + '"><button type="button" class="yf-ozet">' +
         '<span class="yf-baslik"><strong>' + esc(adi(i)) + '</strong><span>' + Arayuz.sayiStr(i.alan_da) + ' da</span></span>' +
         '<span class="yf-alt">' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
-        '<span class="yf-alt">' + tarihYaz(i.planlanan_tarih) + (gecikti ? ' <b class="yf-gec">gecikti</b>' : '') +
+        '<span class="yf-alt">' + aralikYaz(i) + (gecikti ? ' <b class="yf-gec">gecikti</b>' : '') +
         (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' · %' + esc(i.ilerleme_yuzde) : '') +
         (kim ? ' · ' + esc(kim) : '') +
-        (i.durum === 'Tamamlandı' ? ' · bitiş ' + tarihYaz(i.tamamlanma_zamani) : '') + '</span></button>';
+        (i.durum === 'Tamamlandı' ? ' · tamamlandı ' + tarihYaz(i.tamamlanma_zamani) : '') + '</span></button>';
       if (durum.acikIs !== i.is_id) return html + '</li>';
 
       html += '<div class="yf-detay">' + (i.girdiler || []).map(function (g) {
@@ -134,7 +140,7 @@ var YoneticiFaaliyet = (function () {
     }
 
     function iptalEt(buton, is) {
-      if (!window.confirm(adi(is) + ' · ' + is.is_turu + ' (' + tarihYaz(is.planlanan_tarih) + ') iptal edilsin mi?')) return;
+      if (!window.confirm(adi(is) + ' · ' + is.is_turu + ' (' + aralikYaz(is) + ') iptal edilsin mi?')) return;
       buton.disabled = true;
       Api.post('is_iptal', { is_id: is.is_id, istemci_islem_id: 'iptal-' + is.is_id + '-' + Date.now() }).then(function (y) {
         if (!y.ok) {

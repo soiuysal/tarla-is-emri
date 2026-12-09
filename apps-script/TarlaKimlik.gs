@@ -44,6 +44,7 @@ function sutunBasliginiGarantile_(sheet, basliklar, ad) {
 function yeniSutunlariGarantile_() {
   sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.TARLALAR), BASLIKLAR.Tarlalar, 'kaynak_ad');
   sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI), BASLIKLAR.Is_Emirleri, 'tarla_id');
+  sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI), BASLIKLAR.Is_Emirleri, 'bitis_tarihi');
 }
 
 function sayfaSatirlari_(sheet, genislik) {

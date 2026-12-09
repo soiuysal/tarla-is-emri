@@ -16,7 +16,8 @@ function bugununOzeti() {
     veriler.forEach(function (r) {
       var tarih = r[tarihIdx];
       var tarihStr = tarih instanceof Date ? Utilities.formatDate(tarih, tz, 'yyyy-MM-dd') : String(tarih);
-      if (tarihStr !== bugun) return;
+      var sonGun = sonGun_(tarihStr, tarihStrYap_(r[baslik.indexOf('bitis_tarihi')], tz));
+      if (!tarihStr || bugun < tarihStr || bugun > sonGun) return;
       var durum = r[durumIdx] || 'Yapılacak';
       sayac[durum] = (sayac[durum] || 0) + 1;
       if (durum !== 'Tamamlandı' && durum !== 'İptal') toplamDekar += Number(r[alanIdx]) || 0;

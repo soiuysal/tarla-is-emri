@@ -15,7 +15,8 @@ function eylemOzet_(params, kimlik) {
 
   veriler.forEach(function (row) {
     var tarihStr = tarihStrYap_(row[baslik.indexOf('planlanan_tarih')], tz);
-    if (tarihStr !== bugun) return;
+    var sonGun = sonGun_(tarihStr, tarihStrYap_(row[baslik.indexOf('bitis_tarihi')], tz));
+    if (!tarihStr || bugun < tarihStr || bugun > sonGun) return;
     toplam++;
     var durum = row[baslik.indexOf('durum')] || 'Yapılacak';
     var alanDa = Number(row[baslik.indexOf('alan_da')]) || 0;
