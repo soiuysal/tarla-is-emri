@@ -27,7 +27,8 @@ var HavaWidget = (function () {
       })
       .catch(function () {
         var o = Depo.oku('hava');
-        if (!o) rozetiDoldur(null);
+        if (o) rozetiDoldur(o.veri, o.zaman);
+        else rozetiDoldur(null);
       });
   }
 

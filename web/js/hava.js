@@ -165,10 +165,20 @@ var HavaSayfa = (function () {
     }
   }
 
+  function bosDurumGoster(mesaj) {
+    var el = document.getElementById('hava-bos-mesaj');
+    el.textContent = mesaj;
+    el.classList.remove('gizli');
+    document.getElementById('hava-grafikler-kutu').classList.add('gizli');
+  }
+
   function guncelGorunumuCiz() {
     if (!sonVeri) return;
     var apiYaniti = sonVeri.veri;
     gunlukKartlariCiz(HavaYardimci.gunlukListesi(apiYaniti));
+    if (typeof Chart === 'undefined') { bosDurumGoster('Grafikler yüklenemedi.'); return; }
+    document.getElementById('hava-bos-mesaj').classList.add('gizli');
+    document.getElementById('hava-grafikler-kutu').classList.remove('gizli');
     var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
     var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
     saatlikGrafikleriCiz(HavaYardimci.saatlikListesi(apiYaniti, indeks, 24));
@@ -177,15 +187,12 @@ var HavaSayfa = (function () {
   function veriyiIsle(apiYaniti, zaman) {
     sonVeri = { veri: apiYaniti, zaman: zaman };
     if (!seciliTarih) seciliTarih = HavaYardimci.bugununTarihiIstanbul(new Date());
-    document.getElementById('hava-bos-mesaj').classList.add('gizli');
-    document.getElementById('hava-grafikler-kutu').classList.remove('gizli');
     guncelGorunumuCiz();
     guncellemeNotuCiz(zaman);
   }
 
   function veriYokGoster() {
-    document.getElementById('hava-bos-mesaj').classList.remove('gizli');
-    document.getElementById('hava-grafikler-kutu').classList.add('gizli');
+    bosDurumGoster('Hava verisi alınamadı.');
   }
 
   function baslat() {
@@ -208,6 +215,7 @@ var HavaSayfa = (function () {
       })
       .catch(function () {
         if (!sonVeri) veriYokGoster();
+        else guncellemeNotuCiz(sonVeri.zaman);
       });
   }
 
