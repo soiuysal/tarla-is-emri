@@ -96,6 +96,8 @@ function eylemDurum_(params, kimlik) {
     };
     // Bitis tarihi yalniz yoneticiye gider (bolum 7.3).
     if (kimlik.rol === 'yonetici') isEmri.bitis_tarihi = sonGun > tarihStr ? sonGun : '';
+    // Tamamlanma havasi yalniz yoneticiye gider (bolum 4.9).
+    if (kimlik.rol === 'yonetici') isEmri.hava = tamamlamaHavasiNesnesi_(baslik, row);
     if (gruplar) isEmri.grup_id = gruplar[isEmri.is_id] || '';
     isEmirleri.push(isEmri);
   });

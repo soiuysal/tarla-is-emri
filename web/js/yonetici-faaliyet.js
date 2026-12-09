@@ -409,6 +409,7 @@ var YoneticiFaaliyet = (function () {
       }).join('') +
         (i.plan_notu ? '<div>Not: ' + esc(i.plan_notu) + '</div>' : '') +
         (i.sofor_notu ? '<div>Şoför notu: ' + esc(i.sofor_notu) + '</div>' : '') +
+        (i.durum === 'Tamamlandı' && i.hava ? '<div>Tamamlanırken hava: ' + esc(Arayuz.havaStr(i.hava)) + '</div>' : '') +
         '<div class="olcum-eylemler">' +
         (i.durum === 'Yapılacak' ? '<button type="button" data-eylem="duzenle">Düzenle</button>' : '') +
         '<button type="button" data-eylem="gecmis">Geçmiş</button>' +

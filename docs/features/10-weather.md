@@ -8,7 +8,7 @@
 
 ## 10.1 Data source & privacy
 - One regional point for all fields: `HavaYardimci.KONUM` (Evreşe, 40.66528 / 26.88028). Both badge and page use it; no per-field weather.
-- The Open-Meteo request carries only these fixed coordinates; nothing about fields, jobs, users or tokens leaves the app. Keep it that way.
+- The Open-Meteo request carries only these fixed coordinates (also the server-side completion record, 4.9); nothing about fields, jobs, users or tokens leaves the app. Keep it that way.
 - `openMeteoUrl` asks for 7 days, `timezone=Europe/Istanbul`, current weather, hourly (temperature, precipitation, wind speed/direction/gusts, weathercode) and daily (max/min, precipitation sum, weathercode).
 - `HavaGetir.getir` rejects on HTTP errors and on responses without a valid `current_weather` (`guncelOzet` returns null).
 
@@ -37,7 +37,7 @@
 - **Never hide or alter the Windy logo/link inside the embed.**
 
 ## Out of scope
-Per-field weather · custom Windy layer controls · automatic "good spraying day" alerts (v2 candidate) · any backend change.
+Per-field weather · custom Windy layer controls · automatic "good spraying day" alerts (v2 candidate). The only backend use of weather is the completion record in 4.9 (`TamamlamaHavasi.gs`, same Evreşe point, hourly data); keep its weathercode table and compass letters in step with `HavaYardimci`.
 
 ## Known issues
 - Moving to a packaged app or a commercial product breaks the licence assumption above: the Windy embed must be re-checked or replaced (e.g. a licensed tile source) before that step.

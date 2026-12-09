@@ -54,13 +54,14 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
-- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`.
+- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`, `hava` (weather at completion, see 4.9).
 - **Login** (token-free): `profiller[{ad}]`; `token` (only the caller's own, only after a correct code).
 - Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, other people's tokens, codes, money, owner, share, tenure.
 
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
 - After every backend change: `clasp push`, then update the **same** deployment (`clasp deploy -i <deploymentId>`) so `API_URL` never changes. Claude does this and explains it to the owner.
+- When `BASLIKLAR` gains columns: after `clasp push` and **before** `clasp deploy -i`, run Operasyon › "Is emirlerine tarla kodu yaz" once (`yeniSutunlariGarantile_` adds the headers and widens the tab). Reads use `BASLIKLAR` width, so an old narrow tab would break `durum`.
 
 ## 1.7 Driver login (`Soforler.gs`)
 - Name + 4-digit code. `eylemSoforGirisi_` holds the script lock around lock check, comparison and attempt counter.

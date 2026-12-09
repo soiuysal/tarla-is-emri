@@ -12,27 +12,35 @@ function yaziEylemi_(eylem, params, kimlik) {
   var lock = LockService.getScriptLock();
   var kilitAlindi = lock.tryLock(10000);
   if (!kilitAlindi) return { ok: false, hata: 'sunucu_yogun' };
+  var sonuc;
   try {
-    if (eylem !== 'konum' && eylem !== 'tarla_ekle' && islemId && kayitVarMi_(islemId)) {
-      return { ok: true, tekrar: true };
-    }
-    switch (eylem) {
-      case 'basla': return baslaIsle_(params, kimlik);
-      case 'yarim': return yarimIsle_(params, kimlik);
-      case 'tamamla': return tamamlaIsle_(params, kimlik);
-      case 'geri_al': return geriAlIsle_(params, kimlik);
-      case 'not_ekle': return notEkleIsle_(params, kimlik);
-      case 'konum': return konumIsle_(params, kimlik);
-      case 'tarla_ekle': return tarlaEkleIsle_(params, kimlik);
-      case 'tarla_guncelle': return tarlaGuncelleIsle_(params, kimlik);
-      case 'tarla_duzenle': return tarlaDuzenleIsle_(params, kimlik);
-      case 'is_olustur': return isOlusturIsle_(params, kimlik);
-      case 'is_iptal': return isIptalIsle_(params, kimlik);
-      case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
-      default: return { ok: false, hata: 'bilinmeyen_eylem' };
-    }
+    sonuc = kilitliEylem_(eylem, params, kimlik, islemId);
   } finally {
     lock.releaseLock();
+  }
+  // Hava kilit disinda alinir; yeni tamamlanan iste o saatin havasi yazilir (4.9).
+  if (eylem === 'tamamla' && sonuc.ok && !sonuc.tekrar && !sonuc.zatenTamam) tamamlamaHavasiKaydet_(params.is_id);
+  return sonuc;
+}
+
+function kilitliEylem_(eylem, params, kimlik, islemId) {
+  if (eylem !== 'konum' && eylem !== 'tarla_ekle' && islemId && kayitVarMi_(islemId)) {
+    return { ok: true, tekrar: true };
+  }
+  switch (eylem) {
+    case 'basla': return baslaIsle_(params, kimlik);
+    case 'yarim': return yarimIsle_(params, kimlik);
+    case 'tamamla': return tamamlaIsle_(params, kimlik);
+    case 'geri_al': return geriAlIsle_(params, kimlik);
+    case 'not_ekle': return notEkleIsle_(params, kimlik);
+    case 'konum': return konumIsle_(params, kimlik);
+    case 'tarla_ekle': return tarlaEkleIsle_(params, kimlik);
+    case 'tarla_guncelle': return tarlaGuncelleIsle_(params, kimlik);
+    case 'tarla_duzenle': return tarlaDuzenleIsle_(params, kimlik);
+    case 'is_olustur': return isOlusturIsle_(params, kimlik);
+    case 'is_iptal': return isIptalIsle_(params, kimlik);
+    case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
+    default: return { ok: false, hata: 'bilinmeyen_eylem' };
   }
 }
 
@@ -213,6 +221,7 @@ function geriAlIsle_(params, kimlik) {
     sheet.getRange(satirNo, baslik.indexOf('tamamlanma_zamani') + 1).setValue('');
     var eskiYuzdeDeger = sonKayit[kBaslik.indexOf('deger')];
     sheet.getRange(satirNo, baslik.indexOf('ilerleme_yuzde') + 1).setValue(eskiYuzdeDeger || '');
+    tamamlamaHavasiTemizle_(sheet, satirNo);
   }
   sheet.getRange(satirNo, baslik.indexOf('son_guncelleme') + 1).setValue(new Date());
 

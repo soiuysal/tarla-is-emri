@@ -59,6 +59,23 @@ var Arayuz = (function () {
 
   function renkSinifi(durum) { return 'renk-' + (DURUM_RENK[durum] || 'yapilacak'); }
 
+  // Tamamlanma havasi (yonetici yanitindaki i.hava, 04 bolum 4.9) tek satir:
+  // "Parçalı bulutlu · 18,4 °C · rüzgar 13 km/sa kuzeybatıdan, hamle 25 · yağış yok · nem %62".
+  var YONDEN = { K: 'kuzeyden', KD: 'kuzeydoğudan', D: 'doğudan', GD: 'güneydoğudan', G: 'güneyden', GB: 'güneybatıdan', B: 'batıdan', KB: 'kuzeybatıdan' };
+  function havaStr(h) {
+    if (!h || !h.durum) return '';
+    var dolu = function (v) { return v !== '' && v !== null && v !== undefined; };
+    var parca = [String(h.durum)];
+    if (dolu(h.sicaklik_c)) parca.push(sayiStr(h.sicaklik_c) + ' °C');
+    if (dolu(h.ruzgar_kmh)) {
+      parca.push('rüzgar ' + sayiStr(h.ruzgar_kmh) + ' km/sa' + (YONDEN[h.ruzgar_yonu] ? ' ' + YONDEN[h.ruzgar_yonu] : '') +
+        (dolu(h.hamle_kmh) ? ', hamle ' + sayiStr(h.hamle_kmh) : ''));
+    }
+    if (dolu(h.yagis_mm)) parca.push(Number(h.yagis_mm) > 0 ? 'yağış ' + sayiStr(h.yagis_mm) + ' mm' : 'yağış yok');
+    if (dolu(h.nem_yuzde)) parca.push('nem %' + sayiStr(h.nem_yuzde));
+    return parca.join(' · ');
+  }
+
   // ---- Ozet satiri ----
   function ozetGuncelle(isEmirleri) {
     var acik = 0, devam = 0, biten = 0;
@@ -473,6 +490,7 @@ var Arayuz = (function () {
         if (i.durum === 'Yarım kaldı' && i.sofor_notu) durumBilgisi += 'Not: ' + esc(i.sofor_notu) + '. ';
         if (i.durum === 'Tamamlandı') durumBilgisi += esc(i.tamamlayan) + ' tamamladı' + (i.tamamlanma_zamani ? ' (' + saatStr(i.tamamlanma_zamani) + ')' : '') + '. ';
         if (durumBilgisi) html += '<div class="durum-bilgisi">' + durumBilgisi + '</div>';
+        if (i.durum === 'Tamamlandı' && i.hava) html += '<div class="durum-bilgisi">Hava: ' + esc(havaStr(i.hava)) + '</div>';
 
         html += '<div class="buton-grup">';
         if (i.durum !== 'Yapılacak') html += '<button class="buton buton-tehlike" data-eylem="geri_al">Geri al</button>';
@@ -716,6 +734,7 @@ var Arayuz = (function () {
     konumAciklamaAc: konumAciklamaAc,
     konumModalKapat: konumModalKapat,
     renkSinifi: renkSinifi,
+    havaStr: havaStr,
     sayiStr: sayiStr,
     dozStr: dozStr,
     ikonHtml: ikonHtml,
