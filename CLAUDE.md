@@ -58,6 +58,14 @@ Read the matching doc before changing a feature. Folder-level `CLAUDE.md` files 
 | 8.x | `docs/features/08-offline-pwa.md` | Service worker, local cache, outbox queue |
 | 9.x | `docs/features/09-finance.md` | Supabase schema/RLS, cost model, finance UI, backup |
 
+## Documentation rules (keep this structure)
+- Changing behaviour, a rule or an edge case → update the matching `docs/features/NN-*.md` in the **same commit** as the code.
+- New feature → new file `docs/features/NN-name.md` (next number, template in `docs/features/README.md`) **and** a row in the index above.
+- This root file stays ≤100 lines: only project summary, commands, hard rules and the index. Details never go here.
+- When a `docs/superpowers` spec/plan is implemented, distil its lasting rules into the feature doc; the spec stays as history.
+- Known issues: list in the feature doc's "Known issues" and in `docs/roadmap.md`. Phase/status changes go to `docs/roadmap.md`.
+- Folder rules (≤30 lines) go in that folder's `CLAUDE.md`. Docs in English, short bullets, file/function references, no code blocks.
+
 ## More context (read only when needed)
 - `docs/roadmap.md`: phase acceptance status, pilot notes, planned features, known issues, out of scope.
 - `docs/superpowers/specs/` and `plans/`: design history and implementation plans per feature (large; open only the one you need).
