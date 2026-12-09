@@ -54,7 +54,7 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
-- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`, `hava` (weather at completion, see 4.9).
+- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
 - **Login** (token-free): `profiller[{ad}]`; `token` (only the caller's own, only after a correct code).
 - Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, other people's tokens, codes, money, owner, share, tenure.
 

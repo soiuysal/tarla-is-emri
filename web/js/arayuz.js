@@ -490,7 +490,6 @@ var Arayuz = (function () {
         if (i.durum === 'Yarım kaldı' && i.sofor_notu) durumBilgisi += 'Not: ' + esc(i.sofor_notu) + '. ';
         if (i.durum === 'Tamamlandı') durumBilgisi += esc(i.tamamlayan) + ' tamamladı' + (i.tamamlanma_zamani ? ' (' + saatStr(i.tamamlanma_zamani) + ')' : '') + '. ';
         if (durumBilgisi) html += '<div class="durum-bilgisi">' + durumBilgisi + '</div>';
-        if (i.durum === 'Tamamlandı' && i.hava) html += '<div class="durum-bilgisi">Hava: ' + esc(havaStr(i.hava)) + '</div>';
 
         html += '<div class="buton-grup">';
         if (i.durum !== 'Yapılacak') html += '<button class="buton buton-tehlike" data-eylem="geri_al">Geri al</button>';
