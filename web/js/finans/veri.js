@@ -104,7 +104,7 @@ const gercek = {
     return satirlar.map((k) => ({ ...k, sahip: muhatap[k.muhatap_id] || '-' })).sort((a, b) => a.sahip.localeCompare(b.sahip, 'tr'));
   },
   async kiraSozlesmeleri(sezonId, muhatapId) {
-    const soz = al(await db().from('kira_sozlesmeleri').select('id, tur, anlasilan_tutar, baslangic, bitis').eq('sezon_id', sezonId).eq('muhatap_id', muhatapId).eq('iptal', false));
+    const soz = al(await db().from('kira_sozlesmeleri').select('id, tur, anlasilan_tutar, baslangic, bitis, notlar').eq('sezon_id', sezonId).eq('muhatap_id', muhatapId).eq('iptal', false));
     const out = [];
     for (const s of soz) {
       const odemeler = al(await db().from('kira_odemeleri').select('id, tarih, tutar, yontem').eq('kira_id', s.id).eq('iptal', false).order('tarih'));
@@ -134,6 +134,18 @@ const gercek = {
   },
   async kiraOdemeEkle(kiraId, tarih, tutar, yontem) {
     al(await db().from('kira_odemeleri').insert({ kira_id: kiraId, tarih, tutar, yontem }));
+  },
+  /** s: {tur, baslangic, bitis, notlar}. Tutar ayri (kiraTutariniGuncelle). */
+  async kiraSozlesmesiGuncelle(kiraId, s) {
+    al(await db().from('kira_sozlesmeleri').update({ tur: s.tur, baslangic: s.baslangic || null, bitis: s.bitis || null, notlar: s.notlar || null }).eq('id', kiraId));
+  },
+  /** Sozlesmeyi iptal eder (silmez); ozetten ve toplamlardan cikar. */
+  async kiraSozlesmesiIptal(kiraId) {
+    al(await db().from('kira_sozlesmeleri').update({ iptal: true }).eq('id', kiraId));
+  },
+  /** o: {tarih, tutar, yontem}. Asim kontrolunu veritabani tetikleyicisi yapar. */
+  async kiraOdemeGuncelle(odemeId, o) {
+    al(await db().from('kira_odemeleri').update({ tarih: o.tarih, tutar: o.tutar, yontem: o.yontem }).eq('id', odemeId));
   },
 
   async mahsulMaliyeti(sezonId, bugun) {

@@ -4,6 +4,7 @@ import { muhatapSecici } from './muhatap.js';
 import { veri } from './veri.js';
 import { durum } from './durum.js';
 import { Bicim } from './bicim.js';
+import { kiraDurumu, kiraSozlesmesiDogrula, kiraOdemesiDogrula } from './kira-hesap.js';
 
 const TUR_AD = { kira: 'Kira', muvafakatname: 'Muvafakatname' };
 const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', urunle: 'Ürünle (ürün karşılığı)' };
@@ -18,14 +19,16 @@ export const ekran = {
       bosalt(kap).append(
         el('div', { class: 'arac-cubugu' }, el('button', { type: 'button', class: 'dugme birincil', onclick: () => sozlesmeFormu(yenile) }, '+ Yeni sözleşme')),
         liste.length
-          ? tablo(['Mal sahibi', 'Alan (da)', 'Anlaşılan', 'Ödenen', 'Kalan', 'Bitiş', ''], [
+          ? tablo(['Mal sahibi', 'Alan (da)', 'Anlaşılan', 'Ödenen', 'Kalan', 'Durum', 'Bitiş', ''], [
             ...liste.map((k) => [
               el('a', { href: '#', onclick: (e) => { e.preventDefault(); ayrinti(k, yenile); } }, k.sahip), Bicim.sayiStr(k.kira_alani_da, 1), para(k.anlasilan_tutar), Bicim.paraStr(k.odenen), para(k.kalan),
-              el('span', {}, k.en_yakin_bitis ? Bicim.tarihStr(k.en_yakin_bitis) + ' ' : '', k.bitis_uyarisi ? el('span', { class: 'rozet sari' }, 'Bitiyor') : null), '']),
+              durumRozeti(k),
+              el('span', {}, k.en_yakin_bitis ? Bicim.tarihStr(k.en_yakin_bitis) + ' ' : '', k.bitis_uyarisi ? el('span', { class: 'rozet sari' }, 'Bitiyor') : null),
+              el('button', { type: 'button', class: 'dugme kucuk', onclick: () => ayrinti(k, yenile) }, 'Düzenle')]),
             [el('strong', {}, 'Toplam'), el('strong', {}, Bicim.sayiStr(topla('kira_alani_da'), 1)), el('strong', {}, Bicim.paraStr(topla('anlasilan_tutar'))),
-              el('strong', {}, Bicim.paraStr(topla('odenen'))), el('strong', {}, para(kalanToplam)), '', '']], { sagaYasla: [1, 2, 3, 4] })
+              el('strong', {}, Bicim.paraStr(topla('odenen'))), el('strong', {}, para(kalanToplam)), '', '', '']], { sagaYasla: [1, 2, 3, 4] })
           : el('p', { class: 'bos' }, 'Bu sezonda kira kaydı yok.'),
-        el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. Mal sahibinin adına dokunarak sözleşme ve ödemeleri gör.'));
+        el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. "Düzenle" ile sözleşme ve ödemeleri görür, değiştirir ya da iptal edersin. Durum, ödemelerden kendiliğinden hesaplanır.'));
     };
     const yenile = async () => ciz(await veri.kiraOzeti(durum.sezonId));
     ciz(await veri.kiraOzeti(durum.sezonId));
@@ -34,18 +37,66 @@ export const ekran = {
 
 async function ayrinti(k, yenile) {
   const sozlesmeler = await veri.kiraSozlesmeleri(durum.sezonId, k.muhatap_id);
+  if (!sozlesmeler.length) return;
+  // Her degisiklikten sonra ozet ve bu pencere taze veriyle yeniden acilir.
+  const tazele = async () => { await yenile(); kapat(); await ayrinti(k, yenile); };
   const govde = el('div', {}, sozlesmeler.map((s) => el('div', { class: 'kalem' },
     el('strong', {}, `${TUR_AD[s.tur] || s.tur} — ${Bicim.tarihStr(s.baslangic)} / ${Bicim.tarihStr(s.bitis)}`),
     el('div', {}, `Anlaşılan: ${para(s.anlasilan_tutar)}`),
+    s.notlar ? el('div', { class: 'ipucu' }, s.notlar) : null,
     s.odemeler.length ? tablo(['Tarih', 'Tutar', 'Yöntem', ''], s.odemeler.map((o) => [Bicim.tarihStr(o.tarih), Bicim.paraStr(o.tutar), YONTEMLER[o.yontem] || o.yontem,
-      el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
-        if (!confirm('Bu ödeme iptal edilsin mi?')) return;
-        try { await veri.kiraOdemeIptal(o.id); await yenile(); kapat(); bildirim('Ödeme iptal edildi.'); } catch (e) { bildirim(e.message, 'hata'); }
-      } }, 'İptal')]), { sagaYasla: [1] }) : el('p', { class: 'bos' }, 'Ödeme yok.'),
+      el('span', {},
+        el('button', { type: 'button', class: 'dugme kucuk', onclick: () => odemeDuzenleFormu(o, tazele) }, 'Düzenle'), ' ',
+        el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
+          if (!confirm('Bu ödeme iptal edilsin mi?')) return;
+          try { await veri.kiraOdemeIptal(o.id); await tazele(); bildirim('Ödeme iptal edildi.'); } catch (e) { bildirim(e.message, 'hata'); }
+        } }, 'İptal'))]), { sagaYasla: [1] }) : el('p', { class: 'bos' }, 'Ödeme yok.'),
     el('div', { class: 'arac-cubugu' },
-      el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => odemeFormu(k, s, yenile) }, 'Ödeme gir'),
-      el('button', { type: 'button', class: 'dugme kucuk', onclick: () => tutarFormu(s, yenile) }, 'Anlaşılan tutarı değiştir')))));
+      el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => odemeFormu(k, s, tazele) }, 'Ödeme gir'),
+      el('button', { type: 'button', class: 'dugme kucuk', onclick: () => tutarFormu(s, tazele) }, 'Anlaşılan tutarı değiştir'),
+      el('button', { type: 'button', class: 'dugme kucuk', onclick: () => sozlesmeDuzenleFormu(s, tazele) }, 'Sözleşmeyi düzenle'),
+      el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
+        if (s.odemeler.length) { bildirim('Önce bu sözleşmenin ödemelerini iptal et.', 'hata'); return; }
+        if (!confirm('Bu sözleşme iptal edilsin mi? Kayıt silinmez ama toplamlardan çıkar.')) return;
+        try { await veri.kiraSozlesmesiIptal(s.id); await tazele(); bildirim('Sözleşme iptal edildi.'); } catch (e) { bildirim(e.message, 'hata'); }
+      } }, 'Sözleşmeyi iptal et')))));
   const { kapat } = iletisim(`Kira — ${k.sahip}`, govde, [{ ad: 'Kapat', tur: 'birincil' }]);
+}
+
+function odemeDuzenleFormu(o, tazele) {
+  const tarih = el('input', { type: 'date', value: o.tarih }), tutar = el('input', { type: 'number', step: '0.01', min: '0.01', value: o.tutar });
+  const yontem = el('select', {}, Object.entries(YONTEMLER).map(([a, b]) => el('option', { value: a, selected: a === o.yontem }, b)));
+  iletisim('Ödemeyi düzenle', el('div', {}, alan('Tarih', tarih), alan('Tutar (TL)', tutar), alan('Yöntem', yontem)), [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', tur: 'birincil', tikla: async () => {
+      const yeni = { tarih: tarih.value, tutar: Number(tutar.value), yontem: yontem.value };
+      const hata = kiraOdemesiDogrula(yeni);
+      if (hata) throw new Error(hata);
+      await veri.kiraOdemeGuncelle(o.id, yeni);
+      await tazele(); bildirim('Ödeme güncellendi.');
+    } },
+  ]);
+}
+
+function sozlesmeDuzenleFormu(s, tazele) {
+  const tur = el('select', {}, Object.entries(TUR_AD).map(([a, b]) => el('option', { value: a, selected: a === s.tur }, b)));
+  const bas = el('input', { type: 'date', value: s.baslangic || '' }), bit = el('input', { type: 'date', value: s.bitis || '' });
+  const not = el('textarea', { rows: '3' }, s.notlar || '');
+  iletisim('Sözleşmeyi düzenle', el('div', {}, alan('Tür', tur), el('div', { class: 'iki-sutun' }, alan('Başlangıç', bas), alan('Bitiş', bit)), alan('Not', not)), [
+    { ad: 'Vazgeç' },
+    { ad: 'Kaydet', tur: 'birincil', tikla: async () => {
+      const yeni = { tur: tur.value, baslangic: bas.value, bitis: bit.value, notlar: not.value.trim() };
+      const hata = kiraSozlesmesiDogrula(yeni);
+      if (hata) throw new Error(hata);
+      await veri.kiraSozlesmesiGuncelle(s.id, yeni);
+      await tazele(); bildirim('Sözleşme güncellendi.');
+    } },
+  ]);
+}
+
+function durumRozeti(k) {
+  const d = kiraDurumu(k);
+  return el('span', { class: 'rozet ' + d.renk }, d.ad);
 }
 
 function odemeFormu(k, s, yenile) {
@@ -57,7 +108,7 @@ function odemeFormu(k, s, yenile) {
       const t = Number(tutar.value);
       if (!(t > 0)) throw new Error('Tutar sıfırdan büyük olmalı.');
       await veri.kiraOdemeEkle(s.id, tarih.value, t, yontem.value);
-      await yenile(); bildirim('Ödeme kaydedildi. Ayrıntıyı yenilemek için sahibe tekrar dokun.');
+      await yenile(); bildirim('Ödeme kaydedildi.');
     } },
   ]);
 }
@@ -68,7 +119,7 @@ function tutarFormu(s, yenile) {
     { ad: 'Vazgeç' },
     { ad: 'Kaydet', tur: 'birincil', tikla: async () => {
       await veri.kiraTutariniGuncelle(s.id, tutar.value === '' ? null : Number(tutar.value));
-      await yenile(); bildirim('Tutar güncellendi. Ayrıntıyı yenilemek için sahibe tekrar dokun.');
+      await yenile(); bildirim('Tutar güncellendi.');
     } },
   ]);
 }

@@ -204,6 +204,17 @@ export const veri = {
     if (k.anlasilan_tutar != null && toplam + tutar > k.anlasilan_tutar) throw new Error('Ödeme, anlaşılan kirayı aşıyor.');
     k.odemeler.push({ id: ++S.sonId, tarih, tutar, yontem });
   },
+  async kiraSozlesmesiGuncelle(kiraId, s) {
+    Object.assign(S.kira.find((k) => k.id === kiraId), { tur: s.tur, baslangic: s.baslangic || null, bitis: s.bitis || null, notlar: s.notlar || null });
+  },
+  async kiraSozlesmesiIptal(kiraId) { S.kira = S.kira.filter((k) => k.id !== kiraId); },
+  async kiraOdemeGuncelle(odemeId, o) {
+    if (!['havale', 'nakit', 'urunle'].includes(o.yontem)) throw new Error('Geçersiz ödeme yöntemi.');
+    const k = S.kira.find((x) => x.odemeler.some((p) => p.id === odemeId));
+    const diger = k.odemeler.filter((p) => !p.iptal && p.id !== odemeId).reduce((s, p) => s + p.tutar, 0);
+    if (k.anlasilan_tutar != null && diger + o.tutar > k.anlasilan_tutar) throw new Error('Ödeme, anlaşılan kirayı aşıyor.');
+    Object.assign(k.odemeler.find((p) => p.id === odemeId), { tarih: o.tarih, tutar: o.tutar, yontem: o.yontem });
+  },
 
   // Ornek sezon (SQL testlerindeki elle hesapli rakamlar); bugun verilirse "bugune kadar" degerleri
   async mahsulMaliyeti(sezonId, bugun) {
