@@ -579,7 +579,7 @@ var Uygulama = (function () {
       if (!yanit.ok) {
         document.getElementById('yonetici-ozet-satir').textContent = yanit.hata === 'yetkisiz'
           ? 'Yönetici bağlantısı geçersiz: linkteki ?y= kodunu kontrol et.'
-          : 'Sunucu hata verdi: ' + (yanit.hata || 'bilinmeyen hata');
+          : 'Sunucudan veri alınamadı, birazdan tekrar denenecek.';
         yoneticiPlanlaDurumPoll();
         return;
       }

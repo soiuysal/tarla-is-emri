@@ -462,6 +462,8 @@ main {
 #yarim-modal h3 { margin: 0 0 12px; font-size: 17px; }
 
 #onay-mesaj { margin: 0 0 16px; font-size: 16px; }
+#onay-modal-arkaplan { z-index: 1160; }
+#onay-modal { z-index: 1161; }
 
 .yuzde-secim {
   display: flex;

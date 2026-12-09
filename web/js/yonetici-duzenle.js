@@ -125,24 +125,27 @@ var IsDuzenle = (function () {
       degistiyse('plan_notu', deger('not'), not);
       if (kutu && !kutu.classList.contains('gizli') && JSON.stringify(girdiler()) !== ilkGirdiler) d.girdiler = girdiler();
       if (!Object.keys(d).length) { opts.toast('Değişiklik yok.', 'bilgi'); return; }
-      if (coklu && !window.confirm(isler.length + ' faaliyet güncellensin mi?')) return;
+      if (coklu) Arayuz.onayAc(isler.length + ' faaliyet güncellensin mi?', gonder);
+      else gonder();
 
-      d.is_idler = isler.map(function (i) { return i.is_id; });
-      d.istemci_islem_id = 'guncelle-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-      buton.disabled = true;
-      Api.post('is_guncelle', d).then(function (y) {
-        if (!y.ok) {
+      function gonder() {
+        d.is_idler = isler.map(function (i) { return i.is_id; });
+        d.istemci_islem_id = 'guncelle-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        buton.disabled = true;
+        Api.post('is_guncelle', d).then(function (y) {
+          if (!y.ok) {
+            buton.disabled = false;
+            opts.toast(HATALAR[y.hata] || 'Kaydedilemedi. İnternetini kontrol edip tekrar dene.', 'hata');
+            return;
+          }
+          kapat();
+          opts.toast(y.adet + ' faaliyet güncellendi' + (y.atlanan ? ' · ' + y.atlanan + ' başlamış iş değişmedi' : '') + '.', 'bilgi');
+          opts.bitti();
+        }).catch(function () {
           buton.disabled = false;
-          opts.toast(HATALAR[y.hata] || 'Kaydedilemedi (' + y.hata + ').', 'hata');
-          return;
-        }
-        kapat();
-        opts.toast(y.adet + ' faaliyet güncellendi' + (y.atlanan ? ' · ' + y.atlanan + ' başlamış iş değişmedi' : '') + '.', 'bilgi');
-        opts.bitti();
-      }).catch(function () {
-        buton.disabled = false;
-        opts.toast('Bağlantı yok, değişiklik kaydedilmedi.', 'hata');
-      });
+          opts.toast('Bağlantı yok, değişiklik kaydedilmedi.', 'hata');
+        });
+      }
     });
   }
 

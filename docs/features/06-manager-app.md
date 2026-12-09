@@ -22,6 +22,7 @@
 ## 6.4 Faaliyetler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`)
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).
+- Confirmations use the in-app dialog `Arayuz.onayAc(message, onConfirm, onCancel)`, not `window.confirm` (one call left in `yonetici-faaliyet.js`).
 
 ## 6.5 Measurement (`olcum.js`)
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.

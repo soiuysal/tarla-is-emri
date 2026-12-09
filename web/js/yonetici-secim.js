@@ -227,22 +227,25 @@ var YoneticiSecim = (function () {
           function mevcut(t) { return (plan[t.tarla_id] || {})[sira] || ''; }
           var yazilacak = secili.filter(function (t) { return mevcut(t) !== mahsul; });
           var dolu = yazilacak.filter(mevcut).length;
-          if (dolu && !window.confirm(dolu + ' tarlada ' + yil + ' ' + sira + '. ürün olarak başka bir plan var. Üzerine yazılsın mı?')) {
-            buton.disabled = false;
-            return null;
-          }
-          var yaz = yazilacak.length ? TarlaVeri.planKaydet(yazilacak, yil, sira, mahsul) : Promise.resolve();
-          return yaz.then(function () {
-            yazilacak.forEach(function (t) {
-              if (!plan[t.tarla_id]) plan[t.tarla_id] = {};
-              plan[t.tarla_id][sira] = mahsul;
+          var onay = !dolu ? Promise.resolve(true) : new Promise(function (coz) {
+            Arayuz.onayAc(dolu + ' tarlada ' + yil + ' ' + sira + '. ürün olarak başka bir plan var. Üzerine yazılsın mı?',
+              function () { coz(true); }, function () { coz(false); });
+          });
+          return onay.then(function (devam) {
+            if (!devam) { buton.disabled = false; return null; }
+            var yaz = yazilacak.length ? TarlaVeri.planKaydet(yazilacak, yil, sira, mahsul) : Promise.resolve();
+            return yaz.then(function () {
+              yazilacak.forEach(function (t) {
+                if (!plan[t.tarla_id]) plan[t.tarla_id] = {};
+                plan[t.tarla_id][sira] = mahsul;
+              });
+              durum.yil = yil;
+              durum.mesaj = '';
+              durum.secili = {};
+              formKapat();
+              ciz();
+              opts.toast(secili.length + ' tarla için ' + yil + ' ' + sira + '. ürün: ' + mahsul, 'bilgi');
             });
-            durum.yil = yil;
-            durum.mesaj = '';
-            durum.secili = {};
-            formKapat();
-            ciz();
-            opts.toast(secili.length + ' tarla için ' + yil + ' ' + sira + '. ürün: ' + mahsul, 'bilgi');
           });
         }).catch(function (err) {
           buton.disabled = false;
@@ -349,22 +352,23 @@ var YoneticiSecim = (function () {
         if (!istek.is_turu) { opts.toast('İş türü seç.', 'hata'); return; }
         if (!istek.planlanan_tarih) { opts.toast('Başlangıç tarihi seç.', 'hata'); return; }
         if (istek.bitis_tarihi && istek.bitis_tarihi < istek.planlanan_tarih) { opts.toast(HATALAR.bitis_gecersiz, 'hata'); return; }
-        if (!window.confirm(secili.length + ' tarlaya "' + istek.is_turu + '" iş emri açılsın mı?')) return;
-        buton.disabled = true;
-        Api.post('is_olustur', istek).then(function (y) {
-          if (!y.ok) {
+        Arayuz.onayAc(secili.length + ' tarlaya "' + istek.is_turu + '" iş emri açılsın mı?', function () {
+          buton.disabled = true;
+          Api.post('is_olustur', istek).then(function (y) {
+            if (!y.ok) {
+              buton.disabled = false;
+              opts.toast(HATALAR[y.hata] || 'Oluşturulamadı. İnternetini kontrol edip tekrar dene.', 'hata');
+              return;
+            }
+            formKapat();
+            durum.secili = {};
+            ciz();
+            opts.toast(secili.length + ' iş emri oluşturuldu.', 'bilgi');
+            opts.isOlusturuldu();
+          }).catch(function () {
             buton.disabled = false;
-            opts.toast(HATALAR[y.hata] || 'Oluşturulamadı (' + y.hata + ').', 'hata');
-            return;
-          }
-          formKapat();
-          durum.secili = {};
-          ciz();
-          opts.toast(secili.length + ' iş emri oluşturuldu.', 'bilgi');
-          opts.isOlusturuldu();
-        }).catch(function () {
-          buton.disabled = false;
-          opts.toast('Bağlantı yok. Tekrar basabilirsin, iş iki kez açılmaz.', 'hata');
+            opts.toast('Bağlantı yok. Tekrar basabilirsin, iş iki kez açılmaz.', 'hata');
+          });
         });
       });
     }

@@ -10,12 +10,12 @@ var Arayuz = (function () {
   };
 
   var HATA_METNI = {
-    yetkisiz: 'Bu islem icin yetkin yok ya da baglantin suresi doldu.',
-    is_bulunamadi: 'Bu is artik bulunamiyor, listesi guncellendi mi kontrol et.',
-    gecersiz_yuzde: 'Yuzde degeri gecersiz.',
-    sunucu_yogun: 'Sunucu su an yogun, birazdan tekrar denenecek.',
-    kayit_bulunamadi: 'Geri alinacak bir islem bulunamadi.',
-    sure_gecti: 'Geri alma suresi (30 dakika) gecti.',
+    yetkisiz: 'Bu işlem için yetkin yok ya da bağlantının süresi doldu.',
+    is_bulunamadi: 'Bu iş artık bulunamıyor. Liste güncellendi mi kontrol et.',
+    gecersiz_yuzde: 'Yüzde değeri geçersiz.',
+    sunucu_yogun: 'Sunucu şu an yoğun, birazdan tekrar denenecek.',
+    kayit_bulunamadi: 'Geri alınacak bir işlem bulunamadı.',
+    sure_gecti: 'Geri alma süresi (30 dakika) geçti.',
     sunucu_hatasi: 'Sunucuda bir hata oldu, tekrar deneniyor.',
     bilinmeyen_eylem: 'Beklenmeyen bir hata oldu.'
   };
@@ -25,6 +25,32 @@ var Arayuz = (function () {
     var x = Number(n);
     if (isNaN(x)) return String(n);
     return (Math.round(x * 10) / 10).toString().replace('.', ',');
+  }
+
+  // Doz yuvarlanmaz: 0,28 L/da ilac 0,3 gorunmemeli (3 ondaliga kadar).
+  function dozStr(n) {
+    if (n === '' || n === null || n === undefined) return '';
+    var x = Number(n);
+    if (isNaN(x)) return String(n);
+    return (Math.round(x * 1000) / 1000).toString().replace('.', ',');
+  }
+
+  var AY_KISA = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+  // "2026-12-09" -> "9 Ara" (baska yildaysa yil da yazilir).
+  function tarihStr(iso, buYil) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return String(iso || '');
+    var yil = Number(m[1]);
+    var metin = Number(m[3]) + ' ' + AY_KISA[Number(m[2]) - 1];
+    return yil === (buYil || new Date().getFullYear()) ? metin : metin + ' ' + yil;
+  }
+
+  function gecenSureStr(dakika) {
+    if (dakika < 1) return 'az önce';
+    if (dakika < 60) return dakika + ' dk önce';
+    if (dakika < 24 * 60) return Math.floor(dakika / 60) + ' sa önce';
+    return Math.floor(dakika / (24 * 60)) + ' gün önce';
   }
 
   function renkSinifi(durum) { return 'renk-' + (DURUM_RENK[durum] || 'yapilacak'); }
@@ -351,10 +377,10 @@ var Arayuz = (function () {
         html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
           '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
           (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
-        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + '</div>';
+        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(tarihStr(i.planlanan_tarih)) + (i.bitis_tarihi ? ' – ' + esc(tarihStr(i.bitis_tarihi)) : '') + '</div>';
 
         (i.girdiler || []).forEach(function (g) {
-          html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + sayiStr(g.doz) + ' ' + esc(g.birim) + '/da' +
+          html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + dozStr(g.doz) + ' ' + esc(g.birim) + '/da' +
             (g.toplam !== '' ? ' → toplam ' + sayiStr(g.toplam) + ' ' + esc(g.birim) : '') + '</div>';
         });
 
@@ -429,10 +455,10 @@ var Arayuz = (function () {
         html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
           '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
           (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
-        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(i.planlanan_tarih || '') + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + '</div>';
+        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(tarihStr(i.planlanan_tarih)) + (i.bitis_tarihi ? ' – ' + esc(tarihStr(i.bitis_tarihi)) : '') + '</div>';
 
         (i.girdiler || []).forEach(function (g) {
-          html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + sayiStr(g.doz) + ' ' + esc(g.birim) + '/da' +
+          html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + dozStr(g.doz) + ' ' + esc(g.birim) + '/da' +
             (g.toplam !== '' ? ' → toplam ' + sayiStr(g.toplam) + ' ' + esc(g.birim) : '') + '</div>';
         });
 
@@ -539,9 +565,14 @@ var Arayuz = (function () {
   // ---- Genel onay modali (native confirm() yerine; bazi PWA ortamlarinda
   // confirm() guvenilir calismiyor) ----
 
-  function onayAc(mesaj, onayCallback) {
+  var bekleyenIptal = null;
+
+  // iptalCallback: Vazgec ya da arka plana dokununca bir kez cagrilir.
+  function onayAc(mesaj, onayCallback, iptalCallback) {
+    bekleyenIptal = iptalCallback || null;
     document.getElementById('onay-mesaj').textContent = mesaj;
     document.getElementById('onay-onayla').onclick = function () {
+      bekleyenIptal = null;
       onayModalKapat();
       onayCallback();
     };
@@ -553,6 +584,9 @@ var Arayuz = (function () {
   function onayModalKapat() {
     document.getElementById('onay-modal').classList.add('gizli');
     document.getElementById('onay-modal-arkaplan').classList.add('gizli');
+    var iptal = bekleyenIptal;
+    bekleyenIptal = null;
+    if (iptal) iptal();
   }
 
   // ---- Konum arayuzu (CLAUDE.md bolum 10) ----
@@ -678,6 +712,12 @@ var Arayuz = (function () {
     konumAciklamaAc: konumAciklamaAc,
     konumModalKapat: konumModalKapat,
     renkSinifi: renkSinifi,
-    sayiStr: sayiStr
+    sayiStr: sayiStr,
+    dozStr: dozStr,
+    tarihStr: tarihStr,
+    gecenSureStr: gecenSureStr
   };
 })();
+
+// Node testleri icin (tarayicida module tanimsizdir).
+if (typeof module !== 'undefined') module.exports = Arayuz;

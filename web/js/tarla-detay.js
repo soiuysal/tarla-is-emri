@@ -232,8 +232,9 @@ var TarlaDetay = (function () {
     });
     var sil = el.querySelector('#td-mahsul-sil');
     if (sil) sil.addEventListener('click', function () {
-      if (!window.confirm(yil + ' ' + adi + ' (' + kayit.mahsul + ') silinsin mi?')) return;
-      kaydet(sil, function () { return TarlaVeri.mahsulSil(kayit.id); }, 'Kayıt silindi.');
+      Arayuz.onayAc(yil + ' ' + adi + ' (' + kayit.mahsul + ') silinsin mi?', function () {
+        kaydet(sil, function () { return TarlaVeri.mahsulSil(kayit.id); }, 'Kayıt silindi.');
+      });
     });
   }
 
@@ -333,10 +334,12 @@ var TarlaDetay = (function () {
     });
     el.querySelector('#td-sinir-kaydet').addEventListener('click', function () {
       var yeniAlan = Olcum.metin.alan(Olcum.alanMetrekare(harita.noktalar));
-      if (!window.confirm('Alan ' + sayi(ctx.tarla.alan_da) + ' da → ' + yeniAlan + ' olacak. Açık iş emirlerinin alanı ve miktarları da güncellenir. Kaydedilsin mi?')) return;
+      var buton = this;
       var halka = harita.noktalar.map(function (p) { return [p.boylam, p.enlem]; });
       halka.push(halka[0]);
-      duzenlemeGonder(this, { geometri: { type: 'Polygon', coordinates: [halka] } });
+      Arayuz.onayAc('Alan ' + sayi(ctx.tarla.alan_da) + ' da → ' + yeniAlan + ' olacak. Açık iş emirlerinin alanı ve miktarları da güncellenir. Kaydedilsin mi?', function () {
+        duzenlemeGonder(buton, { geometri: { type: 'Polygon', coordinates: [halka] } });
+      });
     });
   }
 
@@ -347,7 +350,7 @@ var TarlaDetay = (function () {
     TarlaVeri.tarlaDuzenle(id, degisiklik).then(function (y) {
       if (!y.ok) {
         buton.disabled = false;
-        secenek.toast(HATALAR[y.hata] || 'Kaydedilemedi (' + y.hata + ').', 'hata');
+        secenek.toast(HATALAR[y.hata] || 'Kaydedilemedi. İnternetini kontrol edip tekrar dene.', 'hata');
         return;
       }
       secenek.toast('Tarla güncellendi' + (y.guncellenen_is ? ' · ' + y.guncellenen_is + ' iş emri yenilendi' : '') + '.', 'bilgi');
@@ -547,8 +550,9 @@ var TarlaDetay = (function () {
     });
     el.querySelectorAll('[data-hissedar]').forEach(function (b) {
       b.addEventListener('click', function () {
-        if (!window.confirm('Bu kişi hissedar listesinden çıkarılsın mı?')) return;
-        kaydet(b, function () { return TarlaVeri.hissedarSil(Number(b.getAttribute('data-hissedar'))); }, 'Hissedar çıkarıldı.');
+        Arayuz.onayAc('Bu kişi hissedar listesinden çıkarılsın mı?', function () {
+          kaydet(b, function () { return TarlaVeri.hissedarSil(Number(b.getAttribute('data-hissedar'))); }, 'Hissedar çıkarıldı.');
+        });
       });
     });
     kisiKartlariniBagla(el);
@@ -600,8 +604,9 @@ var TarlaDetay = (function () {
     }
     el.querySelectorAll('[data-kira]').forEach(function (b) {
       b.addEventListener('click', function () {
-        if (!window.confirm('Bu kira sözleşmesi iptal edilsin mi?')) return;
-        kaydet(b, function () { return TarlaVeri.kiraKaldir(Number(b.getAttribute('data-kira'))); }, 'Sözleşme iptal edildi.');
+        Arayuz.onayAc('Bu kira sözleşmesi iptal edilsin mi?', function () {
+          kaydet(b, function () { return TarlaVeri.kiraKaldir(Number(b.getAttribute('data-kira'))); }, 'Sözleşme iptal edildi.');
+        });
       });
     });
     kisiKartlariniBagla(el, function (kutu) {
@@ -720,22 +725,23 @@ var TarlaDetay = (function () {
     el.querySelectorAll('[data-iptal]').forEach(function (b) {
       b.addEventListener('click', function () {
         var is = isBul(b.getAttribute('data-iptal'));
-        if (!window.confirm(is.is_turu + ' (' + is.planlanan_tarih + ') iptal edilsin mi?')) return;
         var id = ctx.tarla.tarla_id;
         var secenek = ctx.secenek;
-        b.disabled = true;
-        Api.post('is_iptal', { is_id: is.is_id, istemci_islem_id: 'iptal-' + is.is_id + '-' + Date.now() }).then(function (y) {
-          if (!y.ok) {
+        Arayuz.onayAc(is.is_turu + ' (' + Arayuz.tarihStr(is.planlanan_tarih) + ') iptal edilsin mi?', function () {
+          b.disabled = true;
+          Api.post('is_iptal', { is_id: is.is_id, istemci_islem_id: 'iptal-' + is.is_id + '-' + Date.now() }).then(function (y) {
+            if (!y.ok) {
+              b.disabled = false;
+              secenek.toast(y.hata === 'is_baslamis' ? 'Bu iş başlamış, iptal edilemez.' : 'İptal edilemedi. İnternetini kontrol edip tekrar dene.', 'hata');
+              return;
+            }
+            secenek.toast('İş iptal edildi.', 'bilgi');
+            secenek.isDegisti();
+            islerYenile(id);
+          }).catch(function () {
             b.disabled = false;
-            secenek.toast(y.hata === 'is_baslamis' ? 'Bu iş başlamış, iptal edilemez.' : 'İptal edilemedi (' + y.hata + ').', 'hata');
-            return;
-          }
-          secenek.toast('İş iptal edildi.', 'bilgi');
-          secenek.isDegisti();
-          islerYenile(id);
-        }).catch(function () {
-          b.disabled = false;
-          secenek.toast('Bağlantı yok, iptal edilmedi.', 'hata');
+            secenek.toast('Bağlantı yok, iptal edilmedi.', 'hata');
+          });
         });
       });
     });

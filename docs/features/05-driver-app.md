@@ -29,6 +29,8 @@
 - Buttons: **Başladım**, **Yarım kaldı** (25/50/75 + note), **Tamamlandı** (confirm dialog), **Geri al** for 30 min after completion.
 - **Yol tarifi** opens `yol_tarifi_url` in a new tab (Google Maps app on phones).
 
+- Display formats (`arayuz.js`): doses are not rounded (`dozStr`, up to 3 decimals), dates read "9 Ara" (`tarihStr`), last-seen reads "5 dk / 9 sa / 2 gün önce" (`gecenSureStr`). Error messages are plain Turkish, never an error code. Tests: `test/arayuz-bicim.test.js`.
+
 ## 5.5 Extras
 - **Nearest open field** button (Faaliyet map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `app.js` `enYakinGuncelle`).
 - Toast when another driver changes something: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).

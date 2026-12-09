@@ -109,7 +109,7 @@ function _haritaOlustur() {
       var dakika = Math.round((Date.now() - Date.parse(k.zaman)) / 60000);
       if (isNaN(dakika)) dakika = 0;
       var eski = dakika > 15;
-      var etiket = dakika < 1 ? 'az önce' : dakika + ' dk önce';
+      var etiket = Arayuz.gecenSureStr(dakika);
       var html = '<div class="sofor-konum-nokta' + (eski ? ' eski' : '') + '"></div>' +
         '<div class="sofor-konum-etiket' + (eski ? ' eski' : '') + '">' + _escHtml(k.sofor) + ' · ' + etiket + '</div>';
       L.marker([k.enlem, k.boylam], {
