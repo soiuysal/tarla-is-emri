@@ -36,6 +36,7 @@
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.
 
 ## Known issues
+- `tarla-ciz.js` and `olcum.js` are manager-only but still in `index.html` and the SW precache, so drivers download them.
 - Manager writes call `Api.post` directly and are lost if offline (only `yoneticiEylemGeriAl` uses the queue).
 - `islem_id` formats are ad hoc (`'iptal-'+id+Date.now()`, `tarlaId+'-mahsul-'+Date.now()`) instead of UUIDs.
 - `sayi` exists in `tarla-detay.js` and `yonetici-secim.js` with different behaviour.

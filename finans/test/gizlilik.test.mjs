@@ -9,15 +9,29 @@ import { fileURLToPath } from 'node:url';
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const oku = (g) => readFileSync(join(KOK, g), 'utf8');
 
-const SOFOR_DOSYALARI = ['web/index.html', 'web/sw.js',
-  ...['app', 'arayuz', 'api', 'kuyruk', 'depo', 'harita', 'oturum', 'config', 'konum', 'sofor-giris', 'sofor-ayarlar'].map((a) => `web/js/${a}.js`)];
+// Yalniz yoneticide tembel yuklenen, veritabanina baglanmasi gereken dosyalar. Liste elle buyutulur.
+const YONETICI_KOPRULERI = ['web/js/tarla-veri.js', 'web/js/tarla-detay.js', 'web/js/yonetici-secim.js'];
+
+// Geri kalan her sey otomatik taranir: yeni bir dosya listeye eklenmeden de denetime girer.
+const SOFOR_DOSYALARI = ['web/sw.js',
+  ...readdirSync(join(KOK, 'web')).filter((f) => f.endsWith('.html') && f !== 'finans.html').map((f) => `web/${f}`),
+  ...readdirSync(join(KOK, 'web/js')).filter((f) => f.endsWith('.js')).map((f) => `web/js/${f}`)
+].filter((f) => !YONETICI_KOPRULERI.includes(f));
 
 test('sofor dosyalarinda ve service worker onbelleginde finans/supabase gecmez', () => {
+  assert.ok(SOFOR_DOSYALARI.includes('web/index.html') && SOFOR_DOSYALARI.includes('web/js/app.js'));
   for (const d of SOFOR_DOSYALARI) {
-    assert.ok(existsSync(join(KOK, d)), `${d} bulunamadi`);
     const icerik = oku(d).toLowerCase();
     assert.ok(!icerik.includes('finans'), `${d} icinde "finans" geciyor`);
     assert.ok(!icerik.includes('supabase'), `${d} icinde "supabase" geciyor`);
+  }
+});
+
+test('yonetici koprusu dosyalar index.html ile ve service worker onbellegiyle sofore inmez', () => {
+  const soforYukledikleri = oku('web/index.html') + oku('web/sw.js');
+  for (const d of YONETICI_KOPRULERI) {
+    assert.ok(existsSync(join(KOK, d)), `${d} bulunamadi`);
+    assert.ok(!soforYukledikleri.includes(d.replace('web/', '')), `${d} sofor tarafinda yukleniyor`);
   }
 });
 

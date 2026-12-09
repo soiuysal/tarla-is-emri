@@ -37,11 +37,20 @@ function sahteSayfa(ad, satirlar) {
 
 function kur() {
   const sayfalar = {};
+  const olaylar = [];
+  // beklerken: kilit alinmadan hemen once baska bir yazanin yaptigi is.
+  const kilit = {
+    musait: true,
+    beklerken: null,
+    tryLock() { if (this.beklerken) this.beklerken(); if (this.musait) olaylar.push('kilit'); return this.musait; },
+    releaseLock() { olaylar.push('birak'); }
+  };
   const g = vm.createContext({
     console,
+    LockService: { getScriptLock: () => kilit },
     SpreadsheetApp: {
-      flush() {},
-      getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad], getUrl: () => 'url' })
+      flush() { olaylar.push('flush'); },
+      getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad], getUrl: () => 'url', toast() {} })
     },
     Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
     Utilities: {
@@ -74,7 +83,7 @@ function kur() {
   sekme('Soforler', [{ ad: 'Hakkı', telefon: '05000000000', token: 'gizli-token', aktif: 'Evet' }, { ad: 'Eski Şoför', aktif: 'Hayır' }]);
   const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
   const isler = () => JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01', bitis: '2999-01-01' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri));
-  return { g, B, sayfalar, oku, isler };
+  return { g, B, sayfalar, oku, isler, kilit, olaylar };
 }
 
 const KARE = { type: 'Polygon', coordinates: [[[26.6, 40.4], [26.601, 40.4], [26.601, 40.401], [26.6, 40.401], [26.6, 40.4]]] };
@@ -348,4 +357,90 @@ test('arsiv: kayit kaynagi ve sofor adlari yalniz yoneticiye', () => {
   const s = JSON.stringify(g.eylemIsSecenekleri_());
   assert.deepStrictEqual(JSON.parse(s).soforler, ['Hakkı']);
   assert.ok(!s.includes('gizli-token') && !s.includes('05000000000'));
+});
+
+const yeniIsSatiri = (B, sayfalar, isId = '') => {
+  const r = B.Is_Emirleri.map(() => '');
+  r[B.Is_Emirleri.indexOf('is_id')] = isId;
+  r[B.Is_Emirleri.indexOf('tarla')] = 'Dere';
+  sayfalar.Is_Emirleri.d.push(r);
+  return sayfalar.Is_Emirleri.d.length;
+};
+
+test('onEdit: is numarasi kilit altinda verilir; beklerken API\'nin yazdigi numara tekrarlanmaz', () => {
+  const { g, B, sayfalar, oku, kilit, olaylar } = kur();
+  const satirNo = yeniIsSatiri(B, sayfalar);
+  kilit.beklerken = () => yeniIsSatiri(B, sayfalar, 'IE-0003');
+  g.onEdit({ range: sayfalar.Is_Emirleri.getRange(satirNo, B.Is_Emirleri.indexOf('tarla') + 1) });
+  assert.strictEqual(oku('Is_Emirleri', satirNo - 1, 'is_id'), 'IE-0004');
+  assert.deepStrictEqual(olaylar.slice(0, 3), ['kilit', 'flush', 'birak']);
+});
+
+test('onEdit: kilit alinamazsa numara verilmez (sonraki duzenlemede verilir)', () => {
+  const { g, B, sayfalar, oku, kilit } = kur();
+  const satirNo = yeniIsSatiri(B, sayfalar);
+  const duzenle = () => g.onEdit({ range: sayfalar.Is_Emirleri.getRange(satirNo, B.Is_Emirleri.indexOf('tarla') + 1) });
+  kilit.musait = false;
+  duzenle();
+  assert.strictEqual(oku('Is_Emirleri', satirNo - 1, 'is_id'), '');
+  kilit.musait = true;
+  duzenle();
+  assert.strictEqual(oku('Is_Emirleri', satirNo - 1, 'is_id'), 'IE-0003');
+});
+
+test('is_olustur: satirlar kilit birakilmadan once Sheet\'e islenir', () => {
+  const { g, olaylar } = kur();
+  g.isOlusturIsle_(istek(), Y);
+  assert.strictEqual(olaylar[olaylar.length - 1], 'flush');
+});
+
+// Beyaz liste (docs/features/01 §1.5). Bu listeye alan eklemek bilincli bir gizlilik kararidir.
+const IZINLI = {
+  tarlaYaniti: ['ok', 'surum', 'tarlalar'],
+  tarla: ['tarla_id', 'ad', 'koy', 'mahsul', 'alan_da', 'merkez', 'yol_tarifi_url', 'geometri'],
+  durumYaniti: ['ok', 'sunucu_zamani', 'yenileme_saniye', 'kullanici_adi', 'is_emirleri', 'konumlar'],
+  isEmri: ['is_id', 'tarla_id', 'planlanan_tarih', 'is_turu', 'kisaltma', 'alt_tur', 'alan_da', 'girdiler', 'plan_notu',
+    'durum', 'ilerleme_yuzde', 'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu'],
+  girdi: ['ad', 'doz', 'birim', 'toplam'],
+  konum: ['sofor', 'enlem', 'boylam', 'zaman'],
+  profil: ['ad'],
+  ayarlarim: ['ok', 'ad', 'telefon', 'foto']
+};
+const anahtarlar = (nesne, izinli, ad) => assert.deepStrictEqual(Object.keys(nesne).sort(), izinli.slice().sort(), ad);
+
+test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler sizmiyor', () => {
+  const { g, B, sayfalar } = kur();
+  const hucreYaz = (sekme, i, alan, deger) => { sayfalar[sekme].d[i][B[sekme].indexOf(alan)] = deger; };
+  hucreYaz('Tarlalar', 1, 'ic_not', 'GIZLI-NOT');
+  hucreYaz('Tarlalar', 1, 'ada', 'GIZLI-ADA');
+  hucreYaz('Tarlalar', 1, 'parsel', 'GIZLI-PARSEL');
+  const ekle = (sekme, o) => { sayfalar[sekme] = sahteSayfa(sekme, [B[sekme], B[sekme].map((k) => (o[k] === undefined ? '' : o[k]))]); };
+  ekle('Soforler', { ad: 'Hakki', telefon: 'GIZLI-TEL', token: 'GIZLI-TOKEN', aktif: 'Evet', link: 'GIZLI-LINK', kod: 'GIZLI-KOD' });
+  ekle('Konumlar', { sofor: 'Hakki', enlem: 40.4, boylam: 26.6, dogruluk_m: 'GIZLI-DOGRULUK', zaman: new Date().toISOString() });
+  g.Utilities.DigestAlgorithm = { MD5: 'md5' };
+  g.Utilities.computeDigest = () => [];
+  g.Utilities.base64EncodeWebSafe = () => 'surum';
+  const sofor = { rol: 'sofor', ad: 'Hakki' };
+  const duz = (x) => JSON.parse(JSON.stringify(x));
+
+  const tarlalar = duz(g.eylemTarlalar_(sofor));
+  const durum = duz(g.eylemDurum_({ tumu: '1', baslangic: '2000-01-01' }, sofor));
+  const profiller = duz(g.eylemSoforProfilleri_());
+
+  anahtarlar(tarlalar, IZINLI.tarlaYaniti, 'tarlalar yaniti');
+  anahtarlar(durum, IZINLI.durumYaniti, 'durum yaniti');
+  assert.ok(tarlalar.tarlalar.length && durum.is_emirleri.length && durum.konumlar.length && profiller.profiller.length);
+  tarlalar.tarlalar.forEach((t) => anahtarlar(t, IZINLI.tarla, 'tarla'));
+  durum.is_emirleri.forEach((i) => anahtarlar(i, IZINLI.isEmri, 'is emri'));
+  durum.is_emirleri.forEach((i) => i.girdiler.forEach((x) => anahtarlar(x, IZINLI.girdi, 'girdi')));
+  durum.konumlar.forEach((k) => anahtarlar(k, IZINLI.konum, 'konum'));
+  profiller.profiller.forEach((p) => anahtarlar(p, IZINLI.profil, 'profil'));
+  assert.ok(!JSON.stringify([tarlalar, durum, profiller]).includes('GIZLI'));
+
+  // Kendi ayarlari: yalniz kendi satiri; telefonunu gorur, baskasininkini ve token/kodu gormez.
+  sayfalar.Soforler.d.push(B.Soforler.map((k) => ({ ad: 'Baska', telefon: 'BASKA-TEL', token: 'BASKA-TOKEN', aktif: 'Evet' }[k] || '')));
+  const ayarlarim = duz(g.eylemAyarlarim_({ token: 'GIZLI-TOKEN' }));
+  anahtarlar(ayarlarim, IZINLI.ayarlarim, 'ayarlarim');
+  assert.strictEqual(ayarlarim.telefon, 'GIZLI-TEL');
+  assert.ok(!/BASKA|GIZLI-(TOKEN|KOD|LINK)/.test(JSON.stringify(ayarlarim)));
 });

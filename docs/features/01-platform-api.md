@@ -51,7 +51,7 @@
 - `duzMetin_` keeps user text from being read as a formula.
 
 ## 1.5 Response whitelist
-Never return a Sheet row as-is. Build each response from these fields only:
+Never return a Sheet row as-is. Build each response from these fields only. `apps-script/test/duman.test.js` ("beyaz liste") compares the exact keys of the driver `tarlalar`, `durum`, `sofor_profilleri` and `ayarlarim` responses; adding a field means editing `IZINLI` there, as a deliberate privacy decision.
 - **Field (tarla):** `tarla_id, ad, koy, mahsul, alan_da, merkez, yol_tarifi_url, geometri`. Built in `EylemTarlalar.gs` `tarlaBeyazListele_`.
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
 - **Location:** `sofor, enlem, boylam, zaman`.
@@ -82,7 +82,6 @@ Never return a Sheet row as-is. Build each response from these fields only:
 
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.
-- There is no automated test that compares response keys to the whitelist. Only `duman.test.js:185,204` assert that `bitis_tarihi`/`grup_id` are absent for drivers.
 - Dead code: `rastgeleBayt` and probably `basligaGoreIndeks_` in `Yardimci.gs`.
 
 ## Design history
