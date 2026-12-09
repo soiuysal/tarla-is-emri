@@ -41,3 +41,9 @@ test('ikonlar: kullanilan her ikon sprite icinde var', () => {
   assert.ok(istenen.length >= 8);
   assert.deepStrictEqual(istenen.filter((a) => !var_.has(a)), []);
 });
+
+test('logo kendi renkleriyle gosterilir (filtre deseni yok eder)', () => {
+  const css = oku('css/style.css') + oku('css/tema.css');
+  assert.ok(!/logo-filtre|#ust-logo\s*\{[^}]*filter\s*:/.test(css));
+  assert.ok(/#ust-logo\s*\{[^}]*background:\s*var\(--logo-zemin\)/.test(css));
+});

@@ -1250,7 +1250,7 @@ main {
 
 /* Ust cubuk ve ana sekmeler tema renginde */
 #ust-bar, #ust-sekme-bar, #yonetici-sekme-bar { background: var(--ust-zemin); border-bottom: none; }
-#ust-logo { filter: var(--logo-filtre); }
+#ust-logo { background: var(--logo-zemin); padding: 4px 8px; border-radius: 8px; box-sizing: content-box; }
 #ozet-satir { color: var(--ust-yazi); }
 #ust-sekme-bar .sekme-buton, #yonetici-sekme-bar .sekme-buton { color: var(--ust-yazi); border-bottom-width: 4px; border-bottom-style: solid; border-bottom-color: transparent; }
 #ust-sekme-bar .sekme-buton.aktif, #yonetici-sekme-bar .sekme-buton.aktif { color: var(--ust-yazi); border-bottom-color: var(--vurgu); }

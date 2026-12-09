@@ -22,7 +22,7 @@
 ## 11.3 Tokens and theme
 - Every colour lives in `web/css/tema.css` (theme "Saros"). To re-skin the app edit only that file, bump `ONBELLEK_ADI`, and update `theme-color` in `index.html` and `manifest.json`.
 - `style.css` and `hava.css` contain no hex codes (`test/tema.test.js`). Leaflet layers read the theme with `temaRengi()` (`harita.js`).
-- Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-filtre`.
+- Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-zemin` (the multi-colour logo is never filtered).
 - Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. Green means done only, never a primary action. Errors and destructive actions `--tehlike`.
 - Text `--metin` / `--metin-ikincil`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
 - Outside the theme on purpose: crop colours (`harita.js`), weather chart series (`hava.css`, `hava.js`), driver avatar colours (`sofor-giris.js`), finance pages (`finans.css`).
