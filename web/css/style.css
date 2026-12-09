@@ -801,6 +801,42 @@ main {
 .tarla-ekle-menu button:disabled { border-color: #bbb; color: #888; }
 .tarla-ekle-menu button span { font-weight: 400; font-size: 12px; }
 
+#hava-widget { position: relative; }
+#hava-rozeti {
+  background: #fff;
+  border: 1.5px solid var(--kenarlik);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 36px;
+}
+#hava-menu {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  z-index: 470;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  min-width: 210px;
+}
+#hava-menu button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #2e7d32;
+  background: #fff;
+  color: #2e7d32;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+
 .tarla-ciz-panel { max-height: 70%; overflow-y: auto; }
 
 .tc-birincil, .olcum-eylemler .tc-birincil-satir {
