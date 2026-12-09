@@ -37,6 +37,8 @@ function eylemDurum_(params, kimlik) {
 
   // Faaliyetler ekrani birlikte acilan isleri tek satirda gosterir.
   var gruplar = kimlik.rol === 'yonetici' && params.tumu ? isGruplari_() : null;
+  // Arsiv: baslama / tamamlama zamanini sofor mu girdi, yonetici mi.
+  var kaynaklar = gruplar ? isKaynaklari_() : null;
 
   var isEmirleri = [];
   veriler.forEach(function (row) {
@@ -96,7 +98,12 @@ function eylemDurum_(params, kimlik) {
     };
     // Bitis tarihi yalniz yoneticiye gider (bolum 7.3).
     if (kimlik.rol === 'yonetici') isEmri.bitis_tarihi = sonGun > tarihStr ? sonGun : '';
-    if (gruplar) isEmri.grup_id = gruplar[isEmri.is_id] || '';
+    if (gruplar) {
+      var kaynak = kaynaklar[isEmri.is_id] || {};
+      isEmri.grup_id = gruplar[isEmri.is_id] || '';
+      isEmri.baslama_kaynagi = isEmri.baslama_zamani ? kaynak.baslama || '' : '';
+      isEmri.tamamlama_kaynagi = isEmri.tamamlanma_zamani ? kaynak.tamamlama || '' : '';
+    }
     isEmirleri.push(isEmri);
   });
 

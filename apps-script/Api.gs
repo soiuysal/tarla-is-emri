@@ -19,12 +19,13 @@ var EYLEM_ROLLER = {
   is_secenekleri: ['yonetici'],
   is_olustur: ['yonetici'],
   is_iptal: ['yonetici'],
-  is_guncelle: ['yonetici']
+  is_guncelle: ['yonetici'],
+  is_isaretle: ['yonetici']
 };
 
 var EYLEM_YONTEM = {
   tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET', is_secenekleri: 'GET',
-  is_olustur: 'POST', is_iptal: 'POST', is_guncelle: 'POST',
+  is_olustur: 'POST', is_iptal: 'POST', is_guncelle: 'POST', is_isaretle: 'POST',
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST',
   tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST',
   sofor_profilleri: 'GET', sofor_girisi: 'POST'

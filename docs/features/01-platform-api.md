@@ -37,7 +37,7 @@
 | `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` | POST | manager | See 3.3 |
 | `tarla_isleri` | GET | manager | Reuses `eylemDurum_` serializer |
 | `is_secenekleri` | GET | manager | Options for the create/edit forms |
-| `is_olustur`, `is_guncelle`, `is_iptal` | POST | manager | See 4.5 |
+| `is_olustur`, `is_guncelle`, `is_iptal`, `is_isaretle` | POST | manager | See 4.5 |
 
 ## 1.4 Write pipeline (`EylemYazma.gs` `yaziEylemi_`)
 - Every POST carries `istemci_islem_id` (UUID). `kayitVarMi_` is checked before and after `LockService.getScriptLock().tryLock(10000)`; a repeat returns the earlier result and writes nothing.
@@ -54,7 +54,7 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
-- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`.
+- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`.
 - **Login** (token-free): `profiller[{ad}]`; `token` (only the caller's own, only after a correct code).
 - Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, other people's tokens, codes, money, owner, share, tenure.
 

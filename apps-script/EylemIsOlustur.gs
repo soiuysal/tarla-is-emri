@@ -139,7 +139,8 @@ function isSecenekleriOku_() {
 
 function eylemIsSecenekleri_() {
   var s = isSecenekleriOku_();
-  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler };
+  // soforler: yalniz adlar (yoneticinin sofor adina isaretlemesi icin).
+  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler, soforler: aktifSoforAdlari_() };
 }
 
 // yaziEylemi_ kilidi altinda cagrilir.

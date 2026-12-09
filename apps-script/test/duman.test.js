@@ -71,6 +71,7 @@ function kur() {
   sekme('Girdiler', [{ girdi_adi: 'Ilac', birim: 'L', doz_bugday: 3 }, { girdi_adi: 'Eski', birim: 'L', aktif: 'Hayır' }]);
   sekme('Is_Turleri', [{ is_turu: 'İlaçlama', girdi_gerekir: 'Evet' }]);
   ['Kayitlar', 'Konumlar', 'Ayarlar'].forEach((ad) => sekme(ad, []));
+  sekme('Soforler', [{ ad: 'Hakkı', telefon: '05000000000', token: 'gizli-token', aktif: 'Evet' }, { ad: 'Eski Şoför', aktif: 'Hayır' }]);
   const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
   const isler = () => JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01', bitis: '2999-01-01' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri));
   return { g, B, sayfalar, oku, isler };
@@ -268,4 +269,83 @@ test('basla ve tamamla: cevrimdisi gonderimde dokunulan an kaydedilir, uydurma z
     g.tamamlaIsle_({ is_id: no, istemci_islem_id: 'z' + Math.random(), istemci_zamani: zaman }, S);
     assert.ok(Math.abs(ms(oku('Is_Emirleri', 1, 'tamamlanma_zamani')) - Date.now()) < 120000);
   }
+});
+
+const isaretle = (g, ek) => g.isIsaretleIsle_(Object.assign({ is_id: 'IE-0001', durum: 'Tamamlandı', sofor: 'Hakkı', tarih: '2026-01-05', istemci_islem_id: 'i' + Math.random() }, ek), Y);
+const HAKKI = { rol: 'sofor', ad: 'Hakkı' };
+
+test('is_isaretle: yonetici sofor adina tamamlar, uygun olmayani atlar', () => {
+  const { g, oku } = kur();
+  const y = isaretle(g, { is_id: undefined, is_idler: ['IE-0001', 'IE-0002'] });
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'ilerleme_yuzde'), 100);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'tamamlayan'), 'Hakkı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'tamamlanma_zamani').toISOString(), '2026-01-05T12:00:00.000Z');
+  assert.deepStrictEqual([oku('Kayitlar', 1, 'eylem'), oku('Kayitlar', 1, 'sofor')], ['yonetici_tamamla', 'Hakkı']);
+});
+
+test('is_isaretle: gecersiz istek hic yazmaz', () => {
+  const { g, oku } = kur();
+  const hata = (ek) => isaretle(g, ek).hata;
+  assert.strictEqual(hata({ durum: 'İptal' }), 'durum_gecersiz');
+  assert.strictEqual(hata({ sofor: 'Eski Şoför' }), 'sofor_gecersiz');
+  assert.strictEqual(hata({ tarih: '2999-01-01' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ tarih: '2026-02-30' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ saat: '25:00' }), 'saat_gecersiz');
+  assert.strictEqual(hata({ is_id: 'IE-0002' }), 'uygun_is_yok');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Yapılacak');
+  assert.strictEqual(isaretle(g, { durum: 'Başlandı', saat: '08:30' }).adet, 1);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'baslayanlar'), 'Hakkı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'baslama_zamani').toISOString(), '2026-01-05T08:30:00.000Z');
+  assert.strictEqual(hata({ tarih: '2026-01-04' }), 'baslamadan_once');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Başlandı');
+});
+
+test('is_isaretle: bugun saatsiz isaretleme gelecege yazmaz', () => {
+  const { g, oku } = kur();
+  const bugun = g.Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd');
+  assert.strictEqual(isaretle(g, { tarih: bugun }).ok, true);
+  assert.ok(oku('Is_Emirleri', 1, 'tamamlanma_zamani').getTime() <= Date.now());
+});
+
+test('tamamlanan ise gec gelen basla ve yarim dokunmaz', () => {
+  const { g, oku } = kur();
+  isaretle(g);
+  const b = g.baslaIsle_({ is_id: 'IE-0001', istemci_islem_id: 'l1' }, HAKKI);
+  const y = g.yarimIsle_({ is_id: 'IE-0001', yuzde: 50, istemci_islem_id: 'l2' }, HAKKI);
+  assert.deepStrictEqual([b.ok, b.zatenTamam, y.ok, y.zatenTamam], [true, true, true, true]);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'ilerleme_yuzde'), 100);
+});
+
+test('geri_al: sofor yonetici kaydini geri alamaz, yonetici alir', () => {
+  const { g, oku } = kur();
+  isaretle(g, { durum: 'Başlandı' });
+  isaretle(g);
+  assert.strictEqual(g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u1' }, HAKKI).hata, 'yetkisiz');
+  assert.strictEqual(g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u2' }, Y).ok, true);
+  assert.deepStrictEqual([oku('Is_Emirleri', 1, 'durum'), oku('Is_Emirleri', 1, 'tamamlayan'), oku('Is_Emirleri', 1, 'tamamlanma_zamani')], ['Başlandı', '', '']);
+  const ayri = kur();
+  isaretle(ayri.g, { durum: 'Başlandı' });
+  ayri.g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u3' }, Y);
+  assert.deepStrictEqual([ayri.oku('Is_Emirleri', 1, 'durum'), ayri.oku('Is_Emirleri', 1, 'baslayanlar'), ayri.oku('Is_Emirleri', 1, 'baslama_zamani')], ['Yapılacak', '', '']);
+  // Art arda geri al bir onceki adima iner.
+  g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u4' }, Y);
+  assert.deepStrictEqual([oku('Is_Emirleri', 1, 'durum'), oku('Is_Emirleri', 1, 'baslayanlar')], ['Yapılacak', '']);
+});
+
+test('arsiv: kayit kaynagi ve sofor adlari yalniz yoneticiye', () => {
+  const { g } = kur();
+  const S_isler = () => g.eylemDurum_({}, HAKKI).is_emirleri;
+  const is = () => g.eylemDurum_({ tumu: '1' }, Y).is_emirleri.filter((i) => i.is_id === 'IE-0001')[0];
+  g.baslaIsle_({ is_id: 'IE-0001', istemci_islem_id: 'k1' }, HAKKI);
+  isaretle(g, { tarih: g.Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd') });
+  assert.deepStrictEqual([is().baslama_kaynagi, is().tamamlama_kaynagi], ['sofor', 'yonetici']);
+  g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'k2' }, Y);
+  assert.deepStrictEqual([is().baslama_kaynagi, is().tamamlama_kaynagi], ['sofor', '']);
+  assert.ok(S_isler().every((i) => !('baslama_kaynagi' in i) && !('tamamlama_kaynagi' in i)));
+  const s = JSON.stringify(g.eylemIsSecenekleri_());
+  assert.deepStrictEqual(JSON.parse(s).soforler, ['Hakkı']);
+  assert.ok(!s.includes('gizli-token') && !s.includes('05000000000'));
 });

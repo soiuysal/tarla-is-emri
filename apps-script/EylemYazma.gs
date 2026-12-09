@@ -29,6 +29,7 @@ function yaziEylemi_(eylem, params, kimlik) {
       case 'is_olustur': return isOlusturIsle_(params, kimlik);
       case 'is_iptal': return isIptalIsle_(params, kimlik);
       case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
+      case 'is_isaretle': return isIsaretleIsle_(params, kimlik);
       default: return { ok: false, hata: 'bilinmeyen_eylem' };
     }
   } finally {
@@ -46,6 +47,9 @@ function olayZamani_(params) {
   if (ms > simdi.getTime() + 5 * 60000 || ms < simdi.getTime() - 7 * 24 * 3600000) return simdi;
   return new Date(ms);
 }
+
+// Kayitlar'da is durumunu degistiren (geri alinabilen) eylemler.
+var DURUM_EYLEMLERI = ['basla', 'yarim', 'tamamla', 'yonetici_basla', 'yonetici_tamamla'];
 
 function kayitVarMi_(islemId) {
   var sheet = sablonSheetGetir_(SEKME.KAYITLAR);
@@ -94,6 +98,7 @@ function baslaIsle_(params, kimlik) {
   if (!bulunan) return { ok: false, hata: 'is_bulunamadi' };
   var baslik = bulunan.baslik, row = bulunan.veri, sheet = bulunan.sheet, satirNo = bulunan.satirNo;
   var oncekiDurum = row[baslik.indexOf('durum')] || 'Yapılacak';
+  if (oncekiDurum === 'Tamamlandı') return zatenTamamYaniti_(baslik, row);
 
   var baslayanlarStr = String(row[baslik.indexOf('baslayanlar')] || '');
   var isimler = baslayanlarStr ? baslayanlarStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
@@ -118,6 +123,7 @@ function yarimIsle_(params, kimlik) {
 
   var yuzde = Number(params.yuzde);
   if ([25, 50, 75].indexOf(yuzde) === -1) return { ok: false, hata: 'gecersiz_yuzde' };
+  if (oncekiDurum === 'Tamamlandı') return zatenTamamYaniti_(baslik, row);
 
   sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue('Yarım kaldı');
   sheet.getRange(satirNo, baslik.indexOf('ilerleme_yuzde') + 1).setValue(yuzde);
@@ -133,16 +139,8 @@ function tamamlaIsle_(params, kimlik) {
   if (!bulunan) return { ok: false, hata: 'is_bulunamadi' };
   var baslik = bulunan.baslik, row = bulunan.veri, sheet = bulunan.sheet, satirNo = bulunan.satirNo;
   var oncekiDurum = row[baslik.indexOf('durum')] || 'Yapılacak';
-  var tz = Session.getScriptTimeZone();
 
-  if (oncekiDurum === 'Tamamlandı') {
-    return {
-      ok: true,
-      zatenTamam: true,
-      tamamlayan: row[baslik.indexOf('tamamlayan')],
-      zaman: zamanStr_(row[baslik.indexOf('tamamlanma_zamani')], tz)
-    };
-  }
+  if (oncekiDurum === 'Tamamlandı') return zatenTamamYaniti_(baslik, row);
 
   var eskiYuzde = row[baslik.indexOf('ilerleme_yuzde')];
   var simdi = olayZamani_(params);
@@ -159,6 +157,16 @@ function tamamlaIsle_(params, kimlik) {
   epostaBildirGonder_(row, baslik, kimlik.ad, simdi);
 
   return { ok: true };
+}
+
+// Tamamlanmis ise gelen gec "basla / yarim / tamamla" hicbir sey yazmaz.
+function zatenTamamYaniti_(baslik, row) {
+  return {
+    ok: true,
+    zatenTamam: true,
+    tamamlayan: row[baslik.indexOf('tamamlayan')],
+    zaman: zamanStr_(row[baslik.indexOf('tamamlanma_zamani')], Session.getScriptTimeZone())
+  };
 }
 
 function epostaBildirGonder_(row, baslik, soforAdi, zaman) {
@@ -183,19 +191,24 @@ function geriAlIsle_(params, kimlik) {
   if (kSonSatir < 2) return { ok: false, hata: 'kayit_bulunamadi' };
   var kVeri = kSheet.getRange(2, 1, kSonSatir - 1, kBaslik.length).getValues();
 
+  // Daha once geri alinmis kayitlar atlanir: art arda "geri al" bir onceki adima iner.
   var sonKayit = null;
+  var atla = 0;
   for (var i = kVeri.length - 1; i >= 0; i--) {
+    if (kVeri[i][kBaslik.indexOf('is_id')] !== params.is_id) continue;
     var eylemAdi = kVeri[i][kBaslik.indexOf('eylem')];
-    if (kVeri[i][kBaslik.indexOf('is_id')] === params.is_id &&
-      ['basla', 'yarim', 'tamamla'].indexOf(eylemAdi) > -1) {
-      sonKayit = kVeri[i];
-      break;
-    }
+    if (eylemAdi === 'geri_al') { atla++; continue; }
+    if (DURUM_EYLEMLERI.indexOf(eylemAdi) === -1) continue;
+    if (atla) { atla--; continue; }
+    sonKayit = kVeri[i];
+    break;
   }
   if (!sonKayit) return { ok: false, hata: 'kayit_bulunamadi' };
+  var sonEylem = sonKayit[kBaslik.indexOf('eylem')];
 
   if (kimlik.rol === 'sofor') {
-    if (sonKayit[kBaslik.indexOf('sofor')] !== kimlik.ad) return { ok: false, hata: 'yetkisiz' };
+    // Yoneticinin girdigi kaydi sofor geri alamaz.
+    if (sonEylem.indexOf('yonetici_') === 0 || sonKayit[kBaslik.indexOf('sofor')] !== kimlik.ad) return { ok: false, hata: 'yetkisiz' };
     var zaman = new Date(sonKayit[kBaslik.indexOf('zaman')]);
     var farkDakika = (new Date() - zaman) / 60000;
     if (farkDakika > 30) return { ok: false, hata: 'sure_gecti' };
@@ -208,7 +221,11 @@ function geriAlIsle_(params, kimlik) {
   var geriDonulecekDurum = sonKayit[kBaslik.indexOf('onceki_durum')] || 'Yapılacak';
 
   sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue(geriDonulecekDurum);
-  if (sonKayit[kBaslik.indexOf('eylem')] === 'tamamla') {
+  if (sonEylem === 'yonetici_basla') {
+    sheet.getRange(satirNo, baslik.indexOf('baslayanlar') + 1).setValue('');
+    sheet.getRange(satirNo, baslik.indexOf('baslama_zamani') + 1).setValue('');
+  }
+  if (sonEylem === 'tamamla' || sonEylem === 'yonetici_tamamla') {
     sheet.getRange(satirNo, baslik.indexOf('tamamlayan') + 1).setValue('');
     sheet.getRange(satirNo, baslik.indexOf('tamamlanma_zamani') + 1).setValue('');
     var eskiYuzdeDeger = sonKayit[kBaslik.indexOf('deger')];

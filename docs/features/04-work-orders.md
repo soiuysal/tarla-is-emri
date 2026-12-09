@@ -23,10 +23,12 @@
 - `yarim`: `yuzde` must be 25, 50 or 75, optional note. Status Yarım kaldı.
 - `tamamla`: status Tamamlandı, sets `tamamlayan`, `tamamlanma_zamani`. Writes the previous `ilerleme_yuzde` into `Kayitlar.deger` so undo can restore it. If already completed, it does not fail: `{ok:true, zatenTamam:true, tamamlayan, zaman}`. Two simultaneous `tamamla` calls record one completer.
 - `not_ekle`: overwrites `sofor_notu` with the latest note.
+- A late queued `basla`/`yarim`/`tamamla` on a completed job writes nothing and returns `zatenTamam`.
 
 ## 4.4 Undo (`geri_al`, `geriAlIsle_`)
-- Reverts the last status change in `Kayitlar`.
-- A driver may undo only their **own** last action, within **30 minutes**. The manager may undo any.
+- Reverts the last status change in `Kayitlar` that is not already undone, so repeated undo steps back one action at a time.
+- A driver may undo only their **own** last action, within **30 minutes**, never a `yonetici_*` entry. The manager may undo any.
+- Undoing `yonetici_basla` also clears `baslayanlar` and `baslama_zamani`.
 - The client shows "Geri al" for 30 min after completion (`app.js` `geriAlMumkunMu`).
 
 ## 4.5 Manager create / update / cancel
@@ -35,6 +37,8 @@
 - Jobs created together share the `is_olustur` `islem_id` in `Kayitlar` (`isGruplari_`); `durum` with `tumu=1` returns it as `grup_id`.
 - Editing from the field detail affects only that field's job.
 - Out of scope: changing a job's field or job type from the app.
+- `is_isaretle` (`EylemIsIsaretle.gs`): the manager marks one or many jobs Başlandı (from Yapılacak) or Tamamlandı (from any open status) **for an active driver** with a date (not in the future) and optional time (default noon, never in the future). All rows are checked before any write; completion cannot precede the recorded start. No e-mail.
+- `Kayitlar` for these: `eylem` `yonetici_basla`/`yonetici_tamamla`, `sofor` = the driver marked for. `durum` with `tumu=1` returns `baslama_kaynagi`/`tamamlama_kaynagi` (`sofor`|`yonetici`|`''`, `isKaynaklari_`) so analysis can tell real taps from manager entries.
 
 ## 4.6 Visibility (`eylemDurum_`)
 - Driver sees: status Yapılacak, Başlandı or Yarım kaldı with `planlanan_tarih <= today` (unfinished jobs stay open), plus jobs completed **today** (shown green).
