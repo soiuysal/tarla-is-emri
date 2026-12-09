@@ -129,10 +129,12 @@ var SoforGiris = (function () {
       if (tus === 'geri') {
         buton.className = 'kod-tus kod-tus-ikincil';
         buton.textContent = '←';
+        buton.setAttribute('aria-label', 'Geri');
         buton.addEventListener('click', geriDon);
       } else if (tus === 'sil') {
         buton.className = 'kod-tus kod-tus-ikincil';
         buton.textContent = '⌫';
+        buton.setAttribute('aria-label', 'Sil');
         buton.addEventListener('click', function () {
           girilen = girilen.slice(0, -1);
           if (!kilitliMi) hataSatir.textContent = '';
@@ -163,7 +165,7 @@ var SoforGiris = (function () {
     if (!tekrarDene) return;
     var buton = document.createElement('button');
     buton.type = 'button';
-    buton.className = 'kod-tus sofor-giris-tekrar';
+    buton.className = 'buton buton-birincil';
     buton.textContent = 'Tekrar dene';
     buton.addEventListener('click', tekrarDene);
     container.appendChild(buton);

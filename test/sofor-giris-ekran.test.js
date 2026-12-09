@@ -8,6 +8,7 @@ const vm = require('vm');
 function oge() {
   const o = {
     children: [], style: {}, dinleyiciler: {}, textContent: '', className: '',
+    setAttribute() {},
     appendChild(c) { o.children.push(c); return c; },
     insertBefore(c) { o.children.push(c); return c; },
     addEventListener(t, f) { o.dinleyiciler[t] = f; },

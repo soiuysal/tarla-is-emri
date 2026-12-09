@@ -24,7 +24,7 @@
 - Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. `--yesil` is also the primary action colour today.
 - Text `--metin`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
 - Radii: 8 px controls, 10 px cards, 20 px chips.
-- Overlay layers (z-index): map controls 450–470, bottom sheets 500/501, full-screen detail 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
+- Overlay layers (z-index): map controls 450–470, bottom sheets 500/501, full-screen detail and driver login 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
 
 ## 11.4 Components
 - Buttons: `.buton` + `.buton-birincil` (main), `.buton-ikincil` (cancel, neutral), `.buton-tehlike` (undo, cancel job, delete). Use these three; do not add button classes.
