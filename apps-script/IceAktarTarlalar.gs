@@ -106,10 +106,11 @@ function tarlalariIceAktar() {
   var mevcutVeri = mevcutSonSatir > 1
     ? tarlalarSheet.getRange(2, 1, mevcutSonSatir - 1, baslik.length).getValues()
     : [];
-  var mevcutAdaGore = {};
+  // Eski is emirleri ada gore degil koda gore bagli kalsin.
+  isEmriKodlariniDoldur_();
+  var mevcutAdaGore = icAktarEslesmeHaritasi_(mevcutVeri, baslik);
   var enBuyukNo = 0;
   mevcutVeri.forEach(function (row) {
-    if (row[adIdx]) mevcutAdaGore[row[adIdx]] = row;
     var eslesme = String(row[idIdx]).match(/^T(\d+)$/);
     if (eslesme) enBuyukNo = Math.max(enBuyukNo, parseInt(eslesme[1], 10));
   });
@@ -148,7 +149,22 @@ function tarlalariIceAktar() {
     satir[baslik.indexOf('geometri')] = r.geometri ? JSON.stringify(r.geometri) : '';
     satir[aktifIdx] = aktif;
     satir[baslik.indexOf('ic_not')] = r.not;
-    return satir;
+    return mevcutSatir ? icAktarDuzeltmeleriKoru_(baslik, satir, mevcutSatir) : satir;
+  });
+
+  // Uygulamada ad degistirilen bir tarlanin yeni adiyla cakisan YENI kaynak satiri eklenmez.
+  var mevcutAdlar = {};
+  cikacakSatirlar.forEach(function (s) {
+    if (mevcutVeri.some(function (r) { return r[idIdx] === s[idIdx]; })) mevcutAdlar[tarlaAdiAnahtari_(s[adIdx])] = true;
+  });
+  cikacakSatirlar = cikacakSatirlar.filter(function (s) {
+    var yeniKayit = !mevcutVeri.some(function (r) { return r[idIdx] === s[idIdx]; });
+    if (yeniKayit && mevcutAdlar[tarlaAdiAnahtari_(s[adIdx])]) {
+      atlananlar.push(s[adIdx] + ' (bu adda bir tarla zaten var, kaynak satiri atlandi)');
+      yeniSayisi--;
+      return false;
+    }
+    return true;
   });
 
   // Uygulamada cizilen tarlalar (kaynak = uygulama) kaynak dosyada yoktur;

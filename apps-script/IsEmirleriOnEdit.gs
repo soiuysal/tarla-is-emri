@@ -3,6 +3,7 @@
 
 function onEdit(e) {
   var sheet = e.range.getSheet();
+  if (sheet.getName() === SEKME.TARLALAR) { tarlaAdiElleDegisti_(e); return; }
   if (sheet.getName() !== SEKME.IS_EMIRLERI) return;
   var satirNo = e.range.getRow();
   if (satirNo === 1) return; // baslik satiri
@@ -29,6 +30,33 @@ function onEdit(e) {
   if (girdiKolonlari.indexOf(editedCol) > -1 || dozKolonlari.indexOf(editedCol) > -1 ||
     editedCol === alanCol || editedCol === tarlaCol) {
     toplamOzetGuncelle_(sheet, satirNo);
+  }
+
+  // Tarla secimi degistiyse (toplu yapistirma dahil) kod yeniden yazilir.
+  if (editedCol <= tarlaCol && editedCol + e.range.getNumColumns() > tarlaCol) {
+    tarlaKodlariniYaz_(sheet, satirNo, e.range.getNumRows());
+  }
+}
+
+function tarlaKodlariniYaz_(sheet, ilkSatir, adet) {
+  var baslik = BASLIKLAR.Is_Emirleri;
+  sutunBasliginiGarantile_(sheet, baslik, 'tarla_id');
+  var tarlalar = sablonSheetGetir_(SEKME.TARLALAR);
+  var satirlar = sayfaSatirlari_(tarlalar, BASLIKLAR.Tarlalar.length);
+  var adToId = tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, satirlar);
+  var kodSutunu = baslik.indexOf('tarla_id') + 1;
+  for (var no = ilkSatir; no < ilkSatir + adet; no++) {
+    var ad = sheet.getRange(no, baslik.indexOf('tarla') + 1).getValue();
+    var kod = (ad && adToId[ad]) || '';
+    var hucre = sheet.getRange(no, kodSutunu);
+    var eski = hucre.getValue();
+    if (eski === kod) continue;
+    hucre.setValue(kod);
+    // Var olan bir is baska tarlaya alindiysa alan ve toplamlar da yenilenir.
+    if (eski && kod) {
+      alanDaDoldur_(sheet, no, baslik.indexOf('tarla') + 1, baslik.indexOf('alan_da') + 1);
+      toplamOzetGuncelle_(sheet, no);
+    }
   }
 }
 

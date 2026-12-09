@@ -507,6 +507,14 @@ var Uygulama = (function () {
           Api.post('tarla_guncelle', { tarla_id: tarlaId, mahsul: mahsul, istemci_islem_id: tarlaId + '-mahsul-' + Date.now() })
             .then(function (y) { if (y.ok) yoneticiTarlalariTazele(); })
             .catch(function () { /* bir sonraki kayitta yeniden denenir */ });
+        },
+        // Ad ya da sinir degisti: haritayi tazeleyip detayi yeni haliyle ac.
+        tarlaDegisti: function (tarlaId) {
+          yoneticiTarlalariTazele().then(function () {
+            var yeni = hal.tarlalarMap[tarlaId];
+            if (yeni) yoneticiDetayAc(yeni);
+          });
+          yoneticiDurumuYukle(false);
         }
       });
     }).catch(function () {
@@ -546,7 +554,7 @@ var Uygulama = (function () {
 
   // Yeni tarla eklenince listeyi bir kez tazeler (5 dakikalik dongu ayri calisir).
   function yoneticiTarlalariTazele() {
-    Api.get('tarlalar').then(function (yanit) {
+    return Api.get('tarlalar').then(function (yanit) {
       if (!yanit.ok) return;
       hal.tarlalar = yanit.tarlalar;
       hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);

@@ -5,6 +5,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Tarlalari ice aktar / guncelle', 'tarlalariIceAktar')
     .addItem('Girdileri ice aktar / guncelle', 'girdileriIceAktar')
+    .addItem('Is emirlerine tarla kodu yaz', 'isEmriKodlariniYazMenu')
     .addSeparator()
     .addItem('Yeni sofor tokeni uret', 'yeniSoforTokenUret')
     .addItem('Yonetici tokenini goster / uret', 'yoneticiTokeniGosterVeyaUret')

@@ -9,8 +9,7 @@ function eylemDurum_(params, kimlik) {
   var tarlalarSheet = sablonSheetGetir_(SEKME.TARLALAR);
   var tSon = tarlalarSheet.getLastRow();
   var tVeri = tSon > 1 ? tarlalarSheet.getRange(2, 1, tSon - 1, tBaslik.length).getValues() : [];
-  var adToId = {};
-  tVeri.forEach(function (r) { adToId[r[tBaslik.indexOf('ad')]] = r[tBaslik.indexOf('tarla_id')]; });
+  var adToId = tarlaAdToIdHaritasi_(tBaslik, tVeri);
 
   var itBaslik = BASLIKLAR.Is_Turleri;
   var isTurleriSheet = sablonSheetGetir_(SEKME.IS_TURLERI);
@@ -54,7 +53,6 @@ function eylemDurum_(params, kimlik) {
     }
     if (!goster) return;
 
-    var tarlaAdi = row[baslik.indexOf('tarla')];
     var isTuru = row[baslik.indexOf('is_turu')];
     var alanDa = Number(row[baslik.indexOf('alan_da')]) || 0;
 
@@ -73,7 +71,7 @@ function eylemDurum_(params, kimlik) {
 
     isEmirleri.push({
       is_id: row[baslik.indexOf('is_id')],
-      tarla_id: adToId[tarlaAdi] || '',
+      tarla_id: isEmriTarlaId_(baslik, row, adToId),
       planlanan_tarih: tarihStr,
       is_turu: isTuru,
       kisaltma: turToKisaltma[isTuru] || '',

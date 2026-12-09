@@ -1,8 +1,35 @@
 // Tarlalar sekmesindeki "kaynak" kolonu: bos ya da "xfarm" = Mahsul Plani
 // iceri aktarmasindan gelen tarla; "uygulama" = yonetici ekraninda cizilen
 // tarla (tarla_ekle). Ice aktarma "uygulama" satirlarini silmez.
+// "sinir" = kaynaktan gelen ama siniri uygulamada duzeltilen tarla; ice
+// aktarma geometrisini ve merkezini korur. "kaynak_ad" kolonu, adi uygulamada
+// degistirilen tarlanin kaynak dosyadaki adidir.
 
 var TARLA_KAYNAK_UYGULAMA = 'uygulama';
+var TARLA_KAYNAK_SINIR = 'sinir';
+
+// Kaynak dosyadaki ada gore mevcut satirlar (uygulamada cizilenler haric).
+function icAktarEslesmeHaritasi_(mevcutVeri, baslik) {
+  var harita = {};
+  mevcutVeri.forEach(function (r) {
+    if (String(r[baslik.indexOf('kaynak')] || '').trim() === TARLA_KAYNAK_UYGULAMA) return;
+    var ad = r[baslik.indexOf('kaynak_ad')] || r[baslik.indexOf('ad')];
+    if (ad) harita[ad] = r;
+  });
+  return harita;
+}
+
+// Uygulamada yapilan ad ve sinir degisikliklerini kaynaktan gelen satira tasir.
+function icAktarDuzeltmeleriKoru_(baslik, kaynakSatiri, mevcutSatir) {
+  var satir = kaynakSatiri.slice();
+  function tasi(k) { satir[baslik.indexOf(k)] = mevcutSatir[baslik.indexOf(k)] || ''; }
+  tasi('ad');
+  tasi('kaynak_ad');
+  if (String(mevcutSatir[baslik.indexOf('kaynak')] || '').trim() === TARLA_KAYNAK_SINIR) {
+    ['kaynak', 'geometri', 'merkez_enlem', 'merkez_boylam'].forEach(tasi);
+  }
+  return satir;
+}
 
 // "Alasdere", " alasdere " ve "ALASDERE" ayni adtir (Turkce kurallariyla).
 function tarlaAdiAnahtari_(ad) {

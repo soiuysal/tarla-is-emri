@@ -4,7 +4,16 @@ var YEDEK_TABLOLARI_ = ['sezonlar', 'muhataplar', 'tarlalar', 'girdiler', 'girdi
   'gider_kategorileri', 'ayarlar', 'finansman_oranlari', 'mahsul_satis_tarihleri', 'yoneticiler', 'alimlar',
   'alim_kalemleri', 'odemeler', 'sayimlar', 'stok_hareketleri', 'kullanim_dagitimlari', 'kira_sozlesmeleri',
   'kira_tarlalari', 'kira_odemeleri', 'krediler', 'satislar',
-  'tarla_mahsul_gecmisi', 'tarla_kadastro'];
+  'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari'];
+
+// Kimlik numaralari yedek Sheet'ine kopyalanmaz.
+function yedekGizliAlanlariAt_(satirlar) {
+  return satirlar.map(function (s) {
+    var kopya = Object.assign({}, s);
+    delete kopya.tc_no;
+    return kopya;
+  });
+}
 
 // Sayfalama icin kararli siralama: birincil anahtar (cogu tabloda id).
 var YEDEK_SIRA_ = { girdi_dozlari: 'girdi_id', ayarlar: 'anahtar', finansman_oranlari: 'gecerli_tarih', yoneticiler: 'kullanici_id' };
@@ -65,7 +74,7 @@ function finansYedegiAl_() {
   var ss = SpreadsheetApp.openById(yedekOzellik_('YEDEK_SHEET_ID'));
   // 1) Once hepsini oku (Sheet'e henuz dokunma).
   var veri = {}, toplam = 0;
-  YEDEK_TABLOLARI_.forEach(function (tablo) { veri[tablo] = yedekTabloOku_(url, anahtar, tablo); toplam += veri[tablo].length; });
+  YEDEK_TABLOLARI_.forEach(function (tablo) { veri[tablo] = yedekGizliAlanlariAt_(yedekTabloOku_(url, anahtar, tablo)); toplam += veri[tablo].length; });
   // 2) Suphe kontrolu.
   var durum = ss.getSheetByName('Durum') || ss.insertSheet('Durum');
   var son = durum.getLastRow(), onceki = son > 0 ? Number(durum.getRange(son, 3).getValue()) || 0 : 0;

@@ -3,7 +3,7 @@
 Fieldmate finans modülünün veritabanı katmanı. Şoför uygulamasından bağımsızdır; yalnız yönetici kullanır (bkz. `CLAUDE.md` bölüm 16).
 
 ```
-supabase/migrations/   001…011 — Postgres şeması, hesap fonksiyonları, satır düzeyi güvenlik (RLS), krediler, satışlar
+supabase/migrations/   001…012 — Postgres şeması, hesap fonksiyonları, satır düzeyi güvenlik (RLS), krediler, satışlar
 test/                  PGlite ile yerel SQL testleri + alım taslağı ve gizlilik testleri
 seed/                  Gerçek veri (Excel iskeleti) buraya konur; git tarafından YOK SAYILIR, asla repoya girmez
 ```
@@ -19,7 +19,7 @@ cd finans && npm install && npm test
 ## Supabase kurulumu (bir kez, Iso yapar)
 
 1. https://supabase.com adresinde proje aç: ad `fieldmate-finans`, bölge **Frankfurt (eu-central-1)**, ücretsiz plan. Veritabanı parolasını bir parola yöneticisine kaydet.
-2. **SQL Editor**'de `supabase/migrations/001_cekirdek.sql` … `007_rls.sql` dosyalarını, ardından `008`, `009`, `010`, `011` dosyalarını **sırayla** çalıştır (`auth_stub.sql` hariç; sonradan eklenen bir göç, kurulu projede tek başına çalıştırılabilir). Her biri "Success" vermeli.
+2. **SQL Editor**'de `supabase/migrations/001_cekirdek.sql` … `007_rls.sql` dosyalarını, ardından `008`, `009`, `010`, `011`, `012` dosyalarını **sırayla** çalıştır (`auth_stub.sql` hariç; sonradan eklenen bir göç, kurulu projede tek başına çalıştırılabilir). Her biri "Success" vermeli.
 3. **Authentication → Providers → Email**: "Allow new users to sign up" (kayıt) **kapalı** olsun. **Authentication → URL Configuration**: Site URL ve Redirect URL olarak finans sayfasının GitHub Pages adresini (`https://<kullanici>.github.io/<repo>/finans.html`) ekle.
 4. **Authentication → Users → Invite user** ile kendi e-postanı davet et; gelen e-postadaki bağlantıyla hesabı onayla.
 5. **SQL Editor**'de kendini yönetici yap (e-postanı yaz):

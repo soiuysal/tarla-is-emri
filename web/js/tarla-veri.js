@@ -46,37 +46,134 @@ var TarlaVeri = (function () {
       .then(function (s) { return !!al(s).session; });
   }
 
-  // Supabase'teki tarla satirinin id'si; yoksa olustur=true iken Sheet verisinden acar.
+  var KISI_ALANLARI = 'id, ad, tur, tc_no, telefon, notlar';
+
+  // Veritabani Sheet'i izler: ad ya da alan degistiyse satir guncellenir; eski
+  // alana esit kira alanlari da yeni alana cekilir.
+  function esitle(db, satir, tarla) {
+    var alan = Number(tarla.alan_da) || 0;
+    var eskiAlan = Number(satir.alan_da) || 0;
+    if (satir.ad === tarla.ad && eskiAlan === alan) return Promise.resolve(satir);
+    var kira = eskiAlan !== alan
+      ? db.from('kira_tarlalari').select('id, kira_alani_da, kira_sozlesmeleri(bitis)').eq('tarla_id', satir.id).then(al).then(function (satirlar) {
+        // Gecmis sezonlarin sozlesmeleri eski alaniyla kalir.
+        var bugun = new Date().toISOString().slice(0, 10);
+        return Promise.all(satirlar.filter(function (k) {
+          var bitis = k.kira_sozlesmeleri && k.kira_sozlesmeleri.bitis;
+          return Number(k.kira_alani_da) === eskiAlan && (!bitis || bitis >= bugun);
+        }).map(function (k) {
+          return db.from('kira_tarlalari').update({ kira_alani_da: alan }).eq('id', k.id).then(al);
+        }));
+      })
+      : Promise.resolve();
+    return kira.then(function () {
+      return db.from('tarlalar').update({ ad: tarla.ad, alan_da: alan }).eq('id', satir.id).then(al);
+    }).then(function () { return satir; });
+  }
+
+  // Supabase'teki tarla satiri (tarla koduyla bulunur); yoksa olustur=true iken acilir.
   function tarlaSatiri(db, tarla, olustur) {
-    return db.from('tarlalar').select('id, yonetim_turu').eq('tarla_id', tarla.tarla_id).then(function (s) {
+    var alanlar = 'id, ad, alan_da, yonetim_turu, iletisim_muhatap_id';
+    return db.from('tarlalar').select(alanlar).eq('tarla_id', tarla.tarla_id).then(function (s) {
       var satirlar = al(s);
-      if (satirlar.length) return satirlar[0];
+      if (satirlar.length) return esitle(db, satirlar[0], tarla);
       if (!olustur) return null;
       return db.from('tarlalar').insert({
         tarla_id: tarla.tarla_id, ad: tarla.ad, koy: tarla.koy || null,
         mahsul: tarla.mahsul || null, alan_da: Number(tarla.alan_da) || 0
-      }).select('id, yonetim_turu').single().then(al);
+      }).select(alanlar).single().then(al);
     });
   }
 
   function detayGetir(tarla) {
     return istemci().then(function (db) {
-      return tarlaSatiri(db, tarla, false).then(function (satir) {
-        if (!satir) return { yonetimTuru: '', kadastro: null, gecmis: [], kiralar: [] };
+      var kisilerSozu = db.from('muhataplar').select(KISI_ALANLARI).order('ad').then(al);
+      return Promise.all([tarlaSatiri(db, tarla, false), kisilerSozu]).then(function (ilk) {
+        var satir = ilk[0], kisiler = ilk[1];
+        if (!satir) return { yonetimTuru: '', iletisimId: null, kadastro: null, gecmis: [], kiralar: [], hissedarlar: [], kisiler: kisiler };
         return Promise.all([
-          db.from('tarla_kadastro').select('ada, parsel, pafta, tapu_cinsi, belge_baglantisi, notlar').eq('tarla_id', satir.id).then(al),
+          db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).then(al),
           db.from('tarla_mahsul_gecmisi').select('id, yil, mahsul, cins, notlar').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
-          db.from('kira_tarlalari').select('kira_alani_da, kira_sozlesmeleri(tur, baslangic, bitis, iptal, muhataplar(ad))').eq('tarla_id', satir.id).then(al)
+          db.from('kira_tarlalari').select('kira_id, kira_alani_da, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
+          db.from('tarla_hissedarlari').select('id, muhatap_id, hisse').eq('tarla_id', satir.id).order('id').then(al)
         ]).then(function (r) {
           return {
             yonetimTuru: satir.yonetim_turu || '',
+            iletisimId: satir.iletisim_muhatap_id || null,
             kadastro: r[0][0] || null,
             gecmis: r[1],
-            kiralar: r[2].filter(function (k) { return k.kira_sozlesmeleri && !k.kira_sozlesmeleri.iptal; })
+            kiralar: r[2].filter(function (k) { return k.kira_sozlesmeleri && !k.kira_sozlesmeleri.iptal; }),
+            hissedarlar: r[3],
+            kisiler: kisiler
           };
         });
       });
     });
+  }
+
+  // kisi: { id?, ad, tc_no, telefon, notlar }; yeni kisi icin tur verilir. Kisinin id'sini doner.
+  function kisiKaydet(kisi, tur) {
+    return istemci().then(function (db) {
+      var alanlar = { ad: kisi.ad, tc_no: kisi.tc_no || null, telefon: kisi.telefon || null, notlar: kisi.notlar || null };
+      if (kisi.id) return db.from('muhataplar').update(alanlar).eq('id', kisi.id).then(al).then(function () { return kisi.id; });
+      alanlar.tur = tur;
+      return db.from('muhataplar').insert(alanlar).select('id').single().then(al).then(function (y) { return y.id; });
+    });
+  }
+
+  function hissedarEkle(tarla, muhatapId, hisse) {
+    return yazarak(tarla, function (db, id) {
+      return db.from('tarla_hissedarlari').upsert({ tarla_id: id, muhatap_id: muhatapId, hisse: hisse || null }, { onConflict: 'tarla_id,muhatap_id' }).then(al);
+    });
+  }
+
+  function hissedarSil(kayitId) {
+    return istemci().then(function (db) { return db.from('tarla_hissedarlari').delete().eq('id', kayitId).then(al); });
+  }
+
+  function iletisimAyarla(tarla, muhatapId) {
+    return yazarak(tarla, function (db, id) {
+      return db.from('tarlalar').update({ iletisim_muhatap_id: muhatapId }).eq('id', id).then(al);
+    });
+  }
+
+  // Bu sezonun kira sozlesmesi (finans Kira ekraninda da gorunur).
+  function kiraEkle(tarla, muhatapId, tutar) {
+    return yazarak(tarla, function (db, id) {
+      var bugun = new Date().toISOString().slice(0, 10);
+      return db.rpc('sezon_garanti', { p_tarih: bugun }).then(al).then(function (sezonId) {
+        return db.from('sezonlar').select('baslangic, bitis').eq('id', sezonId).single().then(al).then(function (sezon) {
+          return db.from('kira_sozlesmeleri').insert({
+            sezon_id: sezonId, muhatap_id: muhatapId, tur: 'kira', anlasilan_tutar: tutar,
+            baslangic: sezon.baslangic, bitis: sezon.bitis
+          }).select('id').single().then(al);
+        });
+      }).then(function (yeni) {
+        return db.from('kira_tarlalari').insert({ kira_id: yeni.id, tarla_id: id, kira_alani_da: Number(tarla.alan_da) || 0 }).then(function (s) {
+          if (!s.error) return null;
+          return db.from('kira_sozlesmeleri').update({ iptal: true }).eq('id', yeni.id).then(function () { al(s); });
+        });
+      });
+    });
+  }
+
+  // Yalniz tek tarlali ve odemesiz sozlesme buradan iptal edilir.
+  function kiraKaldir(kiraId) {
+    return istemci().then(function (db) {
+      return Promise.all([
+        db.from('kira_tarlalari').select('id').eq('kira_id', kiraId).then(al),
+        db.from('kira_odemeleri').select('id').eq('kira_id', kiraId).eq('iptal', false).then(al)
+      ]).then(function (r) {
+        if (r[0].length > 1 || r[1].length) throw new Error('Bu sözleşmede başka tarla ya da ödeme var; finans sayfasındaki Kira ekranından düzenle.');
+        return db.from('kira_sozlesmeleri').update({ iptal: true }).eq('id', kiraId).then(al);
+      });
+    });
+  }
+
+  // Isim ve/veya sinir degisikligi Sheet'e yazilir. degisiklik: { ad? , geometri? }
+  function tarlaDuzenle(tarlaId, degisiklik) {
+    var islemId = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'x' + Date.now() + Math.random();
+    return Api.post('tarla_duzenle', Object.assign({ tarla_id: tarlaId, istemci_islem_id: islemId }, degisiklik));
   }
 
   function yazarak(tarla, fn) {
@@ -111,6 +208,8 @@ var TarlaVeri = (function () {
 
   return {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
-    kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil
+    kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
+    kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
+    kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, tarlaDuzenle: tarlaDuzenle
   };
 })();

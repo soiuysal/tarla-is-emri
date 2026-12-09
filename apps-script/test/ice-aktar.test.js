@@ -13,8 +13,8 @@ function satir(id, kaynak) {
   return s;
 }
 
-test('kaynak kolonu Tarlalar basliginin sonunda', () => {
-  assert.strictEqual(baslik[baslik.length - 1], 'kaynak');
+test('kaynak ve kaynak_ad kolonlari Tarlalar basliginin sonunda', () => {
+  assert.strictEqual(baslik.slice(-2).join(), 'kaynak,kaynak_ad');
 });
 
 test('icAktarKorunacakSatirlar_: yalniz kaynak=uygulama satirlari doner', () => {

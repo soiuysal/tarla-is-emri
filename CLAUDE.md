@@ -131,6 +131,8 @@ Mahsul Planı ile aynı Drive klasörüne (Tarım) oluşturulur. **Şoförlerle 
 | geometri | GeoJSON geometry objesi (JSON string, tek hücre) |
 | aktif | Evet/Hayır. Hayır olanlar haritada gösterilmez |
 | ic_not | Sadece yönetici görür |
+| kaynak | Boş = Mahsul Planı'ndan; `uygulama` = uygulamada çizilen; `sinir` = sınırı uygulamada düzeltilen (içe aktarma geometriyi korur) |
+| kaynak_ad | Adı uygulamada ya da Sheet'te değiştirilen tarlanın kaynak dosyadaki adı; içe aktarma bununla eşleştirir |
 
 ### 6.2 Sekme `Girdiler`
 `girdi_adi`, `kategori`, `birim`, `doz_bugday`, `doz_aycicegi`, `doz_kanola`, `aktif`
@@ -160,6 +162,7 @@ Varsayılan değerler: İlaçlama, Gübreleme, Toprak işleme, Ekim, Hasat. Kolo
 | tamamlanma_zamani | Sistem | |
 | sofor_notu | Sistem | Şoförün yazdığı son not |
 | son_guncelleme | Sistem | |
+| tarla_id | Sistem | Seçilen tarlanın kodu. Bağlantı ada göre değil koda göre kurulur; ad yalnız etikettir |
 
 - Sistem kolonları gri arka planlı olsun ve uyarı korumalı (warning-only protection) yapılsın.
 - Koşullu biçimlendirme: durum hücresi kırmızı, sarı ya da yeşil.
@@ -211,6 +214,7 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 | `ozet` | GET | yönetici | Günün sayıları, şoför başına tamamlanan iş sayısı. Yönetici ayrıca tarih aralığı filtresiyle `durum` çağırabilir |
 | `gecmis` | GET | yönetici | `is_id`. O iş emrinin `Kayitlar`'daki tam değişiklik geçmişi (yönetici ekranı iş kartında) |
 
+- `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` (POST) ve `tarla_isleri` (GET) yalnız yöneticidedir. `tarla_duzenle` adı ve/veya sınırı değiştirir; açık iş emirlerinin alanını ve toplamlarını yeniler, tamamlanan ve iptal işler eski alanla kalır.
 - Her POST bir `istemci_islem_id` (UUID) taşır. Aynı id ikinci kez gelirse işlem tekrarlanmaz ve önceki sonuç döner. Bu, çevrimdışı kuyruktan gelen tekrar denemeleri için gerekli.
 - Her durum değişikliği `Kayitlar`'a yazılır.
 - `tamamla` sonrasında `eposta_bildirimi = Evet` ise `MailApp` ile yöneticiye kısa e-posta gider: "Ahmet — Alasdere — İlaçlama tamamlandı (14:32)".
@@ -390,11 +394,12 @@ Aşağıdaki üç nokta yapım sırasında açıktı; gerçek içe aktarma ve ko
 
 Şoför uygulamasından **tamamen ayrı** bir modüldür; Iso'nun alım/ödeme defteri, girdi fiyat geçmişi, envanter, kira ve mahsul maliyeti ekranlarını içerir.
 
-- **Veritabanı:** Supabase (Postgres, Frankfurt, ücretsiz plan). Şema `finans/supabase/migrations/001…007`; satır düzeyi güvenlik (RLS) ile yalnız `yoneticiler` tablosundaki kullanıcı okuyabilir/yazabilir; kayıt kapalı, giriş parolasız e-posta bağlantısıyla.
+- **Veritabanı:** Supabase (Postgres, Frankfurt, ücretsiz plan). Şema `finans/supabase/migrations/001…012`; satır düzeyi güvenlik (RLS) ile yalnız `yoneticiler` tablosundaki kullanıcı okuyabilir/yazabilir; kayıt kapalı, giriş parolasız e-posta bağlantısıyla.
 - **Sayfa:** `web/finans.html` + `web/js/finans/` (ES modülleri, build yok, `noindex`). Service worker önbelleğinde **yoktur**. Yalnızca `localhost` + `?mock=1` ile sahte veriyle açılır (`veri-mock.js`).
 - **Sekmeler:** Özet, Alımlar, Ödemeler, Girdiler, Envanter, Kira, **Krediler** (kredi kayıtları + paranın maliyeti oranı), **Satışlar** (gelir, stopaj, tahsilat, tahmini satış tarihleri), Maliyet. Alımda vade ay olarak seçilir (1/2/3/6/12 ay ya da belirli tarih). **Planlama** sekmesi (Excel Nakit Akışı gibi plan ve gerçekleşen) yönetici ekranı bitince yapılacak; satışta gerçek tahsilat tarihinin fırsat maliyetine bağlanması da sonraya kaldı.
 - **Maliyet modeli (üç katman, çifte sayım yok):** mal bedeli (ağırlıklı ortalama, KDV dahil); vade faizi (alım→vade, alım toplamı üzerinden sabit); paranın fırsat maliyeti (ödeme günü→mahsul satışı, ödeme gününün oranıyla). Stoklu girdinin kullanılmayan kısmı mahsula yüklenmez ("stokta bekleyen para" ayrı satır).
 - **Testler:** `cd finans && npm test` (PGlite ile yerel SQL testleri, ayrıca alım taslağı ve gizlilik taraması).
+- **Tarla detayı (yönetici):** kadastro, mahsul geçmişi, yönetim şekli, hissedarlar, iletişim kişisi ve mal sahibi (kira sözleşmesi) `web/js/tarla-detay.js` + `tarla-veri.js` ile aynı veritabanına yazılır. TC kimlik no yalnız veritabanındadır: Sheet'e, şoför tarafına, repoya ve haftalık yedeğe **girmez**.
 - **Gizli bilgi:** `service_role` anahtarı repoda, sohbette ya da `ayar.js`'te durmaz; yalnız Apps Script Script Properties'te (günlük yedek). `ayar.js`'teki anon anahtar gizli değildir, koruma RLS'tedir.
 - **Tasarım ve plan:** `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `docs/superpowers/plans/2026-12-06-finans-altyapi.md`. Kurulum adımları `finans/README.md`'de.
 - **Bilinen güvenlik açığı (Iso kabul etti, 2026-12-06):** Şoför uygulamasının servis çalışanı (`web/sw.js`) kök kapsamda olduğundan, yönetici `finans.html`'i açtığında Supabase GET yanıtları cihazın Cache Storage'ına şifresiz yazılır ve çevrimdışıyken oturum sorulmadan geri verilebilir. Şu an risk düşük kabul edildi (çalışanlar önbelleği okuyacak kapasitede değil, Supabase'te henüz gerçek veri yok). Çözüm seçenekleri: `sw.js`'e çapraz kaynaklı istekleri ve `/finans` yolunu atlama kuralı (önerilen), finansı `web/finans/` altında kendi servis çalışanıyla ayırmak ya da ayrı depo. Kısıtlı çalışan ekranı ve güvenlik kurgusu yapılırken kapatılacak.

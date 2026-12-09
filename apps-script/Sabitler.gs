@@ -15,14 +15,14 @@ var SEKME = {
 
 var BASLIKLAR = {
   Tarlalar: ['tarla_id', 'ad', 'mahsul', 'koy', 'ada', 'parsel', 'alan_da',
-    'merkez_enlem', 'merkez_boylam', 'yol_tarifi_url', 'geometri', 'aktif', 'ic_not', 'kaynak'],
+    'merkez_enlem', 'merkez_boylam', 'yol_tarifi_url', 'geometri', 'aktif', 'ic_not', 'kaynak', 'kaynak_ad'],
   Girdiler: ['girdi_adi', 'kategori', 'birim', 'doz_bugday', 'doz_aycicegi', 'doz_kanola', 'aktif'],
   Is_Turleri: ['is_turu', 'girdi_gerekir', 'kisaltma'],
   Is_Emirleri: ['is_id', 'planlanan_tarih', 'tarla', 'is_turu', 'alt_tur',
     'girdi_1', 'doz_1', 'girdi_2', 'doz_2', 'girdi_3', 'doz_3',
     'alan_da', 'toplam_ozet', 'plan_notu', 'durum', 'ilerleme_yuzde',
     'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani',
-    'sofor_notu', 'son_guncelleme'],
+    'sofor_notu', 'son_guncelleme', 'tarla_id'],
   Soforler: ['ad', 'telefon', 'token', 'aktif', 'link'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
@@ -32,7 +32,7 @@ var BASLIKLAR = {
 // Is_Emirleri'nde Iso'nun elle doldurdugu kolonlar disinda kalan, sistemin
 // yazdigi "gri + uyari korumali" kolonlar (bolum 6.4).
 var IS_EMIRLERI_SISTEM_KOLONLARI = ['is_id', 'alan_da', 'toplam_ozet', 'ilerleme_yuzde',
-  'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu', 'son_guncelleme'];
+  'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu', 'son_guncelleme', 'tarla_id'];
 
 var AYARLAR_VARSAYILAN = {
   yonetici_eposta: 'iuysal473@gmail.com',
