@@ -57,6 +57,7 @@ Read the matching doc before changing a feature. Folder-level `CLAUDE.md` files 
 | 7.x | `docs/features/07-location.md` | Location consent, sending, storage, display |
 | 8.x | `docs/features/08-offline-pwa.md` | Service worker, local cache, outbox queue |
 | 9.x | `docs/features/09-finance.md` | Supabase schema/RLS, cost model, finance UI, backup |
+| 10.x | `docs/features/10-weather.md` | Top-bar weather badge, forecast page, Open-Meteo/Windy |
 
 ## Documentation rules (keep this structure)
 - Changing behaviour, a rule or an edge case → update the matching `docs/features/NN-*.md` in the **same commit** as the code.

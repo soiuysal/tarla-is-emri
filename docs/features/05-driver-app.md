@@ -7,7 +7,7 @@
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 
 ## 5.1 Shell
-- Two top tabs, **Tarlalarım** and **Faaliyet** (`#ust-sekme-bar`).
+- Two top tabs, **Tarlalarım** and **Faaliyet** (`#ust-sekme-bar`). The shared `#ust-bar` also holds the weather badge (see 10.2).
 - Polls `durum` every `yenileme_saniye` (default 20). Does not poll while hidden; refreshes immediately when visible again.
 - Driver writes go through `Kuyruk.ekle` (see 8.3).
 

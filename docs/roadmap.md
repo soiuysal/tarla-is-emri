@@ -27,9 +27,11 @@
   - [ ] Short Turkish WhatsApp instruction + link template for drivers. Given in chat, not saved (contains a real token, so never in the repo).
   - [x] End-to-end with 4 real jobs (Alasdere, Alihsanin Dam 1, Annemin Yeri, Armutluk Temel Abi), 2026-12-05.
 
+## Built after the original phases
+- Weather badge + forecast page (PR #1, 2026-12-09), see `docs/features/10-weather.md`. Not yet tested by Iso or drivers on real phones.
+
 ## Planned features (specs not yet implemented)
 - Driver login: profile picker + 4-digit code. `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`, plan `docs/superpowers/plans/2026-12-09-sofor-girisi.md`.
-- Weather dashboard (Open-Meteo + Windy embed, regional, no API key). `docs/superpowers/specs/2026-12-09-hava-durumu-design.md`, plan `docs/superpowers/plans/2026-12-09-hava-durumu.md`.
 - Finance Planlama tab (plan vs actual).
 - Automate copying next year's crop plan into the Sheet before September sowing (3.5).
 
@@ -44,6 +46,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 - Manager writes not queued offline (6, 8).
 - Privacy scan does not cover `olcum.js`, `tarla-ciz.js`, lazy manager scripts (9.1).
 - Finance responses cached by root SW (9.7, accepted).
+- Windy embed licence holds only for a non-commercial web page; re-check before packaging or commercialising (10).
 - Duplicated helpers: `esc` ×7, UUID ×4, haversine ×2, `bugunStr` ×3, `sayi` ×2 with different behaviour.
 
 ## Next refactor candidates
