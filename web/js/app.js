@@ -711,6 +711,12 @@ var Uygulama = (function () {
     }).catch(function () { Arayuz.toastGoster('Düzenleme açılamadı, internetini kontrol et.', 'hata'); });
   }
 
+  function faaliyetIsaretle(isler, adlar, hedef) {
+    betikYukle('js/yonetici-isaretle.js').then(function () {
+      IsIsaretle.ac({ isler: isler, adlar: adlar, hedef: hedef, toast: Arayuz.toastGoster, bitti: faaliyetlerDegisti });
+    }).catch(function () { Arayuz.toastGoster('İşaretleme açılamadı, internetini kontrol et.', 'hata'); });
+  }
+
   function yoneticiSekmeleriniBagla() {
     var butonlar = document.querySelectorAll('#yonetici-sekme-bar .sekme-buton');
     butonlar.forEach(function (b) {
@@ -721,7 +727,7 @@ var Uygulama = (function () {
         document.getElementById('yonetici-faaliyetler').classList.toggle('gizli', sekme !== 'faaliyetler');
         yoneticiKartiKapat();
         if (sekme === 'harita') { HaritaYonetici.boyutGuncelle(); return; }
-        betikYukle('js/yonetici-faaliyet.js').then(function () {
+        betikYukle('js/arsiv-yardimci.js').then(function () { return betikYukle('js/yonetici-faaliyet.js'); }).then(function () {
           if (!hal.faaliyet) {
             hal.faaliyet = YoneticiFaaliyet.baglan({
               kap: document.getElementById('yonetici-faaliyetler'),
@@ -732,6 +738,7 @@ var Uygulama = (function () {
               },
               detayAc: yoneticiDetayAc,
               duzenle: faaliyetDuzenle,
+              isaretle: faaliyetIsaretle,
               toast: Arayuz.toastGoster,
               degisti: function () { yoneticiDurumuYukle(false); }
             });
