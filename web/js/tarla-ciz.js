@@ -20,7 +20,6 @@ var TarlaCiz = (function () {
     sunucu_yogun: 'Sunucu meşgul, birkaç saniye sonra tekrar dene.',
     yetkisiz: 'Yönetici bağlantın geçersiz.'
   };
-  var MAHSULLER = ['Buğday', 'Ayçiçeği', 'Kanola'];
 
   function uuid() {
     if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
@@ -219,7 +218,7 @@ var TarlaCiz = (function () {
     }
 
     function ekPaneli() {
-      var secenekler = '<option value="">Seçilmedi</option>' + MAHSULLER.map(function (m) {
+      var secenekler = '<option value="">Seçilmedi</option>' + MAHSUL_LISTESI.map(function (m) {
         return '<option value="' + esc(m) + '">' + esc(m) + '</option>';
       }).join('');
       panelHtml(

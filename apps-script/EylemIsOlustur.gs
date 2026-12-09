@@ -1,0 +1,176 @@
+// is_secenekleri, is_olustur, is_iptal (yalniz yonetici): yonetici ekranindan
+// secilen tarlalara toplu is emri acma ve baslanmamis isi iptal etme.
+
+var IS_OLUSTUR_EN_COK_TARLA = 200;
+var IS_ALT_TUR_EN_COK = 60;
+var IS_NOTU_EN_COK = 500;
+
+// Acilir listeler: is turleri ve aktif girdiler (dozlar dekar basina).
+function isSecenekleri_(itBaslik, itSatirlar, gBaslik, gSatirlar) {
+  function al(baslik, satir, ad) { return satir[baslik.indexOf(ad)]; }
+  return {
+    is_turleri: itSatirlar.filter(function (r) { return al(itBaslik, r, 'is_turu'); }).map(function (r) {
+      return { is_turu: al(itBaslik, r, 'is_turu'), girdi_gerekir: al(itBaslik, r, 'girdi_gerekir') !== 'Hayır' };
+    }),
+    girdiler: gSatirlar.filter(function (r) {
+      return al(gBaslik, r, 'girdi_adi') && al(gBaslik, r, 'aktif') !== 'Hayır';
+    }).map(function (r) {
+      return {
+        ad: al(gBaslik, r, 'girdi_adi'), kategori: al(gBaslik, r, 'kategori'), birim: al(gBaslik, r, 'birim'),
+        doz_bugday: al(gBaslik, r, 'doz_bugday'), doz_aycicegi: al(gBaslik, r, 'doz_aycicegi'),
+        doz_kanola: al(gBaslik, r, 'doz_kanola')
+      };
+    })
+  };
+}
+
+// Hucreye formul olarak islenmesin.
+function duzMetin_(deger) {
+  var s = String(deger == null ? '' : deger).trim();
+  return /^[=+]/.test(s) ? "'" + s : s;
+}
+
+// secenekler: isSecenekleri_ ciktisi; satirlar: Tarlalar veri satirlari.
+// -> { ok: true, tarih, isTuru, altTur, not, girdiler, tarlalar } | { ok: false, hata }
+function isOlusturDogrula_(params, baslik, satirlar, secenekler) {
+  var tarih = String(params.planlanan_tarih || '');
+  var m = tarih.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m || new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().slice(0, 10) !== tarih) {
+    return { ok: false, hata: 'tarih_gecersiz' };
+  }
+  var isTuru = String(params.is_turu || '');
+  if (!secenekler.is_turleri.some(function (t) { return t.is_turu === isTuru; })) return { ok: false, hata: 'is_turu_gecersiz' };
+  var altTur = String(params.alt_tur || '').trim();
+  var not = String(params.plan_notu || '').trim();
+  if (altTur.length > IS_ALT_TUR_EN_COK || not.length > IS_NOTU_EN_COK) return { ok: false, hata: 'metin_uzun' };
+
+  var girdiler = Array.isArray(params.girdiler) ? params.girdiler : [];
+  if (girdiler.length > 3) return { ok: false, hata: 'girdi_fazla' };
+  var temizGirdiler = [];
+  for (var i = 0; i < girdiler.length; i++) {
+    var g = girdiler[i] || {};
+    if (!secenekler.girdiler.some(function (x) { return x.ad === g.ad; })) return { ok: false, hata: 'girdi_gecersiz' };
+    var doz = '';
+    if (g.doz !== '' && g.doz !== undefined && g.doz !== null) {
+      doz = Number(g.doz);
+      if (!isFinite(doz) || doz < 0) return { ok: false, hata: 'doz_gecersiz' };
+    }
+    temizGirdiler.push({ ad: g.ad, doz: doz });
+  }
+
+  var idler = Array.isArray(params.tarla_idler) ? params.tarla_idler : [];
+  if (!idler.length) return { ok: false, hata: 'tarla_gerekli' };
+  if (idler.length > IS_OLUSTUR_EN_COK_TARLA) return { ok: false, hata: 'tarla_fazla' };
+  var tarlalar = [];
+  var gorulen = {};
+  for (var j = 0; j < idler.length; j++) {
+    var id = idler[j];
+    if (gorulen[id]) continue;
+    gorulen[id] = true;
+    var satir = null;
+    for (var k = 0; k < satirlar.length; k++) {
+      if (satirlar[k][baslik.indexOf('tarla_id')] === id && satirlar[k][baslik.indexOf('aktif')] === 'Evet') { satir = satirlar[k]; break; }
+    }
+    if (!satir) return { ok: false, hata: 'tarla_bulunamadi' };
+    tarlalar.push({
+      id: id, ad: satir[baslik.indexOf('ad')], mahsul: satir[baslik.indexOf('mahsul')],
+      alanDa: Number(satir[baslik.indexOf('alan_da')]) || 0
+    });
+  }
+  return { ok: true, tarih: tarih, isTuru: isTuru, altTur: altTur, not: not, girdiler: temizGirdiler, tarlalar: tarlalar };
+}
+
+// Tarla basina bir Is_Emirleri satiri. Dozu bos girdi, tarlanin mahsulune
+// gore Girdiler'deki varsayilani alir (Sheet'teki kuralla ayni).
+function isEmriSatirlari_(baslik, dogru, secenekler, ilkNo, tarihDegeri, simdi) {
+  var birimler = {};
+  var bilgiler = {};
+  secenekler.girdiler.forEach(function (g) { birimler[g.ad] = g.birim; bilgiler[g.ad] = g; });
+
+  return dogru.tarlalar.map(function (t, sira) {
+    var satir = new Array(baslik.length).fill('');
+    function yaz(ad, deger) { satir[baslik.indexOf(ad)] = deger; }
+    yaz('is_id', 'IE-' + ('000' + (ilkNo + sira)).slice(-4));
+    yaz('planlanan_tarih', tarihDegeri);
+    yaz('tarla', t.ad);
+    yaz('is_turu', dogru.isTuru);
+    yaz('alt_tur', duzMetin_(dogru.altTur));
+    dogru.girdiler.forEach(function (g, i) {
+      var doz = g.doz;
+      if (doz === '') {
+        var kolon = mahsulDozKolonu_(t.mahsul);
+        var varsayilan = kolon ? bilgiler[g.ad][kolon] : '';
+        doz = varsayilan === null || varsayilan === undefined ? '' : varsayilan;
+      }
+      yaz('girdi_' + (i + 1), g.ad);
+      yaz('doz_' + (i + 1), doz);
+    });
+    yaz('alan_da', t.alanDa);
+    yaz('toplam_ozet', toplamOzetMetni_(baslik, satir, birimler));
+    yaz('plan_notu', duzMetin_(dogru.not));
+    yaz('durum', 'Yapılacak');
+    yaz('son_guncelleme', simdi);
+    yaz('tarla_id', t.id);
+    return satir;
+  });
+}
+
+function sonIsNo_(baslik, satirlar) {
+  var enBuyuk = 0;
+  satirlar.forEach(function (r) {
+    var m = String(r[baslik.indexOf('is_id')]).match(/^IE-(\d+)$/);
+    if (m) enBuyuk = Math.max(enBuyuk, parseInt(m[1], 10));
+  });
+  return enBuyuk;
+}
+
+function isSecenekleriOku_() {
+  return isSecenekleri_(
+    BASLIKLAR.Is_Turleri, sayfaSatirlari_(sablonSheetGetir_(SEKME.IS_TURLERI), BASLIKLAR.Is_Turleri.length),
+    BASLIKLAR.Girdiler, sayfaSatirlari_(sablonSheetGetir_(SEKME.GIRDILER), BASLIKLAR.Girdiler.length));
+}
+
+function eylemIsSecenekleri_() {
+  var s = isSecenekleriOku_();
+  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler };
+}
+
+// yaziEylemi_ kilidi altinda cagrilir.
+function isOlusturIsle_(params, kimlik) {
+  if (!params.istemci_islem_id) return { ok: false, hata: 'islem_id_gerekli' };
+  yeniSutunlariGarantile_();
+  var secenekler = isSecenekleriOku_();
+  var tBaslik = BASLIKLAR.Tarlalar;
+  var dogru = isOlusturDogrula_(params, tBaslik,
+    sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), tBaslik.length), secenekler);
+  if (!dogru.ok) return { ok: false, hata: dogru.hata };
+
+  var sheet = sablonSheetGetir_(SEKME.IS_EMIRLERI);
+  var baslik = BASLIKLAR.Is_Emirleri;
+  var mevcut = sayfaSatirlari_(sheet, baslik.length);
+  // Ogle saati: Sheet ile betik saat dilimi farkli olsa da gun kaymaz.
+  var tarih = Utilities.parseDate(dogru.tarih + ' 12:00', Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+  var satirlar = isEmriSatirlari_(baslik, dogru, secenekler, sonIsNo_(baslik, mevcut) + 1, tarih, new Date());
+
+  var ilk = Math.max(sheet.getLastRow(), 1) + 1;
+  var eksik = ilk + satirlar.length - 1 - sheet.getMaxRows();
+  if (eksik > 0) sheet.insertRowsAfter(sheet.getMaxRows(), eksik);
+  sheet.getRange(ilk, 1, satirlar.length, baslik.length).setValues(satirlar);
+  satirlar.forEach(function (r) {
+    kayitEkle_(r[baslik.indexOf('is_id')], kimlik.ad, 'is_olustur', '', 'Yapılacak', '', params.istemci_islem_id);
+  });
+  return { ok: true, adet: satirlar.length };
+}
+
+// Yalniz henuz baslanmamis is iptal edilir. yaziEylemi_ kilidi altinda.
+function isIptalIsle_(params, kimlik) {
+  var bulunan = isEmriSatiriBul_(params.is_id);
+  if (!bulunan) return { ok: false, hata: 'is_bulunamadi' };
+  var baslik = bulunan.baslik, sheet = bulunan.sheet, satirNo = bulunan.satirNo;
+  var durum = bulunan.veri[baslik.indexOf('durum')] || 'Yapılacak';
+  if (durum !== 'Yapılacak') return { ok: false, hata: 'is_baslamis' };
+  sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue('İptal');
+  sheet.getRange(satirNo, baslik.indexOf('son_guncelleme') + 1).setValue(new Date());
+  kayitEkle_(params.is_id, kimlik.ad, 'is_iptal', durum, 'İptal', '', params.istemci_islem_id);
+  return { ok: true };
+}

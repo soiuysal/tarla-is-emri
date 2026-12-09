@@ -407,7 +407,7 @@ var Arayuz = (function () {
   // gecmis; CLAUDE.md bolum 9) ----
   var GECMIS_EYLEM_METNI = {
     basla: 'başlattı', yarim: 'yarım bildirdi', tamamla: 'tamamladı',
-    geri_al: 'geri aldı', not_ekle: 'not ekledi'
+    geri_al: 'geri aldı', not_ekle: 'not ekledi', is_olustur: 'işi oluşturdu', is_iptal: 'iptal etti'
   };
 
   function yoneticiKartGoster(ctx) {

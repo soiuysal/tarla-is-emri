@@ -104,10 +104,7 @@ function dozDoldur_(sheet, satirNo, tarlaCol, girdiCol, dozCol) {
   var tarlaSatiri = tarlaSatiriniBul_(tarlaAdi);
   var mahsul = tarlaSatiri ? tarlaSatiri.mahsul : '';
 
-  var dozKolonAdi = mahsul === 'Buğday' ? 'doz_bugday'
-    : mahsul === 'Ayçiçeği' ? 'doz_aycicegi'
-    : mahsul === 'Kanola' ? 'doz_kanola'
-    : null;
+  var dozKolonAdi = mahsulDozKolonu_(mahsul);
   if (!dozKolonAdi) return; // mahsul belirsiz/bos ise Iso dozu elle girer.
 
   var girdiler = sablonSheetGetir_(SEKME.GIRDILER);
@@ -125,31 +122,39 @@ function dozDoldur_(sheet, satirNo, tarlaCol, girdiCol, dozCol) {
   }
 }
 
-function toplamOzetGuncelle_(sheet, satirNo) {
-  var baslik = BASLIKLAR.Is_Emirleri;
-  var satirDegerleri = sheet.getRange(satirNo, 1, 1, baslik.length).getValues()[0];
+function mahsulDozKolonu_(mahsul) {
+  return mahsul === 'Buğday' ? 'doz_bugday'
+    : mahsul === 'Ayçiçeği' ? 'doz_aycicegi'
+    : mahsul === 'Kanola' ? 'doz_kanola'
+    : null;
+}
+
+// "Ilac 2 L/da x 10 da = 20 L + ..." (birimler: girdi adi -> birim)
+function toplamOzetMetni_(baslik, satirDegerleri, birimler) {
   var alanDa = Number(satirDegerleri[baslik.indexOf('alan_da')]) || 0;
-
-  var girdiler = sablonSheetGetir_(SEKME.GIRDILER);
-  var gBaslik = BASLIKLAR.Girdiler;
-  var gSonSatir = girdiler.getLastRow();
-  var gVeri = gSonSatir > 1 ? girdiler.getRange(2, 1, gSonSatir - 1, gBaslik.length).getValues() : [];
-  var birimIdx = gBaslik.indexOf('birim'), adiIdx = gBaslik.indexOf('girdi_adi');
-
-  function birimBul(girdiAdi) {
-    for (var i = 0; i < gVeri.length; i++) if (gVeri[i][adiIdx] === girdiAdi) return gVeri[i][birimIdx];
-    return '';
-  }
-
   var parcalar = [];
   [['girdi_1', 'doz_1'], ['girdi_2', 'doz_2'], ['girdi_3', 'doz_3']].forEach(function (cift) {
     var girdiAdi = satirDegerleri[baslik.indexOf(cift[0])];
     var doz = Number(satirDegerleri[baslik.indexOf(cift[1])]);
     if (!girdiAdi || !doz) return;
     var toplam = yuvarla1_(doz * alanDa);
-    var birim = birimBul(girdiAdi);
+    var birim = birimler[girdiAdi] || '';
     parcalar.push(girdiAdi + ' ' + doz + ' ' + birim + '/da x ' + alanDa + ' da = ' + toplam + ' ' + birim);
   });
-
-  sheet.getRange(satirNo, baslik.indexOf('toplam_ozet') + 1).setValue(parcalar.join(' + '));
+  return parcalar.join(' + ');
 }
+
+function toplamOzetGuncelle_(sheet, satirNo) {
+  var baslik = BASLIKLAR.Is_Emirleri;
+  var satirDegerleri = sheet.getRange(satirNo, 1, 1, baslik.length).getValues()[0];
+
+  var girdiler = sablonSheetGetir_(SEKME.GIRDILER);
+  var gBaslik = BASLIKLAR.Girdiler;
+  var gSonSatir = girdiler.getLastRow();
+  var gVeri = gSonSatir > 1 ? girdiler.getRange(2, 1, gSonSatir - 1, gBaslik.length).getValues() : [];
+  var birimler = {};
+  gVeri.forEach(function (r) { birimler[r[gBaslik.indexOf('girdi_adi')]] = r[gBaslik.indexOf('birim')]; });
+
+  sheet.getRange(satirNo, baslik.indexOf('toplam_ozet') + 1).setValue(toplamOzetMetni_(baslik, satirDegerleri, birimler));
+}
+

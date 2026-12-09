@@ -15,11 +15,15 @@ var EYLEM_ROLLER = {
   tarla_ekle: ['yonetici'],
   tarla_guncelle: ['yonetici'],
   tarla_duzenle: ['yonetici'],
-  tarla_isleri: ['yonetici']
+  tarla_isleri: ['yonetici'],
+  is_secenekleri: ['yonetici'],
+  is_olustur: ['yonetici'],
+  is_iptal: ['yonetici']
 };
 
 var EYLEM_YONTEM = {
-  tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET',
+  tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET', is_secenekleri: 'GET',
+  is_olustur: 'POST', is_iptal: 'POST',
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST',
   tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST'
 };
@@ -56,6 +60,7 @@ function istekIsle_(e, yontem) {
       case 'ozet': sonuc = eylemOzet_(params, kimlik); break;
       case 'gecmis': sonuc = eylemGecmis_(params, kimlik); break;
       case 'tarla_isleri': sonuc = eylemTarlaIsleri_(params, kimlik); break;
+      case 'is_secenekleri': sonuc = eylemIsSecenekleri_(); break;
       default: sonuc = yaziEylemi_(action, params, kimlik);
     }
     return jsonYanit_(sonuc);

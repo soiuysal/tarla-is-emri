@@ -41,7 +41,9 @@ function eylemDurum_(params, kimlik) {
     var tarihStr = tarihStrYap_(row[baslik.indexOf('planlanan_tarih')], tz);
 
     var goster;
-    if (tarihAraligi) {
+    if (kimlik.rol === 'yonetici' && params.tumu) {
+      goster = true; // Faaliyetler ekrani: tarihi bos olanlar dahil tum isler
+    } else if (tarihAraligi) {
       goster = tarihStr >= tarihAraligi.baslangic && tarihStr <= tarihAraligi.bitis;
     } else if (durum === 'İptal') {
       goster = false;

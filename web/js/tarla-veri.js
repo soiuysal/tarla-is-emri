@@ -170,6 +170,40 @@ var TarlaVeri = (function () {
     });
   }
 
+  // Bir yilin urun plani: { tarla_id (T001): mahsul }
+  function planGetir(yil) {
+    return istemci().then(function (db) {
+      return db.from('tarla_mahsul_gecmisi').select('mahsul, tarlalar(tarla_id)').eq('yil', yil).then(al);
+    }).then(function (satirlar) {
+      var plan = {};
+      satirlar.forEach(function (s) { if (s.tarlalar) plan[s.tarlalar.tarla_id] = s.mahsul; });
+      return plan;
+    });
+  }
+
+  // Secilen tarlalarin yil planini topluca yazar (varsa urun guncellenir).
+  function planKaydet(tarlalar, yil, mahsul) {
+    return istemci().then(function (db) {
+      var kodlar = tarlalar.map(function (t) { return t.tarla_id; });
+      return db.from('tarlalar').select('id, tarla_id').in('tarla_id', kodlar).then(al).then(function (mevcut) {
+        var idler = {};
+        mevcut.forEach(function (s) { idler[s.tarla_id] = s.id; });
+        var eksik = tarlalar.filter(function (t) { return !idler[t.tarla_id]; }).map(function (t) {
+          return { tarla_id: t.tarla_id, ad: t.ad, koy: t.koy || null, mahsul: t.mahsul || null, alan_da: Number(t.alan_da) || 0 };
+        });
+        if (!eksik.length) return idler;
+        return db.from('tarlalar').insert(eksik).select('id, tarla_id').then(al).then(function (yeniler) {
+          yeniler.forEach(function (s) { idler[s.tarla_id] = s.id; });
+          return idler;
+        });
+      }).then(function (idler) {
+        return db.from('tarla_mahsul_gecmisi').upsert(kodlar.map(function (k) {
+          return { tarla_id: idler[k], yil: yil, mahsul: mahsul };
+        }), { onConflict: 'tarla_id,yil' }).then(al);
+      });
+    });
+  }
+
   // Isim ve/veya sinir degisikligi Sheet'e yazilir. degisiklik: { ad? , geometri? }
   function tarlaDuzenle(tarlaId, degisiklik) {
     var islemId = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'x' + Date.now() + Math.random();
@@ -210,6 +244,7 @@ var TarlaVeri = (function () {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
     kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
-    kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, tarlaDuzenle: tarlaDuzenle
+    kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, tarlaDuzenle: tarlaDuzenle,
+    planGetir: planGetir, planKaydet: planKaydet
   };
 })();

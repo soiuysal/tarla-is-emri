@@ -14,6 +14,7 @@ function sahteSayfa(ad, satirlar) {
     getName: () => ad,
     getLastRow: () => d.length,
     getMaxColumns: () => 26,
+    getMaxRows: () => 1000,
     appendRow: (r) => d.push(r.slice()),
     getRange(satir, sutun, ns = 1, nc = 1) {
       const aralik = {
@@ -43,8 +44,12 @@ function kur() {
       getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad], getUrl: () => 'url' })
     },
     Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
-    Utilities: { formatDate: (d, tz, bicim) => d.toISOString().slice(0, bicim.length > 12 ? 19 : 10) }
+    Utilities: {
+      formatDate: (d, tz, bicim) => d.toISOString().slice(0, bicim.length > 12 ? 19 : 10)
+    }
   });
+  // Tarih, betik baglamindaki Date olmali (instanceof Date).
+  g.Utilities.parseDate = vm.runInContext("(function (s) { return new Date(s.replace(' ', 'T') + ':00Z'); })", g);
   const kok = path.join(__dirname, '..');
   fs.readdirSync(kok).filter((f) => f.endsWith('.gs')).forEach((f) => {
     vm.runInContext(fs.readFileSync(path.join(kok, f), 'utf8'), g, { filename: f });
@@ -63,8 +68,9 @@ function kur() {
     { is_id: 'IE-0001', planlanan_tarih: '2026-01-01', tarla: 'Dere', girdi_1: 'Ilac', doz_1: 2, alan_da: 10, durum: 'Yapılacak' },
     { is_id: 'IE-0002', planlanan_tarih: '2026-01-01', tarla: 'Dere', alan_da: 10, durum: 'Tamamlandı' }
   ], 1);
-  sekme('Girdiler', [{ girdi_adi: 'Ilac', birim: 'L' }]);
-  ['Is_Turleri', 'Kayitlar', 'Konumlar', 'Ayarlar'].forEach((ad) => sekme(ad, []));
+  sekme('Girdiler', [{ girdi_adi: 'Ilac', birim: 'L', doz_bugday: 3 }, { girdi_adi: 'Eski', birim: 'L', aktif: 'Hayır' }]);
+  sekme('Is_Turleri', [{ is_turu: 'İlaçlama', girdi_gerekir: 'Evet' }]);
+  ['Kayitlar', 'Konumlar', 'Ayarlar'].forEach((ad) => sekme(ad, []));
   const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
   const isler = () => JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01', bitis: '2999-01-01' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri));
   return { g, B, sayfalar, oku, isler };
@@ -110,4 +116,57 @@ test('is emrinde tarla degisince kod ve alan yenilenir', () => {
   g.onEdit({ range: sayfalar.Is_Emirleri.getRange(2, sutun) });
   assert.strictEqual(oku('Is_Emirleri', 1, 'tarla_id'), 'T002');
   assert.strictEqual(oku('Is_Emirleri', 1, 'alan_da'), 20);
+});
+
+const istek = (ek) => Object.assign({
+  tarla_idler: ['T001', 'T002'], planlanan_tarih: '2030-03-05', is_turu: 'İlaçlama', alt_tur: '=1+1',
+  girdiler: [{ ad: 'Ilac', doz: '' }], plan_notu: 'not', istemci_islem_id: 'b1'
+}, ek);
+
+test('is_secenekleri: pasif girdi gelmez', () => {
+  const { g } = kur();
+  const s = JSON.parse(JSON.stringify(g.eylemIsSecenekleri_()));
+  assert.deepStrictEqual(s.girdiler.map((x) => x.ad), ['Ilac']);
+  assert.deepStrictEqual(s.is_turleri, [{ is_turu: 'İlaçlama', girdi_gerekir: true }]);
+});
+
+test('is_olustur: tarla basina bir satir; doz tarlanin mahsulunden; ayni istek ikinci kez acmaz', () => {
+  const { g, sayfalar, oku, isler } = kur();
+  sayfalar.Tarlalar.d[1][2] = 'Buğday';
+  const yazilan = () => sayfalar.Is_Emirleri.d.length - 1;
+  const y = g.isOlusturIsle_(istek(), { ad: 'Y' });
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 2 }));
+  assert.strictEqual(yazilan(), 4);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'is_id'), 'IE-0003');
+  assert.strictEqual(oku('Is_Emirleri', 3, 'doz_1'), 3);
+  assert.strictEqual(oku('Is_Emirleri', 4, 'doz_1'), '');
+  assert.strictEqual(oku('Is_Emirleri', 3, 'toplam_ozet'), 'Ilac 3 L/da x 10 da = 30 L');
+  assert.strictEqual(oku('Is_Emirleri', 3, 'alt_tur'), "'=1+1");
+  assert.strictEqual(oku('Is_Emirleri', 4, 'tarla_id'), 'T002');
+  const yeni = isler().filter((i) => i.is_id === 'IE-0004')[0];
+  assert.strictEqual(yeni.planlanan_tarih, '2030-03-05');
+  assert.strictEqual(yeni.tarla_id, 'T002');
+  assert.strictEqual(g.kayitVarMi_('b1'), true);
+});
+
+test('is_olustur: gecersiz istek hic satir yazmaz', () => {
+  const { g, sayfalar } = kur();
+  const hata = (ek) => g.isOlusturIsle_(istek(ek), { ad: 'Y' }).hata;
+  assert.strictEqual(hata({ planlanan_tarih: '2030-02-31' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ is_turu: 'Yok' }), 'is_turu_gecersiz');
+  assert.strictEqual(hata({ girdiler: [{ ad: 'Eski' }] }), 'girdi_gecersiz');
+  assert.strictEqual(hata({ girdiler: [{ ad: 'Ilac', doz: -1 }] }), 'doz_gecersiz');
+  assert.strictEqual(hata({ tarla_idler: [] }), 'tarla_gerekli');
+  assert.strictEqual(hata({ tarla_idler: ['T001', 'T999'] }), 'tarla_bulunamadi');
+  assert.strictEqual(sayfalar.Is_Emirleri.d.length, 3);
+});
+
+test('is_iptal: yalniz baslanmamis is; tumu=1 listesinde iptal gorunur', () => {
+  const { g, oku, isler } = kur();
+  assert.strictEqual(g.isIptalIsle_({ is_id: 'IE-0002' }, { ad: 'Y' }).hata, 'is_baslamis');
+  assert.strictEqual(g.isIptalIsle_({ is_id: 'IE-0001' }, { ad: 'Y' }).ok, true);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'İptal');
+  const tumu = g.eylemDurum_({ tumu: '1' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri;
+  assert.strictEqual(tumu.length, 2);
+  assert.strictEqual(isler().length, 2);
 });

@@ -14,9 +14,35 @@ var RENK = { yapilacak: '#d32f2f', devam: '#f9a825', tamam: '#2e7d32', pasif: '#
 var MAHSUL_BILGI = {
   'Buğday': { renk: '#fbc02d', ikon: '🌾' },
   'Ayçiçeği': { renk: '#6a4c93', ikon: '🌻' },
-  'Kanola': { renk: '#1976d2', resim: 'icons/mahsul-kanola.png' }
+  'Kanola': { renk: '#1976d2', resim: 'icons/mahsul-kanola.png' },
+  'Arpa': { renk: '#ef6c00', ikon: 'A' },
+  'Yulaf': { renk: '#00897b', ikon: 'Y' },
+  'Fiğ': { renk: '#ad1457', ikon: 'F' }
 };
 var MAHSUL_SIRA = ['Buğday', 'Ayçiçeği', 'Kanola'];
+// Urun acilir listelerinde sunulanlar (+ "Diğer").
+var MAHSUL_LISTESI = ['Buğday', 'Ayçiçeği', 'Kanola', 'Arpa', 'Yulaf', 'Fiğ'];
+
+function mahsulSeciciHtml(ad, deger) {
+  var diger = !!deger && MAHSUL_LISTESI.indexOf(deger) === -1;
+  return '<select class="tc-girdi" data-urun="' + ad + '"><option value="">Seç…</option>' + MAHSUL_LISTESI.map(function (m) {
+    return '<option' + (m === deger ? ' selected' : '') + '>' + m + '</option>';
+  }).join('') + '<option value="__diger"' + (diger ? ' selected' : '') + '>Diğer…</option></select>' +
+    '<input class="tc-girdi' + (diger ? '' : ' gizli') + '" data-urun-diger="' + ad + '" maxlength="40" placeholder="Ürün adı" value="' +
+    (diger ? _escHtml(deger) : '') + '">';
+}
+
+function mahsulSeciciBagla(kap, ad) {
+  var sec = kap.querySelector('[data-urun="' + ad + '"]');
+  sec.addEventListener('change', function () {
+    kap.querySelector('[data-urun-diger="' + ad + '"]').classList.toggle('gizli', sec.value !== '__diger');
+  });
+}
+
+function mahsulSeciciDeger(kap, ad) {
+  var deger = kap.querySelector('[data-urun="' + ad + '"]').value;
+  return deger === '__diger' ? kap.querySelector('[data-urun-diger="' + ad + '"]').value.trim() : deger;
+}
 
 function _mahsulRozetHtml(mahsulAdi, boyutPx) {
   var bilgi = MAHSUL_BILGI[mahsulAdi];
@@ -136,7 +162,8 @@ function _haritaOlustur() {
     map.fitBounds(L.latLngBounds(noktalar), { padding: [30, 30], maxZoom: 15 });
   }
 
-  function ciz(tarlalar, islerTarlaGore, tiklandiginda) {
+  // secili: yonetici secim kipinde secilen tarla_id'ler (vurgulanir).
+  function ciz(tarlalar, islerTarlaGore, tiklandiginda, secili) {
     tiklaGeriCagir = tiklandiginda;
     katmanGrubu.clearLayers();
     mahsulIsaretListesi = [];
@@ -151,6 +178,9 @@ function _haritaOlustur() {
 
       var katman = L.geoJSON(t.geometri, {
         style: function () {
+          if (secili && secili[t.tarla_id]) {
+            return { color: '#ffffff', weight: 5, fillColor: mahsulBilgi ? mahsulBilgi.renk : '#00bcd4', fillOpacity: 0.85 };
+          }
           return renk
             ? { color: cizgiRengi, weight: 2, fillColor: cizgiRengi, fillOpacity: 0.7 }
             : { color: cizgiRengi, weight: mahsulBilgi ? 2.5 : 1, fillOpacity: mahsulBilgi ? 0.6 : 0.03 };

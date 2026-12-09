@@ -927,3 +927,42 @@ main {
 .td-kart .td-link { display: block; }
 .td-sil-genis.td-notr { color: #1565c0; font-weight: 700; margin-top: 12px; }
 .td-yeni { margin-bottom: 4px; }
+
+/* Yonetici: Harita | Faaliyetler sekmeleri */
+#yonetici-sekme-bar { display: flex; background: var(--zemin); border-bottom: 1px solid var(--kenarlik); }
+.yonetici-sekme { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#yonetici-faaliyetler { overflow-y: auto; -webkit-overflow-scrolling: touch; display: block; }
+.yf-ust { position: sticky; top: 0; background: var(--zemin); padding: 10px 14px 8px; border-bottom: 1px solid var(--kenarlik); z-index: 2; }
+.yf-cipler { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
+.yf-toplam { font-size: 13px; color: #607d8b; margin-top: 6px; }
+.yf-liste { list-style: none; margin: 0; padding: 0; }
+.yf-satir { border-bottom: 1px solid var(--kenarlik); }
+.yf-ozet { display: block; width: 100%; text-align: left; border: none; background: none; padding: 10px 14px; min-height: 48px; font-size: 14px; color: var(--metin); }
+.yf-baslik { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.yf-alt { display: block; color: #607d8b; font-size: 13px; margin-top: 2px; }
+.yf-gec { color: #b71c1c; }
+.yf-detay { padding: 0 14px 12px; font-size: 13px; line-height: 1.6; }
+.yf-detay .olcum-eylemler button.yf-iptal { color: #b71c1c; }
+.yf-bos { padding: 16px 14px; color: #607d8b; font-size: 14px; }
+
+/* Yonetici: tarla secme */
+.secim-buton { position: absolute; top: 146px; right: 10px; z-index: 450; background: #fff; color: #2e7d32; border: 2px solid #2e7d32;
+  padding: 8px 14px; border-radius: 20px; font-size: 14px; font-weight: 700; min-height: 40px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+.secim-acik .tarla-ekle-buton, .secim-acik .olcum-buton, .secim-acik .sheet-link, .secim-acik .secim-buton, .secim-acik .tarla-ekle-menu { display: none !important; }
+.secim-panel { position: absolute; top: 10px; right: 10px; z-index: 470; width: 210px; max-height: calc(100% - 20px); overflow-y: auto;
+  background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.35); font-size: 13px; }
+.secim-baslik { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; }
+.secim-baslik button { border: none; background: #eceff1; border-radius: 8px; min-width: 32px; min-height: 32px; }
+.secim-panel select.tc-girdi { margin-top: 6px; }
+.secim-dagilim { list-style: none; margin: 8px 0; padding: 0; }
+.secim-dagilim li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.secim-dagilim li span { flex: 1; }
+.secim-ipucu, .secim-mesaj { color: #607d8b; margin-top: 6px; }
+.secim-ana { display: block; width: 100%; margin-top: 6px; border: none; border-radius: 8px; background: #2e7d32; color: #fff; font-weight: 700; min-height: 42px; }
+.secim-ana:disabled { opacity: 0.4; }
+.secim-alt { display: flex; gap: 6px; margin-top: 6px; }
+.secim-alt button { flex: 1; border: 1px solid var(--kenarlik); background: #fff; border-radius: 8px; min-height: 38px; font-weight: 600; }
+.secim-girdi { grid-template-columns: 2fr 1fr; }
+.secim-onizleme { font-size: 14px; margin: 8px 0; line-height: 1.6; }
+
+.td-izgara select { margin-top: 4px; }

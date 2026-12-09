@@ -4,7 +4,6 @@
 // gelen bolumler (genel bilgi, faaliyetler) gosterilir.
 
 var TarlaDetay = (function () {
-  var MAHSULLER = ['Buğday', 'Ayçiçeği', 'Kanola'];
   var YONETIM = [['', 'Seçilmedi'], ['kendi_yeri', 'Kendi yerim'], ['icar', 'İcar (kiralık)'], ['musterek', 'Müşterek']];
   var KADASTRO = [['ilce', 'İlçe'], ['koy', 'Köy'], ['mahalle', 'Mahalle'], ['ada', 'Ada'], ['parsel', 'Parsel'],
     ['pafta', 'Pafta'], ['tapu_cinsi', 'Tapu cinsi'], ['belge_baglantisi', 'Belge bağlantısı'], ['notlar', 'Not']];
@@ -164,21 +163,21 @@ var TarlaDetay = (function () {
     var el = bolum('yil-form');
     var k = kayit || (yil === buYil && ctx.tarla.mahsul ? { mahsul: ctx.tarla.mahsul } : {});
     el.innerHTML = '<div class="td-izgara">' +
-      '<label>' + yil + ' mahsulü<input id="td-mahsul" class="tc-girdi" list="td-mahsuller" maxlength="40" value="' + esc(k.mahsul || '') + '"><datalist id="td-mahsuller">' +
-      MAHSULLER.map(function (m) { return '<option value="' + m + '">'; }).join('') + '</datalist></label>' +
+      '<label>' + yil + ' ürünü' + mahsulSeciciHtml('yil', k.mahsul || '') + '</label>' +
       '<label>Çeşit (cins)<input id="td-cins" class="tc-girdi" maxlength="60" value="' + esc(k.cins || '') + '"></label>' +
       '</div><div class="td-izgara td-tek"><label>Not<input id="td-mnot" class="tc-girdi" maxlength="200" value="' + esc(k.notlar || '') + '"></label></div>' +
       '<button type="button" id="td-mahsul-kaydet" class="tc-birincil">' + yil + ' yılını kaydet</button>' +
       (kayit ? '<button type="button" id="td-mahsul-sil" class="td-sil td-sil-genis">' + yil + ' kaydını sil</button>' : '');
 
+    mahsulSeciciBagla(el, 'yil');
     el.querySelector('#td-mahsul-kaydet').addEventListener('click', function () {
       var yeni = {
         yil: yil,
-        mahsul: el.querySelector('#td-mahsul').value.trim(),
+        mahsul: mahsulSeciciDeger(el, 'yil'),
         cins: el.querySelector('#td-cins').value.trim() || null,
         notlar: el.querySelector('#td-mnot').value.trim() || null
       };
-      if (!yeni.mahsul) { ctx.secenek.toast('Mahsulü yaz.', 'hata'); return; }
+      if (!yeni.mahsul) { ctx.secenek.toast('Ürün seç.', 'hata'); return; }
       var tarla = ctx.tarla;
       var secenek = ctx.secenek;
       kaydet(this, function () {

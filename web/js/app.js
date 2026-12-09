@@ -453,7 +453,8 @@ var Uygulama = (function () {
 
     Arayuz.yoneticiOzetGuncelle(hal.yoneticiIsEmirleri, aralik.etiket);
 
-    HaritaYonetici.ciz(hal.tarlalar, islerTarlaGore(hal.yoneticiIsEmirleri), yoneticiTarlaTiklandi);
+    if (hal.secim && hal.secim.acikMi()) hal.secim.ciz();
+    else HaritaYonetici.ciz(hal.tarlalar, islerTarlaGore(hal.yoneticiIsEmirleri), yoneticiTarlaTiklandi);
     HaritaYonetici.konumlariGuncelle(hal.konumlar);
     yoneticiHaritayiBirKezOrtala();
 
@@ -479,23 +480,23 @@ var Uygulama = (function () {
   }
 
   // Tarla detay sayfasi sofor ekraninda hic yuklenmesin diye ilk acilista cekilir.
-  var detayYuklemesi = null;
+  var betikler = {};
   function betikYukle(src) {
-    return new Promise(function (tamam, hata) {
-      var s = document.createElement('script');
-      s.src = src;
-      s.onload = tamam;
-      s.onerror = function () { s.remove(); hata(); };
-      document.head.appendChild(s);
-    });
+    if (!betikler[src]) {
+      betikler[src] = new Promise(function (tamam, hata) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = tamam;
+        s.onerror = function () { s.remove(); delete betikler[src]; hata(); };
+        document.head.appendChild(s);
+      });
+    }
+    return betikler[src];
   }
 
   function yoneticiDetayAc(tarla) {
     yoneticiKartiKapat();
-    if (!detayYuklemesi) {
-      detayYuklemesi = betikYukle('js/tarla-veri.js').then(function () { return betikYukle('js/tarla-detay.js'); });
-    }
-    detayYuklemesi.then(function () {
+    betikYukle('js/tarla-veri.js').then(function () { return betikYukle('js/tarla-detay.js'); }).then(function () {
       TarlaDetay.ac(tarla, {
         toast: Arayuz.toastGoster,
         gecmisHtml: function (isId, cb) {
@@ -518,7 +519,6 @@ var Uygulama = (function () {
         }
       });
     }).catch(function () {
-      detayYuklemesi = null;
       Arayuz.toastGoster('Tarla detayı açılamadı, internetini kontrol et.', 'hata');
     });
   }
@@ -621,6 +621,7 @@ var Uygulama = (function () {
       acilisTiklamasiEngelle: function (acik) {
         hal.olcumAcik = acik;
         document.getElementById('olcum-buton').classList.toggle('gizli', acik);
+        document.getElementById('secim-buton').classList.toggle('gizli', acik);
         if (acik) yoneticiKartiKapat();
       }
     });
@@ -631,10 +632,59 @@ var Uygulama = (function () {
     TarlaCiz.baglan(HaritaYonetici.harita(), {
       acilisTiklamasiEngelle: function (acik) {
         hal.olcumAcik = acik;
+        document.getElementById('secim-buton').classList.toggle('gizli', acik);
         if (acik) yoneticiKartiKapat();
       },
       tarlalarYenile: yoneticiTarlalariTazele,
       toast: Arayuz.toastGoster
+    });
+  }
+
+  // Tarla secme (toplam, urun plani, toplu is).
+  function yoneticiSecimBagla() {
+    document.getElementById('secim-buton').addEventListener('click', function () {
+      betikYukle('js/tarla-veri.js').then(function () { return betikYukle('js/yonetici-secim.js'); }).then(function () {
+        if (!hal.secim) {
+          hal.secim = YoneticiSecim.baglan({
+            tarlalar: function () { return hal.tarlalar; },
+            normalCiz: yoneticiEkraniGuncelle,
+            toast: Arayuz.toastGoster,
+            isOlusturuldu: function () { yoneticiDurumuYukle(false); }
+          });
+        }
+        yoneticiKartiKapat();
+        hal.secim.ac();
+      }).catch(function () { Arayuz.toastGoster('Seçim açılamadı, internetini kontrol et.', 'hata'); });
+    });
+  }
+
+  function yoneticiSekmeleriniBagla() {
+    var faaliyet = null;
+    var butonlar = document.querySelectorAll('#yonetici-sekme-bar .sekme-buton');
+    butonlar.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sekme = b.getAttribute('data-y-sekme');
+        butonlar.forEach(function (x) { x.classList.toggle('aktif', x === b); });
+        document.getElementById('yonetici-harita-sekmesi').classList.toggle('gizli', sekme !== 'harita');
+        document.getElementById('yonetici-faaliyetler').classList.toggle('gizli', sekme !== 'faaliyetler');
+        yoneticiKartiKapat();
+        if (sekme === 'harita') { HaritaYonetici.boyutGuncelle(); return; }
+        betikYukle('js/yonetici-faaliyet.js').then(function () {
+          if (!faaliyet) {
+            faaliyet = YoneticiFaaliyet.baglan({
+              kap: document.getElementById('yonetici-faaliyetler'),
+              tarla: function (id) { return hal.tarlalarMap[id]; },
+              gecmisHtml: function (isId, cb) {
+                yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
+              },
+              detayAc: yoneticiDetayAc,
+              toast: Arayuz.toastGoster,
+              degisti: function () { yoneticiDurumuYukle(false); }
+            });
+          }
+          faaliyet.yukle();
+        }).catch(function () { Arayuz.toastGoster('Faaliyetler açılamadı, internetini kontrol et.', 'hata'); });
+      });
     });
   }
 
@@ -645,6 +695,8 @@ var Uygulama = (function () {
     HaritaYonetici.baslat('yonetici-harita');
     yoneticiOlcumunuBagla();
     yoneticiTarlaCiziminiBagla();
+    yoneticiSecimBagla();
+    yoneticiSekmeleriniBagla();
     yoneticiOlaylariBagla();
     yoneticiTarlalariYukle();
     yoneticiDurumuYukle(true);
