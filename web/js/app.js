@@ -374,15 +374,7 @@ var Uygulama = (function () {
     });
   }
 
-  function cikisButonunuGuncelle() {
-    var cikisButon = document.getElementById('cikis-yap-buton');
-    if (!cikisButon) return;
-    var gosterilsin = Oturum.mod() === 'sofor' && Oturum.gecerliMi() && hal.kullaniciAdi;
-    cikisButon.classList.toggle('gizli', !gosterilsin);
-    if (gosterilsin) cikisButon.textContent = 'Ben ' + hal.kullaniciAdi + ' değilim';
-  }
-
-  // Cikis ("Ben ... degilim" ya da erisim iptali): once konum, cikan soforun
+  // Cikis ("Kullanici degistir" ya da erisim iptali): once konum, cikan soforun
   // tokeniyle silinir; sonra cihazdaki kisiye ozel izler temizlenir.
   function cikisYap() {
     Konum.cikis();
@@ -411,7 +403,7 @@ var Uygulama = (function () {
       hal.isEmirleri = yanit.is_emirleri;
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(yanit.is_emirleri);
       hal.kullaniciAdi = yanit.kullanici_adi;
-      cikisButonunuGuncelle();
+      SoforAyarlar.ustGuncelle(hal.kullaniciAdi);
       hal.yenilemeSaniye = yanit.yenileme_saniye || 20;
       if (yanit.konum_saniye) Konum.gonderimSaniyeAyarla(Number(yanit.konum_saniye));
       // Kendi konumumuz zaten ayri (mavi) nokta olarak cizilir.
@@ -799,10 +791,7 @@ var Uygulama = (function () {
       });
     });
 
-    var cikisButon = document.getElementById('cikis-yap-buton');
-    if (cikisButon) {
-      cikisButon.addEventListener('click', cikisYap);
-    }
+    SoforAyarlar.bagla();
 
     document.getElementById('tarla-karti-arkaplan').addEventListener('click', kartiKapat);
     var kapatButon = document.getElementById('tarla-karti-kapat');
@@ -864,7 +853,7 @@ var Uygulama = (function () {
       hal.isEmirleri = onbellekDurum.veri.is_emirleri;
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(onbellekDurum.veri.is_emirleri);
       hal.kullaniciAdi = onbellekDurum.veri.kullanici_adi;
-      cikisButonunuGuncelle();
+      SoforAyarlar.ustGuncelle(hal.kullaniciAdi);
       Arayuz.cevrimdisiBannerAyarla(false, 'Çevrimdışı — son güncelleme ' + saatStrFromMs(onbellekDurum.zaman));
     }
     if (onbellekTarlalar || onbellekDurum) guncelleEkrani();

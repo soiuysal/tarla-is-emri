@@ -1167,15 +1167,86 @@ main {
   background: var(--gri-acik);
 }
 
-#cikis-yap-buton {
+/* Sofor profil dugmesi (sag ust) ve menusu */
+#ust-bar { position: relative; }
+#ust-bar.profilli { padding-right: 68px; min-height: 60px; }
+#profil-alani { position: absolute; top: 6px; right: 10px; }
+#profil-buton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: none;
   background: none;
-  color: var(--ust-yazi);
-  font-size: 12px;
-  text-decoration: underline;
-  min-height: 48px;
-  padding: 0 8px;
 }
+#profil-buton .avatar { width: 44px; height: 44px; border-color: var(--ust-yazi); }
+#profil-buton .avatar-harf { font-size: 18px; }
+#profil-menu {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  z-index: 470;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--zemin);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  min-width: 210px;
+}
+#profil-menu button {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--marka);
+  background: var(--zemin);
+  color: var(--marka);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* Sofor ayarlari: tam ekran, giris ekraniyla ayni katman */
+#sofor-ayarlar-ekran {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--govde-zemin);
+}
+#sofor-ayarlar-ekran > * { width: 100%; max-width: 440px; flex: none; }
+#sofor-ayarlar-ekran .sofor-giris-baslik { margin: 0; }
+#sofor-ayarlar-ekran .ayar-geri { width: auto; align-self: flex-start; }
+.ayar-bolum {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--zemin);
+  border: 1px solid var(--kenarlik);
+  border-radius: 12px;
+}
+.ayar-bolum h3 { margin: 0; font-size: 17px; }
+.ayar-bolum .buton { flex: none; min-height: 48px; }
+.ayar-avatar { display: flex; justify-content: center; }
+.ayar-etiket { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.ayar-girdi {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--kenarlik);
+  border-radius: 8px;
+  font-size: 18px;
+}
+.ayar-not { margin: 0; font-size: 13px; color: var(--metin-ikincil); }
+.ayar-mesaj { margin: 0; min-height: 20px; font-weight: 600; text-align: center; }
 
 /* Ust cubuk ve ana sekmeler tema renginde */
 #ust-bar, #ust-sekme-bar, #yonetici-sekme-bar { background: var(--ust-zemin); border-bottom: none; }

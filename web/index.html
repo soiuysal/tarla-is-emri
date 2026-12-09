@@ -34,7 +34,13 @@
   <button id="konum-buton" type="button" class="gizli" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#konum"/></svg>Konum kapalı</button>
   <div id="ozet-satir">Yükleniyor…</div>
   <div id="kuyruk-sayac" class="gizli"></div>
-  <button id="cikis-yap-buton" class="gizli" type="button"></button>
+  <div id="profil-alani">
+    <button id="profil-buton" class="gizli" type="button" aria-label="Profil menüsü"></button>
+    <div id="profil-menu" class="gizli">
+      <button id="profil-ayarlar" type="button">Ayarlar</button>
+      <button id="profil-cikis" type="button">Kullanıcı değiştir</button>
+    </div>
+  </div>
 </header>
 
 <nav id="ust-sekme-bar">
@@ -152,6 +158,7 @@
 </div>
 
 <div id="sofor-giris-ekran" class="gizli"></div>
+<div id="sofor-ayarlar-ekran" class="gizli"></div>
 
 <div id="yetkisiz-ekran" class="tam-ekran-mesaj gizli">
   <p>Bu bağlantı geçersiz görünüyor.<br>Lütfen sana gönderilen bağlantıyı kullan.</p>
@@ -172,6 +179,7 @@
 <script src="js/hava-getir.js"></script>
 <script src="js/hava-widget.js"></script>
 <script src="js/sofor-giris.js"></script>
+<script src="js/sofor-ayarlar.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

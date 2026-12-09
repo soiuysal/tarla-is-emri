@@ -23,7 +23,7 @@ var BASLIKLAR = {
     'alan_da', 'toplam_ozet', 'plan_notu', 'durum', 'ilerleme_yuzde',
     'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani',
     'sofor_notu', 'son_guncelleme', 'tarla_id', 'bitis_tarihi'],
-  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod'],
+  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
   Ayarlar: ['anahtar', 'deger']

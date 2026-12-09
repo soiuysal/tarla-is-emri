@@ -77,5 +77,5 @@ var Kuyruk = (function () {
   setInterval(gonder, 15000);
   window.addEventListener('online', gonder);
 
-  return { ekle: ekle, sayisi: sayisi, dinle: dinle, sonucDinle: sonucDinle, gonderHemen: gonder };
+  return { ekle: ekle, sayisi: sayisi, dinle: dinle, sonucDinle: sonucDinle, gonderHemen: gonder, uuid: uuid };
 })();

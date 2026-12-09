@@ -26,13 +26,15 @@
 ## 1.3 Action catalogue
 | Action | Method | Role | Notes |
 |---|---|---|---|
-| `sofor_profilleri` | GET | none | Active driver names only |
+| `sofor_profilleri` | GET | none | Active drivers: name and photo |
 | `sofor_girisi` | POST | none | `ad`, `kod` → `{ok, token}`; see 1.7 |
 | `tarlalar` | GET | both | Active fields + `surum` content hash; client re-downloads only when it changes |
 | `durum` | GET | both | Visible work orders, other drivers' locations, server time, settings. Manager: `tumu=1`, date range |
 | `basla`, `yarim`, `tamamla`, `not_ekle` | POST | driver | See 4.3 |
 | `geri_al` | POST | both | See 4.4 |
 | `konum` | POST | driver | See 7.3 |
+| `ayarlarim` | GET | driver | Own name, phone, photo; see 1.8 |
+| `ayar_telefon`, `ayar_foto`, `ayar_kod` | POST | driver | Own row only; see 1.8 |
 | `ozet`, `gecmis` | GET | manager | See 4.8 |
 | `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` | POST | manager | See 3.3 |
 | `tarla_isleri` | GET | manager | Reuses `eylemDurum_` serializer |
@@ -55,8 +57,9 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
 - **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`.
-- **Login** (token-free): `profiller[{ad}]`; `token` (only the caller's own, only after a correct code).
-- Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, other people's tokens, codes, money, owner, share, tenure.
+- **Login** (token-free): `profiller[{ad, foto?}]`; `token` (only the caller's own, only after a correct code).
+- **Own settings** (`ayarlarim`): `ad, telefon, foto` of the caller's row only.
+- Never in any driver response: `ic_not`, `ada`, `parsel`, other people's phone numbers or tokens, codes, money, owner, share, tenure.
 
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
@@ -68,6 +71,14 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - Daily cap: 20 wrong codes per name per Istanbul day (`GIRIS_GUNLUK_SINIR`, Script Property `giris_gun_<ad>`); then even the correct code is refused until tomorrow. A successful login does not reset it; "Renew driver code" does. Devices already logged in are unaffected.
 - The code cell is plain text; older numeric cells are zero-padded on compare; an empty cell never matches.
 - Resetting a code does **not** end existing sessions. Revoke with `aktif = Hayır`; the app then returns to the login screen.
+
+## 1.8 Driver settings (`SoforAyarlar.gs`)
+- The row is found by the request token (`soforSatiriBul_`), never by a name or id from the client.
+- Phone: digits, spaces, `+ ( ) -`, ≤20 characters, may be empty; written as plain text through `duzMetin_`.
+- Photo: `data:image/jpeg;base64,…` ≤40,000 characters in `Soforler.foto`; empty removes it. Only values matching this are ever returned. Photos are public to anyone with the app link (login screen).
+- Code change needs the current code and goes through the same lock and daily cap as login (1.7); it does not end sessions. New code: 4 digits.
+- `Kayitlar` records only the action name and driver, never values.
+- Errors: `telefon_gecersiz`, `foto_gecersiz`, `yeni_kod_gecersiz`, `kod_yanlis`, `kilitli`, `gunluk_sinir`.
 
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.

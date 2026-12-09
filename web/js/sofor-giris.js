@@ -26,30 +26,36 @@ var SoforGiris = (function () {
     return RENK_PALETI[toplam % RENK_PALETI.length];
   }
 
-  function profilKartiOlustur(ad, tiklaninca) {
-    var kart = document.createElement('button');
-    kart.type = 'button';
-    kart.className = 'profil-kart';
-
+  // Yuklenen fotograf, yoksa depodaki dosya, o da yoksa bas harf.
+  function avatarEkle(kap, ad, foto) {
     var avatar = document.createElement('img');
     avatar.className = 'avatar';
     avatar.alt = ad;
-    avatar.src = 'img/soforler/' + avatarSlug(ad) + '.webp';
+    var dosya = 'img/soforler/' + avatarSlug(ad) + '.webp';
+    avatar.src = foto || dosya;
     avatar.onerror = function () {
+      if (avatar.src === foto) { avatar.src = dosya; return; }
       avatar.onerror = null;
       avatar.style.display = 'none';
       var daire = document.createElement('div');
       daire.className = 'avatar avatar-harf';
       daire.style.background = renkSec(ad);
       daire.textContent = (ad || '?').charAt(0).toUpperCase();
-      kart.insertBefore(daire, avatar);
+      kap.insertBefore(daire, avatar);
     };
+    kap.appendChild(avatar);
+  }
+
+  function profilKartiOlustur(ad, foto, tiklaninca) {
+    var kart = document.createElement('button');
+    kart.type = 'button';
+    kart.className = 'profil-kart';
 
     var isim = document.createElement('div');
     isim.className = 'profil-isim';
     isim.textContent = ad;
 
-    kart.appendChild(avatar);
+    avatarEkle(kart, ad, foto);
     kart.appendChild(isim);
     kart.addEventListener('click', function () { tiklaninca(ad); });
     return kart;
@@ -65,7 +71,7 @@ var SoforGiris = (function () {
     var izgara = document.createElement('div');
     izgara.className = 'profil-izgara';
     profiller.forEach(function (p) {
-      izgara.appendChild(profilKartiOlustur(p.ad, tiklaninca));
+      izgara.appendChild(profilKartiOlustur(p.ad, p.foto, tiklaninca));
     });
     container.appendChild(izgara);
   }
@@ -213,5 +219,5 @@ var SoforGiris = (function () {
     yukle();
   }
 
-  return { avatarSlug: avatarSlug, baslat: baslat };
+  return { avatarSlug: avatarSlug, avatarEkle: avatarEkle, baslat: baslat };
 })();

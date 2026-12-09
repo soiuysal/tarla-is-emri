@@ -31,7 +31,7 @@ Bump `ONBELLEK_ADI` in `web/sw.js` whenever a precached file changes.
 1. Drivers never see money, prices, costs, rent, owners, shares or tenure (own land / lease). This covers UI, API responses, page source and browser cache.
 2. Operational data lives in the separate Sheet "Tarım Operasyon", which has no price, rent or owner columns.
 3. API responses are built from a **whitelist** (`docs/features/01-platform-api.md` §1.5). Never return a Sheet row as-is.
-4. `ic_not`, `ada`, `parsel`, phone numbers, tokens and codes never go to drivers.
+4. `ic_not`, `ada`, `parsel`, phone numbers, tokens and codes never go to drivers. One exception (Iso, 2026-12-09): a driver sees **their own** phone number in settings.
 5. The repo may be public: no data files (GeoJSON, field lists), tokens, e-mails or file IDs in it. Secrets go in Apps Script Script Properties or the Sheet.
 6. Location only while the app is open and the driver allowed it. Keep only the last position per driver, never history.
 7. Finance data (purchases, payments, rent, cost, stock) is manager-only, in Supabase. It never reaches the driver API, `index.html` or driver JS (`finans/test/gizlilik.test.mjs`).

@@ -128,9 +128,12 @@ function eylemSoforProfilleri_() {
   var profiller = [];
   if (sonSatir > 1) {
     var veriler = sheet.getRange(2, 1, sonSatir - 1, baslik.length).getValues();
-    var adIdx = baslik.indexOf('ad'), aktifIdx = baslik.indexOf('aktif');
+    var adIdx = baslik.indexOf('ad'), aktifIdx = baslik.indexOf('aktif'), fotoIdx = baslik.indexOf('foto');
     veriler.forEach(function (satir) {
-      if (satir[aktifIdx] === 'Evet') profiller.push({ ad: satir[adIdx] });
+      if (satir[aktifIdx] !== 'Evet') return;
+      var profil = { ad: satir[adIdx] };
+      if (fotoGecerli_(satir[fotoIdx])) profil.foto = satir[fotoIdx];
+      profiller.push(profil);
     });
   }
   return { ok: true, profiller: profiller };

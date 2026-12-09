@@ -10,7 +10,7 @@ const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const oku = (g) => readFileSync(join(KOK, g), 'utf8');
 
 const SOFOR_DOSYALARI = ['web/index.html', 'web/sw.js',
-  ...['app', 'arayuz', 'api', 'kuyruk', 'depo', 'harita', 'oturum', 'config', 'konum'].map((a) => `web/js/${a}.js`)];
+  ...['app', 'arayuz', 'api', 'kuyruk', 'depo', 'harita', 'oturum', 'config', 'konum', 'sofor-giris', 'sofor-ayarlar'].map((a) => `web/js/${a}.js`)];
 
 test('sofor dosyalarinda ve service worker onbelleginde finans/supabase gecmez', () => {
   for (const d of SOFOR_DOSYALARI) {
