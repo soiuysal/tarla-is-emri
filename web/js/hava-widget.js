@@ -2,26 +2,22 @@
 // Apps Script API'sine hic dokunmaz (CLAUDE.md bolum 3, spec "Kapsam ve gizlilik").
 
 var HavaWidget = (function () {
-  var ENLEM = 40.66528, BOYLAM = 26.88028; // Evrese
   var TAZELEME_MS = 30 * 60 * 1000;
-  var BAYATLIK_ESIGI_MS = 60 * 60 * 1000;
 
   function rozetiDoldur(apiYaniti, onbellekZamani) {
     var ozet = HavaYardimci.guncelOzet(apiYaniti);
     var rozet = document.getElementById('hava-rozeti');
     if (!ozet) { rozet.textContent = '🌡️ --°'; return; }
     var metin = ozet.ikon + ' ' + ozet.sicaklik + '°';
-    if (onbellekZamani && Date.now() - onbellekZamani > BAYATLIK_ESIGI_MS) {
+    if (onbellekZamani && Date.now() - onbellekZamani > HavaYardimci.BAYATLIK_ESIGI_MS) {
       metin += ' · ' + HavaYardimci.saatDakika(onbellekZamani);
     }
     rozet.textContent = metin;
   }
 
   function veriyiYukle() {
-    fetch(HavaYardimci.openMeteoUrl(ENLEM, BOYLAM))
-      .then(function (r) { if (!r.ok) throw new Error('hava: http ' + r.status); return r.json(); })
+    HavaGetir.getir(HavaYardimci.KONUM.enlem, HavaYardimci.KONUM.boylam)
       .then(function (veri) {
-        if (!HavaYardimci.guncelOzet(veri)) throw new Error('hava: gecersiz yanit');
         Depo.kaydet('hava', veri);
         rozetiDoldur(veri, Date.now());
       })

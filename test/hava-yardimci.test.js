@@ -122,3 +122,12 @@ test('bugununTarihiIstanbul: Istanbul saatine gore YYYY-MM-DD doner', () => {
 test('saatDakika: epoch ms degerini Istanbul saatinde HH:MM yapar', () => {
   assert.strictEqual(HavaYardimci.saatDakika(Date.parse('2026-01-01T08:46:00+03:00')), '08:46');
 });
+
+test('KONUM: tek veri noktasi Evrese koordinatlari (hava-widget.js ve hava.js bunu paylasir)', () => {
+  assert.strictEqual(HavaYardimci.KONUM.enlem, 40.66528);
+  assert.strictEqual(HavaYardimci.KONUM.boylam, 26.88028);
+});
+
+test('BAYATLIK_ESIGI_MS: 1 saat (rozet ve dashboard bunu paylasir)', () => {
+  assert.strictEqual(HavaYardimci.BAYATLIK_ESIGI_MS, 60 * 60 * 1000);
+});

@@ -3,9 +3,6 @@
 // kurallari dataviz becerisinin referans paletinden.
 
 var HavaSayfa = (function () {
-  var ENLEM = 40.66528, BOYLAM = 26.88028; // Evrese
-  var BAYATLIK_ESIGI_MS = 60 * 60 * 1000;
-
   var RENK = {
     sicaklik: '#f47230',
     ruzgar: '#257de0',
@@ -22,6 +19,12 @@ var HavaSayfa = (function () {
 
   function saatEtiketi(saat) { return saat.slice(11, 16); }
 
+  function kartSecimGuncelle(kutu) {
+    Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
+      b.classList.toggle('hava-gun-karti-secili', b.getAttribute('data-tarih') === seciliTarih);
+    });
+  }
+
   function gunlukKartlariCiz(gunler) {
     var kutu = document.getElementById('hava-gunluk-kartlar');
     kutu.innerHTML = gunler.map(function (g, i) {
@@ -35,7 +38,8 @@ var HavaSayfa = (function () {
     Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
       b.addEventListener('click', function () {
         seciliTarih = b.getAttribute('data-tarih');
-        guncelGorunumuCiz();
+        kartSecimGuncelle(kutu);
+        saatlikGrafikleriGuncelle();
       });
     });
   }
@@ -52,112 +56,85 @@ var HavaSayfa = (function () {
     };
   }
 
-  function ciz(canvasId, tip, etiketler, veri, renk, birim, tooltipEk) {
-    if (grafikler[canvasId]) grafikler[canvasId].destroy();
+  // Tek-seri (cizgi ya da bar) veri seti; etiketFn tooltip metnini uretir.
+  function tekSeriDataset(etiket, veri, renk, tip, birim, tooltipEk) {
+    return {
+      label: etiket,
+      data: veri,
+      borderColor: renk,
+      backgroundColor: tip === 'line' ? renk + '1a' : renk,
+      fill: tip === 'line',
+      tension: 0.3,
+      borderWidth: tip === 'line' ? 2 : 0,
+      pointRadius: 4,
+      pointBorderWidth: 2,
+      pointBorderColor: '#ffffff',
+      pointBackgroundColor: renk,
+      borderRadius: tip === 'bar' ? 4 : 0,
+      barThickness: tip === 'bar' ? 'flex' : undefined,
+      maxBarThickness: 24,
+      etiketFn: function (ctxItem) {
+        return ctxItem.parsed.y + ' ' + birim + (tooltipEk ? ' · ' + tooltipEk[ctxItem.dataIndex] : '');
+      }
+    };
+  }
+
+  // Ayni canvas icin ikinci cagrida (gun secimi degisince) yeniden olusturmak
+  // yerine var olan Chart.js nesnesinin verisini gunceller (efficiency).
+  function ciz(canvasId, tip, etiketler, datasetler, birim, legendGoster) {
+    var mevcut = grafikler[canvasId];
+    if (mevcut) {
+      mevcut.data.labels = etiketler;
+      datasetler.forEach(function (ds, i) { Object.assign(mevcut.data.datasets[i], ds); });
+      mevcut.update();
+      return;
+    }
     var ctx = document.getElementById(canvasId).getContext('2d');
-    var ayarlar = {
+    grafikler[canvasId] = new Chart(ctx, {
       type: tip,
-      data: {
-        labels: etiketler,
-        datasets: [{
-          data: veri,
-          borderColor: renk,
-          backgroundColor: tip === 'line' ? renk + '1a' : renk,
-          fill: tip === 'line',
-          tension: 0.3,
-          borderWidth: tip === 'line' ? 2 : 0,
-          pointRadius: 4,
-          pointBorderWidth: 2,
-          pointBorderColor: '#ffffff',
-          pointBackgroundColor: renk,
-          borderRadius: tip === 'bar' ? 4 : 0,
-          barThickness: tip === 'bar' ? 'flex' : undefined,
-          maxBarThickness: 24
-        }]
-      },
+      data: { labels: etiketler, datasets: datasetler },
       options: {
         responsive: true,
         plugins: {
-          legend: { display: false },
+          legend: { display: !!legendGoster, labels: { color: RENK.inkIkincil, boxWidth: 12, usePointStyle: true } },
           tooltip: {
-            callbacks: tooltipEk ? {
-              label: function (ctxItem) { return ctxItem.parsed.y + ' ' + birim + ' · ' + tooltipEk[ctxItem.dataIndex]; }
-            } : {
-              label: function (ctxItem) { return ctxItem.parsed.y + ' ' + birim; }
+            callbacks: {
+              label: function (ctxItem) { return datasetler[ctxItem.datasetIndex].etiketFn(ctxItem); }
             }
           }
         },
         scales: eksenler(birim)
-      }
-    };
-    grafikler[canvasId] = new Chart(ctx, ayarlar);
-  }
-
-  // Ruzgar hizi (bar) + ani ruzgarlar (ustte farkli renkte cizgi). Iki seri oldugu
-  // icin legend acik (dataviz: >=2 seri -> legend hep gorunur).
-  function cizRuzgarGrafigi(etiketler, hizlar, hamleler, yonler) {
-    var canvasId = 'hava-ruzgar-grafik';
-    if (grafikler[canvasId]) grafikler[canvasId].destroy();
-    var ctx = document.getElementById(canvasId).getContext('2d');
-    grafikler[canvasId] = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: etiketler,
-        datasets: [
-          {
-            label: 'Rüzgar hızı',
-            data: hizlar,
-            backgroundColor: RENK.ruzgar,
-            borderRadius: 4,
-            maxBarThickness: 24
-          },
-          {
-            type: 'line',
-            label: 'Ani rüzgarlar',
-            data: hamleler,
-            borderColor: RENK.ruzgarHamle,
-            backgroundColor: RENK.ruzgarHamle,
-            borderWidth: 2,
-            tension: 0.3,
-            fill: false,
-            pointRadius: 4,
-            pointBorderWidth: 2,
-            pointBorderColor: '#ffffff',
-            pointBackgroundColor: RENK.ruzgarHamle
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        plugins: {
-          legend: { display: true, labels: { color: RENK.inkIkincil, boxWidth: 12, usePointStyle: true } },
-          tooltip: {
-            callbacks: {
-              label: function (ctxItem) {
-                if (ctxItem.datasetIndex === 0) return ctxItem.parsed.y + ' km/s · ' + yonler[ctxItem.dataIndex];
-                return 'Ani: ' + ctxItem.parsed.y + ' km/s';
-              }
-            }
-          }
-        },
-        scales: eksenler('km/s')
       }
     });
   }
 
   function saatlikGrafikleriCiz(saatler) {
     var etiketler = saatler.map(function (s) { return saatEtiketi(s.saat); });
-    ciz('hava-sicaklik-grafik', 'line', etiketler, saatler.map(function (s) { return s.sicaklik; }), RENK.sicaklik, '°C');
-    cizRuzgarGrafigi(etiketler,
-      saatler.map(function (s) { return s.ruzgarHizi; }),
-      saatler.map(function (s) { return s.ruzgarHamlesi; }),
-      saatler.map(function (s) { return s.ruzgarYonu; }));
-    ciz('hava-yagis-grafik', 'bar', etiketler, saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'mm');
+    ciz('hava-sicaklik-grafik', 'line', etiketler,
+      [tekSeriDataset('Sıcaklık', saatler.map(function (s) { return s.sicaklik; }), RENK.sicaklik, 'line', '°C')], '°C');
+
+    // Ruzgar hizi (bar) + ani ruzgarlar (ustte farkli renkte cizgi). Iki seri
+    // oldugu icin legend acik (dataviz: >=2 seri -> legend hep gorunur).
+    ciz('hava-ruzgar-grafik', 'bar', etiketler, [
+      tekSeriDataset('Rüzgar hızı', saatler.map(function (s) { return s.ruzgarHizi; }), RENK.ruzgar, 'bar', 'km/s',
+        saatler.map(function (s) { return s.ruzgarYonu; })),
+      {
+        type: 'line', label: 'Ani rüzgarlar',
+        data: saatler.map(function (s) { return s.ruzgarHamlesi; }),
+        borderColor: RENK.ruzgarHamle, backgroundColor: RENK.ruzgarHamle,
+        borderWidth: 2, tension: 0.3, fill: false,
+        pointRadius: 4, pointBorderWidth: 2, pointBorderColor: '#ffffff', pointBackgroundColor: RENK.ruzgarHamle,
+        etiketFn: function (ctxItem) { return 'Ani: ' + ctxItem.parsed.y + ' km/s'; }
+      }
+    ], 'km/s', true);
+
+    ciz('hava-yagis-grafik', 'bar', etiketler,
+      [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm');
   }
 
   function guncellemeNotuCiz(zaman) {
     var not = document.getElementById('hava-guncelleme-notu');
-    if (zaman && Date.now() - zaman > BAYATLIK_ESIGI_MS) {
+    if (zaman && Date.now() - zaman > HavaYardimci.BAYATLIK_ESIGI_MS) {
       not.textContent = 'Veriler güncel değil · son güncelleme ' + HavaYardimci.saatDakika(zaman);
       not.classList.remove('gizli');
     } else {
@@ -172,16 +149,21 @@ var HavaSayfa = (function () {
     document.getElementById('hava-grafikler-kutu').classList.add('gizli');
   }
 
-  function guncelGorunumuCiz() {
+  function saatlikGrafikleriGuncelle() {
     if (!sonVeri) return;
-    var apiYaniti = sonVeri.veri;
-    gunlukKartlariCiz(HavaYardimci.gunlukListesi(apiYaniti));
     if (typeof Chart === 'undefined') { bosDurumGoster('Grafikler yüklenemedi.'); return; }
     document.getElementById('hava-bos-mesaj').classList.add('gizli');
     document.getElementById('hava-grafikler-kutu').classList.remove('gizli');
+    var apiYaniti = sonVeri.veri;
     var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
     var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
     saatlikGrafikleriCiz(HavaYardimci.saatlikListesi(apiYaniti, indeks, 24));
+  }
+
+  function guncelGorunumuCiz() {
+    if (!sonVeri) return;
+    gunlukKartlariCiz(HavaYardimci.gunlukListesi(sonVeri.veri));
+    saatlikGrafikleriGuncelle();
   }
 
   function veriyiIsle(apiYaniti, zaman) {
@@ -200,16 +182,14 @@ var HavaSayfa = (function () {
       if (history.length > 1) history.back();
       else window.location.href = 'index.html';
     });
-    document.getElementById('hava-windy-iframe').src = HavaYardimci.windyGommeUrl(ENLEM, BOYLAM);
+    document.getElementById('hava-windy-iframe').src = HavaYardimci.windyGommeUrl(HavaYardimci.KONUM.enlem, HavaYardimci.KONUM.boylam);
 
     var onbellek = Depo.oku('hava');
     if (onbellek && HavaYardimci.guncelOzet(onbellek.veri)) veriyiIsle(onbellek.veri, onbellek.zaman);
     else veriYokGoster();
 
-    fetch(HavaYardimci.openMeteoUrl(ENLEM, BOYLAM))
-      .then(function (r) { if (!r.ok) throw new Error('hava: http ' + r.status); return r.json(); })
+    HavaGetir.getir(HavaYardimci.KONUM.enlem, HavaYardimci.KONUM.boylam)
       .then(function (veri) {
-        if (!HavaYardimci.guncelOzet(veri)) throw new Error('hava: gecersiz yanit');
         Depo.kaydet('hava', veri);
         veriyiIsle(veri, Date.now());
       })

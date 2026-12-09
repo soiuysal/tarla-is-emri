@@ -138,6 +138,8 @@ var HavaYardimci = (function () {
   }
 
   return {
+    KONUM: { enlem: 40.66528, boylam: 26.88028 }, // Evrese: hava-widget.js ve hava.js'in paylastigi tek veri noktasi
+    BAYATLIK_ESIGI_MS: 60 * 60 * 1000,
     openMeteoUrl: openMeteoUrl,
     windyGommeUrl: windyGommeUrl,
     ikon: ikon,
