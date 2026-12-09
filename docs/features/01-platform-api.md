@@ -64,12 +64,13 @@ Never return a Sheet row as-is. Build each response from these fields only:
 
 ## 1.7 Driver login (`Soforler.gs`)
 - Name + 4-digit code. `eylemSoforGirisi_` holds the script lock around lock check, comparison and attempt counter.
-- 5 wrong codes lock that name for 60 s (`GIRIS_MAX_DENEME`, `GIRIS_KILIT_SANIYE`); errors: `kod_yanlis`, `kilitli` (+`kalan_saniye`), `mesgul`, `eksik_parametre`.
+- 5 wrong codes lock that name for 60 s (`GIRIS_MAX_DENEME`, `GIRIS_KILIT_SANIYE`); errors: `kod_yanlis`, `kilitli` (+`kalan_saniye`), `gunluk_sinir`, `mesgul`, `eksik_parametre`.
+- Daily cap: 20 wrong codes per name per Istanbul day (`GIRIS_GUNLUK_SINIR`, Script Property `giris_gun_<ad>`); then even the correct code is refused until tomorrow. A successful login does not reset it; "Renew driver code" does. Devices already logged in are unaffected.
 - The code cell is plain text; older numeric cells are zero-padded on compare; an empty cell never matches.
 - Resetting a code does **not** end existing sessions. Revoke with `aktif = Hayır`; the app then returns to the login screen.
 
 ## Known issues
-- A 4-digit code with a 60 s lock allows about 7,200 guesses per name per day, and names are public. Consider a daily cap or longer codes before wider use.
+- Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.
 - There is no automated test that compares response keys to the whitelist. Only `duman.test.js:185,204` assert that `bitis_tarihi`/`grup_id` are absent for drivers.
 - Dead code: `rastgeleBayt` and probably `basligaGoreIndeks_` in `Yardimci.gs`.
 

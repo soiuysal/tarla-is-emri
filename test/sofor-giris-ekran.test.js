@@ -100,3 +100,14 @@ test('kod_yanlis disindaki sunucu hatasi "Kod yanlış" diye gosterilmez', async
   assert.ok(!metinler(kap).includes('Kod yanlış'));
   assert.ok(metinler(kap).some((m) => m.includes('tekrar dene')));
 });
+
+test('gunluk sinirda ne yapilacagi yazar ve tus takimi gonderim yapmaz', async () => {
+  const { kap, denemeler } = kur({ onbellek: [{ ad: 'A' }], girisYaniti: { ok: false, hata: 'gunluk_sinir' } });
+  tikla(kap, 'A');
+  ['1', '2', '3', '4'].forEach((t) => tikla(kap, t));
+  await bekle();
+  ['1', '2', '3', '4'].forEach((t) => tikla(kap, t));
+  tikla(kap, '⌫');
+  assert.strictEqual(denemeler.length, 1);
+  assert.ok(metinler(kap).some((m) => m.includes('Yöneticine haber ver')));
+});

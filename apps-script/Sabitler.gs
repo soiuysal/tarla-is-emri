@@ -36,6 +36,7 @@ var IS_EMIRLERI_SISTEM_KOLONLARI = ['is_id', 'alan_da', 'toplam_ozet', 'ilerleme
 
 var GIRIS_MAX_DENEME = 5;
 var GIRIS_KILIT_SANIYE = 60;
+var GIRIS_GUNLUK_SINIR = 20; // isim basina gunde yanlis kod
 
 var AYARLAR_VARSAYILAN = {
   yonetici_eposta: 'iuysal473@gmail.com',

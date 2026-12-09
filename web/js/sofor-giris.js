@@ -111,7 +111,10 @@ var SoforGiris = (function () {
           return;
         }
         if (yanit.hata === 'kilitli') kilitle(yanit.kalan_saniye);
-        else hataSatir.textContent = yanit.hata === 'kod_yanlis' ? 'Kod yanlış' : 'Bir sorun oldu, tekrar dene';
+        else if (yanit.hata === 'gunluk_sinir') {
+          kilitliMi = true;
+          hataSatir.textContent = 'Bugün çok fazla yanlış deneme oldu. Yöneticine haber ver ya da yarın tekrar dene.';
+        } else hataSatir.textContent = yanit.hata === 'kod_yanlis' ? 'Kod yanlış' : 'Bir sorun oldu, tekrar dene';
         girilen = '';
         guncelle();
       }).catch(function () {

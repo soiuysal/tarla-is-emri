@@ -53,6 +53,8 @@ function soforKoduYenile() {
     if (veriler[i][adIdx] === ad) {
       var yeniKod = rastgeleKod_();
       koduYaz_(sheet, i + 2, yeniKod);
+      girisDenemeSifirla_(ad);
+      gunlukSayaciSil_(ad);
       ui.alert('Yeni kod (' + ad + '): ' + yeniKod);
       return;
     }
@@ -90,6 +92,30 @@ function girisDenemeSifirla_(ad) {
   var cache = CacheService.getScriptCache();
   cache.remove('giris_deneme_' + ad);
   cache.remove('giris_kilit_' + ad);
+}
+
+// Gunluk sinir: isim basina Turkiye gunune gore yanlis kod sayisi.
+// CacheService en fazla 6 saat tuttugu icin Script Properties'te durur;
+// yalniz var olan soforler icin yazilir (uydurma isimler depoyu dolduramaz).
+
+function bugunTurkiye_() {
+  return Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd');
+}
+
+function gunlukYanlisSayisi_(ad) {
+  var ham = PropertiesService.getScriptProperties().getProperty('giris_gun_' + ad);
+  if (!ham) return 0;
+  var kayit = JSON.parse(ham);
+  return kayit.gun === bugunTurkiye_() ? kayit.sayi : 0;
+}
+
+function gunlukYanlisEkle_(ad) {
+  var kayit = { gun: bugunTurkiye_(), sayi: gunlukYanlisSayisi_(ad) + 1 };
+  PropertiesService.getScriptProperties().setProperty('giris_gun_' + ad, JSON.stringify(kayit));
+}
+
+function gunlukSayaciSil_(ad) {
+  PropertiesService.getScriptProperties().deleteProperty('giris_gun_' + ad);
 }
 
 // Netflix tarzi profil+kod girisi (CLAUDE.md bolum 8, tasarim dokumani
@@ -134,6 +160,7 @@ function kodEslesir_(hucre, kod) {
 }
 
 function soforKoduDene_(ad, kod) {
+  if (gunlukYanlisSayisi_(ad) >= GIRIS_GUNLUK_SINIR) return { ok: false, hata: 'gunluk_sinir' };
   var kilit = girisKilitliMi_(ad);
   if (kilit.kilitli) return { ok: false, hata: 'kilitli', kalan_saniye: kilit.kalanSaniye };
 
@@ -150,6 +177,7 @@ function soforKoduDene_(ad, kod) {
           girisDenemeSifirla_(ad);
           return { ok: true, token: veriler[i][tokenIdx] };
         }
+        gunlukYanlisEkle_(ad);
         break;
       }
     }

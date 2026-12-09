@@ -56,11 +56,19 @@ function kur(soforSatirlari) {
   const sayfalar = {};
   const cache = sahteCache();
   const kilit = { tutuluyor: false, alinamaz: false };
+  const saat = { gun: '2026-12-09' };
+  const ozellikler = {};
   const g = vm.createContext({
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad] }), getUi: () => ({}) },
     CacheService: { getScriptCache: () => cache },
     Logger: { log: () => {} },
+    Utilities: { formatDate: () => saat.gun, getUuid: () => '00000000-0000-0000-0000-000000000000' },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: (k) => (k in ozellikler ? ozellikler[k] : null),
+      setProperty: (k, v) => { ozellikler[k] = String(v); },
+      deleteProperty: (k) => { delete ozellikler[k]; }
+    }) },
     LockService: { getScriptLock: () => ({
       tryLock: () => { if (kilit.alinamaz) return false; kilit.tutuluyor = true; return true; },
       releaseLock: () => { kilit.tutuluyor = false; }
@@ -73,7 +81,7 @@ function kur(soforSatirlari) {
   const B = JSON.parse(JSON.stringify(g.BASLIKLAR));
   const satir = (o) => B.Soforler.map((k) => (o[k] === undefined ? '' : o[k]));
   sayfalar.Soforler = sahteSayfa('Soforler', [B.Soforler].concat((soforSatirlari || []).map(satir)));
-  return { g, sayfalar, cache, kilit };
+  return { g, sayfalar, cache, kilit, saat, ozellikler };
 }
 
 test('basliklariYazCiz_: var olan (kod kolonu henuz olmayan) sayfada eksik basliklari sona ekler, veriyi bozmaz', () => {
@@ -191,7 +199,6 @@ function sahteArayuz(g, cevaplar) {
     alert: () => {}
   };
   g.SpreadsheetApp.getUi = () => ui;
-  g.Utilities = { getUuid: () => '00000000-0000-0000-0000-000000000000' };
 }
 
 test('yeniSoforEkle: link herkes icin ortaktir ve gizli tokeni icermez; kod duz metin yazilir', () => {
@@ -215,7 +222,6 @@ test('soforKoduYenile: yeni kod duz metin bicimli hucreye yazilir', () => {
 function apiCagir(g, yontem, params) {
   let metin;
   g.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (t) => { metin = t; return { setMimeType() { return this; } }; } };
-  g.PropertiesService = { getScriptProperties: () => ({ getProperty: () => null }) };
   if (yontem === 'GET') g.doGet({ parameter: params });
   else g.doPost({ postData: { contents: JSON.stringify(params) } });
   return JSON.parse(metin);
@@ -227,4 +233,60 @@ test('API: yalniz iki giris eylemi tokensiz calisir ve yontemleri zorunludur', (
   assert.strictEqual(apiCagir(g, 'GET', { action: 'sofor_girisi', ad: 'A', kod: '2468' }).hata, 'yontem_hatali');
   assert.strictEqual(apiCagir(g, 'GET', { action: 'durum' }).hata, 'yetkisiz');
   assert.strictEqual(apiCagir(g, 'POST', { action: 'tamamla', is_id: 'x' }).hata, 'yetkisiz');
+});
+
+// ---- Gunluk yanlis deneme siniri ----
+
+// 60 sn'lik kilidin her seferinde dolmus oldugunu varsayarak n yanlis dener.
+function yanlisDene(o, ad, n) {
+  for (let i = 0; i < n; i++) {
+    o.cache.remove('giris_kilit_' + ad);
+    o.g.eylemSoforGirisi_({ ad, kod: '1111' });
+  }
+  o.cache.remove('giris_kilit_' + ad);
+}
+const soforA = () => kur([{ ad: 'A', token: 't', kod: '2468', aktif: 'Evet' }]);
+
+test('gunluk sinir: 19 yanlistan sonra dogru kod hala girer', () => {
+  const o = soforA();
+  yanlisDene(o, 'A', 19);
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: '2468' }).ok, true);
+});
+
+test('gunluk sinir: 20 yanlistan sonra o gun dogru kod bile reddedilir', () => {
+  const o = soforA();
+  yanlisDene(o, 'A', 20);
+  const y = o.g.eylemSoforGirisi_({ ad: 'A', kod: '2468' });
+  assert.strictEqual(y.hata, 'gunluk_sinir');
+  assert.strictEqual(y.token, undefined);
+});
+
+test('gunluk sinir: ertesi gun sayac sifirdan baslar', () => {
+  const o = soforA();
+  yanlisDene(o, 'A', 20);
+  o.saat.gun = '2026-12-10';
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: '2468' }).ok, true);
+});
+
+test('gunluk sinir: arada basarili giris sayaci sifirlamaz', () => {
+  const o = soforA();
+  yanlisDene(o, 'A', 12);
+  o.g.eylemSoforGirisi_({ ad: 'A', kod: '2468' });
+  yanlisDene(o, 'A', 8);
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: '2468' }).hata, 'gunluk_sinir');
+});
+
+test('gunluk sinir: olmayan isim icin kalici kayit yazilmaz', () => {
+  const o = soforA();
+  yanlisDene(o, 'uydurma', 3);
+  assert.deepStrictEqual(Object.keys(o.ozellikler), []);
+});
+
+test('soforKoduYenile: gunluk siniri ve kilidi kaldirir', () => {
+  const o = soforA();
+  for (let i = 0; i < 20; i++) { o.cache.remove('giris_kilit_A'); o.g.eylemSoforGirisi_({ ad: 'A', kod: '1111' }); }
+  sahteArayuz(o.g, ['A']);
+  o.g.soforKoduYenile();
+  const sutun = JSON.parse(JSON.stringify(o.g.BASLIKLAR.Soforler)).indexOf('kod');
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: o.sayfalar.Soforler.d[1][sutun] }).ok, true);
 });

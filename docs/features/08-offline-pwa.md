@@ -5,7 +5,7 @@
 **Files:** `web/sw.js`, `web/manifest.json`, `web/js/kuyruk.js` (`Kuyruk`), `web/js/depo.js` (`Depo`), SW registration in `app.js`.
 
 ## 8.1 Service worker (`sw.js`)
-- Network-first; cache name `ONBELLEK_ADI` (currently `tarla-is-emri-v17`). **Bump it whenever a precached file changes**, or phones keep old code.
+- Network-first; cache name `ONBELLEK_ADI` (currently `tarla-is-emri-v19`). **Bump it whenever a precached file changes**, or phones keep old code.
 - `ONBELLEK_DOSYALARI` precaches driver files only (no manager or finance files).
 - Skips `script.google.com` and any request with an `authorization` or `apikey` header.
 - Registered at root scope, which causes the finance cache gap in 9.7.
