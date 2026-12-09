@@ -4,7 +4,7 @@
 
 var YoneticiSecim = (function () {
   var HATALAR = {
-    tarih_gecersiz: 'Tarihi kontrol et.', is_turu_gecersiz: 'İş türü seç.', metin_uzun: 'Alt tür ya da not çok uzun.',
+    tarih_gecersiz: 'Tarihi kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.', is_turu_gecersiz: 'İş türü seç.', metin_uzun: 'Alt tür ya da not çok uzun.',
     girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', tarla_gerekli: 'Tarla seç.',
     tarla_fazla: 'Tek seferde en çok 200 tarla.', tarla_bulunamadi: 'Seçilen tarlalardan biri bulunamadı, sayfayı yenile.',
     sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
@@ -40,11 +40,13 @@ var YoneticiSecim = (function () {
       return opts.tarlalar().filter(function (t) { return durum.secili[t.tarla_id]; });
     }
 
-    // Gosterilen yila gore tarlanin mahsulu ('' = bilinmiyor / planlanmamis).
-    function mahsulu(t) {
-      if (durum.yil === buSezon()) return t.mahsul || '';
+    // Gosterilen yilin urunu ('' = bilinmiyor / planlanmamis). Bu sezonun ilk
+    // urunu Sheet'ten, sonraki urunler ve gelecek yillar plandan gelir.
+    function mahsulu(t, sira) {
+      if (!sira) sira = 1;
+      if (sira === 1 && durum.yil === buSezon()) return t.mahsul || '';
       var plan = durum.planlar[durum.yil];
-      return (plan && plan[t.tarla_id]) || '';
+      return (plan && plan[t.tarla_id] && plan[t.tarla_id][sira]) || '';
     }
 
     function ac() {
@@ -52,6 +54,8 @@ var YoneticiSecim = (function () {
       alan.classList.add('secim-acik');
       panel.classList.remove('gizli');
       ciz();
+      // Bu sezonun ikinci urunleri: giris yapilmadiysa sessizce atlanir.
+      planYukle(buSezon()).then(ciz).catch(function () {});
     }
 
     function kapat() {
@@ -71,7 +75,7 @@ var YoneticiSecim = (function () {
 
     function ciz() {
       if (!durum.acik) return;
-      var tarlalar = opts.tarlalar().map(function (t) { return Object.assign({}, t, { mahsul: mahsulu(t) }); });
+      var tarlalar = opts.tarlalar().map(function (t) { return Object.assign({}, t, { mahsul: mahsulu(t, 1) }); });
       HaritaYonetici.ciz(tarlalar, {}, degistir, durum.secili);
       panelCiz();
     }
@@ -82,22 +86,32 @@ var YoneticiSecim = (function () {
       var liste = secili.length ? secili : opts.tarlalar();
       var toplam = 0;
       var gruplar = {};
+      var sonraki = { 2: {}, 3: {} };
       liste.forEach(function (t) {
         var da = Number(t.alan_da) || 0;
-        var m = mahsulu(t) || (durum.yil === bu ? 'Mahsulsüz' : 'Planlanmamış');
+        var m = mahsulu(t, 1) || (durum.yil === bu ? 'Mahsulsüz' : 'Planlanmamış');
         toplam += da;
         gruplar[m] = (gruplar[m] || 0) + da;
+        [2, 3].forEach(function (n) {
+          var s = mahsulu(t, n);
+          if (s) sonraki[n][s] = (sonraki[n][s] || 0) + da;
+        });
       });
+
+      function dagilim(g) {
+        return '<ul class="secim-dagilim">' + Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).map(function (m) {
+          return '<li>' + HaritaYonetici.mahsulRozetHtml(m, 14) + '<span>' + esc(m) + '</span><b>' + sayi(g[m]) + ' da</b></li>';
+        }).join('') + '</ul>';
+      }
 
       var html = '<div class="secim-baslik"><strong>' + (secili.length ? secili.length + ' tarla' : 'Tümü · ' + liste.length) +
         ' · ' + sayi(toplam) + ' da</strong><button type="button" data-s="kucult">' + (durum.kucuk ? '▼' : '▲') + '</button></div>';
       if (!durum.kucuk) {
         html += '<select class="tc-girdi" data-s="yil">' + [bu, bu + 1, bu + 2].map(function (y) {
           return '<option value="' + y + '"' + (y === durum.yil ? ' selected' : '') + '>' + y + (y === bu ? ' · bu sezon' : ' · plan') + '</option>';
-        }).join('') + '</select>' +
-          '<ul class="secim-dagilim">' + Object.keys(gruplar).sort(function (a, b) { return gruplar[b] - gruplar[a]; }).map(function (m) {
-            return '<li>' + HaritaYonetici.mahsulRozetHtml(m, 14) + '<span>' + esc(m) + '</span><b>' + sayi(gruplar[m]) + ' da</b></li>';
-          }).join('') + '</ul>';
+        }).join('') + '</select>' + dagilim(gruplar) + [2, 3].map(function (n) {
+          return Object.keys(sonraki[n]).length ? '<div class="secim-ikinci">' + n + '. ürün</div>' + dagilim(sonraki[n]) : '';
+        }).join('');
       }
       if (durum.mesaj) html += '<div class="secim-mesaj">' + durum.mesaj + '</div>';
       if (!secili.length) html += '<div class="secim-ipucu">Seçmek için tarlaya dokun.</div>';
@@ -161,7 +175,7 @@ var YoneticiSecim = (function () {
     function formAc(baslik, govde) {
       var secili = seciliTarlalar();
       var toplam = secili.reduce(function (s, t) { return s + (Number(t.alan_da) || 0); }, 0);
-      form.innerHTML = '<div class="td-bar"><button type="button" class="td-geri" data-f="geri">← Harita</button>' +
+      form.innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← Harita</button>' +
         '<div class="td-baslik"><h2>' + baslik + '</h2><div class="td-alt">' + secili.length + ' tarla · ' + sayi(toplam) + ' da</div></div></div>' +
         '<div class="td-govde"><section class="td-kart">' + govde + '</section>' +
         '<section class="td-kart"><h3>Seçilen tarlalar</h3><div class="td-alt">' + secili.map(function (t) {
@@ -180,33 +194,55 @@ var YoneticiSecim = (function () {
 
     function planFormu() {
       var bu = buSezon();
+      var secilenYil = durum.yil > bu ? durum.yil : bu + 1;
       var secili = formAc('Ürün planla',
-        '<div class="td-izgara"><label>Yıl<select class="tc-girdi" data-f="yil">' + [bu + 1, bu + 2, bu + 3].map(function (y) {
-          return '<option value="' + y + '"' + (y === durum.yil ? ' selected' : '') + '>' + y + '</option>';
+        '<div class="td-izgara"><label>Yıl<select class="tc-girdi" data-f="yil">' + [bu, bu + 1, bu + 2, bu + 3].map(function (y) {
+          return '<option value="' + y + '"' + (y === secilenYil ? ' selected' : '') + '>' + y + (y === bu ? ' · bu sezon' : '') + '</option>';
         }).join('') + '</select></label>' +
-        '<label>Ürün' + mahsulSeciciHtml('plan', '') + '</label></div>' +
+        '<label>Sıra<select class="tc-girdi" data-f="sira"><option value="1">1. ürün</option><option value="2">2. ürün (art arda)</option><option value="3">3. ürün</option></select></label></div>' +
+        '<div class="td-izgara td-tek"><label>Ürün' + mahsulSeciciHtml('plan', '') + '</label></div>' +
+        '<div class="td-alt" data-f="bilgi"></div>' +
         '<button type="button" class="tc-birincil" data-f="kaydet">Planı kaydet</button>');
       mahsulSeciciBagla(form, 'plan');
+      var yilSecici = form.querySelector('[data-f="yil"]');
+      var siraSecici = form.querySelector('[data-f="sira"]');
+      // Bu sezonun ilk urunu Mahsul Plani'ndan gelir, buradan degistirilmez.
+      function sirayiAyarla() {
+        var buYil = Number(yilSecici.value) === bu;
+        siraSecici.options[0].disabled = buYil;
+        if (buYil && siraSecici.value === '1') siraSecici.value = '2';
+        form.querySelector('[data-f="bilgi"]').textContent = buYil ? 'Bu sezonun 1. ürünü Mahsul Planı\'ndan gelir.' : '';
+      }
+      yilSecici.addEventListener('change', sirayiAyarla);
+      sirayiAyarla();
+
       var buton = form.querySelector('[data-f="kaydet"]');
       buton.addEventListener('click', function () {
-        var yil = Number(form.querySelector('[data-f="yil"]').value);
+        var yil = Number(yilSecici.value);
+        var sira = Number(siraSecici.value);
         var mahsul = mahsulSeciciDeger(form, 'plan');
         if (!mahsul) { opts.toast('Ürün seç.', 'hata'); return; }
         buton.disabled = true;
         planYukle(yil).then(function (plan) {
-          var dolu = secili.filter(function (t) { return plan[t.tarla_id] && plan[t.tarla_id] !== mahsul; }).length;
-          if (dolu && !window.confirm(dolu + ' tarlada ' + yil + ' için başka bir plan var. Üzerine yazılsın mı?')) {
+          function mevcut(t) { return (plan[t.tarla_id] || {})[sira] || ''; }
+          var yazilacak = secili.filter(function (t) { return mevcut(t) !== mahsul; });
+          var dolu = yazilacak.filter(mevcut).length;
+          if (dolu && !window.confirm(dolu + ' tarlada ' + yil + ' ' + sira + '. ürün olarak başka bir plan var. Üzerine yazılsın mı?')) {
             buton.disabled = false;
             return null;
           }
-          return TarlaVeri.planKaydet(secili, yil, mahsul).then(function () {
-            secili.forEach(function (t) { plan[t.tarla_id] = mahsul; });
+          var yaz = yazilacak.length ? TarlaVeri.planKaydet(yazilacak, yil, sira, mahsul) : Promise.resolve();
+          return yaz.then(function () {
+            yazilacak.forEach(function (t) {
+              if (!plan[t.tarla_id]) plan[t.tarla_id] = {};
+              plan[t.tarla_id][sira] = mahsul;
+            });
             durum.yil = yil;
             durum.mesaj = '';
             durum.secili = {};
             formKapat();
             ciz();
-            opts.toast(secili.length + ' tarla için ' + yil + ' planı: ' + mahsul, 'bilgi');
+            opts.toast(secili.length + ' tarla için ' + yil + ' ' + sira + '. ürün: ' + mahsul, 'bilgi');
           });
         }).catch(function (err) {
           buton.disabled = false;
@@ -243,8 +279,9 @@ var YoneticiSecim = (function () {
 
       govde.classList.remove('td-bos');
       govde.innerHTML = '<div class="td-izgara">' +
-        '<label>Planlanan tarih<input type="date" class="tc-girdi" data-f="tarih" value="' + bugunStr() + '"></label>' +
-        '<label>İş türü<select class="tc-girdi" data-f="tur"><option value="">Seç…</option>' + secenekler.is_turleri.map(function (t) {
+        '<label>Başlangıç<input type="date" class="tc-girdi" data-f="tarih" value="' + bugunStr() + '"></label>' +
+        '<label>Bitiş (isteğe bağlı)<input type="date" class="tc-girdi" data-f="bitis" min="' + bugunStr() + '"></label></div>' +
+        '<div class="td-izgara td-tek"><label>İş türü<select class="tc-girdi" data-f="tur"><option value="">Seç…</option>' + secenekler.is_turleri.map(function (t) {
           return '<option>' + esc(t.is_turu) + '</option>';
         }).join('') + '</select></label></div>' +
         '<div class="td-izgara td-tek"><label>Alt tür (isteğe bağlı)<input class="tc-girdi" data-f="alt" maxlength="60" placeholder="örn. 2. ilaçlama, pulluk"></label></div>' +
@@ -281,10 +318,13 @@ var YoneticiSecim = (function () {
             (dozsuz ? ' · ' + dozsuz + ' tarlada hazır doz yok' : '') + '</div>';
         });
         var tarih = govde.querySelector('[data-f="tarih"]').value;
-        if (tarih > bugunStr()) satirlar.push('<div class="td-alt">Şoförler bu işleri planlanan gün görecek.</div>');
+        if (tarih > bugunStr()) satirlar.push('<div class="td-alt">Şoförler bu işleri başlangıç gününden itibaren görecek.</div>');
         govde.querySelector('[data-f="onizleme"]').innerHTML = satirlar.join('');
       }
 
+      govde.querySelector('[data-f="tarih"]').addEventListener('change', function (e) {
+        govde.querySelector('[data-f="bitis"]').min = e.target.value;
+      });
       govde.addEventListener('input', onizle);
       govde.addEventListener('change', onizle);
       govde.querySelector('[data-f="tur"]').addEventListener('change', function (e) {
@@ -299,6 +339,7 @@ var YoneticiSecim = (function () {
         var istek = {
           tarla_idler: secili.map(function (t) { return t.tarla_id; }),
           planlanan_tarih: govde.querySelector('[data-f="tarih"]').value,
+          bitis_tarihi: govde.querySelector('[data-f="bitis"]').value,
           is_turu: govde.querySelector('[data-f="tur"]').value,
           alt_tur: govde.querySelector('[data-f="alt"]').value.trim(),
           girdiler: girdiler(),
@@ -306,7 +347,8 @@ var YoneticiSecim = (function () {
           istemci_islem_id: id
         };
         if (!istek.is_turu) { opts.toast('İş türü seç.', 'hata'); return; }
-        if (!istek.planlanan_tarih) { opts.toast('Tarih seç.', 'hata'); return; }
+        if (!istek.planlanan_tarih) { opts.toast('Başlangıç tarihi seç.', 'hata'); return; }
+        if (istek.bitis_tarihi && istek.bitis_tarihi < istek.planlanan_tarih) { opts.toast(HATALAR.bitis_gecersiz, 'hata'); return; }
         if (!window.confirm(secili.length + ' tarlaya "' + istek.is_turu + '" iş emri açılsın mı?')) return;
         buton.disabled = true;
         Api.post('is_olustur', istek).then(function (y) {

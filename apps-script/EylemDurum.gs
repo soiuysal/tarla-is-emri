@@ -39,12 +39,14 @@ function eylemDurum_(params, kimlik) {
   veriler.forEach(function (row) {
     var durum = row[baslik.indexOf('durum')] || 'Yapılacak';
     var tarihStr = tarihStrYap_(row[baslik.indexOf('planlanan_tarih')], tz);
+    var sonGun = sonGun_(tarihStr, tarihStrYap_(row[baslik.indexOf('bitis_tarihi')], tz));
 
     var goster;
     if (kimlik.rol === 'yonetici' && params.tumu) {
       goster = true; // Faaliyetler ekrani: tarihi bos olanlar dahil tum isler
     } else if (tarihAraligi) {
-      goster = tarihStr >= tarihAraligi.baslangic && tarihStr <= tarihAraligi.bitis;
+      // Aralikli is, araligin herhangi bir gunu secilince gorunur.
+      goster = !!tarihStr && tarihStr <= tarihAraligi.bitis && sonGun >= tarihAraligi.baslangic;
     } else if (durum === 'İptal') {
       goster = false;
     } else if (durum === 'Tamamlandı') {
@@ -71,7 +73,7 @@ function eylemDurum_(params, kimlik) {
       });
     });
 
-    isEmirleri.push({
+    var isEmri = {
       is_id: row[baslik.indexOf('is_id')],
       tarla_id: isEmriTarlaId_(baslik, row, adToId),
       planlanan_tarih: tarihStr,
@@ -88,7 +90,10 @@ function eylemDurum_(params, kimlik) {
       tamamlayan: row[baslik.indexOf('tamamlayan')],
       tamamlanma_zamani: zamanStr_(row[baslik.indexOf('tamamlanma_zamani')], tz),
       sofor_notu: row[baslik.indexOf('sofor_notu')]
-    });
+    };
+    // Bitis tarihi yalniz yoneticiye gider (bolum 7.3).
+    if (kimlik.rol === 'yonetici') isEmri.bitis_tarihi = sonGun > tarihStr ? sonGun : '';
+    isEmirleri.push(isEmri);
   });
 
   var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
@@ -108,6 +113,11 @@ function eylemDurum_(params, kimlik) {
     sonuc.sheet_url = SpreadsheetApp.getActiveSpreadsheet().getUrl();
   }
   return sonuc;
+}
+
+// Isin son gunu: bitis tarihi bos ya da baslangictan onceyse tek gunluktur.
+function sonGun_(baslangic, bitis) {
+  return bitis > baslangic ? bitis : baslangic;
 }
 
 function tarihStrYap_(deger, tz) {

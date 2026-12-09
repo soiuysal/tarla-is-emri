@@ -93,7 +93,7 @@ var TarlaVeri = (function () {
         if (!satir) return { yonetimTuru: '', iletisimId: null, kadastro: null, gecmis: [], kiralar: [], hissedarlar: [], kisiler: kisiler };
         return Promise.all([
           db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).then(al),
-          db.from('tarla_mahsul_gecmisi').select('id, yil, mahsul, cins, notlar').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
+          db.from('tarla_mahsul_gecmisi').select('id, yil, sira, mahsul, cins, notlar').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
           db.from('kira_tarlalari').select('kira_id, kira_alani_da, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
           db.from('tarla_hissedarlari').select('id, muhatap_id, hisse').eq('tarla_id', satir.id).order('id').then(al)
         ]).then(function (r) {
@@ -157,32 +157,41 @@ var TarlaVeri = (function () {
     });
   }
 
-  // Yalniz tek tarlali ve odemesiz sozlesme buradan iptal edilir.
-  function kiraKaldir(kiraId) {
+  // Yalniz tek tarlali ve odemesiz sozlesme buradan degistirilir ya da iptal edilir.
+  function kiraDegistir(kiraId, degisiklik) {
     return istemci().then(function (db) {
       return Promise.all([
         db.from('kira_tarlalari').select('id').eq('kira_id', kiraId).then(al),
         db.from('kira_odemeleri').select('id').eq('kira_id', kiraId).eq('iptal', false).then(al)
       ]).then(function (r) {
         if (r[0].length > 1 || r[1].length) throw new Error('Bu sözleşmede başka tarla ya da ödeme var; finans sayfasındaki Kira ekranından düzenle.');
-        return db.from('kira_sozlesmeleri').update({ iptal: true }).eq('id', kiraId).then(al);
+        return db.from('kira_sozlesmeleri').update(degisiklik).eq('id', kiraId).then(al);
       });
     });
   }
 
-  // Bir yilin urun plani: { tarla_id (T001): mahsul }
+  function kiraKaldir(kiraId) {
+    return kiraDegistir(kiraId, { iptal: true });
+  }
+
+  // Bir yilin urun plani: { tarla_id (T001): { 1: ilk urun, 2: ikinci urun } }
   function planGetir(yil) {
     return istemci().then(function (db) {
-      return db.from('tarla_mahsul_gecmisi').select('mahsul, tarlalar(tarla_id)').eq('yil', yil).then(al);
+      return db.from('tarla_mahsul_gecmisi').select('sira, mahsul, tarlalar(tarla_id)').eq('yil', yil).then(al);
     }).then(function (satirlar) {
       var plan = {};
-      satirlar.forEach(function (s) { if (s.tarlalar) plan[s.tarlalar.tarla_id] = s.mahsul; });
+      satirlar.forEach(function (s) {
+        if (!s.tarlalar) return;
+        var kod = s.tarlalar.tarla_id;
+        if (!plan[kod]) plan[kod] = {};
+        plan[kod][s.sira] = s.mahsul;
+      });
       return plan;
     });
   }
 
   // Secilen tarlalarin yil planini topluca yazar (varsa urun guncellenir).
-  function planKaydet(tarlalar, yil, mahsul) {
+  function planKaydet(tarlalar, yil, sira, mahsul) {
     return istemci().then(function (db) {
       var kodlar = tarlalar.map(function (t) { return t.tarla_id; });
       return db.from('tarlalar').select('id, tarla_id').in('tarla_id', kodlar).then(al).then(function (mevcut) {
@@ -197,9 +206,10 @@ var TarlaVeri = (function () {
           return idler;
         });
       }).then(function (idler) {
+        // Urun degisince eski urunun cesidi kalmasin diye cins bosaltilir.
         return db.from('tarla_mahsul_gecmisi').upsert(kodlar.map(function (k) {
-          return { tarla_id: idler[k], yil: yil, mahsul: mahsul };
-        }), { onConflict: 'tarla_id,yil' }).then(al);
+          return { tarla_id: idler[k], yil: yil, sira: sira, mahsul: mahsul, cins: null };
+        }), { onConflict: 'tarla_id,yil,sira' }).then(al);
       });
     });
   }
@@ -230,7 +240,7 @@ var TarlaVeri = (function () {
 
   function mahsulKaydet(tarla, kayit) {
     return yazarak(tarla, function (db, id) {
-      return db.from('tarla_mahsul_gecmisi').upsert(Object.assign({ tarla_id: id }, kayit), { onConflict: 'tarla_id,yil' }).then(al);
+      return db.from('tarla_mahsul_gecmisi').upsert(Object.assign({ tarla_id: id }, kayit), { onConflict: 'tarla_id,yil,sira' }).then(al);
     });
   }
 
@@ -244,7 +254,7 @@ var TarlaVeri = (function () {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
     kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
-    kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, tarlaDuzenle: tarlaDuzenle,
+    kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
     planGetir: planGetir, planKaydet: planKaydet
   };
 })();

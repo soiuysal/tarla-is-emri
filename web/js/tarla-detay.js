@@ -4,7 +4,7 @@
 // gelen bolumler (genel bilgi, faaliyetler) gosterilir.
 
 var TarlaDetay = (function () {
-  var YONETIM = [['', 'Seçilmedi'], ['kendi_yeri', 'Kendi yerim'], ['icar', 'İcar (kiralık)'], ['musterek', 'Müşterek']];
+  var YONETIM = [['', 'Seçilmedi'], ['kendi_yeri', 'Kendi yerim'], ['icar', 'İcar'], ['musterek', 'Müşterek']];
   var KADASTRO = [['ilce', 'İlçe'], ['koy', 'Köy'], ['mahalle', 'Mahalle'], ['ada', 'Ada'], ['parsel', 'Parsel'],
     ['pafta', 'Pafta'], ['tapu_cinsi', 'Tapu cinsi'], ['belge_baglantisi', 'Belge bağlantısı'], ['notlar', 'Not']];
   var HATALAR = {
@@ -48,7 +48,7 @@ var TarlaDetay = (function () {
   function ac(tarla, secenek) {
     haritayiKaldir();
     acikTarlaId = tarla.tarla_id;
-    ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, detay: null, hissedarAcik: false };
+    ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, detay: null, hissedarAcik: false, kadastroAcik: false };
     var el = kap();
     el.classList.remove('gizli');
     el.innerHTML =
@@ -56,17 +56,21 @@ var TarlaDetay = (function () {
       '<div class="td-baslik" id="td-baslik"><h2>' + esc(tarla.ad) + ' <button type="button" id="td-ad-duzenle" class="td-sil">✎ Ad</button></h2>' +
       '<div class="td-alt">' + esc([tarla.tarla_id, tarla.koy, tarla.alan_da ? sayi(tarla.alan_da) + ' da' : ''].filter(Boolean).join(' · ')) + '</div></div></div>' +
       '<div class="td-govde">' +
-      '<section class="td-kart"><div id="td-harita"></div><div id="td-harita-eylem"></div></section>' +
-      '<section class="td-kart"><h3>Bu sezon (' + sezonYili(new Date()) + ')</h3><div id="td-sezon">' + esc(tarla.mahsul || 'Mahsul girilmemiş') + '</div>' +
-      (tarla.yol_tarifi_url ? '<a class="td-link" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi ↗</a>' : '') + '</section>' +
+      '<section class="td-kart"><div id="td-harita"></div><div id="td-harita-eylem"></div>' +
+      (tarla.yol_tarifi_url ? '<a class="td-link td-yol" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi ↗</a>' : '') + '</section>' +
       '<section class="td-kart"><h3>Mahsul geçmişi ve planı</h3><div id="td-gecmis" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><h3>Yönetim şekli</h3><div id="td-yonetim" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><h3>İletişim kişisi</h3><div id="td-iletisim" class="td-bos">Yükleniyor…</div></section>' +
-      '<section class="td-kart"><h3>Kadastro kaydı</h3><div id="td-kadastro" class="td-bos">Yükleniyor…</div></section>' +
+      '<section class="td-kart"><button type="button" id="td-kad-ac" class="td-acilir" aria-expanded="false"><h3>Kadastro kaydı</h3><span>▼</span></button>' +
+      '<div id="td-kad-ozet" class="td-alt">Yükleniyor…</div><div id="td-kadastro" class="td-bos gizli">Yükleniyor…</div></section>' +
       '<section class="td-kart"><h3>Faaliyetler</h3><div id="td-isler" class="td-bos">Yükleniyor…</div></section>' +
       '</div>';
     el.querySelector('#td-kapat').addEventListener('click', kapat);
     el.querySelector('#td-ad-duzenle').addEventListener('click', adFormu);
+    el.querySelector('#td-kad-ac').addEventListener('click', function () {
+      ctx.kadastroAcik = !ctx.kadastroAcik;
+      kadastroAcKapa();
+    });
     el.scrollTop = 0;
     haritaKur();
 
@@ -84,6 +88,22 @@ var TarlaDetay = (function () {
 
   function detayBolumleriMesaj(html) {
     ['gecmis', 'yonetim', 'iletisim', 'kadastro'].forEach(function (b) { bolum(b).innerHTML = html; });
+    // Giris yokken de bu sezonun mahsulu (Sheet'ten) gorunsun.
+    if (ctx.tarla.mahsul) bolum('gecmis').insertAdjacentHTML('afterbegin', '<div>Bu sezon: <strong>' + esc(ctx.tarla.mahsul) + '</strong></div>');
+    bolum('kad-ozet').textContent = 'Ayrıntı için dokun.';
+  }
+
+  function kadastroAcKapa() {
+    var buton = bolum('kad-ac');
+    buton.setAttribute('aria-expanded', String(ctx.kadastroAcik));
+    buton.querySelector('span').textContent = ctx.kadastroAcik ? '▲' : '▼';
+    bolum('kadastro').classList.toggle('gizli', !ctx.kadastroAcik);
+  }
+
+  // Cubuk kapaliyken gorunen satir: yer, ada ve parsel.
+  function kadastroOzeti(deger) {
+    return [deger.mahalle && deger.mahalle + ' Mah.', deger.koy, deger.ilce,
+      deger.ada && 'Ada ' + deger.ada, deger.parsel && 'Parsel ' + deger.parsel].filter(Boolean).join(' · ') || 'Bilgi girilmemiş';
   }
 
   function detayYukle() {
@@ -132,17 +152,29 @@ var TarlaDetay = (function () {
   function gecmisCiz() {
     var el = bolum('gecmis');
     var buYil = sezonYili(new Date());
+    // kayitlar[yil][sira]: ayni yil art arda ekilen urunler.
     var kayitlar = {};
-    ctx.detay.gecmis.forEach(function (k) { kayitlar[k.yil] = k; });
-    var buSezon = kayitlar[buYil];
-    if (buSezon) bolum('sezon').textContent = buSezon.mahsul + (buSezon.cins ? ' · ' + buSezon.cins : '');
+    ctx.detay.gecmis.forEach(function (k) {
+      if (!kayitlar[k.yil]) kayitlar[k.yil] = {};
+      kayitlar[k.yil][k.sira] = k;
+    });
+
+    // Bu sezonun ilk urunu kayitli degilse Sheet'teki mahsul gosterilir.
+    function urunler(yil) {
+      var yilKaydi = kayitlar[yil] || {};
+      return [1, 2, 3].map(function (sira) {
+        return yilKaydi[sira] || (sira === 1 && yil === buYil && ctx.tarla.mahsul ? { sira: 1, mahsul: ctx.tarla.mahsul } : null);
+      }).filter(Boolean);
+    }
 
     el.innerHTML = '<div class="td-serit">' + seritYillari(buYil, ctx.detay.gecmis).map(function (yil) {
-      var k = kayitlar[yil] || (yil === buYil && ctx.tarla.mahsul ? { mahsul: ctx.tarla.mahsul } : null);
+      var liste = urunler(yil);
       var etiket = yil > buYil ? 'Plan' : (yil === buYil ? 'Bu sezon' : 'Geçmiş');
       return '<button type="button" class="td-yil' + (yil === buYil ? ' bu' : (yil > buYil ? ' plan' : '')) + '" data-yil="' + yil + '">' +
         '<span class="td-yil-no">' + yil + '</span><span class="td-yil-etiket">' + etiket + '</span>' +
-        (k ? '<strong>' + esc(k.mahsul) + '</strong>' + (k.cins ? '<span class="td-yil-cins">' + esc(k.cins) + '</span>' : '') : '<span class="td-yil-ekle">+ Mahsul</span>') +
+        (liste.length ? liste.map(function (k) {
+          return '<strong>' + (k.sira > 1 ? '→ ' : '') + esc(k.mahsul) + '</strong>' + (k.cins ? '<span class="td-yil-cins">' + esc(k.cins) + '</span>' : '');
+        }).join('') : '<span class="td-yil-ekle">+ Mahsul</span>') +
         '</button>';
     }).join('') + '</div><div id="td-yil-form"></div>';
     el.classList.remove('td-bos');
@@ -150,8 +182,7 @@ var TarlaDetay = (function () {
     el.querySelectorAll('[data-yil]').forEach(function (b) {
       b.addEventListener('click', function () {
         el.querySelectorAll('.td-yil').forEach(function (x) { x.classList.toggle('secili', x === b); });
-        var yil = Number(b.getAttribute('data-yil'));
-        yilFormu(yil, kayitlar[yil], buYil);
+        yilFormu(Number(b.getAttribute('data-yil')), 1, kayitlar, buYil);
       });
     });
     var serit = el.querySelector('.td-serit');
@@ -159,20 +190,31 @@ var TarlaDetay = (function () {
     serit.scrollLeft = buKart.offsetLeft - serit.offsetLeft - serit.clientWidth / 2 + buKart.clientWidth / 2;
   }
 
-  function yilFormu(yil, kayit, buYil) {
+  function yilFormu(yil, sira, kayitlar, buYil) {
     var el = bolum('yil-form');
-    var k = kayit || (yil === buYil && ctx.tarla.mahsul ? { mahsul: ctx.tarla.mahsul } : {});
-    el.innerHTML = '<div class="td-izgara">' +
-      '<label>' + yil + ' ürünü' + mahsulSeciciHtml('yil', k.mahsul || '') + '</label>' +
+    var yilKaydi = kayitlar[yil] || {};
+    var kayit = yilKaydi[sira];
+    var k = kayit || (sira === 1 && yil === buYil && ctx.tarla.mahsul ? { mahsul: ctx.tarla.mahsul } : {});
+    var adi = sira + '. ürün';
+    // 3. urun ancak 2. urun varsa teklif edilir.
+    var siralar = yilKaydi[2] || yilKaydi[3] ? [1, 2, 3] : [1, 2];
+    el.innerHTML = '<div class="td-siralar">' + siralar.map(function (n) {
+      return '<button type="button" class="cip' + (n === sira ? ' secili' : '') + '" data-sira="' + n + '">' + n + '. ürün' + (yilKaydi[n] ? ' ✓' : '') + '</button>';
+    }).join('') + '</div><div class="td-izgara">' +
+      '<label>' + yil + ' · ' + adi + mahsulSeciciHtml('yil', k.mahsul || '') + '</label>' +
       '<label>Çeşit (cins)<input id="td-cins" class="tc-girdi" maxlength="60" value="' + esc(k.cins || '') + '"></label>' +
       '</div><div class="td-izgara td-tek"><label>Not<input id="td-mnot" class="tc-girdi" maxlength="200" value="' + esc(k.notlar || '') + '"></label></div>' +
-      '<button type="button" id="td-mahsul-kaydet" class="tc-birincil">' + yil + ' yılını kaydet</button>' +
-      (kayit ? '<button type="button" id="td-mahsul-sil" class="td-sil td-sil-genis">' + yil + ' kaydını sil</button>' : '');
+      '<button type="button" id="td-mahsul-kaydet" class="tc-birincil">' + yil + ' ' + adi + 'ü kaydet</button>' +
+      (kayit ? '<button type="button" id="td-mahsul-sil" class="td-sil td-sil-genis">' + yil + ' ' + adi + 'ü sil</button>' : '');
 
+    el.querySelectorAll('[data-sira]').forEach(function (b) {
+      b.addEventListener('click', function () { yilFormu(yil, Number(b.getAttribute('data-sira')), kayitlar, buYil); });
+    });
     mahsulSeciciBagla(el, 'yil');
     el.querySelector('#td-mahsul-kaydet').addEventListener('click', function () {
       var yeni = {
         yil: yil,
+        sira: sira,
         mahsul: mahsulSeciciDeger(el, 'yil'),
         cins: el.querySelector('#td-cins').value.trim() || null,
         notlar: el.querySelector('#td-mnot').value.trim() || null
@@ -182,13 +224,14 @@ var TarlaDetay = (function () {
       var secenek = ctx.secenek;
       kaydet(this, function () {
         return TarlaVeri.mahsulKaydet(tarla, yeni).then(function () {
-          if (yil === buYil) secenek.mahsulDegisti(tarla.tarla_id, yeni.mahsul);
+          // Haritadaki renk ilk urundur.
+          if (yil === buYil && sira === 1) secenek.mahsulDegisti(tarla.tarla_id, yeni.mahsul);
         });
-      }, yil + ' kaydedildi.');
+      }, yil + ' ' + adi + ' kaydedildi.');
     });
     var sil = el.querySelector('#td-mahsul-sil');
     if (sil) sil.addEventListener('click', function () {
-      if (!window.confirm(yil + ' yılı kaydı silinsin mi?')) return;
+      if (!window.confirm(yil + ' ' + adi + ' (' + kayit.mahsul + ') silinsin mi?')) return;
       kaydet(sil, function () { return TarlaVeri.mahsulSil(kayit.id); }, 'Kayıt silindi.');
     });
   }
@@ -210,10 +253,23 @@ var TarlaDetay = (function () {
       maxZoom: 20, maxNativeZoom: 18, attribution: 'Esri, Maxar, Earthstar Geographics'
     }).addTo(map);
     harita = { map: map, katman: L.layerGroup().addTo(map), noktalar: noktalar, duzenleme: false };
-    if (noktalar.length) map.fitBounds(noktalar.map(function (n) { return [n.enlem, n.boylam]; }), { padding: [20, 20] });
-    else map.setView([40.4, 26.6], 13);
+    haritayiOrtala();
     haritaCiz();
     haritaEylemleri();
+  }
+
+  function haritayiOrtala() {
+    var n = harita.noktalar;
+    if (n.length) harita.map.fitBounds(n.map(function (p) { return [p.enlem, p.boylam]; }), { padding: [30, 30], animate: false });
+    else harita.map.setView([40.4, 26.6], 13);
+  }
+
+  // Sinir duzenlenirken harita tum ekrani kaplar.
+  function haritaBuyut(acik) {
+    bolum('harita').parentNode.classList.toggle('td-harita-tam', acik);
+    harita.map.scrollWheelZoom[acik ? 'enable' : 'disable']();
+    harita.map.invalidateSize();
+    haritayiOrtala();
   }
 
   function koseIsareti(n, sinif) {
@@ -261,7 +317,7 @@ var TarlaDetay = (function () {
     if (!harita.duzenleme) {
       el.innerHTML = harita.noktalar.length ? '<button type="button" id="td-sinir" class="tc-birincil">Sınırı düzenle</button>' : '<p class="td-alt">Bu tarlanın sınırı yok.</p>';
       var b = el.querySelector('#td-sinir');
-      if (b) b.addEventListener('click', function () { harita.duzenleme = true; haritaEylemleri(); haritaCiz(); });
+      if (b) b.addEventListener('click', function () { harita.duzenleme = true; haritaEylemleri(); haritaBuyut(true); haritaCiz(); });
       return;
     }
     el.innerHTML = '<p class="td-alt">Köşeyi sürükle. Küçük noktaya dokunursan köşe eklenir, büyük noktaya dokunursan silinir.</p>' +
@@ -272,6 +328,7 @@ var TarlaDetay = (function () {
       harita.duzenleme = false;
       haritaCiz();
       haritaEylemleri();
+      haritaBuyut(false);
     });
     el.querySelector('#td-sinir-kaydet').addEventListener('click', function () {
       var yeniAlan = Olcum.metin.alan(Olcum.alanMetrekare(harita.noktalar));
@@ -368,8 +425,49 @@ var TarlaDetay = (function () {
     };
   }
 
+  // degisim null ise yalniz kart bilgisi duzenlenir. Degilse kisi de
+  // degistirilir: { tur, tutar (kira ise), bagla(kisiId, tutar) -> Promise }
+  function kisiDuzenleFormu(kap, kisi, degisim) {
+    var html = degisim ? '<label class="td-alt">Kişi<select class="tc-girdi td-degistir">' + ctx.detay.kisiler.map(function (k) {
+      return '<option value="' + k.id + '"' + (k.id === kisi.id ? ' selected' : '') + '>' + esc(k.ad) + '</option>';
+    }).join('') + '<option value="yeni">+ Yeni kişi</option></select></label>' : '';
+    html += '<div class="td-alanlar">' + kisiAlanlariHtml(kisi) + '</div>';
+    if (degisim && degisim.tutar !== undefined) {
+      html += '<div class="td-izgara td-tek"><label>Kira tutarı TL (isteğe bağlı)<input class="tc-girdi td-tutar" type="number" inputmode="decimal" min="0" step="0.01" value="' +
+        esc(degisim.tutar == null ? '' : degisim.tutar) + '"></label></div>';
+    }
+    kap.innerHTML = html + '<div class="olcum-eylemler"><button type="button" class="td-vazgec">Vazgeç</button><button type="button" class="tc-birincil-satir">Kaydet</button></div>';
+
+    var secici = kap.querySelector('.td-degistir');
+    var alanlar = kap.querySelector('.td-alanlar');
+    var olusanId = null; // baglama basarisiz olursa tekrar denemede ikinci kart acilmasin
+    if (secici) secici.addEventListener('change', function () {
+      alanlar.innerHTML = kisiAlanlariHtml(kisiBul(Number(secici.value)));
+    });
+    kap.querySelector('.td-vazgec').addEventListener('click', function () {
+      yonetimCiz();
+      iletisimCiz();
+      kadastroCiz();
+    });
+    kap.querySelector('.tc-birincil-satir').addEventListener('click', function () {
+      var yeni;
+      try { yeni = kisiOku(alanlar); } catch (e) { ctx.secenek.toast(e.message, 'hata'); return; }
+      if (!secici) yeni.id = kisi.id;
+      else yeni.id = secici.value === 'yeni' ? olusanId : Number(secici.value);
+      var girdi = kap.querySelector('.td-tutar');
+      var tutar = !girdi || girdi.value === '' ? null : Number(girdi.value);
+      kaydet(this, function () {
+        return TarlaVeri.kisiKaydet(yeni, degisim ? degisim.tur : undefined).then(function (id) {
+          if (secici && secici.value === 'yeni') olusanId = id;
+          return degisim ? degisim.bagla(id, tutar) : null;
+        });
+      }, 'Kaydedildi.');
+    });
+  }
+
   // Bir bolumdeki TC gosterme ve kisi duzenleme dugmelerini baglar.
-  function kisiKartlariniBagla(el) {
+  // degisimAl(kisiKutusu) verilirse duzenlerken kisi de degistirilebilir.
+  function kisiKartlariniBagla(el, degisimAl) {
     el.querySelectorAll('.td-tc').forEach(function (b) {
       b.addEventListener('click', function () {
         var tc = b.getAttribute('data-tc');
@@ -379,14 +477,9 @@ var TarlaDetay = (function () {
     el.querySelectorAll('.td-kisi-duzenle').forEach(function (b) {
       b.addEventListener('click', function () {
         var kap = b.parentNode;
-        var kisi = kisiBul(Number(kap.getAttribute('data-kisi')));
-        kap.innerHTML = kisiAlanlariHtml(kisi) + '<button type="button" class="tc-birincil">Kişiyi kaydet</button>';
-        kap.querySelector('.tc-birincil').addEventListener('click', function () {
-          var yeni;
-          try { yeni = kisiOku(kap); } catch (e) { ctx.secenek.toast(e.message, 'hata'); return; }
-          yeni.id = kisi.id;
-          kaydet(this, function () { return TarlaVeri.kisiKaydet(yeni); }, 'Kişi kaydedildi.');
-        });
+        var id = Number(kap.getAttribute('data-kisi'));
+        var kisi = kisiBul(id) || { id: id, ad: '' };
+        kisiDuzenleFormu(kap, kisi, degisimAl ? degisimAl(kap) : null);
       });
     });
   }
@@ -401,15 +494,35 @@ var TarlaDetay = (function () {
       el.querySelector('#td-iletisim-kaldir').addEventListener('click', function () {
         kaydet(this, function () { return TarlaVeri.iletisimAyarla(tarla, null); }, 'İletişim kişisi kaldırıldı.');
       });
-      kisiKartlariniBagla(el);
+      kisiKartlariniBagla(el, function () {
+        return { tur: 'diger', bagla: function (id) { return id === kisi.id ? null : TarlaVeri.iletisimAyarla(tarla, id); } };
+      });
       return;
     }
-    el.innerHTML = '<div id="td-iletisim-secici"></div><button type="button" id="td-iletisim-kaydet" class="tc-birincil">İletişim kişisi yap</button>';
-    var secici = kisiSecici(el.querySelector('#td-iletisim-secici'), 'diger');
-    el.querySelector('#td-iletisim-kaydet').addEventListener('click', function () {
-      kaydet(this, function () {
-        return secici.degerAl().then(function (id) { return TarlaVeri.iletisimAyarla(tarla, id); });
-      }, 'İletişim kişisi kaydedildi.');
+    var kiralik = ctx.detay.yonetimTuru === 'icar' || ctx.detay.yonetimTuru === 'musterek';
+    var sahipler = [];
+    if (kiralik) ctx.detay.kiralar.forEach(function (k) {
+      var sahip = kisiBul(k.kira_sozlesmeleri.muhatap_id);
+      if (sahip && sahipler.indexOf(sahip) === -1) sahipler.push(sahip);
+    });
+    el.innerHTML = sahipler.map(function (k) {
+      return '<button type="button" class="td-sil td-sil-genis td-notr" data-sahip="' + k.id + '">Mal sahibiyle aynı: ' + esc(k.ad) + '</button>';
+    }).join('') + '<button type="button" id="td-iletisim-ac" class="td-sil td-sil-genis td-notr">+ Ekle</button>';
+    el.querySelectorAll('[data-sahip]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        kaydet(b, function () { return TarlaVeri.iletisimAyarla(tarla, Number(b.getAttribute('data-sahip'))); }, 'İletişim kişisi kaydedildi.');
+      });
+    });
+    el.querySelector('#td-iletisim-ac').addEventListener('click', function () {
+      el.innerHTML = '<div id="td-iletisim-secici"></div><div class="olcum-eylemler"><button type="button" id="td-iletisim-vazgec">Vazgeç</button>' +
+        '<button type="button" id="td-iletisim-kaydet" class="tc-birincil-satir">İletişim kişisi yap</button></div>';
+      var secici = kisiSecici(el.querySelector('#td-iletisim-secici'), 'diger');
+      el.querySelector('#td-iletisim-vazgec').addEventListener('click', iletisimCiz);
+      el.querySelector('#td-iletisim-kaydet').addEventListener('click', function () {
+        kaydet(this, function () {
+          return secici.degerAl().then(function (id) { return TarlaVeri.iletisimAyarla(tarla, id); });
+        }, 'İletişim kişisi kaydedildi.');
+      });
     });
   }
 
@@ -445,7 +558,7 @@ var TarlaDetay = (function () {
     var tur = ctx.detay.yonetimTuru;
     var html = '<select id="td-tur" class="tc-girdi">' + YONETIM.map(function (y) {
       return '<option value="' + y[0] + '"' + (y[0] === tur ? ' selected' : '') + '>' + y[1] + '</option>';
-    }).join('') + '</select><button type="button" id="td-tur-kaydet" class="tc-birincil">Kaydet</button>';
+    }).join('') + '</select>';
     var kiralik = tur === 'icar' || tur === 'musterek';
     if (kiralik) {
       html += '<h4>Mal sahibi (bu sezon)</h4>' + (ctx.detay.kiralar.length ? ctx.detay.kiralar.map(function (k) {
@@ -454,37 +567,54 @@ var TarlaDetay = (function () {
         var alt = (sz.tur === 'muvafakatname' ? 'Muvafakatname' : 'Kira') + ' · ' + sayi(k.kira_alani_da) + ' da' +
           (sz.anlasilan_tutar != null ? ' · ' + Number(sz.anlasilan_tutar).toLocaleString('tr-TR') + ' TL' : ' · tutar girilmemiş') +
           (sz.bitis ? ' · bitiş ' + esc(sz.bitis) : '');
-        return kisiKartiHtml(kisi, alt) + '<button type="button" class="td-sil" data-kira="' + k.kira_id + '">Sözleşmeyi iptal et</button>';
-      }).join('') : '<p class="td-alt">Henüz mal sahibi eklenmemiş.</p>') +
-        '<h4>Mal sahibi ekle</h4><div id="td-sahip-secici"></div>' +
+        return '<div data-sozlesme="' + k.kira_id + '">' + kisiKartiHtml(kisi, alt) + '<button type="button" class="td-sil" data-kira="' + k.kira_id + '">Sözleşmeyi iptal et</button></div>';
+      }).join('') : '<div id="td-sahip-secici"></div>' +
         '<div class="td-izgara td-tek"><label>Kira tutarı TL (isteğe bağlı)<input id="td-kira-tutar" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
-        '<button type="button" id="td-sahip-ekle" class="tc-birincil">Mal sahibini ekle</button>' +
+        '<button type="button" id="td-sahip-ekle" class="tc-birincil">Mal sahibini ekle</button>') +
         '<a class="td-link" href="finans.html" target="_blank" rel="noopener">Ödemeler: finans Kira ekranı ↗</a>';
     }
     el.innerHTML = html;
     el.classList.remove('td-bos');
-    el.querySelector('#td-tur-kaydet').addEventListener('click', function () {
-      var secilen = el.querySelector('#td-tur').value;
+    el.querySelector('#td-tur').addEventListener('change', function () {
+      var secici = this;
       var tarla = ctx.tarla;
-      kaydet(this, function () { return TarlaVeri.yonetimKaydet(tarla, secilen); }, 'Yönetim şekli kaydedildi.');
+      kaydet(secici, function () {
+        return TarlaVeri.yonetimKaydet(tarla, secici.value).catch(function (err) {
+          secici.value = tur; // kaydedilmediyse eski deger gorunsun
+          throw err;
+        });
+      }, 'Yönetim şekli kaydedildi.');
     });
     if (!kiralik) return;
-    var secici = kisiSecici(el.querySelector('#td-sahip-secici'), 'mal_sahibi');
-    el.querySelector('#td-sahip-ekle').addEventListener('click', function () {
-      var ham = el.querySelector('#td-kira-tutar').value;
-      var tutar = ham === '' ? null : Number(ham);
-      var tarla = ctx.tarla;
-      kaydet(this, function () {
-        return secici.degerAl().then(function (id) { return TarlaVeri.kiraEkle(tarla, id, tutar); });
-      }, 'Mal sahibi eklendi.');
-    });
+    if (!ctx.detay.kiralar.length) {
+      var secici = kisiSecici(el.querySelector('#td-sahip-secici'), 'mal_sahibi');
+      el.querySelector('#td-sahip-ekle').addEventListener('click', function () {
+        var ham = el.querySelector('#td-kira-tutar').value;
+        var tutar = ham === '' ? null : Number(ham);
+        var tarla = ctx.tarla;
+        kaydet(this, function () {
+          return secici.degerAl().then(function (id) { return TarlaVeri.kiraEkle(tarla, id, tutar); });
+        }, 'Mal sahibi eklendi.');
+      });
+    }
     el.querySelectorAll('[data-kira]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (!window.confirm('Bu kira sözleşmesi iptal edilsin mi?')) return;
         kaydet(b, function () { return TarlaVeri.kiraKaldir(Number(b.getAttribute('data-kira'))); }, 'Sözleşme iptal edildi.');
       });
     });
-    kisiKartlariniBagla(el);
+    kisiKartlariniBagla(el, function (kutu) {
+      var kiraId = Number(kutu.closest('[data-sozlesme]').getAttribute('data-sozlesme'));
+      var sz = ctx.detay.kiralar.filter(function (k) { return k.kira_id === kiraId; })[0].kira_sozlesmeleri;
+      var eskiTutar = sz.anlasilan_tutar == null ? null : Number(sz.anlasilan_tutar);
+      return {
+        tur: 'mal_sahibi', tutar: eskiTutar,
+        bagla: function (id, tutar) {
+          if (id === sz.muhatap_id && tutar === eskiTutar) return null;
+          return TarlaVeri.kiraDegistir(kiraId, { muhatap_id: id, anlasilan_tutar: tutar });
+        }
+      };
+    });
   }
 
   function daKarsiligi(m2) {
@@ -515,6 +645,8 @@ var TarlaDetay = (function () {
     html += '<button type="button" id="td-hissedar-ac" class="td-sil td-sil-genis td-notr">Hissedarlar (' + ctx.detay.hissedarlar.length + ') ' + (ctx.hissedarAcik ? '▲' : '▼') + '</button><div id="td-hissedarlar" class="gizli"></div>';
     el.innerHTML = html;
     el.classList.remove('td-bos');
+    bolum('kad-ozet').textContent = kadastroOzeti(deger) + (ctx.detay.hissedarlar.length ? ' · ' + ctx.detay.hissedarlar.length + ' hissedar' : '');
+    kadastroAcKapa();
 
     el.querySelectorAll('[data-m2]').forEach(function (g) {
       g.addEventListener('input', function () { g.nextSibling.textContent = daKarsiligi(g.value); });
@@ -548,16 +680,22 @@ var TarlaDetay = (function () {
     var el = bolum('isler');
     if (!isler.length) { el.textContent = 'Bu tarlada henüz iş emri yok.'; return; }
     el.classList.remove('td-bos');
-    el.innerHTML = '<ul class="td-liste">' + isler.map(function (i) {
+    el.innerHTML = '<ul class="td-liste">' + isler.map(function (i, sira) {
       var girdiler = (i.girdiler || []).map(function (g) {
         return esc(g.ad) + (g.toplam !== '' && g.toplam != null ? ' ' + sayi(g.toplam) + ' ' + esc(g.birim) : '');
       }).join(', ');
-      return '<li class="td-is"><div><strong>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</strong>' +
-        '<div class="td-alt">' + esc(i.planlanan_tarih) + ' · ' + esc(i.durum) + (i.tamamlayan ? ' · ' + esc(i.tamamlayan) : '') + '</div>' +
+      return '<li class="td-is' + (sira < 3 ? '' : ' gizli') + '"><div><strong>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</strong>' +
+        '<div class="td-alt">' + esc(i.planlanan_tarih) + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + ' · ' + esc(i.durum) + (i.tamamlayan ? ' · ' + esc(i.tamamlayan) : '') + '</div>' +
         (girdiler ? '<div class="td-alt">' + girdiler + '</div>' : '') +
         '<div class="gecmis-liste gizli"></div></div>' +
         '<button type="button" class="td-sil" data-is="' + esc(i.is_id) + '">Geçmiş</button></li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' +
+      (isler.length > 3 ? '<button type="button" class="td-sil td-sil-genis td-notr td-tumu">Tümünü gör (' + isler.length + ')</button>' : '');
+    var tumu = el.querySelector('.td-tumu');
+    if (tumu) tumu.addEventListener('click', function () {
+      el.querySelectorAll('.td-is.gizli').forEach(function (li) { li.classList.remove('gizli'); });
+      tumu.remove();
+    });
     el.querySelectorAll('[data-is]').forEach(function (b) {
       b.addEventListener('click', function () {
         var liste = b.parentNode.querySelector('.gecmis-liste');

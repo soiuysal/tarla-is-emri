@@ -55,3 +55,8 @@ Eylül 2027 ekiminden önce 2028 planı "bu sezon"a alınmalı: harita rengi ve 
 - Yeni eylemler: `is_secenekleri` (iş türleri ve girdiler), `is_olustur`, `is_iptal`. Faaliyet listesi mevcut `durum` eylemini geniş tarih aralığıyla kullanır.
 - Telefonda seçim paneli küçülüp açılabilir.
 - İki parça: önce Faaliyetler ekranı ve Seç modu, sonra ürün planı ve faaliyet oluşturma.
+
+## Ek (2026-12-09): tarih araligi ve art arda urun
+
+- Faaliyete istege bagli bitis tarihi (`Is_Emirleri.bitis_tarihi`). Sofor ekrani degismez.
+- Bir tarlada ayni yil art arda birden fazla urun (Iso: "art arda"; yan yana bolme yok). `tarla_mahsul_gecmisi.sira` 1-3, goc 013. Harita rengi ve hazir dozlar 1. urune gore.

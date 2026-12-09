@@ -163,6 +163,7 @@ Varsayılan değerler: İlaçlama, Gübreleme, Toprak işleme, Ekim, Hasat. Kolo
 | sofor_notu | Sistem | Şoförün yazdığı son not |
 | son_guncelleme | Sistem | |
 | tarla_id | Sistem | Seçilen tarlanın kodu. Bağlantı ada göre değil koda göre kurulur; ad yalnız etikettir |
+| bitis_tarihi | Iso | İsteğe bağlı son gün. Boşsa iş tek günlüktür. Şoför görünürlüğü yine planlanan_tarih'e göredir |
 
 - Sistem kolonları gri arka planlı olsun ve uyarı korumalı (warning-only protection) yapılsın.
 - Koşullu biçimlendirme: durum hücresi kırmızı, sarı ya da yeşil.
@@ -228,6 +229,8 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 
 Başka hiçbir alan gönderilmez. `ic_not`, `ada`, `parsel` ve telefon numaraları bu listede yoktur.
 
+Yöneticiye giden iş emrinde ayrıca `bitis_tarihi` vardır; şoföre gönderilmez.
+
 `durum` yanıtında yöneticiye ek olarak `sheet_url` (Operasyon Sheet'inin linki) gönderilir; bu alan şoföre hiç gönderilmez ve repoda sabit olarak durmaz, sadece kimlik doğrulanmış API yanıtında gelir (bölüm 9, 12).
 
 ### 7.4 Görünürlük kuralları (`durum` eylemi)
@@ -285,7 +288,7 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 - Özet paneli: toplam iş, yapılacak, devam eden, biten; şoför başına bugün biten iş sayısı; kalan toplam dekar.
 - İş kartında ek olarak tam geçmiş (`Kayitlar`'dan) gösterilir.
 - Sheet'i açan bir link butonu.
-- **Seç** modu (`js/yonetici-secim.js`): tarlaları haritadan seçip toplam ve mahsul dağılımını görür; gelecek yılların ürün planını topluca yazar (veritabanı, `tarla_mahsul_gecmisi`) ya da seçilenlere toplu iş emri açar. Bu sezonun mahsulü Mahsul Planı'ndan gelmeye devam eder. **Eylül ekiminden önce gelecek yıl planının Sheet'teki mahsule alınması gerekir** (harita rengi ve hazır dozlar oraya bakar; henüz otomatik değil).
+- **Seç** modu (`js/yonetici-secim.js`): tarlaları haritadan seçip toplam ve mahsul dağılımını görür; ürün planını topluca yazar (veritabanı, `tarla_mahsul_gecmisi`; bir yılda art arda en çok 3 ürün, `sira`; bu sezonun 1. ürünü buradan yazılmaz) ya da seçilenlere toplu iş emri açar. Bu sezonun mahsulü Mahsul Planı'ndan gelmeye devam eder. **Eylül ekiminden önce gelecek yıl planının Sheet'teki mahsule alınması gerekir** (harita rengi ve hazır dozlar oraya bakar; henüz otomatik değil).
 - **Faaliyetler** sekmesi (`js/yonetici-faaliyet.js`): planlanan, devam eden, tamamlanan ve iptal işler; başlanmamış iş iptal edilebilir.
 
 ---
@@ -397,7 +400,7 @@ Aşağıdaki üç nokta yapım sırasında açıktı; gerçek içe aktarma ve ko
 
 Şoför uygulamasından **tamamen ayrı** bir modüldür; Iso'nun alım/ödeme defteri, girdi fiyat geçmişi, envanter, kira ve mahsul maliyeti ekranlarını içerir.
 
-- **Veritabanı:** Supabase (Postgres, Frankfurt, ücretsiz plan). Şema `finans/supabase/migrations/001…012`; satır düzeyi güvenlik (RLS) ile yalnız `yoneticiler` tablosundaki kullanıcı okuyabilir/yazabilir; kayıt kapalı, giriş parolasız e-posta bağlantısıyla.
+- **Veritabanı:** Supabase (Postgres, Frankfurt, ücretsiz plan). Şema `finans/supabase/migrations/001…013`; satır düzeyi güvenlik (RLS) ile yalnız `yoneticiler` tablosundaki kullanıcı okuyabilir/yazabilir; kayıt kapalı, giriş parolasız e-posta bağlantısıyla.
 - **Sayfa:** `web/finans.html` + `web/js/finans/` (ES modülleri, build yok, `noindex`). Service worker önbelleğinde **yoktur**. Yalnızca `localhost` + `?mock=1` ile sahte veriyle açılır (`veri-mock.js`).
 - **Sekmeler:** Özet, Alımlar, Ödemeler, Girdiler, Envanter, Kira, **Krediler** (kredi kayıtları + paranın maliyeti oranı), **Satışlar** (gelir, stopaj, tahsilat, tahmini satış tarihleri), Maliyet. Alımda vade ay olarak seçilir (1/2/3/6/12 ay ya da belirli tarih). **Planlama** sekmesi (Excel Nakit Akışı gibi plan ve gerçekleşen) yönetici ekranı bitince yapılacak; satışta gerçek tahsilat tarihinin fırsat maliyetine bağlanması da sonraya kaldı.
 - **Maliyet modeli (üç katman, çifte sayım yok):** mal bedeli (ağırlıklı ortalama, KDV dahil); vade faizi (alım→vade, alım toplamı üzerinden sabit); paranın fırsat maliyeti (ödeme günü→mahsul satışı, ödeme gününün oranıyla). Stoklu girdinin kullanılmayan kısmı mahsula yüklenmez ("stokta bekleyen para" ayrı satır).

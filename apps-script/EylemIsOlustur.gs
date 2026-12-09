@@ -30,14 +30,20 @@ function duzMetin_(deger) {
   return /^[=+]/.test(s) ? "'" + s : s;
 }
 
+// 'yyyy-MM-dd' ve takvimde var olan bir gun.
+function gecerliGun_(gun) {
+  var m = gun.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return !!m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().slice(0, 10) === gun;
+}
+
 // secenekler: isSecenekleri_ ciktisi; satirlar: Tarlalar veri satirlari.
 // -> { ok: true, tarih, isTuru, altTur, not, girdiler, tarlalar } | { ok: false, hata }
 function isOlusturDogrula_(params, baslik, satirlar, secenekler) {
   var tarih = String(params.planlanan_tarih || '');
-  var m = tarih.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m || new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().slice(0, 10) !== tarih) {
-    return { ok: false, hata: 'tarih_gecersiz' };
-  }
+  if (!gecerliGun_(tarih)) return { ok: false, hata: 'tarih_gecersiz' };
+  var bitis = String(params.bitis_tarihi || '');
+  if (bitis && (!gecerliGun_(bitis) || bitis < tarih)) return { ok: false, hata: 'bitis_gecersiz' };
+  if (bitis === tarih) bitis = '';
   var isTuru = String(params.is_turu || '');
   if (!secenekler.is_turleri.some(function (t) { return t.is_turu === isTuru; })) return { ok: false, hata: 'is_turu_gecersiz' };
   var altTur = String(params.alt_tur || '').trim();
@@ -77,12 +83,12 @@ function isOlusturDogrula_(params, baslik, satirlar, secenekler) {
       alanDa: Number(satir[baslik.indexOf('alan_da')]) || 0
     });
   }
-  return { ok: true, tarih: tarih, isTuru: isTuru, altTur: altTur, not: not, girdiler: temizGirdiler, tarlalar: tarlalar };
+  return { ok: true, tarih: tarih, bitis: bitis, isTuru: isTuru, altTur: altTur, not: not, girdiler: temizGirdiler, tarlalar: tarlalar };
 }
 
 // Tarla basina bir Is_Emirleri satiri. Dozu bos girdi, tarlanin mahsulune
 // gore Girdiler'deki varsayilani alir (Sheet'teki kuralla ayni).
-function isEmriSatirlari_(baslik, dogru, secenekler, ilkNo, tarihDegeri, simdi) {
+function isEmriSatirlari_(baslik, dogru, secenekler, ilkNo, tarihDegeri, simdi, bitisDegeri) {
   var birimler = {};
   var bilgiler = {};
   secenekler.girdiler.forEach(function (g) { birimler[g.ad] = g.birim; bilgiler[g.ad] = g; });
@@ -111,6 +117,7 @@ function isEmriSatirlari_(baslik, dogru, secenekler, ilkNo, tarihDegeri, simdi) 
     yaz('durum', 'Yapılacak');
     yaz('son_guncelleme', simdi);
     yaz('tarla_id', t.id);
+    yaz('bitis_tarihi', bitisDegeri || '');
     return satir;
   });
 }
@@ -149,8 +156,9 @@ function isOlusturIsle_(params, kimlik) {
   var baslik = BASLIKLAR.Is_Emirleri;
   var mevcut = sayfaSatirlari_(sheet, baslik.length);
   // Ogle saati: Sheet ile betik saat dilimi farkli olsa da gun kaymaz.
-  var tarih = Utilities.parseDate(dogru.tarih + ' 12:00', Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
-  var satirlar = isEmriSatirlari_(baslik, dogru, secenekler, sonIsNo_(baslik, mevcut) + 1, tarih, new Date());
+  function ogle(gun) { return Utilities.parseDate(gun + ' 12:00', Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
+  var satirlar = isEmriSatirlari_(baslik, dogru, secenekler, sonIsNo_(baslik, mevcut) + 1, ogle(dogru.tarih), new Date(),
+    dogru.bitis ? ogle(dogru.bitis) : '');
 
   var ilk = Math.max(sheet.getLastRow(), 1) + 1;
   var eksik = ilk + satirlar.length - 1 - sheet.getMaxRows();
