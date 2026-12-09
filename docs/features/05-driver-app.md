@@ -1,0 +1,44 @@
+# 5. Driver app
+
+**Purpose:** Mobile-first PWA for 2-3 drivers (iPhone and Android): see open jobs on the map, share them, update status.
+
+**Files:** `web/index.html`, `web/js/app.js` (driver part: roughly lines 1-415 and 750-830; `baslat()` branches on `Oturum.mod()`), `arayuz.js` (shared with manager), `harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
+
+**UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
+
+## 5.1 Shell
+- Two top tabs, **Tarlalarım** and **Faaliyet** (`#ust-sekme-bar`).
+- Polls `durum` every `yenileme_saniye` (default 20). Does not poll while hidden; refreshes immediately when visible again.
+- Driver writes go through `Kuyruk.ekle` (see 8.3).
+
+## 5.2 Tarlalarım
+- Leaflet map of all active fields. Shows **no** job status (called with an empty job list).
+- Each field is coloured by this year's crop with a centre badge (`MAHSUL_BILGI`: Buğday 🌾 yellow, Ayçiçeği 🌻 purple, Kanola blue icon). Unknown/blank crop: thin grey outline, no badge.
+- Badge is fixed 16 px, hidden below zoom 15.
+- Crop legend below: badge + name + total da (e.g. "🌾 Buğday · 420,5 da"); compact by default, tap to toggle the da values.
+
+## 5.3 Faaliyet
+- Job-type filter chips ("Tümü" + visible types). When a type with `alt_tur` values is selected, a second row of sub-type chips appears.
+- Summary line for the active filter: total area and completion % ("180,0 da ilaçlama · tamamlanan %40"); tap for total/done/remaining area and Yapılacak/Devam/Tamamlandı counts.
+- **Harita** sub-tab: fields with jobs coloured by status: Yapılacak `#d32f2f`, Başlandı/Yarım kaldı `#f9a825`, completed today `#2e7d32`. Fields without jobs: thin grey. Several jobs on one field: most critical colour wins (Yapılacak > Başlandı/Yarım > Tamam). Field names are **not** shown permanently; tap opens the card.
+- **Liste** sub-tab: open jobs first, matches the filter.
+
+## 5.4 Field card (bottom sheet)
+- Name, village, crop, area (da), distance if location is known ("1,2 km").
+- Per open job: type + sub-type, planned date; inputs "Enforcer 0,28 L/da → toplam 3,5 L" (one line each in a mix); plan note; status ("Ahmet başladı 10:15", "%50 yarım kaldı — Mehmet").
+- Buttons: **Başladım**, **Yarım kaldı** (25/50/75 + note), **Tamamlandı** (confirm dialog), **Geri al** for 30 min after completion.
+- **Yol tarifi** opens `yol_tarifi_url` in a new tab (Google Maps app on phones).
+
+## 5.5 Extras
+- **Nearest open field** button (Faaliyet map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `app.js` `enYakinGuncelle`).
+- Toast when another driver changes something: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).
+- First open per session: "Merhaba Ahmet". The location explanation (7.1) appears once per device, after the welcome.
+- Offline banner and pending counter: see 8.
+
+## 5.6 Login
+- Today: personal link `?s=<token>` sent over WhatsApp.
+- Planned (moving to an app): one shared link + "Kimsin?" profile picker + 4-digit code; queued actions keep the token of the moment they were made. Spec: `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`, plan `docs/superpowers/plans/2026-12-09-sofor-girisi.md`.
+
+## Known issues
+- `arayuz.js` and `app.js` mix driver and manager code; candidates to split by role.
+- Helpers duplicated across files: `esc` (7×), UUID generator (4×), `bugunStr` (3×).

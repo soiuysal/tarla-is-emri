@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/node_modules/**)",
+      "Read(**/package-lock.json)",
+      "Read(./finans/seed/**)",
+      "Read(./.superpowers/**)",
+      "Read(./.claude/worktrees/**)",
+      "Read(./web/icons/**)",
+      "Read(**/*.log)",
+      "Read(**/.clasprc.json)"
+    ]
+  }
+}

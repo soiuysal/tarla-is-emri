@@ -1,0 +1,50 @@
+# Fieldmate roadmap & status
+
+## Direction
+1. **Pilot (now):** one family farm in Gelibolu/Evreşe, 108 fields (~1,127 da), manager Iso (remote, Munich), pilot driver Hakkı (Iso's father), 2-3 drivers total.
+2. **App (next):** move from personal WhatsApp links to a proper app: shared link + profile/PIN login, then app packaging.
+3. **Commercial (later):** if the app works well for us, generalise for other farms (multi-farm data model, onboarding, billing). Design decisions should not block this, but do not build it before the pilot is done.
+
+## Phase status (acceptance criteria)
+- **Phase 0 – Setup:** done (Node, clasp login, Apps Script API on, GitHub repo `tarla-is-emri`, folders `apps-script/` and `web/`).
+- **Phase 1 – Operasyon Sheet & import:** done. 108 fields with unique names and geometry; `alan_da` = drawn ha × 10 (~1,127 da); Tarla Listesi never read; Girdiler without price; Is_Emirleri dropdowns, auto dose, auto `is_id`; re-import keeps ids and manual edits; no new revision in Mahsul Planı.
+- **Phase 2 – API:** done. `yetkisiz` on bad token; write actions update Sheet + Kayitlar; same `istemci_islem_id` → one record; concurrent `tamamla` → one completer. Whitelist claim is weaker than stated (see Known issues).
+- **Phase 3 – Driver screen & offline queue:**
+  - [ ] Opens on iPhone Safari **and** Android Chrome with correct map/colours. Hakkı tested on his phone; platform not confirmed, test the other one.
+  - [x] Card, buttons, directions, list, filter.
+  - [ ] Two phones: "Tamamlandı" on one turns green on the other within 30 s. Not done (Iso: "later", 2026-12-06).
+  - [x] Airplane-mode "Tamamlandı" syncs when back online (IE-0004, 2026-12-05, verified in Kayitlar).
+  - [x] No price/rent/owner data in page source or network responses.
+- **Phase 4 – Manager screen & e-mail:**
+  - [ ] Date filter, summary, history. Built and tested with mock data (2026-12-06); Iso has not tried it on real data.
+  - [ ] E-mail notification toggle. Sending works; no UI toggle, edited in `Ayarlar`.
+- **Phase 5 – Location:**
+  - [ ] Explanation, toggle, own dot, other drivers, last seen. Tested with mocked geolocation/API (2026-12-06); not on real iPhone + Android with two drivers.
+  - [ ] One row per driver in `Konumlar`, deleted on toggle-off. Client request verified with mock; not checked in the real Sheet.
+  - [ ] Nearest open field and distance. Mock-tested only.
+- **Phase 6 – Pilot readiness:**
+  - [ ] One-page "how to use" for Iso (entering jobs, tokens, sending links). Content given in chat 2026-12-06, not saved as a file.
+  - [ ] Short Turkish WhatsApp instruction + link template for drivers. Given in chat, not saved (contains a real token, so never in the repo).
+  - [x] End-to-end with 4 real jobs (Alasdere, Alihsanin Dam 1, Annemin Yeri, Armutluk Temel Abi), 2026-12-05.
+
+## Planned features (specs not yet implemented)
+- Driver login: profile picker + 4-digit code. `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`, plan `docs/superpowers/plans/2026-12-09-sofor-girisi.md`.
+- Weather dashboard (Open-Meteo + Windy embed, regional, no API key). `docs/superpowers/specs/2026-12-09-hava-durumu-design.md`, plan `docs/superpowers/plans/2026-12-09-hava-durumu.md`.
+- Finance Planlama tab (plan vs actual).
+- Automate copying next year's crop plan into the Sheet before September sowing (3.5).
+
+## Out of scope for v1
+Changing a job's field or type from the app · WhatsApp API automation · location history or background tracking · verifying completion by position (v2) · harvest yield/trailer data (v2) · XAG APC2 integration (tablet offline) · writing back to Mahsul Planı. (Stock and cost were built manager-only in finance, see 9.)
+
+## Known issues (collected from feature docs)
+- No automated whitelist key test for driver responses (1).
+- `konum_saniye` never reaches the client (7).
+- `onEdit` id assignment is not locked: duplicate `IE-` ids possible (4).
+- Undo window measured from different clocks on server and client (4).
+- Manager writes not queued offline (6, 8).
+- Privacy scan does not cover `olcum.js`, `tarla-ciz.js`, lazy manager scripts (9.1).
+- Finance responses cached by root SW (9.7, accepted).
+- Duplicated helpers: `esc` ×7, UUID ×4, haversine ×2, `bugunStr` ×3, `sayi` ×2 with different behaviour.
+
+## Next refactor candidates
+Shared helper module (`esc`, UUID, dates, haversine) · split `app.js`/`arayuz.js` into driver and manager files · fix the known issues above, each with a test.

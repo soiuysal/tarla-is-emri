@@ -1,0 +1,23 @@
+# apps-script/ — backend rules
+
+Container-bound Apps Script (V8) on the "Tarım Operasyon" Sheet, managed with `clasp`. Docs: `docs/features/01-platform-api.md`, `02-data-model.md`, `03-fields.md`, `04-work-orders.md`.
+
+## Conventions
+- All `.gs` files share one global namespace; there are no imports. Private helpers end with `_`.
+- Find tabs and columns via `SEKME` / `BASLIKLAR` (`Sabitler.gs`) + `indexOf`. Never hard-code column letters. New columns go at the **end** of a tab and of `BASLIKLAR`.
+- Read tabs with `sayfaSatirlari_`; do not add another `getLastRow` loop.
+- Every write action goes through `yaziEylemi_` (`EylemYazma.gs`): script lock, `istemci_islem_id` dedupe, `Kayitlar` entry.
+- A new action must be registered in `EYLEM_ROLLER` and `EYLEM_YONTEM` (`Api.gs`).
+- Responses: `{ok, hata?}` only, built field by field from the whitelist (01 §1.5). Never return a raw row. Manager-only fields only under `kimlik.rol === 'yonetici'`.
+- Dates: noon in the script timezone; "today" = Europe/Istanbul.
+- User text written to cells passes through `duzMetin_`.
+
+## Never
+- Open "2027 Mahsul Planı" for writing, or read its forbidden tabs/columns (02 §2.1).
+- Put file IDs, tokens, e-mails or keys in code. Use `PropertiesService` (`MAHSUL_PLANI_ID`, `GEOJSON_ID`, `TARIM_KLASOR_ID`, `YONETICI_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`).
+- Log tokens, codes or request bodies.
+
+## Test & deploy
+- `node --test "apps-script/test/*.test.js"` (from repo root; a bare folder path fails on Node 24). `yukle.js` loads listed `.gs` files into a `vm`; `duman.test.js` runs all `.gs` against a fake in-memory Sheet. Add a test for every new action.
+- Deploy: `cd apps-script && clasp push`, then `clasp deploy -i <existing deploymentId>`. Never create a new deployment: `API_URL` must not change. Explain each step to the owner in Turkish.
+- When a finance table is added, update `YEDEK_TABLOLARI_` in `YedekFinans.gs`.

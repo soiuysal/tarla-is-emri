@@ -1,0 +1,21 @@
+# web/ — frontend rules
+
+Static PWA served by GitHub Pages (whole `web/` folder is published, so nothing private goes here). Docs: `docs/features/05-driver-app.md`, `06-manager-app.md`, `07-location.md`, `08-offline-pwa.md`; finance: `js/finans/CLAUDE.md`.
+
+## Conventions
+- No framework, no build, no npm runtime deps. Plain HTML/CSS/JS; Leaflet from CDN.
+- Driver scripts load as classic scripts in `index.html` in this order: config → oturum → depo → api → kuyruk → konum → olcum → tarla-ciz → harita → arayuz → app. Each exposes one global (`Oturum`, `Api`, `Kuyruk`, …).
+- Manager-only scripts are **not** in `index.html`; `app.js` `betikYukle()` loads them on demand. Keep new manager code out of the driver bundle.
+- All visible text is Turkish. Identifiers ASCII. Touch targets ≥48 px, high contrast.
+- Driver writes go through `Kuyruk.ekle` (offline queue), never straight `Api.post`.
+- `config.js` holds only `API_URL`. No data files in the repo (GeoJSON, field lists, tokens).
+
+## Must not break
+- Driver files (`index.html`, `sw.js`, `app/arayuz/api/kuyruk/depo/harita/oturum/config/konum.js`) must never contain the words "finans" or "supabase" (`finans/test/gizlilik.test.mjs`).
+- When any file in `sw.js` `ONBELLEK_DOSYALARI` changes, bump `ONBELLEK_ADI` (`tarla-is-emri-vNN`).
+- Location is sent only while the page is visible and the toggle is on; only the last position is stored.
+
+## Test & deploy
+- Local preview: launch config `web-yerel` (python http.server, port 8765); mock data via `?mock=1` where supported. `node --test "test/*.test.js"` (repo root) for `olcum.js`.
+- Verify in the browser (driver `?s=`, manager `?y=`) before saying a UI change is done.
+- Deploy: push to `main` touching `web/**` triggers `.github/workflows/deploy-pages.yml`.

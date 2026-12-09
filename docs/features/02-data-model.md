@@ -1,0 +1,44 @@
+# 2. Data model & import
+
+**Purpose:** Where data lives, which source columns may be read, and how fields and inputs are imported without losing manual edits.
+
+**Files:** `apps-script/Sabitler.gs` (`SEKME`, `BASLIKLAR`: authoritative tab and column order), `Kurulum.gs`, `Menu.gs`, `IceAktarTarlalar.gs`, `IceAktarGirdiler.gs`, `TarlaKaynak.gs`, `Ozet.gs`. Test: `apps-script/test/ice-aktar.test.js`.
+
+## 2.1 Source: "2027 Mahsul Planı" (read-only)
+- File ID: Script Property `MAHSUL_PLANI_ID` (prompted on first run, `ozellikGetirVeSor_`), not in code. **Never write to it.** It is opened only by the import functions. Proof of no writes: its revision history stays unchanged.
+- Read **only** these tabs:
+  - **"Tarla Koordinatları"** (header row 1): A name (key), B crop 2027 (may be blank), D drawn area ha (the **only** area source: `alan_da = D × 10`, 1 decimal), G village, H ada, I parsel, J/K centre lat/lng, M encoded polyline (geometry fallback), O note (copied **only** to `ic_not`). Do not read E, F, L (formula), N. Build `yol_tarifi_url` from J/K (`yolTarifiUret_`), never from L.
+  - **"Girdi Tablosu"** (header row 5, data from row 6): A category (keep only Tohum, Gübre, Herbisit, Fungisit, İnsektisit, Yaprak gübresi; skip blank-category total rows and Yakıt, İşçilik, Makine, Hizmet), B name, C unit (drop the parenthesis: "kg (fiyat TL/ton)" → "kg"), E/F/G default dose per da for Buğday/Ayçiçeği/Kanola. **Never read D (price) or anything after G.**
+- **Never read by the operational import or anything driver-facing:** "Tarla Listesi" (owner-based areas, split fields), Kira Listesi, Kira Detay, Kira Ödemeleri, Masraf Defteri, Masraf Özeti, Özet, Maliyet, Nakit Akışı, Girdi Fiyatları.
+- Exception (owner permission, 2026-12-06): **manager-only** features may read Tarla Listesi and the Kira tabs, provided nothing from them can reach drivers. Add a leak check whenever you do.
+- Preferred geometry: GeoJSON on Drive (Tarım > 06 Harita ve Koordinatlar > `tarlalar_xfarm_2026-12-04.geojson`, ID in Script Property `GEOJSON_ID`; 109 polygons, ≤60 vertices, props `ad`, `mahsul_2027`, `alan_ha`). Column M polyline is the fallback.
+- Other Script Properties: `YONETICI_TOKEN`, `TARIM_KLASOR_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+
+## 2.2 Operasyon Sheet "Tarım Operasyon"
+In the same Drive folder; owner's account only, **never shared with drivers**, and it contains **no price, rent or owner columns**. Column order: `BASLIKLAR`. Non-obvious semantics:
+- **Tarlalar:** `tarla_id` (`T001`…, assigned once, never changes); `ad` (unique display name); `alan_da` (worked area, owner may correct it); `yol_tarifi_url` (owner may replace it with an entry point); `geometri` (GeoJSON geometry as a JSON string); `aktif` (Hayır = hidden on maps); `ic_not` (manager only); `kaynak` (see 2.3); `kaynak_ad` (source name of a renamed field).
+- **Girdiler:** no price column; the owner may add rows.
+- **Is_Turleri:** defaults İlaçlama İL, Gübreleme GÜ, Toprak işleme Tİ, Ekim EK, Hasat HS; `girdi_gerekir` Evet/Hayır. Extendable.
+- **Is_Emirleri:** see 4.2. System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
+- **Soforler:** `ad, telefon, token, aktif, link`. `link` is a formula so the owner can send it over WhatsApp.
+- **Konumlar:** one row per driver, overwritten (see 7.3).
+- **Kayitlar:** append-only audit log, used by undo and history.
+- **Ayarlar** (key/value): `yonetici_eposta`, `eposta_bildirimi`, `yenileme_saniye` (20), `konum_saniye` (60), `saat_dilimi` (Europe/Istanbul). The manager token is **not** here; it is the Script Property `YONETICI_TOKEN`.
+- New columns are appended at the end only. Code finds columns with `BASLIKLAR` + `indexOf`.
+
+## 2.3 Field import (`IceAktarTarlalar.gs`)
+- Re-running the import keeps existing `tarla_id`s and never overwrites a hand-corrected `alan_da` or `yol_tarifi_url`.
+- Dedupe: if the same (name, village, ada, parsel) appears more than once, keep the row that has a crop, skip the others and report them. This turned the expected 109 fields into **108** (≈1,127 da); `Kavak Erikli Trala-2` was an xFarm duplicate.
+- `kaynak` values (`TarlaKaynak.gs`): blank/xfarm = imported; `uygulama` = drawn in the app (import never deletes these, `icAktarKorunacakSatirlar_`); `sinir` = imported but boundary edited in the app (import keeps the geometry).
+- Renames survive re-import: matching is by `kaynak_ad || ad` (`icAktarDuzeltmeleriKoru_`).
+- 4 fields have no crop: `gultekinin mehmet bademin arkasi`, `kavak mehmet kazanin yer`, `kavak seralilarin yer`, `Kirlar Salih Yorgancinin Yer`. Doses are not auto-filled for them (see 4.2).
+
+## 2.4 Input import (`IceAktarGirdiler.gs`)
+Only the allowed categories and dose columns (2.1). Doses are interpreted as **input unit per dekar**.
+
+## 2.5 Menu "Operasyon" (`Menu.gs`)
+Import fields · Import inputs · New driver token (`Soforler.gs` `yeniSoforTokenUret`) · Today's summary (info dialog, `Ozet.gs` `bugununOzeti`).
+
+## Known issues
+- `tarlaSatiriniBul_` still matches by name; the rest of the code links by `tarla_id`.
+- `getLastRow`-based tab reads are repeated in several files although `sayfaSatirlari_` exists.

@@ -1,0 +1,29 @@
+# 8. Offline & PWA
+
+**Purpose:** Fields have weak signal. The driver app must open and accept actions offline, then sync.
+
+**Files:** `web/sw.js`, `web/manifest.json`, `web/js/kuyruk.js` (`Kuyruk`), `web/js/depo.js` (`Depo`), SW registration in `app.js`.
+
+## 8.1 Service worker (`sw.js`)
+- Network-first; cache name `ONBELLEK_ADI` (currently `tarla-is-emri-v14`). **Bump it whenever a precached file changes**, or phones keep old code.
+- `ONBELLEK_DOSYALARI` precaches driver files only (no manager or finance files).
+- Skips `script.google.com` and any request with an `authorization` or `apikey` header.
+- Registered at root scope, which causes the finance cache gap in 9.7.
+
+## 8.2 Local cache
+- Last successful `tarlalar` and `durum` responses are stored in localStorage (`Depo`, wrapped in try/catch).
+- Offline, the screen opens from this data with a banner: "Çevrimdışı — son güncelleme 10:42".
+- `tarlalar` is re-downloaded only when its `surum` hash changes.
+
+## 8.3 Outbox queue (`kuyruk.js`)
+- Every driver POST is first written to the localStorage queue with `istemci_islem_id` and `istemci_zamani`; the UI updates optimistically right away.
+- Retries every 15 s and on the `online` event.
+- An entry is dropped on **any** server response (including logical errors); only a network failure keeps it.
+- Pending counter at the top: "Gönderilmeyi bekliyor: 2".
+- If the server answers "already completed" (`zatenTamam`), local state is replaced with the server's and the driver is told.
+- Server-side dedupe by `istemci_islem_id` makes retries safe (1.4).
+
+## 8.4 Known gaps
+- Manager writes (except undo) and location updates bypass the queue.
+- Planned login change: queued items must carry the token captured at the time of the action (see 5.6 spec).
+- Two-phone sync test (completion visible on the other phone within 30 s) not yet done.

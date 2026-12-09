@@ -1,0 +1,55 @@
+# 4. Work orders (iş emri)
+
+**Purpose:** Shared job pool. Jobs are **not assigned to people**: every driver sees the same open list and they split the work in the field, sometimes on the same field together.
+
+**Files:** `apps-script/IsEmirleriOnEdit.gs`, `EylemYazma.gs`, `EylemDurum.gs`, `EylemIsOlustur.gs`, `EylemIsGuncelle.gs`, `EylemGecmis.gs`, `EylemOzet.gs`, `Ozet.gs`. Test: `apps-script/test/duman.test.js` (fake in-memory Sheet).
+
+**Depends on:** tabs `Is_Emirleri`, `Kayitlar`, `Tarlalar`, `Girdiler`, `Is_Turleri`, `Ayarlar`.
+
+## 4.1 Lifecycle
+- Statuses: Yapılacak → Başlandı → Yarım kaldı → Tamamlandı, or İptal. `ilerleme_yuzde` ∈ {0, 25, 50, 75, 100}.
+- Status cell is conditionally formatted red/yellow/green. The owner may change status by hand in the Sheet.
+- Dates are written at noon in the script timezone so the day cannot shift (`ogle`, `tarihDegeri`).
+- All "today" logic uses Europe/Istanbul even though the owner is in Munich.
+
+## 4.2 Sheet entry & `onEdit`
+- The owner fills `planlanan_tarih`, `tarla` (dropdown from Tarlalar!ad), `is_turu` (dropdown), `alt_tur` (free text: "pulluk", "2. ilaçlama"), `girdi_1..3` + `doz_1..3`, `plan_notu` (visible to drivers), optional `bitis_tarihi` (last day; blank = one-day job; driver visibility still uses `planlanan_tarih`).
+- `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it.
+- `alan_da` comes from Tarlalar; `toplam_ozet` reads like "Enforcer 0,28 L/da × 12,5 da = 3,5 L + …".
+- A dose is always **input unit / da**.
+
+## 4.3 Driver actions (POST, through `yaziEylemi_`)
+- `basla`: status Başlandı, adds the name to `baslayanlar` (no duplicates), first `baslama_zamani` only.
+- `yarim`: `yuzde` must be 25, 50 or 75, optional note. Status Yarım kaldı.
+- `tamamla`: status Tamamlandı, sets `tamamlayan`, `tamamlanma_zamani`. Writes the previous `ilerleme_yuzde` into `Kayitlar.deger` so undo can restore it. If already completed, it does not fail: `{ok:true, zatenTamam:true, tamamlayan, zaman}`. Two simultaneous `tamamla` calls record one completer.
+- `not_ekle`: overwrites `sofor_notu` with the latest note.
+
+## 4.4 Undo (`geri_al`, `geriAlIsle_`)
+- Reverts the last status change in `Kayitlar`.
+- A driver may undo only their **own** last action, within **30 minutes**. The manager may undo any.
+- The client shows "Geri al" for 30 min after completion (`app.js` `geriAlMumkunMu`).
+
+## 4.5 Manager create / update / cancel
+- `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
+- `is_guncelle` / `is_iptal`: take one or many ids (`is_idler`) and affect **only jobs still in Yapılacak**. `is_guncelle` validates every row before writing any and writes only the fields that were sent.
+- Jobs created together share the `is_olustur` `islem_id` in `Kayitlar` (`isGruplari_`); `durum` with `tumu=1` returns it as `grup_id`.
+- Editing from the field detail affects only that field's job.
+- Out of scope: changing a job's field or job type from the app.
+
+## 4.6 Visibility (`eylemDurum_`)
+- Driver sees: status Yapılacak, Başlandı or Yarım kaldı with `planlanan_tarih <= today` (unfinished jobs stay open), plus jobs completed **today** (shown green).
+- Hidden from drivers: future dates and İptal.
+- Manager: same by default, plus date filters and `tumu=1` (whole season).
+
+## 4.7 E-mail notification
+- After `tamamla`, if `Ayarlar.eposta_bildirimi = Evet`, `MailApp` sends a short mail to `yonetici_eposta`: "Ahmet — Alasdere — İlaçlama tamamlandı (14:32)".
+- No UI toggle yet; the owner edits `Ayarlar`.
+
+## 4.8 History & summary (manager)
+- `gecmis`: full `Kayitlar` history of one job, shown on the manager job card.
+- `ozet`: today's counts and completed jobs per driver.
+
+## Known issues
+- `onEdit` `sonrakiIsId_` runs without the script lock; together with `isOlusturIsle_` (`sonIsNo_`) it can produce duplicate `IE-` ids.
+- Undo window: the server counts 30 min from `Kayitlar.zaman` (arrival), the client from `tamamlanma_zamani` (tap time). They disagree after an offline sync.
+- `eylemOzet_` and `bugununOzeti` duplicate the same counting logic.
