@@ -798,6 +798,7 @@ var Uygulama = (function () {
 
 document.addEventListener('DOMContentLoaded', function () {
   Uygulama.baslat();
+  if (Oturum.gecerliMi()) HavaWidget.baslat();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* yoksay */ });
   }
