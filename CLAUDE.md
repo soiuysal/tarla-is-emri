@@ -216,7 +216,7 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 | `gecmis` | GET | yönetici | `is_id`. O iş emrinin `Kayitlar`'daki tam değişiklik geçmişi (yönetici ekranı iş kartında) |
 
 - `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` (POST) ve `tarla_isleri` (GET) yalnız yöneticidedir. `tarla_duzenle` adı ve/veya sınırı değiştirir; açık iş emirlerinin alanını ve toplamlarını yeniler, tamamlanan ve iptal işler eski alanla kalır.
-- `is_secenekleri` (GET), `is_olustur` ve `is_iptal` (POST) yalnız yöneticidedir. `is_olustur` seçilen tarlaların her birine bir iş emri yazar; dozu boş girdi tarlanın mahsulüne göre dolar. `durum` yöneticide `tumu=1` ile tüm işleri döndürür.
+- `is_secenekleri` (GET), `is_olustur`, `is_guncelle` ve `is_iptal` (POST) yalnız yöneticidedir. Güncelleme ve iptal bir ya da birden fazla iş alır (`is_idler`), yalnız başlanmamış işleri etkiler ve güncellemede yalnız gönderilen alanlar değişir. Birlikte açılan işler `Kayitlar`'daki ortak `is_olustur` işlem kimliğiyle tanınır (`durum` + `tumu=1` yanıtında `grup_id`). `is_olustur` seçilen tarlaların her birine bir iş emri yazar; dozu boş girdi tarlanın mahsulüne göre dolar. `durum` yöneticide `tumu=1` ile tüm işleri döndürür.
 - Her POST bir `istemci_islem_id` (UUID) taşır. Aynı id ikinci kez gelirse işlem tekrarlanmaz ve önceki sonuç döner. Bu, çevrimdışı kuyruktan gelen tekrar denemeleri için gerekli.
 - Her durum değişikliği `Kayitlar`'a yazılır.
 - `tamamla` sonrasında `eposta_bildirimi = Evet` ise `MailApp` ile yöneticiye kısa e-posta gider: "Ahmet — Alasdere — İlaçlama tamamlandı (14:32)".
@@ -284,12 +284,12 @@ Yöneticiye giden iş emrinde ayrıca `bitis_tarihi` vardır; şoföre gönderil
 
 Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma** yapılır, planlama Sheet'te kalır.
 - Tüm şoförlerin konumları isim etiketli noktalar olarak gösterilir, son görülme süresiyle: "Ahmet · 2 dk önce". 15 dakikadan eskiyse gri, 2 saatten eskiyse gizli.
-- Tarih filtresi: Bugün (varsayılan) / Yarın / Bu hafta / Seçilen tarih.
+- Tarih filtresi: Bugün (varsayılan) / Yarın / Bu hafta / Tümü (tarihe bakmadan tüm sezon, tamamlananlar yeşil, iptaller hariç) / Seçilen tarih.
 - Özet paneli: toplam iş, yapılacak, devam eden, biten; şoför başına bugün biten iş sayısı; kalan toplam dekar.
 - İş kartında ek olarak tam geçmiş (`Kayitlar`'dan) gösterilir.
 - Sheet'i açan bir link butonu.
 - **Seç** modu (`js/yonetici-secim.js`): tarlaları haritadan seçip toplam ve mahsul dağılımını görür; ürün planını topluca yazar (veritabanı, `tarla_mahsul_gecmisi`; bir yılda art arda en çok 3 ürün, `sira`; bu sezonun 1. ürünü buradan yazılmaz) ya da seçilenlere toplu iş emri açar. Bu sezonun mahsulü Mahsul Planı'ndan gelmeye devam eder. **Eylül ekiminden önce gelecek yıl planının Sheet'teki mahsule alınması gerekir** (harita rengi ve hazır dozlar oraya bakar; henüz otomatik değil).
-- **Faaliyetler** sekmesi (`js/yonetici-faaliyet.js`): planlanan, devam eden, tamamlanan ve iptal işler; başlanmamış iş iptal edilebilir.
+- **Faaliyetler** sekmesi (`js/yonetici-faaliyet.js`): planlanan, devam eden, tamamlanan ve iptal işler; birlikte açılanlar tek satırda toplanır. Başlanmamış iş tek tek ya da grup olarak düzenlenip (`js/yonetici-duzenle.js`: tarih, alt tür, girdi/doz, not) iptal edilebilir. Tarla detayındaki düzenleme yalnız o tarlanın işini etkiler.
 
 ---
 
@@ -375,7 +375,7 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 
 ## 14. v1 kapsamı dışında (yapma)
 
-- Uygulama içinden var olan iş emrini düzenleme (yönetici ekranında toplu iş açma ve iptal var, bkz. bölüm 9; düzenleme Sheet'te kalır)
+- Uygulama içinden iş emrinin tarlasını ya da iş türünü değiştirme (diğer alanlar yönetici ekranında düzenlenir, bkz. bölüm 9)
 - WhatsApp API ile otomatik mesaj
 - Konum geçmişi ya da arka planda sürekli takip
 - "Tamamlandı" anındaki konumla doğrulama (v2 adayı)

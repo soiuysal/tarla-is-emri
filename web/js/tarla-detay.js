@@ -44,7 +44,8 @@ var TarlaDetay = (function () {
     kap().innerHTML = '';
   }
 
-  // secenek: { gecmisHtml(isId, cb), mahsulDegisti(tarlaId, mahsul), tarlaDegisti(tarlaId), toast(metin, tur) }
+  // secenek: { gecmisHtml(isId, cb), isDuzenle(isler, adlar, bitti), isDegisti(), mahsulDegisti(tarlaId, mahsul),
+  //            tarlaDegisti(tarlaId), toast(metin, tur) }
   function ac(tarla, secenek) {
     haritayiKaldir();
     acikTarlaId = tarla.tarla_id;
@@ -688,7 +689,9 @@ var TarlaDetay = (function () {
         '<div class="td-alt">' + esc(i.planlanan_tarih) + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + ' · ' + esc(i.durum) + (i.tamamlayan ? ' · ' + esc(i.tamamlayan) : '') + '</div>' +
         (girdiler ? '<div class="td-alt">' + girdiler + '</div>' : '') +
         '<div class="gecmis-liste gizli"></div></div>' +
-        '<button type="button" class="td-sil" data-is="' + esc(i.is_id) + '">Geçmiş</button></li>';
+        '<div class="td-is-eylem"><button type="button" class="td-sil" data-is="' + esc(i.is_id) + '">Geçmiş</button>' +
+        (i.durum === 'Yapılacak' ? '<button type="button" class="td-sil" data-duzenle="' + esc(i.is_id) + '">Düzenle</button>' +
+          '<button type="button" class="td-sil td-iptal" data-iptal="' + esc(i.is_id) + '">İptal et</button>' : '') + '</div></li>';
     }).join('') + '</ul>' +
       (isler.length > 3 ? '<button type="button" class="td-sil td-sil-genis td-notr td-tumu">Tümünü gör (' + isler.length + ')</button>' : '');
     var tumu = el.querySelector('.td-tumu');
@@ -698,13 +701,51 @@ var TarlaDetay = (function () {
     });
     el.querySelectorAll('[data-is]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var liste = b.parentNode.querySelector('.gecmis-liste');
+        var liste = b.closest('.td-is').querySelector('.gecmis-liste');
         if (!liste.classList.contains('gizli')) { liste.classList.add('gizli'); return; }
         liste.classList.remove('gizli');
         liste.textContent = 'Yükleniyor…';
         ctx.secenek.gecmisHtml(b.getAttribute('data-is'), function (html) { liste.innerHTML = html; });
       });
     });
+
+    // Buradaki degisiklik yalniz bu tarlanin isini etkiler.
+    function isBul(id) { return isler.filter(function (i) { return i.is_id === id; })[0]; }
+    el.querySelectorAll('[data-duzenle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = ctx.tarla.tarla_id;
+        ctx.secenek.isDuzenle([isBul(b.getAttribute('data-duzenle'))], [ctx.tarla.ad], function () { islerYenile(id); });
+      });
+    });
+    el.querySelectorAll('[data-iptal]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var is = isBul(b.getAttribute('data-iptal'));
+        if (!window.confirm(is.is_turu + ' (' + is.planlanan_tarih + ') iptal edilsin mi?')) return;
+        var id = ctx.tarla.tarla_id;
+        var secenek = ctx.secenek;
+        b.disabled = true;
+        Api.post('is_iptal', { is_id: is.is_id, istemci_islem_id: 'iptal-' + is.is_id + '-' + Date.now() }).then(function (y) {
+          if (!y.ok) {
+            b.disabled = false;
+            secenek.toast(y.hata === 'is_baslamis' ? 'Bu iş başlamış, iptal edilemez.' : 'İptal edilemedi (' + y.hata + ').', 'hata');
+            return;
+          }
+          secenek.toast('İş iptal edildi.', 'bilgi');
+          secenek.isDegisti();
+          islerYenile(id);
+        }).catch(function () {
+          b.disabled = false;
+          secenek.toast('Bağlantı yok, iptal edilmedi.', 'hata');
+        });
+      });
+    });
+  }
+
+  function islerYenile(id) {
+    if (acikTarlaId !== id) return;
+    TarlaVeri.isler(id).then(function (y) {
+      if (acikTarlaId === id) islerCiz(y.isler);
+    }).catch(function () { /* liste eski haliyle kalir */ });
   }
 
   return { ac: ac, kapat: kapat, sezonYili: sezonYili };

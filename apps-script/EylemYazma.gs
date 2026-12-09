@@ -28,6 +28,7 @@ function yaziEylemi_(eylem, params, kimlik) {
       case 'tarla_duzenle': return tarlaDuzenleIsle_(params, kimlik);
       case 'is_olustur': return isOlusturIsle_(params, kimlik);
       case 'is_iptal': return isIptalIsle_(params, kimlik);
+      case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
       default: return { ok: false, hata: 'bilinmeyen_eylem' };
     }
   } finally {

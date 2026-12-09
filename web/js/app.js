@@ -429,6 +429,8 @@ var Uygulama = (function () {
       var pazar = new Date(pazartesi); pazar.setDate(pazar.getDate() + 6);
       return { baslangic: yTarihStr(pazartesi), bitis: yTarihStr(pazar), etiket: 'Bu hafta' };
     }
+    // Tum sezon: tarihe bakilmaz (iptaller haric), durum rengiyle gorunur.
+    if (hal.yoneticiTarihAnahtari === 'tumu') return { tumu: true, etiket: 'Tümü' };
     if (hal.yoneticiTarihAnahtari === 'sec') {
       var secili = hal.yoneticiSeciliTarih || yTarihStr(simdi);
       return { baslangic: secili, bitis: secili, etiket: secili };
@@ -502,6 +504,8 @@ var Uygulama = (function () {
         gecmisHtml: function (isId, cb) {
           yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
         },
+        isDuzenle: faaliyetDuzenle,
+        isDegisti: faaliyetlerDegisti,
         // Haritadaki mahsul rengi Sheet'ten gelir. Yalniz uygulamada cizilen
         // tarlalar guncellenir; digerlerinde sunucu reddeder, sorun degil.
         mahsulDegisti: function (tarlaId, mahsul) {
@@ -568,7 +572,8 @@ var Uygulama = (function () {
       return;
     }
     var aralik = yoneticiTarihAraligi();
-    Api.get('durum', { baslangic: aralik.baslangic, bitis: aralik.bitis }).then(function (yanit) {
+    var sorgu = aralik.tumu ? { tumu: '1' } : { baslangic: aralik.baslangic, bitis: aralik.bitis };
+    Api.get('durum', sorgu).then(function (yanit) {
       if (!yanit.ok) {
         document.getElementById('yonetici-ozet-satir').textContent = yanit.hata === 'yetkisiz'
           ? 'Yönetici bağlantısı geçersiz: linkteki ?y= kodunu kontrol et.'
@@ -576,7 +581,9 @@ var Uygulama = (function () {
         yoneticiPlanlaDurumPoll();
         return;
       }
-      hal.yoneticiIsEmirleri = yanit.is_emirleri;
+      hal.yoneticiIsEmirleri = aralik.tumu
+        ? yanit.is_emirleri.filter(function (i) { return i.durum !== 'İptal'; })
+        : yanit.is_emirleri;
       hal.konumlar = yanit.konumlar || [];
       hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
       Arayuz.sheetLinkAyarla(yanit.sheet_url || null);
@@ -658,8 +665,25 @@ var Uygulama = (function () {
     });
   }
 
+  // Bir is degisti: harita ve (aciksa) faaliyet listesi tazelenir.
+  function faaliyetlerDegisti() {
+    yoneticiDurumuYukle(false);
+    if (hal.faaliyet) hal.faaliyet.yukle();
+  }
+
+  function faaliyetDuzenle(isler, adlar, bitti) {
+    betikYukle('js/yonetici-duzenle.js').then(function () {
+      IsDuzenle.ac({
+        isler: isler, adlar: adlar, toast: Arayuz.toastGoster,
+        bitti: function () {
+          faaliyetlerDegisti();
+          if (bitti) bitti();
+        }
+      });
+    }).catch(function () { Arayuz.toastGoster('Düzenleme açılamadı, internetini kontrol et.', 'hata'); });
+  }
+
   function yoneticiSekmeleriniBagla() {
-    var faaliyet = null;
     var butonlar = document.querySelectorAll('#yonetici-sekme-bar .sekme-buton');
     butonlar.forEach(function (b) {
       b.addEventListener('click', function () {
@@ -670,19 +694,20 @@ var Uygulama = (function () {
         yoneticiKartiKapat();
         if (sekme === 'harita') { HaritaYonetici.boyutGuncelle(); return; }
         betikYukle('js/yonetici-faaliyet.js').then(function () {
-          if (!faaliyet) {
-            faaliyet = YoneticiFaaliyet.baglan({
+          if (!hal.faaliyet) {
+            hal.faaliyet = YoneticiFaaliyet.baglan({
               kap: document.getElementById('yonetici-faaliyetler'),
               tarla: function (id) { return hal.tarlalarMap[id]; },
               gecmisHtml: function (isId, cb) {
                 yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
               },
               detayAc: yoneticiDetayAc,
+              duzenle: faaliyetDuzenle,
               toast: Arayuz.toastGoster,
               degisti: function () { yoneticiDurumuYukle(false); }
             });
           }
-          faaliyet.yukle();
+          hal.faaliyet.yukle();
         }).catch(function () { Arayuz.toastGoster('Faaliyetler açılamadı, internetini kontrol et.', 'hata'); });
       });
     });

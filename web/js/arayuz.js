@@ -194,6 +194,7 @@ var Arayuz = (function () {
     { anahtar: 'bugun', etiket: 'Bugün' },
     { anahtar: 'yarin', etiket: 'Yarın' },
     { anahtar: 'hafta', etiket: 'Bu hafta' },
+    { anahtar: 'tumu', etiket: 'Tümü' },
     { anahtar: 'sec', etiket: 'Tarih seç' }
   ];
 
@@ -407,7 +408,7 @@ var Arayuz = (function () {
   // gecmis; CLAUDE.md bolum 9) ----
   var GECMIS_EYLEM_METNI = {
     basla: 'başlattı', yarim: 'yarım bildirdi', tamamla: 'tamamladı',
-    geri_al: 'geri aldı', not_ekle: 'not ekledi', is_olustur: 'işi oluşturdu', is_iptal: 'iptal etti'
+    geri_al: 'geri aldı', not_ekle: 'not ekledi', is_olustur: 'işi oluşturdu', is_iptal: 'iptal etti', is_guncelle: 'işi güncelledi'
   };
 
   function yoneticiKartGoster(ctx) {
@@ -487,7 +488,7 @@ var Arayuz = (function () {
     return kayitlar.map(function (k) {
       var metin = esc(k.sofor || '') + ' ' + (GECMIS_EYLEM_METNI[k.eylem] || esc(k.eylem));
       if (k.onceki_durum && k.yeni_durum) metin += ' (' + esc(k.onceki_durum) + ' → ' + esc(k.yeni_durum) + ')';
-      else if (k.eylem === 'not_ekle' && k.deger) metin += ': ' + esc(k.deger);
+      else if ((k.eylem === 'not_ekle' || k.eylem === 'is_guncelle') && k.deger) metin += ': ' + esc(k.deger);
       return '<div class="gecmis-satir">' + saatVeTarihStr(k.zaman) + ' — ' + metin + '</div>';
     }).join('');
   }

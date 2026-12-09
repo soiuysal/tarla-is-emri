@@ -35,6 +35,9 @@ function eylemDurum_(params, kimlik) {
     baslangic: params.baslangic, bitis: params.bitis || params.baslangic
   } : null;
 
+  // Faaliyetler ekrani birlikte acilan isleri tek satirda gosterir.
+  var gruplar = kimlik.rol === 'yonetici' && params.tumu ? isGruplari_() : null;
+
   var isEmirleri = [];
   veriler.forEach(function (row) {
     var durum = row[baslik.indexOf('durum')] || 'Yapılacak';
@@ -93,6 +96,7 @@ function eylemDurum_(params, kimlik) {
     };
     // Bitis tarihi yalniz yoneticiye gider (bolum 7.3).
     if (kimlik.rol === 'yonetici') isEmri.bitis_tarihi = sonGun > tarihStr ? sonGun : '';
+    if (gruplar) isEmri.grup_id = gruplar[isEmri.is_id] || '';
     isEmirleri.push(isEmri);
   });
 

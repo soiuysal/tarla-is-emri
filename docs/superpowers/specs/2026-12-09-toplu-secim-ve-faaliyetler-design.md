@@ -60,3 +60,10 @@ Eylül 2027 ekiminden önce 2028 planı "bu sezon"a alınmalı: harita rengi ve 
 
 - Faaliyete istege bagli bitis tarihi (`Is_Emirleri.bitis_tarihi`). Sofor ekrani degismez.
 - Bir tarlada ayni yil art arda birden fazla urun (Iso: "art arda"; yan yana bolme yok). `tarla_mahsul_gecmisi.sira` 1-3, goc 013. Harita rengi ve hazir dozlar 1. urune gore.
+
+## Ek (2026-12-09): grup ve tek is duzenleme (Iso onayladi)
+
+- Birlikte acilan isler Faaliyetler'de tek satir; grup ya da tek is duzenlenir / iptal edilir, ikisi de acik.
+- Tarla detayindaki duzenleme yalniz o isi etkiler. Toplu duzenleme yalniz degistirilen alanlari yazar; tek tek yapilan degisiklikler korunur.
+- Duzenlenen: tarih araligi, alt tur, girdi/doz, not. Yalniz baslanmamis isler. Silme = iptal.
+- Grup, Kayitlar'daki is_olustur islem kimliginden turetilir; Sheet'e sutun eklenmez.

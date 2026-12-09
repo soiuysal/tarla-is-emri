@@ -1,5 +1,5 @@
-// is_secenekleri, is_olustur, is_iptal (yalniz yonetici): yonetici ekranindan
-// secilen tarlalara toplu is emri acma ve baslanmamis isi iptal etme.
+// is_secenekleri, is_olustur (yalniz yonetici): yonetici ekranindan secilen
+// tarlalara toplu is emri acma. Degistirme ve iptal: EylemIsGuncelle.gs.
 
 var IS_OLUSTUR_EN_COK_TARLA = 200;
 var IS_ALT_TUR_EN_COK = 60;
@@ -168,17 +168,4 @@ function isOlusturIsle_(params, kimlik) {
     kayitEkle_(r[baslik.indexOf('is_id')], kimlik.ad, 'is_olustur', '', 'Yapılacak', '', params.istemci_islem_id);
   });
   return { ok: true, adet: satirlar.length };
-}
-
-// Yalniz henuz baslanmamis is iptal edilir. yaziEylemi_ kilidi altinda.
-function isIptalIsle_(params, kimlik) {
-  var bulunan = isEmriSatiriBul_(params.is_id);
-  if (!bulunan) return { ok: false, hata: 'is_bulunamadi' };
-  var baslik = bulunan.baslik, sheet = bulunan.sheet, satirNo = bulunan.satirNo;
-  var durum = bulunan.veri[baslik.indexOf('durum')] || 'Yapılacak';
-  if (durum !== 'Yapılacak') return { ok: false, hata: 'is_baslamis' };
-  sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue('İptal');
-  sheet.getRange(satirNo, baslik.indexOf('son_guncelleme') + 1).setValue(new Date());
-  kayitEkle_(params.is_id, kimlik.ad, 'is_iptal', durum, 'İptal', '', params.istemci_islem_id);
-  return { ok: true };
 }

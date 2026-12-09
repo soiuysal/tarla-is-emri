@@ -190,3 +190,62 @@ test('tek gunluk iste bitis tarihi bos kalir', () => {
   g.isOlusturIsle_(istek({ bitis_tarihi: '2030-03-05' }), { ad: 'Y' });
   assert.strictEqual(oku('Is_Emirleri', 3, 'bitis_tarihi'), '');
 });
+
+const Y = { rol: 'yonetici', ad: 'Y' };
+
+test('birlikte acilan isler ayni grupta gorunur; sofore grup gitmez', () => {
+  const { g } = kur();
+  g.isOlusturIsle_(istek(), Y);
+  const tumu = g.eylemDurum_({ tumu: '1' }, Y).is_emirleri;
+  const grup = (id) => tumu.filter((i) => i.is_id === id)[0].grup_id;
+  assert.strictEqual(grup('IE-0003'), 'b1');
+  assert.strictEqual(grup('IE-0004'), 'b1');
+  assert.strictEqual(grup('IE-0001'), '');
+  assert.ok(g.eylemDurum_({}, { rol: 'sofor', ad: 'S' }).is_emirleri.every((i) => !('grup_id' in i)));
+});
+
+test('is_guncelle: yalniz gonderilen alan degisir, bireysel degisiklik korunur', () => {
+  const { g, sayfalar, oku } = kur();
+  sayfalar.Tarlalar.d[1][2] = 'Buğday';
+  g.isOlusturIsle_(istek(), Y);
+  // Tek isin notu ayrica degisir.
+  assert.strictEqual(g.isGuncelleIsle_({ is_id: 'IE-0004', plan_notu: 'yalniz bu', istemci_islem_id: 'g1' }, Y).adet, 1);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'plan_notu'), 'not');
+  // Grup tarihi degisince notlar oldugu gibi kalir.
+  const y = g.isGuncelleIsle_({ is_idler: ['IE-0003', 'IE-0004'], planlanan_tarih: '2030-04-01', bitis_tarihi: '2030-04-09', istemci_islem_id: 'g2' }, Y);
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 2, atlanan: 0 }));
+  assert.strictEqual(oku('Is_Emirleri', 3, 'plan_notu'), 'not');
+  assert.strictEqual(oku('Is_Emirleri', 4, 'plan_notu'), 'yalniz bu');
+  const isler = g.eylemDurum_({ tumu: '1' }, Y).is_emirleri.filter((i) => i.grup_id === 'b1');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(isler.map((i) => [i.planlanan_tarih, i.bitis_tarihi]))),
+    [['2030-04-01', '2030-04-09'], ['2030-04-01', '2030-04-09']]);
+});
+
+test('is_guncelle: bos doz isin dozunu korur, yeni girdi mahsulden dolar, toplam yenilenir', () => {
+  const { g, sayfalar, oku } = kur();
+  sayfalar.Tarlalar.d[1][2] = 'Buğday';
+  g.isOlusturIsle_(istek({ girdiler: [] }), Y);
+  g.isGuncelleIsle_({ is_idler: ['IE-0003', 'IE-0004'], girdiler: [{ ad: 'Ilac', doz: '' }], istemci_islem_id: 'g3' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'doz_1'), 3);
+  assert.strictEqual(oku('Is_Emirleri', 4, 'doz_1'), '');
+  assert.strictEqual(oku('Is_Emirleri', 3, 'toplam_ozet'), 'Ilac 3 L/da x 10 da = 30 L');
+  g.isGuncelleIsle_({ is_id: 'IE-0003', girdiler: [{ ad: 'Ilac', doz: 5 }], istemci_islem_id: 'g4' }, Y);
+  g.isGuncelleIsle_({ is_idler: ['IE-0003', 'IE-0004'], girdiler: [{ ad: 'Ilac', doz: '' }], istemci_islem_id: 'g5' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'doz_1'), 5);
+});
+
+test('is_guncelle ve toplu iptal baslanan ise dokunmaz; gecersiz istek hic yazmaz', () => {
+  const { g, oku } = kur();
+  const hata = (p) => g.isGuncelleIsle_(Object.assign({ is_id: 'IE-0001', istemci_islem_id: 'g6' }, p), Y).hata;
+  assert.strictEqual(hata({}), 'degisiklik_yok');
+  assert.strictEqual(hata({ planlanan_tarih: '' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ bitis_tarihi: '2025-01-01' }), 'bitis_gecersiz');
+  assert.strictEqual(hata({ girdiler: [{ ad: 'Yok' }] }), 'girdi_gecersiz');
+  assert.strictEqual(hata({ is_id: 'IE-9999', plan_notu: 'x' }), 'is_bulunamadi');
+  const y = g.isGuncelleIsle_({ is_idler: ['IE-0001', 'IE-0002'], plan_notu: 'x', istemci_islem_id: 'g7' }, Y);
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
+  assert.strictEqual(oku('Is_Emirleri', 2, 'plan_notu'), '');
+  const iptal = g.isIptalIsle_({ is_idler: ['IE-0001', 'IE-0002'], istemci_islem_id: 'g8' }, Y);
+  assert.strictEqual(JSON.stringify(iptal), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
+  assert.strictEqual(oku('Is_Emirleri', 2, 'durum'), 'Tamamlandı');
+});
