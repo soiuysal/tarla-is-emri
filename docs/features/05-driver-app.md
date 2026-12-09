@@ -38,8 +38,12 @@
 - Offline banner and pending counter: see 8.
 
 ## 5.6 Login
-- Today: personal link `?s=<token>` sent over WhatsApp.
-- Planned (moving to an app): one shared link + "Kimsin?" profile picker + 4-digit code; queued actions keep the token of the moment they were made. Spec: `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`, plan `docs/superpowers/plans/2026-12-09-sofor-girisi.md`.
+- One shared link (`?s=sofor`) → "Kimsin?" profile picker → 4-digit code on an on-screen keypad (`sofor-giris.js`). The session is remembered on the device.
+- Avatars: `web/img/soforler/<slug>.webp` if present, else a coloured initial.
+- Profile list is cached; with no cache and no signal the screen says so and offers retry. A late response never replaces the keypad.
+- "Ben <ad> değilim" (`app.js` `cikisYap`) deletes that driver's location, forgets location consent, cached `durum` and the greeting, then shows the picker. The same happens when the server answers `yetkisiz`.
+- Queued actions keep the token of the moment they were made (8.3).
+- Spec: `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`.
 
 ## Known issues
 - `arayuz.js` and `app.js` mix driver and manager code; candidates to split by role.

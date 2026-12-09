@@ -14,8 +14,8 @@ var Api = (function () {
     return fetch(getUrl(action, ekParams)).then(function (r) { return r.json(); });
   }
 
-  function post(action, params) {
-    var govde = Object.assign({ action: action, token: Oturum.token() }, params || {});
+  function post(action, params, token) {
+    var govde = Object.assign({ action: action, token: token !== undefined ? token : Oturum.token() }, params || {});
     return fetch(AYARLAR_CONFIG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -23,5 +23,20 @@ var Api = (function () {
     }).then(function (r) { return r.json(); });
   }
 
-  return { get: get, post: post };
+  function getGenel(action, ekParams) {
+    var p = new URLSearchParams(ekParams || {});
+    p.set('action', action);
+    return fetch(AYARLAR_CONFIG.API_URL + '?' + p.toString()).then(function (r) { return r.json(); });
+  }
+
+  function postGenel(action, params) {
+    var govde = Object.assign({ action: action }, params || {});
+    return fetch(AYARLAR_CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(govde)
+    }).then(function (r) { return r.json(); });
+  }
+
+  return { get: get, post: post, getGenel: getGenel, postGenel: postGenel };
 })();

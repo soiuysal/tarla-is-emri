@@ -23,7 +23,7 @@ var BASLIKLAR = {
     'alan_da', 'toplam_ozet', 'plan_notu', 'durum', 'ilerleme_yuzde',
     'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani',
     'sofor_notu', 'son_guncelleme', 'tarla_id', 'bitis_tarihi'],
-  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link'],
+  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
   Ayarlar: ['anahtar', 'deger']
@@ -33,6 +33,9 @@ var BASLIKLAR = {
 // yazdigi "gri + uyari korumali" kolonlar (bolum 6.4).
 var IS_EMIRLERI_SISTEM_KOLONLARI = ['is_id', 'alan_da', 'toplam_ozet', 'ilerleme_yuzde',
   'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu', 'son_guncelleme', 'tarla_id'];
+
+var GIRIS_MAX_DENEME = 5;
+var GIRIS_KILIT_SANIYE = 60;
 
 var AYARLAR_VARSAYILAN = {
   yonetici_eposta: 'iuysal473@gmail.com',

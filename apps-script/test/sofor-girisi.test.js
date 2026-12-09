@@ -1,0 +1,230 @@
+// Sofor girisi (profil+kod) eylemleri, kaba kuvvet kilidi ve sheet basligi
+// tamamlama icin testler.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+function sahteSayfa(ad, satirlar) {
+  const d = satirlar.map((r) => r.slice());
+  const bicimler = {};
+  const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
+  const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
+  return {
+    d,
+    bicimler,
+    getName: () => ad,
+    getLastRow: () => d.length,
+    getMaxColumns: () => 26,
+    getMaxRows: () => 1000,
+    appendRow: (r) => d.push(r.slice()),
+    getRange(satir, sutun, ns = 1, nc = 1) {
+      const aralik = {
+        getSheet: () => this,
+        getRow: () => satir,
+        getColumn: () => sutun,
+        getNumRows: () => ns,
+        getNumColumns: () => nc,
+        getValue: () => hucre(satir - 1, sutun - 1),
+        getValues: () => Array.from({ length: ns }, (_, i) => Array.from({ length: nc }, (_, j) => hucre(satir - 1 + i, sutun - 1 + j))),
+        setValue(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
+        setValues(v) { v.forEach((r, i) => r.forEach((x, j) => yaz(satir - 1 + i, sutun - 1 + j, x))); return aralik; },
+        setFormula(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
+        setNumberFormat(b) { bicimler[satir + ',' + sutun] = b; return aralik; },
+        setFontWeight: () => aralik,
+        setBackground: () => aralik
+      };
+      return aralik;
+    }
+  };
+}
+
+function sahteCache() {
+  const veri = {};
+  return {
+    get: (k) => (k in veri ? veri[k] : null),
+    put: (k, v) => { veri[k] = v; },
+    remove: (k) => { delete veri[k]; }
+  };
+}
+
+// cache tek bir instance olarak uretilir ve kur()'un dondurdugu g.CacheService.getScriptCache()
+// her cagrildiginda AYNI nesneyi dondurur (gercek CacheService'in davranisi budur; testte de
+// ayni nesne olmazsa deneme sayaci ve kilit durumu cagrilar arasinda kaybolur).
+function kur(soforSatirlari) {
+  const sayfalar = {};
+  const cache = sahteCache();
+  const kilit = { tutuluyor: false, alinamaz: false };
+  const g = vm.createContext({
+    console,
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad] }), getUi: () => ({}) },
+    CacheService: { getScriptCache: () => cache },
+    Logger: { log: () => {} },
+    LockService: { getScriptLock: () => ({
+      tryLock: () => { if (kilit.alinamaz) return false; kilit.tutuluyor = true; return true; },
+      releaseLock: () => { kilit.tutuluyor = false; }
+    }) }
+  });
+  const kok = path.join(__dirname, '..');
+  fs.readdirSync(kok).filter((f) => f.endsWith('.gs')).forEach((f) => {
+    vm.runInContext(fs.readFileSync(path.join(kok, f), 'utf8'), g, { filename: f });
+  });
+  const B = JSON.parse(JSON.stringify(g.BASLIKLAR));
+  const satir = (o) => B.Soforler.map((k) => (o[k] === undefined ? '' : o[k]));
+  sayfalar.Soforler = sahteSayfa('Soforler', [B.Soforler].concat((soforSatirlari || []).map(satir)));
+  return { g, sayfalar, cache, kilit };
+}
+
+test('basliklariYazCiz_: var olan (kod kolonu henuz olmayan) sayfada eksik basliklari sona ekler, veriyi bozmaz', () => {
+  const { g } = kur();
+  const eskiSayfa = sahteSayfa('Soforler', [
+    ['ad', 'telefon', 'token', 'aktif', 'link'],
+    ['Hüsnü', '', 'tok1', 'Evet', '']
+  ]);
+  g.basliklariYazCiz_(eskiSayfa, g.BASLIKLAR.Soforler); // ['ad','telefon','token','aktif','link','kod']
+  assert.strictEqual(eskiSayfa.d[0][5], 'kod');
+  assert.deepStrictEqual(eskiSayfa.d[1], ['Hüsnü', '', 'tok1', 'Evet', '']); // veri satiri bozulmadi
+});
+
+test('girisKilitliMi_/girisDenemesiKaydet_: 5 yanlistan sonra 60sn kilitlenir', () => {
+  const { g } = kur();
+  for (let i = 0; i < 4; i++) g.girisDenemesiKaydet_('Hüsnü');
+  assert.strictEqual(g.girisKilitliMi_('Hüsnü').kilitli, false);
+  g.girisDenemesiKaydet_('Hüsnü'); // 5. yanlis
+  const kilit = g.girisKilitliMi_('Hüsnü');
+  assert.strictEqual(kilit.kilitli, true);
+  assert.ok(kilit.kalanSaniye > 0 && kilit.kalanSaniye <= 60);
+});
+
+test('girisDenemeSifirla_: dogru kod sonrasi sayac ve kilit temizlenir', () => {
+  const { g } = kur();
+  for (let i = 0; i < 5; i++) g.girisDenemesiKaydet_('Hüsnü');
+  g.girisDenemeSifirla_('Hüsnü');
+  assert.strictEqual(g.girisKilitliMi_('Hüsnü').kilitli, false);
+});
+
+test('girisKilitliMi_: kilit suresi (gecmise cekilince) dolunca tekrar denenebilir', () => {
+  const { g, cache } = kur();
+  for (let i = 0; i < 5; i++) g.girisDenemesiKaydet_('Hüsnü');
+  assert.strictEqual(g.girisKilitliMi_('Hüsnü').kilitli, true);
+  cache.put('giris_kilit_Hüsnü', String(Math.floor(Date.now() / 1000) - 1)); // suresi dolmus gibi ayarla
+  assert.strictEqual(g.girisKilitliMi_('Hüsnü').kilitli, false);
+});
+
+test('rastgeleKod_: her zaman 4 haneli rakam dizesi doner', () => {
+  const { g } = kur();
+  for (let i = 0; i < 20; i++) assert.match(g.rastgeleKod_(), /^\d{4}$/);
+});
+
+test('eylemSoforProfilleri_: yalniz aktif soforlerin adini doner, baska alan yok', () => {
+  const { g } = kur([
+    { ad: 'Hüsnü', kod: '2468', aktif: 'Evet' },
+    { ad: 'Hakkı', kod: '2222', aktif: 'Evet' },
+    { ad: 'Eski', kod: '9999', aktif: 'Hayır' }
+  ]);
+  const y = JSON.parse(JSON.stringify(g.eylemSoforProfilleri_()));
+  assert.deepStrictEqual(y.profiller, [{ ad: 'Hüsnü' }, { ad: 'Hakkı' }]);
+});
+
+test('eylemSoforGirisi_: dogru ad+kod token doner', () => {
+  const { g } = kur([{ ad: 'Hüsnü', token: 'gercek-token', kod: '2468', aktif: 'Evet' }]);
+  const y = JSON.parse(JSON.stringify(g.eylemSoforGirisi_({ ad: 'Hüsnü', kod: '2468' })));
+  assert.deepStrictEqual(y, { ok: true, token: 'gercek-token' });
+});
+
+test('eylemSoforGirisi_: yanlis kod, pasif sofor ve eksik parametre reddedilir', () => {
+  const { g } = kur([{ ad: 'Hüsnü', token: 'gercek-token', kod: '2468', aktif: 'Evet' },
+    { ad: 'Eski', token: 'baska', kod: '9999', aktif: 'Hayır' }]);
+  assert.strictEqual(g.eylemSoforGirisi_({ ad: 'Hüsnü', kod: '0000' }).hata, 'kod_yanlis');
+  assert.strictEqual(g.eylemSoforGirisi_({ ad: 'Eski', kod: '9999' }).hata, 'kod_yanlis');
+  assert.strictEqual(g.eylemSoforGirisi_({ ad: '', kod: '2468' }).hata, 'eksik_parametre');
+  assert.strictEqual(g.eylemSoforGirisi_({ ad: 'Hüsnü', kod: '' }).hata, 'eksik_parametre');
+});
+
+test('eylemSoforGirisi_: 5 yanlistan sonra dogru kod bile kilitliyken reddedilir', () => {
+  const { g } = kur([{ ad: 'Hüsnü', token: 'gercek-token', kod: '2468', aktif: 'Evet' }]);
+  for (let i = 0; i < 5; i++) g.eylemSoforGirisi_({ ad: 'Hüsnü', kod: '0000' });
+  const y = g.eylemSoforGirisi_({ ad: 'Hüsnü', kod: '2468' });
+  assert.strictEqual(y.hata, 'kilitli');
+  assert.ok(y.kalan_saniye > 0);
+});
+
+// ---- Final inceleme bulgulari ----
+
+test('sofor_girisi: Sheets kodu sayiya cevirse de bastaki sifirli kod calisir', () => {
+  const { g } = kur([{ ad: 'A', token: 't', kod: 427, aktif: 'Evet' }]);
+  assert.strictEqual(g.eylemSoforGirisi_({ ad: 'A', kod: '0427' }).ok, true);
+});
+
+test('sofor_girisi: kod hucresi bos olan sofor 0000 ile giremez', () => {
+  const { g } = kur([{ ad: 'A', token: 't', kod: '', aktif: 'Evet' }]);
+  assert.strictEqual(g.eylemSoforGirisi_({ ad: 'A', kod: '0000' }).ok, false);
+});
+
+test('sofor_girisi: kilit kontrolu ve deneme sayaci script kilidi altinda yapilir', () => {
+  const { g, cache, kilit } = kur([{ ad: 'A', token: 't', kod: '2468', aktif: 'Evet' }]);
+  const kilitsizErisim = [];
+  ['get', 'put', 'remove'].forEach((ad) => {
+    const asil = cache[ad];
+    cache[ad] = (...a) => { if (!kilit.tutuluyor) kilitsizErisim.push(ad); return asil(...a); };
+  });
+  g.eylemSoforGirisi_({ ad: 'A', kod: '1111' });
+  g.eylemSoforGirisi_({ ad: 'A', kod: '2468' });
+  assert.deepStrictEqual(kilitsizErisim, []);
+  assert.strictEqual(kilit.tutuluyor, false); // her iki yolda da birakildi
+});
+
+test('sofor_girisi: script kilidi alinamazsa kod denenmeden mesgul doner', () => {
+  const { g, kilit } = kur([{ ad: 'A', token: 't', kod: '2468', aktif: 'Evet' }]);
+  kilit.alinamaz = true;
+  const y = g.eylemSoforGirisi_({ ad: 'A', kod: '2468' });
+  assert.strictEqual(y.hata, 'mesgul');
+  assert.strictEqual(y.token, undefined);
+});
+
+function sahteArayuz(g, cevaplar) {
+  const ui = {
+    ButtonSet: { OK_CANCEL: 'x' },
+    Button: { OK: 'ok' },
+    prompt: () => { const m = cevaplar.shift(); return { getSelectedButton: () => 'ok', getResponseText: () => m }; },
+    alert: () => {}
+  };
+  g.SpreadsheetApp.getUi = () => ui;
+  g.Utilities = { getUuid: () => '00000000-0000-0000-0000-000000000000' };
+}
+
+test('yeniSoforEkle: link herkes icin ortaktir ve gizli tokeni icermez; kod duz metin yazilir', () => {
+  const { g, sayfalar } = kur([]);
+  sahteArayuz(g, ['Yeni Kisi', '']);
+  g.yeniSoforEkle();
+  const B = JSON.parse(JSON.stringify(g.BASLIKLAR.Soforler));
+  const satir = sayfalar.Soforler.d[1];
+  assert.strictEqual(satir[B.indexOf('link')], 'https://soiuysal.github.io/tarla-is-emri/?s=sofor');
+  assert.strictEqual(sayfalar.Soforler.bicimler['2,' + (B.indexOf('kod') + 1)], '@');
+});
+
+test('soforKoduYenile: yeni kod duz metin bicimli hucreye yazilir', () => {
+  const { g, sayfalar } = kur([{ ad: 'A', token: 't', kod: '2468', aktif: 'Evet' }]);
+  sahteArayuz(g, ['A']);
+  g.soforKoduYenile();
+  const sutun = JSON.parse(JSON.stringify(g.BASLIKLAR.Soforler)).indexOf('kod') + 1;
+  assert.strictEqual(sayfalar.Soforler.bicimler['2,' + sutun], '@');
+});
+
+function apiCagir(g, yontem, params) {
+  let metin;
+  g.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (t) => { metin = t; return { setMimeType() { return this; } }; } };
+  g.PropertiesService = { getScriptProperties: () => ({ getProperty: () => null }) };
+  if (yontem === 'GET') g.doGet({ parameter: params });
+  else g.doPost({ postData: { contents: JSON.stringify(params) } });
+  return JSON.parse(metin);
+}
+
+test('API: yalniz iki giris eylemi tokensiz calisir ve yontemleri zorunludur', () => {
+  const { g } = kur([{ ad: 'A', telefon: '555', token: 't', kod: '2468', aktif: 'Evet' }]);
+  assert.deepStrictEqual(apiCagir(g, 'GET', { action: 'sofor_profilleri' }), { ok: true, profiller: [{ ad: 'A' }] });
+  assert.strictEqual(apiCagir(g, 'GET', { action: 'sofor_girisi', ad: 'A', kod: '2468' }).hata, 'yontem_hatali');
+  assert.strictEqual(apiCagir(g, 'GET', { action: 'durum' }).hata, 'yetkisiz');
+  assert.strictEqual(apiCagir(g, 'POST', { action: 'tamamla', is_id: 'x' }).hata, 'yetkisiz');
+});

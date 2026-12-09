@@ -26,7 +26,8 @@ var EYLEM_YONTEM = {
   tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET', is_secenekleri: 'GET',
   is_olustur: 'POST', is_iptal: 'POST', is_guncelle: 'POST',
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST',
-  tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST'
+  tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST',
+  sofor_profilleri: 'GET', sofor_girisi: 'POST'
 };
 
 function doGet(e) {
@@ -47,6 +48,13 @@ function istekIsle_(e, yontem) {
     }
 
     var action = params.action;
+
+    if (action === 'sofor_profilleri' || action === 'sofor_girisi') {
+      if (EYLEM_YONTEM[action] !== yontem) return jsonYanit_({ ok: false, hata: 'yontem_hatali' });
+      var s = action === 'sofor_profilleri' ? eylemSoforProfilleri_() : eylemSoforGirisi_(params);
+      return jsonYanit_(s);
+    }
+
     var kimlik = tokenDogrula_(params.token);
     if (!kimlik) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
 

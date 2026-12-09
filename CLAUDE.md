@@ -6,7 +6,7 @@ Field work planning and tracking for a family farm in Gelibolu/Evreşe (108 fiel
 - Backend: Google Apps Script Web App (`apps-script/`, managed with `clasp`) on the Google Sheet "Tarım Operasyon".
 - Frontend: static PWA on GitHub Pages (`web/`). Vanilla HTML/CSS/JS, Leaflet via CDN, **no framework, no build step**.
 - Finance: Supabase Postgres + RLS (`finans/`, `web/finans.html`), manager only.
-- Roles by URL: driver `?s=<token>`, manager `?y=<token>`.
+- Roles by URL: driver `?s=sofor` (then name + 4-digit code), manager `?y=<token>`.
 
 ## Working with the owner
 - Iso (owner, manager) is **not a developer** and works remotely from Munich. Reply in plain Turkish. Explain terminal, git, clasp, GitHub and browser steps one at a time; when Iso must do something in a browser (login, permission, setting), ask clearly and wait for confirmation.

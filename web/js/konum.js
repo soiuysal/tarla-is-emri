@@ -198,6 +198,20 @@ var Konum = (function () {
     if (durum.acik) kapat(); else ac();
   }
 
+  // "Ben ... degilim": cikan soforun konumu onun tokeniyle silinir (kuyruk
+  // tokeni ekleme aninda saklar, cevrimdisiysa sonra gonderir) ve izin
+  // tercihleri temizlenir; sonraki sofor aciklamayi gorup kendi karar verir.
+  function cikis() {
+    durum.acik = false;
+    izlemeyiDurdur();
+    durum.mevcut = null;
+    durum.sonGonderilen = null;
+    depoYaz(TERCIH_ANAHTARI, null);
+    depoYaz(ACIKLAMA_ANAHTARI, null);
+    depoYaz(SIL_BEKLIYOR_ANAHTARI, null);
+    Kuyruk.ekle('konum', { sil: true });
+  }
+
   // ---- Sayfa gorunurlugu ----
   // Sayfa gizlenince gonderim ve izleme durur (iPhone arka planda zaten
   // durdurur); one gelince izleme yeniden baslar, ilk olcum hemen gonderilir.
@@ -239,6 +253,7 @@ var Konum = (function () {
     ac: ac,
     kapat: kapat,
     degistir: degistir,
+    cikis: cikis,
     acikMi: function () { return durum.acik; },
     izinReddedildiMi: function () { return durum.izin === 'reddedildi'; },
     mevcut: function () { return durum.mevcut; },

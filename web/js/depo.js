@@ -19,5 +19,9 @@ var Depo = (function () {
     }
   }
 
-  return { kaydet: kaydet, oku: oku };
+  function sil(ad) {
+    try { localStorage.removeItem(anahtar(ad)); } catch (err) { /* yoksay */ }
+  }
+
+  return { kaydet: kaydet, oku: oku, sil: sil };
 })();

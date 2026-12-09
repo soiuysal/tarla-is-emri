@@ -16,16 +16,18 @@
 - Errors log `err.message` only. Never log tokens, codes or request bodies.
 
 ## 1.2 Auth & roles
-- Every request needs `token`. `Auth.gs` `tokenDogrula_` checks the `Soforler` tab (`aktif = Evet`) first, then Script Property `YONETICI_TOKEN`.
+- Every request needs `token`, except `sofor_profilleri` and `sofor_girisi` (they exist to obtain one; see 1.7). `Auth.gs` `tokenDogrula_` checks the `Soforler` tab (`aktif = Evet`) first, then Script Property `YONETICI_TOKEN`.
 - Results are cached in `CacheService` for 300 s, so a deactivated driver keeps access for up to 5 min.
 - On mismatch: `{ok:false, hata:"yetkisiz"}` and no data.
 - `Api.gs` `EYLEM_ROLLER` (role per action) and `EYLEM_YONTEM` (GET/POST per action) are checked in `istekIsle_` before any handler runs. A new action must be added to both.
-- Client mode comes from the URL: `?s=` driver, `?y=` manager. `oturum.js` stores the token in localStorage `tarla_oturum`.
+- Client mode comes from the URL: `?s=` driver, `?y=` manager. `?s=` is only a mode flag, its value is never read. `oturum.js` stores the session in localStorage `tarla_oturum`; a stored manager session is not reused on a `?s=` link.
 - Tokens: crypto-random, ≥24 chars (`rastgeleToken_`). Revoke with `aktif = Hayır` or a new token.
 
 ## 1.3 Action catalogue
 | Action | Method | Role | Notes |
 |---|---|---|---|
+| `sofor_profilleri` | GET | none | Active driver names only |
+| `sofor_girisi` | POST | none | `ad`, `kod` → `{ok, token}`; see 1.7 |
 | `tarlalar` | GET | both | Active fields + `surum` content hash; client re-downloads only when it changes |
 | `durum` | GET | both | Visible work orders, other drivers' locations, server time, settings. Manager: `tumu=1`, date range |
 | `basla`, `yarim`, `tamamla`, `not_ekle` | POST | driver | See 4.3 |
@@ -53,15 +55,23 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
 - **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`.
-- Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, tokens, codes, money, owner, share, tenure.
+- **Login** (token-free): `profiller[{ad}]`; `token` (only the caller's own, only after a correct code).
+- Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, other people's tokens, codes, money, owner, share, tenure.
 
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
 - After every backend change: `clasp push`, then update the **same** deployment (`clasp deploy -i <deploymentId>`) so `API_URL` never changes. Claude does this and explains it to the owner.
 
+## 1.7 Driver login (`Soforler.gs`)
+- Name + 4-digit code. `eylemSoforGirisi_` holds the script lock around lock check, comparison and attempt counter.
+- 5 wrong codes lock that name for 60 s (`GIRIS_MAX_DENEME`, `GIRIS_KILIT_SANIYE`); errors: `kod_yanlis`, `kilitli` (+`kalan_saniye`), `mesgul`, `eksik_parametre`.
+- The code cell is plain text; older numeric cells are zero-padded on compare; an empty cell never matches.
+- Resetting a code does **not** end existing sessions. Revoke with `aktif = Hayır`; the app then returns to the login screen.
+
 ## Known issues
+- A 4-digit code with a 60 s lock allows about 7,200 guesses per name per day, and names are public. Consider a daily cap or longer codes before wider use.
 - There is no automated test that compares response keys to the whitelist. Only `duman.test.js:185,204` assert that `bitis_tarihi`/`grup_id` are absent for drivers.
 - Dead code: `rastgeleBayt` and probably `basligaGoreIndeks_` in `Yardimci.gs`.
 
 ## Design history
-`docs/superpowers/specs/2026-12-09-sofor-girisi-design.md` (planned: shared driver link + profile/PIN login, adds token-free `sofor_profilleri`, `sofor_girisi`).
+`docs/superpowers/specs/2026-12-09-sofor-girisi-design.md` (shared driver link + profile/PIN login, implemented 2026-12-09).

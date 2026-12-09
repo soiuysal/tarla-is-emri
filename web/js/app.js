@@ -374,18 +374,44 @@ var Uygulama = (function () {
     });
   }
 
+  function cikisButonunuGuncelle() {
+    var cikisButon = document.getElementById('cikis-yap-buton');
+    if (!cikisButon) return;
+    var gosterilsin = Oturum.mod() === 'sofor' && Oturum.gecerliMi() && hal.kullaniciAdi;
+    cikisButon.classList.toggle('gizli', !gosterilsin);
+    if (gosterilsin) cikisButon.textContent = 'Ben ' + hal.kullaniciAdi + ' değilim';
+  }
+
+  // Cikis ("Ben ... degilim" ya da erisim iptali): once konum, cikan soforun
+  // tokeniyle silinir; sonra cihazdaki kisiye ozel izler temizlenir.
+  function cikisYap() {
+    Konum.cikis();
+    Depo.sil('durum');
+    try { sessionStorage.removeItem('tarla_hosgeldin'); } catch (err) { /* yoksay */ }
+    Oturum.cikisYap();
+    location.reload();
+  }
+
+  // Sunucu sofor tokenini artik tanimiyorsa (aktif = Hayir) giris ekranina don.
+  function yetkisizse(yanit) {
+    if (!yanit || yanit.hata !== 'yetkisiz' || Oturum.mod() !== 'sofor') return false;
+    cikisYap();
+    return true;
+  }
+
   function durumuYukle(ilkYukleme) {
     if (!ilkYukleme && document.visibilityState !== 'visible') {
       planlaDurumPoll();
       return;
     }
     Api.get('durum').then(function (yanit) {
-      if (!yanit.ok) { planlaDurumPoll(); return; }
+      if (!yanit.ok) { if (!yetkisizse(yanit)) planlaDurumPoll(); return; }
       Arayuz.cevrimdisiBannerAyarla(true);
       digerSoforDegisikliginiBildir(yanit.is_emirleri);
       hal.isEmirleri = yanit.is_emirleri;
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(yanit.is_emirleri);
       hal.kullaniciAdi = yanit.kullanici_adi;
+      cikisButonunuGuncelle();
       hal.yenilemeSaniye = yanit.yenileme_saniye || 20;
       if (yanit.konum_saniye) Konum.gonderimSaniyeAyarla(Number(yanit.konum_saniye));
       // Kendi konumumuz zaten ayri (mavi) nokta olarak cizilir.
@@ -764,6 +790,11 @@ var Uygulama = (function () {
       });
     });
 
+    var cikisButon = document.getElementById('cikis-yap-buton');
+    if (cikisButon) {
+      cikisButon.addEventListener('click', cikisYap);
+    }
+
     document.getElementById('tarla-karti-arkaplan').addEventListener('click', kartiKapat);
     var kapatButon = document.getElementById('tarla-karti-kapat');
     if (kapatButon) kapatButon.addEventListener('click', kartiKapat);
@@ -781,6 +812,19 @@ var Uygulama = (function () {
   }
 
   function baslat() {
+    if (Oturum.girisBekliyorMu()) {
+      document.getElementById('sofor-giris-ekran').classList.remove('gizli');
+      SoforGiris.baslat(document.getElementById('sofor-giris-ekran'), function (ad, token) {
+        // Onceki kimlikten (sofor ya da yonetici) kalan onbellek gosterilmesin.
+        Depo.sil('durum');
+        Depo.sil('tarlalar');
+        Oturum.girisYap(ad, token);
+        document.getElementById('sofor-giris-ekran').classList.add('gizli');
+        baslat();
+        HavaWidget.baslat();
+      });
+      return;
+    }
     if (!Oturum.gecerliMi()) {
       document.getElementById('yetkisiz-ekran').classList.remove('gizli');
       return;
@@ -811,6 +855,7 @@ var Uygulama = (function () {
       hal.isEmirleri = onbellekDurum.veri.is_emirleri;
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(onbellekDurum.veri.is_emirleri);
       hal.kullaniciAdi = onbellekDurum.veri.kullanici_adi;
+      cikisButonunuGuncelle();
       Arayuz.cevrimdisiBannerAyarla(false, 'Çevrimdışı — son güncelleme ' + saatStrFromMs(onbellekDurum.zaman));
     }
     if (onbellekTarlalar || onbellekDurum) guncelleEkrani();
@@ -820,7 +865,7 @@ var Uygulama = (function () {
     durumuYukle(true);
   }
 
-  return { baslat: baslat };
+  return { baslat: baslat, cikisYap: cikisYap, yetkisizse: yetkisizse };
 })();
 
 document.addEventListener('DOMContentLoaded', function () {

@@ -35,7 +35,10 @@ var Kuyruk = (function () {
       eylem: eylem,
       // istemci_zamani: sofor dokundugu an; cevrimdisi gonderimde sunucuya
       // ulasma zamani degil, gercek zaman kaydedilsin.
-      params: Object.assign({}, params, { istemci_islem_id: uuid(), istemci_zamani: Date.now() })
+      params: Object.assign({}, params, { istemci_islem_id: uuid(), istemci_zamani: Date.now() }),
+      // token: islemi yapan kisi; paylasilan cihazda kullanici degisse de
+      // islem onu ekleyene yazilir.
+      token: Oturum.token()
     };
     liste.push(kayit);
     yaz(liste);
@@ -56,7 +59,7 @@ var Kuyruk = (function () {
     gonderiliyor = true;
 
     var ilk = liste[0];
-    Api.post(ilk.eylem, ilk.params).then(function (yanit) {
+    Api.post(ilk.eylem, ilk.params, ilk.token).then(function (yanit) {
       // Sunucuya ulasildi: basarili olsun ya da is mantigi hatasi olsun
       // (yetkisiz, is_bulunamadi vb.) kayit kuyruktan cikar; sadece agdaki
       // (fetch reddi) bir hata kaydi kuyrukta birakir.

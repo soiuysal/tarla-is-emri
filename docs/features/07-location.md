@@ -20,6 +20,8 @@
 - `Konumlar` keeps one row per driver, overwritten. **Never** append to a history table.
 - Turning the toggle off sends `konum` with `{sil:true}`; the row is cleared. If offline, the delete is retried later (`SIL_BEKLIYOR_ANAHTARI`).
 
+- Switching driver (`Konum.cikis`) queues the delete with the leaving driver's token and clears the consent flags, so the next driver sees the explanation and chooses.
+
 ## 7.4 Display
 - Other drivers' and manager views: name + "x dk önce"; grey after 15 min, hidden after 2 h (server also drops >2 h).
 - Location payload to clients: `sofor, enlem, boylam, zaman` only (no accuracy, no phone).

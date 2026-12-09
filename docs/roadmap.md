@@ -2,7 +2,7 @@
 
 ## Direction
 1. **Pilot (now):** one family farm in Gelibolu/Evreşe, 108 fields (~1,127 da), manager Iso (remote, Munich), pilot driver Hakkı (Iso's father), 2-3 drivers total.
-2. **App (next):** move from personal WhatsApp links to a proper app: shared link + profile/PIN login, then app packaging.
+2. **App (next):** shared link + profile/PIN login is done (2026-12-09, not yet tried by a driver on a phone); next app packaging.
 3. **Commercial (later):** if the app works well for us, generalise for other farms (multi-farm data model, onboarding, billing). Design decisions should not block this, but do not build it before the pilot is done.
 
 ## Phase status (acceptance criteria)

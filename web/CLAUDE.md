@@ -4,7 +4,7 @@ Static PWA served by GitHub Pages (whole `web/` folder is published, so nothing 
 
 ## Conventions
 - No framework, no build, no npm runtime deps. Plain HTML/CSS/JS; Leaflet from CDN.
-- Driver scripts load as classic scripts in `index.html` in this order: config → oturum → depo → api → kuyruk → konum → olcum → tarla-ciz → harita → arayuz → hava-yardimci → hava-getir → hava-widget → app. Each exposes one global (`Oturum`, `Api`, `Kuyruk`, …).
+- Driver scripts load as classic scripts in `index.html` in this order: config → oturum → depo → api → kuyruk → konum → olcum → tarla-ciz → harita → arayuz → hava-yardimci → hava-getir → hava-widget → sofor-giris → app. Each exposes one global (`Oturum`, `Api`, `Kuyruk`, …).
 - Manager-only scripts are **not** in `index.html`; `app.js` `betikYukle()` loads them on demand. Keep new manager code out of the driver bundle.
 - All visible text is Turkish. Identifiers ASCII. Touch targets ≥48 px, high contrast.
 - Driver writes go through `Kuyruk.ekle` (offline queue), never straight `Api.post`.

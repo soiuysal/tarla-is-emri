@@ -1,6 +1,8 @@
-// Mod (sofor/yonetici) ve token tespiti. URL'den okunur, localStorage'a
-// yazilir; boylece sayfa PWA olarak ana ekrana eklenip URL parametresi
-// olmadan acildiginda da son kullanilan token hatirlanir.
+// Mod (sofor/yonetici) ve token tespiti. ?s= artik salt bir mod bayragidir:
+// icindeki deger bir daha hic token olarak okunmaz (sofor-girisi tasarim
+// dokumani, "Frontend akisi"). Kimlik yalniz profil+kod girisinden
+// (girisYap) gelir ve localStorage'a yazilir; boylece sayfa PWA olarak
+// ana ekrana eklenip URL parametresi olmadan acildiginda da hatirlanir.
 
 var Oturum = (function () {
   var ANAHTAR = 'tarla_oturum';
@@ -8,26 +10,44 @@ var Oturum = (function () {
 
   function yukle() {
     var p = new URLSearchParams(window.location.search);
-    var sTok = p.get('s');
+    var sVar = p.has('s');
     var yTok = p.get('y');
 
-    if (sTok) {
-      durum = { mod: 'sofor', token: sTok };
-    } else if (yTok) {
+    if (yTok) {
       durum = { mod: 'yonetici', token: yTok };
     } else {
-      durum = null;
+      var kayitli = null;
       try {
-        var kayitli = localStorage.getItem(ANAHTAR);
-        if (kayitli) durum = JSON.parse(kayitli);
+        var ham = localStorage.getItem(ANAHTAR);
+        if (ham) kayitli = JSON.parse(ham);
       } catch (err) {
+        kayitli = null;
+      }
+
+      // Sofor linki (?s) cihazdaki yonetici oturumunu devralmaz.
+      if (kayitli && kayitli.token && !(sVar && kayitli.mod === 'yonetici')) {
+        durum = kayitli;
+      } else if (sVar || (kayitli && kayitli.mod === 'sofor_giris_bekliyor')) {
+        durum = { mod: 'sofor_giris_bekliyor', token: null };
+      } else {
         durum = null;
       }
     }
 
-    if (durum) {
+    if (durum && durum.token) {
       try { localStorage.setItem(ANAHTAR, JSON.stringify(durum)); } catch (err) { /* yoksay */ }
     }
+  }
+
+  function girisYap(ad, token) {
+    durum = { mod: 'sofor', ad: ad, token: token };
+    try { localStorage.setItem(ANAHTAR, JSON.stringify(durum)); } catch (err) { /* yoksay */ }
+  }
+
+  function cikisYap() {
+    // Bekleme durumu saklanir: ana ekran uygulamasi ?s olmadan acilir.
+    durum = { mod: 'sofor_giris_bekliyor', token: null };
+    try { localStorage.setItem(ANAHTAR, JSON.stringify(durum)); } catch (err) { /* yoksay */ }
   }
 
   yukle();
@@ -35,6 +55,10 @@ var Oturum = (function () {
   return {
     mod: function () { return durum ? durum.mod : null; },
     token: function () { return durum ? durum.token : null; },
-    gecerliMi: function () { return !!(durum && durum.token); }
+    ad: function () { return durum ? durum.ad : null; },
+    gecerliMi: function () { return !!(durum && durum.token); },
+    girisBekliyorMu: function () { return !!(durum && durum.mod === 'sofor_giris_bekliyor'); },
+    girisYap: girisYap,
+    cikisYap: cikisYap
   };
 })();

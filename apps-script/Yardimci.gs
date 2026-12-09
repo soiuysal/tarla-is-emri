@@ -10,12 +10,25 @@ function sablonSheetGetir_(ad) {
 }
 
 function basliklariYazCiz_(sheet, baslik) {
-  var mevcutIlkSatir = sheet.getRange(1, 1, 1, Math.max(baslik.length, sheet.getMaxColumns())).getValues()[0];
+  var genislik = Math.max(baslik.length, sheet.getMaxColumns());
+  var mevcutIlkSatir = sheet.getRange(1, 1, 1, genislik).getValues()[0];
   var bos = mevcutIlkSatir.every(function (h) { return h === ''; });
   if (bos) {
     sheet.getRange(1, 1, 1, baslik.length).setValues([baslik]);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, baslik.length).setFontWeight('bold').setBackground('#e8eaed');
+    return;
+  }
+
+  // Sayfa bos degil ama baslik dizisine sonradan eklenen bir kolon (orn. 'kod')
+  // henuz yoksa, var olan veriye dokunmadan son dolu sutundan hemen sonra ekle.
+  var sonDoluSutun = 0;
+  mevcutIlkSatir.forEach(function (h, i) { if (h !== '') sonDoluSutun = i + 1; });
+  var eksikler = baslik.filter(function (b) { return mevcutIlkSatir.indexOf(b) === -1; });
+  if (eksikler.length) {
+    var aralik = sheet.getRange(1, sonDoluSutun + 1, 1, eksikler.length);
+    aralik.setValues([eksikler]);
+    aralik.setFontWeight('bold').setBackground('#e8eaed');
   }
 }
 
@@ -58,4 +71,9 @@ function basligaGoreIndeks_(baslikSatiri, ad) {
 
 function yuvarla1_(sayi) {
   return Math.round(sayi * 10) / 10;
+}
+
+function rastgeleKod_() {
+  var n = Math.floor(Math.random() * 10000);
+  return ('0000' + n).slice(-4);
 }
