@@ -1,0 +1,43 @@
+// Renkler tek yerden degisir: web/css/tema.css. Calistirma: node --test "test/*.test.js"
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const oku = (f) => fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf8');
+const HEX = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
+const renkler = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').split('{').slice(1)
+  .flatMap((blok) => blok.split('}')[0].match(HEX) || []);
+
+for (const dosya of ['css/style.css', 'css/hava.css']) {
+  test(dosya + ': renk kodu yok, hepsi tema degiskeni', () => {
+    const kalan = renkler(oku(dosya)).filter((r) => !(dosya === 'css/hava.css' && HAVA_GRAFIK.includes(r)));
+    assert.deepStrictEqual(kalan, []);
+  });
+}
+// Hava grafigi serileri (veri gorsellestirme) kendi paletini korur.
+const HAVA_GRAFIK = ['#191919', '#666666', '#e7e7e7', '#c2c2c2', '#f47230', '#257de0', '#ec4647', '#00b894'];
+
+test('kullanilan her tema degiskeni tanimli', () => {
+  const tanimli = new Set((oku('css/tema.css') + oku('css/style.css') + oku('css/hava.css')).match(/--[a-z-]+(?=\s*:)/g));
+  const kullanilan = (oku('css/style.css') + oku('css/hava.css')).match(/(?<=var\()--[a-z-]+/g);
+  assert.deepStrictEqual(kullanilan.filter((d) => !tanimli.has(d)), []);
+});
+
+test('tema.css her sayfada style.css onunde ve onbellekte', () => {
+  for (const sayfa of ['index.html', 'hava.html']) {
+    const html = oku(sayfa);
+    assert.ok(html.includes('css/tema.css'), sayfa);
+    assert.ok(html.indexOf('css/tema.css') < html.indexOf('.css">', html.indexOf('css/tema.css') + 12), sayfa);
+  }
+  assert.ok(oku('sw.js').includes("'css/tema.css'"));
+  assert.ok(oku('sw.js').includes("'icons/ikonlar.svg'"));
+});
+
+test('ikonlar: kullanilan her ikon sprite icinde var', () => {
+  const var_ = new Set([...oku('icons/ikonlar.svg').matchAll(/<symbol id="([a-z-]+)"/g)].map((m) => m[1]));
+  const kaynak = ['index.html', 'js/arayuz.js', 'js/olcum.js'].map(oku).join('\n');
+  const istenen = [...kaynak.matchAll(/ikonlar\.svg#([a-z-]+)|ikonHtml\('([a-z-]+)'/g)].map((m) => m[1] || m[2]);
+  assert.ok(istenen.length >= 8);
+  assert.deepStrictEqual(istenen.filter((a) => !var_.has(a)), []);
+});

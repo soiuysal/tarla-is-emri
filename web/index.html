@@ -6,7 +6,7 @@
 <title>Fieldmate</title>
 
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2e7d32">
+<meta name="theme-color" content="#0b4f66">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fieldmate">
@@ -14,6 +14,7 @@
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="css/tema.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -27,10 +28,10 @@
   <div id="hava-widget">
     <button id="hava-rozeti" type="button">⏳</button>
     <div id="hava-menu" class="gizli">
-      <button id="hava-tahmin-buton" type="button">📈 Hava tahminini gör</button>
+      <button id="hava-tahmin-buton" type="button"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#tahmin"/></svg>Hava tahminini gör</button>
     </div>
   </div>
-  <button id="konum-buton" type="button" class="gizli" aria-pressed="false">📍 Konum kapalı</button>
+  <button id="konum-buton" type="button" class="gizli" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#konum"/></svg>Konum kapalı</button>
   <div id="ozet-satir">Yükleniyor…</div>
   <div id="kuyruk-sayac" class="gizli"></div>
   <button id="cikis-yap-buton" class="gizli" type="button"></button>
@@ -80,15 +81,15 @@
       <div id="yonetici-harita-alan">
         <div id="yonetici-harita"></div>
         <a id="yonetici-sheet-link" class="sheet-link gizli" href="#" target="_blank" rel="noopener">Sheet'i aç ↗</a>
-        <button id="tarla-ekle-buton" type="button" class="tarla-ekle-buton">➕ Tarla ekle</button>
+        <button id="tarla-ekle-buton" type="button" class="tarla-ekle-buton"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#arti"/></svg>Tarla ekle</button>
         <div id="tarla-ekle-menu" class="tarla-ekle-menu gizli">
-          <button type="button" id="tarla-ekle-haritadan">✏️ Haritadan çiz</button>
-          <button type="button" id="tarla-ekle-dosya" disabled>📁 Dosyadan yükle <span>(yakında)</span></button>
+          <button type="button" id="tarla-ekle-haritadan"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#kalem"/></svg>Haritadan çiz</button>
+          <button type="button" id="tarla-ekle-dosya" disabled><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#dosya"/></svg>Dosyadan yükle <span>(yakında)</span></button>
         </div>
-        <button id="olcum-buton" type="button" class="olcum-buton">📏 Ölç</button>
+        <button id="olcum-buton" type="button" class="olcum-buton"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#cetvel"/></svg>Ölç</button>
         <div id="olcum-panel" class="olcum-panel gizli"></div>
         <div id="tarla-ciz-panel" class="olcum-panel tarla-ciz-panel gizli"></div>
-        <button id="secim-buton" type="button" class="secim-buton">☑ Seç</button>
+        <button id="secim-buton" type="button" class="secim-buton"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#sec"/></svg>Seç</button>
         <div id="secim-panel" class="secim-panel gizli"></div>
       </div>
     </div>
@@ -103,7 +104,7 @@
 <div id="tarla-karti" class="alt-sayfa gizli">
   <div class="alt-sayfa-tutamac"></div>
   <button id="tarla-karti-kapat" aria-label="Kapat"
-    style="position:absolute;top:10px;right:14px;border:none;background:none;font-size:20px;color:#999;min-height:40px;min-width:40px;">✕</button>
+    style="position:absolute;top:10px;right:14px;border:none;background:none;font-size:20px;color:var(--gri);min-height:40px;min-width:40px;">✕</button>
   <div id="tarla-karti-icerik"></div>
 </div>
 

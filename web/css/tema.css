@@ -1,0 +1,33 @@
+/* FIELDMATE RENKLERI. Gorunumu degistirmek icin YALNIZ bu dosya duzenlenir.
+   Su anki tema: "Saros". Rehber: docs/features/11-ui-guidelines.md */
+:root {
+  /* 1) Marka: ana dugmeler, secili cipler, baglantilar */
+  --marka: #0b4f66;
+  --marka-acik: #e1eef2;   /* secili/vurgulu satir zemini */
+  --marka-yazi: #ffffff;   /* marka ve durum rengi ustundeki yazi */
+  --vurgu: #f2a900;        /* acik sekmenin alt cizgisi */
+
+  /* 2) Ust cubuk */
+  --ust-zemin: #0b4f66;
+  --ust-yazi: #ffffff;
+  --logo-filtre: brightness(0) invert(1);  /* acik ust cubukta: none */
+
+  /* 3) Zemin, yazi, cizgi */
+  --zemin: #ffffff;
+  --govde-zemin: #eef3f4;
+  --kenarlik: #bdced3;
+  --metin: #0e2027;
+  --metin-ikincil: #44575f;
+  --gri: #6b7b81;
+  --gri-acik: #dde6e8;
+  --koyu-zemin: #223238;   /* bildirim ve cevrimdisi seridi */
+
+  /* 4) Durum renkleri (tarlada hizli okunur; anlamlari sabit) */
+  --kirmizi: #d32f2f;      /* Yapilacak */
+  --sari: #f9a825;         /* Baslandi / Yarim */
+  --yesil: #2e7d32;        /* Tamamlandi */
+  --tehlike: #b71c1c;      /* hata, silme, iptal */
+  --uyari-zemin: #fff3cd;
+  --uyari-yazi: #5c4300;
+  --uyari-kenar: #f0d58c;
+}

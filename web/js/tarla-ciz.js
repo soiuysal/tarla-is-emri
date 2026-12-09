@@ -92,7 +92,7 @@ var TarlaCiz = (function () {
       durum.noktalar = n;
       cizim.kapat();
       L.polygon(n.map(function (p) { return [p.enlem, p.boylam]; }),
-        { color: '#2e7d32', weight: 3, fillOpacity: 0.25, interactive: false }).addTo(kapaliKatman);
+        { color: temaRengi('--marka', '#0b4f66'), weight: 3, fillOpacity: 0.25, interactive: false }).addTo(kapaliKatman);
       durum.adim = 'ad';
       durum.islemId = uuid();
       panelCiz();

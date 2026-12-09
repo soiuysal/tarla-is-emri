@@ -3,11 +3,6 @@
    paletinden secildi (tek-seri grafikler, kategorik set gerekmiyor). */
 
 :root {
-  --yesil: #2e7d32;
-  --metin: #1b1b1b;
-  --govde-zemin: #f4f4f2;
-  --kenarlik: #d8d8d4;
-  --zemin: #ffffff;
   /* dataviz referans paleti: chrome/ink */
   --viz-ink: #191919;
   --viz-ink-ikincil: #666666;
@@ -50,7 +45,7 @@ button { font-family: inherit; cursor: pointer; }
 #hava-geri {
   border: none;
   background: none;
-  color: var(--yesil);
+  color: var(--marka);
   font-size: 15px;
   font-weight: 700;
   min-height: 40px;
@@ -111,7 +106,7 @@ h2 {
 }
 
 .hava-gun-karti-secili {
-  border: 2px solid var(--yesil);
+  border: 2px solid var(--marka);
   padding: 9px 7px;
 }
 

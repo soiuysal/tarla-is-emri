@@ -6,7 +6,12 @@
 // mahsule gore boyanir. Tarla adi haritada surekli gosterilmez; tarlaya
 // dokununca acilan kartta gorunur.
 
-var RENK = { yapilacak: '#d32f2f', devam: '#f9a825', tamam: '#2e7d32', pasif: '#9e9e9e' };
+// Renkler css/tema.css'ten okunur; yedek deger yalniz okunamazsa kullanilir.
+function temaRengi(ad, yedek) {
+  var deger = getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
+  return deger || yedek;
+}
+var RENK = { yapilacak: temaRengi('--kirmizi', '#d32f2f'), devam: temaRengi('--sari', '#f9a825'), tamam: temaRengi('--yesil', '#2e7d32'), pasif: '#9e9e9e' };
 
 // Is yokken tarlanin o yilki mahsulune gore gosterilen renk/ikon. Tarlalar!
 // mahsul alani bos olan (5 tarla) ya da bu listede olmayan mahsuller icin
@@ -128,7 +133,7 @@ function _haritaOlustur() {
     if (!k) return;
     if (k.dogruluk_m > 0 && k.dogruluk_m < 500) {
       L.circle([k.enlem, k.boylam], {
-        radius: k.dogruluk_m, color: '#1565c0', weight: 1, fillColor: '#1565c0', fillOpacity: 0.12,
+        radius: k.dogruluk_m, color: temaRengi('--marka', '#0b4f66'), weight: 1, fillColor: temaRengi('--marka', '#0b4f66'), fillOpacity: 0.12,
         interactive: false
       }).addTo(benimKatmanGrubu);
     }

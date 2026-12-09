@@ -53,6 +53,10 @@ var Arayuz = (function () {
     return Math.floor(dakika / (24 * 60)) + ' gün önce';
   }
 
+  function ikonHtml(ad) {
+    return '<svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#' + ad + '"/></svg>';
+  }
+
   function renkSinifi(durum) { return 'renk-' + (DURUM_RENK[durum] || 'yapilacak'); }
 
   // ---- Ozet satiri ----
@@ -377,7 +381,7 @@ var Arayuz = (function () {
         html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
           '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
           (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
-        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(tarihStr(i.planlanan_tarih)) + (i.bitis_tarihi ? ' – ' + esc(tarihStr(i.bitis_tarihi)) : '') + '</div>';
+        html += '<div style="font-size:13px;color:var(--metin-ikincil);margin-top:2px;">' + esc(tarihStr(i.planlanan_tarih)) + (i.bitis_tarihi ? ' – ' + esc(tarihStr(i.bitis_tarihi)) : '') + '</div>';
 
         (i.girdiler || []).forEach(function (g) {
           html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + dozStr(g.doz) + ' ' + esc(g.birim) + '/da' +
@@ -455,7 +459,7 @@ var Arayuz = (function () {
         html += '<div class="is-blok-baslik"><span>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</span>' +
           '<span class="durum-etiket ' + renkSinifi(i.durum) + '">' + esc(i.durum) +
           (i.durum === 'Yarım kaldı' && i.ilerleme_yuzde ? ' %' + i.ilerleme_yuzde : '') + '</span></div>';
-        html += '<div style="font-size:13px;color:#777;margin-top:2px;">' + esc(tarihStr(i.planlanan_tarih)) + (i.bitis_tarihi ? ' – ' + esc(tarihStr(i.bitis_tarihi)) : '') + '</div>';
+        html += '<div style="font-size:13px;color:var(--metin-ikincil);margin-top:2px;">' + esc(tarihStr(i.planlanan_tarih)) + (i.bitis_tarihi ? ' – ' + esc(tarihStr(i.bitis_tarihi)) : '') + '</div>';
 
         (i.girdiler || []).forEach(function (g) {
           html += '<div class="girdi-satiri">' + esc(g.ad) + ' ' + dozStr(g.doz) + ' ' + esc(g.birim) + '/da' +
@@ -603,7 +607,7 @@ var Arayuz = (function () {
     b.classList.toggle('acik', !!acik);
     b.classList.toggle('reddedildi', !!reddedildi && !acik);
     b.setAttribute('aria-pressed', acik ? 'true' : 'false');
-    b.textContent = acik ? '📍 Konum açık' : (reddedildi ? '📍 İzin yok' : '📍 Konum kapalı');
+    b.innerHTML = ikonHtml('konum') + (acik ? 'Konum açık' : (reddedildi ? 'İzin yok' : 'Konum kapalı'));
   }
 
   // "En yakin acik tarla" butonu: yakin tarla yoksa ya da konum bilinmiyorsa gizli.
@@ -611,7 +615,7 @@ var Arayuz = (function () {
     var b = document.getElementById('en-yakin-buton');
     if (!b) return;
     if (!tarla) { b.classList.add('gizli'); return; }
-    b.textContent = '🎯 En yakın açık tarla · ' + Konum.mesafeMetni(metre);
+    b.innerHTML = ikonHtml('hedef') + 'En yakın açık tarla · ' + esc(Konum.mesafeMetni(metre));
     b.title = tarla.ad;
     b.classList.remove('gizli');
   }
@@ -714,6 +718,7 @@ var Arayuz = (function () {
     renkSinifi: renkSinifi,
     sayiStr: sayiStr,
     dozStr: dozStr,
+    ikonHtml: ikonHtml,
     tarihStr: tarihStr,
     gecenSureStr: gecenSureStr
   };

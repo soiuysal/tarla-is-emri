@@ -286,7 +286,7 @@ var TarlaDetay = (function () {
     var n = harita.noktalar;
     if (!n.length) return;
     var cokgen = L.polygon(n.map(function (p) { return [p.enlem, p.boylam]; }),
-      { color: harita.duzenleme ? '#1565c0' : '#ffeb3b', weight: 3, fillOpacity: 0.15, interactive: false }).addTo(harita.katman);
+      { color: harita.duzenleme ? temaRengi('--marka', '#0b4f66') : '#ffeb3b', weight: 3, fillOpacity: 0.15, interactive: false }).addTo(harita.katman);
     if (!harita.duzenleme) return;
     n.forEach(function (p, i) {
       var m = koseIsareti(p, 'olcum-nokta');

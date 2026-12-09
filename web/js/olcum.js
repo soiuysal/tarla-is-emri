@@ -109,8 +109,8 @@ var Olcum = (function () {
       if (!durum.acik) return;
       panel.innerHTML =
         '<div class="olcum-kipler">' +
-        '<button type="button" data-olcum-kip="mesafe" class="' + (durum.kip === 'mesafe' ? 'secili' : '') + '">📏 Mesafe</button>' +
-        '<button type="button" data-olcum-kip="alan" class="' + (durum.kip === 'alan' ? 'secili' : '') + '">⬠ Alan</button>' +
+        '<button type="button" data-olcum-kip="mesafe" class="' + (durum.kip === 'mesafe' ? 'secili' : '') + '">' + Arayuz.ikonHtml('cetvel') + 'Mesafe</button>' +
+        '<button type="button" data-olcum-kip="alan" class="' + (durum.kip === 'alan' ? 'secili' : '') + '">' + Arayuz.ikonHtml('alan') + 'Alan</button>' +
         '</div>' +
         '<div class="olcum-sonuc" id="' + secenek.panelId + '-sonuc"></div>' +
         '<div class="olcum-eylemler">' +
@@ -142,9 +142,9 @@ var Olcum = (function () {
       if (cizgi) { katman.removeLayer(cizgi); cizgi = null; }
       if (cokgen) { katman.removeLayer(cokgen); cokgen = null; }
       if (durum.kip === 'alan' && latlngler.length >= 3) {
-        cokgen = L.polygon(latlngler, { color: '#1565c0', weight: 2, fillOpacity: 0.2, interactive: false }).addTo(katman);
+        cokgen = L.polygon(latlngler, { color: temaRengi('--marka', '#0b4f66'), weight: 2, fillOpacity: 0.2, interactive: false }).addTo(katman);
       } else if (latlngler.length >= 2) {
-        cizgi = L.polyline(latlngler, { color: '#1565c0', weight: 3, dashArray: '6 6', interactive: false }).addTo(katman);
+        cizgi = L.polyline(latlngler, { color: temaRengi('--marka', '#0b4f66'), weight: 3, dashArray: '6 6', interactive: false }).addTo(katman);
       }
       if (yenidenIsaretle) {
         isaretler.forEach(function (i) { katman.removeLayer(i); });

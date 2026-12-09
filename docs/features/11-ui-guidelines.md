@@ -19,10 +19,13 @@
 - Same thing looks the same everywhere.
 - Not for this app: hero sections, parallax, shader or 3D effects, stock photos, decorative gradients or animation, hover-only affordances.
 
-## 11.3 Tokens
-- Colours, radii and spacing come from the `:root` variables; add a variable instead of a one-off hex.
-- Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. `--yesil` is also the primary action colour today.
-- Text `--metin`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
+## 11.3 Tokens and theme
+- Every colour lives in `web/css/tema.css` (theme "Saros"). To re-skin the app edit only that file, bump `ONBELLEK_ADI`, and update `theme-color` in `index.html` and `manifest.json`.
+- `style.css` and `hava.css` contain no hex codes (`test/tema.test.js`). Leaflet layers read the theme with `temaRengi()` (`harita.js`).
+- Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-filtre`.
+- Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. Green means done only, never a primary action. Errors and destructive actions `--tehlike`.
+- Text `--metin` / `--metin-ikincil`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
+- Outside the theme on purpose: crop colours (`harita.js`), weather chart series (`hava.css`, `hava.js`), driver avatar colours (`sofor-giris.js`), finance pages (`finans.css`).
 - Radii: 8 px controls, 10 px cards, 20 px chips.
 - Overlay layers (z-index): map controls 450–470, bottom sheets 500/501, full-screen detail and driver login 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
 
@@ -34,7 +37,7 @@
 - Confirmation: `Arayuz.onayAc(message, onConfirm, onCancel)`. Never `window.confirm` (unreliable in installed PWAs). The message names the thing and the effect.
 - Destructive actions are never beside the main action without a confirm step.
 - Feedback: every tap answers within about 100 ms (pressed state, disabled button or toast via `Arayuz.toastGoster`).
-- Icons: one inline-SVG set. Do not add new emoji. Icon-only buttons have a Turkish `aria-label`.
+- Icons: `web/icons/ikonlar.svg` sprite, `Arayuz.ikonHtml(name)` or `<use href="icons/ikonlar.svg#name">`. Do not add new emoji. Icon-only buttons have a Turkish `aria-label`.
 - Forms: show only what is usually needed (one girdi first, add more on demand), visible labels, a computed total next to the save button.
 
 ## 11.5 Text and formats
@@ -60,8 +63,8 @@
 - Do not run its gate or apply its hero, photo, motion or effect rules here.
 
 ## Known issues
-- Many hard-coded colours (notably `#1565c0`) and several parallel button classes outside the three above.
-- Emoji icons still in use; filter chips are lower than 40 px.
-- Own palette and icon set not chosen yet (direction: keep status colours, earth / wheat / olive tones for the rest).
+- Several parallel button classes outside the three above.
+- Emoji remain for weather and crop badges; filter chips are lower than 40 px.
+- Finance pages and app icons (home screen, logo file) are still in the old green.
 - No built-in mock mode for the main app.
-- `yonetici-faaliyet.js` still has one `window.confirm`.
+- `yonetici-faaliyet.js` still has one `window.confirm` and shows doses rounded (`sayiStr` instead of `dozStr`).

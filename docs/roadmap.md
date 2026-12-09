@@ -48,7 +48,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 - Finance responses cached by root SW (9.7, accepted).
 - Windy embed licence holds only for a non-commercial web page; re-check before packaging or commercialising (10).
 - Duplicated helpers: `esc` ×7, UUID ×4, haversine ×2, `bugunStr` ×3, `sayi` ×2 with different behaviour.
-- UI consistency: hard-coded colours, parallel button classes, emoji icons, low filter chips, no mock mode, own palette/icons not chosen (11).
+- UI consistency: parallel button classes, weather/crop emoji, low filter chips, finance pages and app icons not yet themed, no mock mode (11).
 
 ## Next refactor candidates
 Shared helper module (`esc`, UUID, dates, haversine) · split `app.js`/`arayuz.js` into driver and manager files · fix the known issues above, each with a test.
