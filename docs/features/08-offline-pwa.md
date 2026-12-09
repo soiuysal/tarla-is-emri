@@ -6,6 +6,7 @@
 
 ## 8.1 Service worker (`sw.js`)
 - Network-first; cache name `ONBELLEK_ADI` (`tarla-is-emri-vNN`, see `sw.js`). **Bump it whenever a precached file changes**, or phones keep old code.
+- Same-origin files are fetched with `cache: 'no-cache'` (and precached with `reload`): GitHub Pages sends `max-age=600`, which for 10 min after a deploy mixed a new `index.html` with old scripts (2026-12-09: profile button missing). External files (map tiles, Leaflet) keep normal caching. `test/sw.test.js`.
 - `ONBELLEK_DOSYALARI` precaches driver files only (no manager or finance files).
 - Skips `script.google.com` and any request with an `authorization` or `apikey` header.
 - Registered at root scope, which causes the finance cache gap in 9.7.

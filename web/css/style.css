@@ -1168,9 +1168,9 @@ main {
 }
 
 /* Sofor profil dugmesi (sag ust) ve menusu */
-#ust-bar { position: relative; }
+#ust-bar { position: relative; padding-top: calc(10px + env(safe-area-inset-top)); }
 #ust-bar.profilli { padding-right: 68px; min-height: 60px; }
-#profil-alani { position: absolute; top: 6px; right: 10px; }
+#profil-alani { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: 10px; }
 #profil-buton {
   display: flex;
   align-items: center;
