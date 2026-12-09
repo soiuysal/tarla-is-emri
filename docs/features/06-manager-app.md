@@ -22,7 +22,11 @@
 ## 6.4 Faaliyetler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`)
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).
-- Confirmations use the in-app dialog `Arayuz.onayAc(message, onConfirm, onCancel)`, not `window.confirm` (one call left in `yonetici-faaliyet.js`).
+- Map + list: the status chip and iş türü filter drive both. The map (own `_haritaOlustur()` instance) colours fields of listed jobs by status; other fields are drawn faint (no crop colour or badge); fields with only İptal jobs are grey (`harita.js` `_oncelikliRenkAdi`). It fits to the listed fields on first open and on filter change only, never on refresh.
+- Phone (<900 px): Harita | Liste switch under the filters, opens on Harita. Wide (≥900 px, `GENIS_EKRAN`): map left, 360 px list right, no switch.
+- List → map: each row and group header has a pin button ("Haritada göster") that outlines the field(s) in white, zooms there and (phone) switches to Harita with a bottom bar "tarla · iş türü · tarih" + "Listeye dön". Plain row/group tap still expands it and also outlines the field(s).
+- Map → list: tapping a coloured field opens its first job by list order (inside its group when the group has ≥2 jobs in the list; `odakBul`) and scrolls to it; faint fields do nothing. Pure helpers `filtrele`/`odakBul` are tested in `test/yonetici-faaliyet.test.js`.
+- Confirmations use the in-app dialog `Arayuz.onayAc(message, onConfirm, onCancel)`, not `window.confirm`; doses via `Arayuz.dozStr`.
 
 ## 6.5 Measurement (`olcum.js`)
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.

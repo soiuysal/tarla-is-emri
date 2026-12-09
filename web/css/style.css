@@ -957,12 +957,39 @@ main {
 /* Yonetici: Harita | Faaliyetler sekmeleri */
 #yonetici-sekme-bar { display: flex; background: var(--zemin); border-bottom: 1px solid var(--kenarlik); }
 .yonetici-sekme { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#yonetici-faaliyetler { overflow-y: auto; -webkit-overflow-scrolling: touch; display: block; }
-.yf-ust { position: sticky; top: 0; background: var(--zemin); padding: 10px 14px 8px; border-bottom: 1px solid var(--kenarlik); z-index: 2; }
+/* Faaliyetler: ust suzgec + govde (telefonda Harita | Liste, genis ekranda yan yana) */
+#yonetici-faaliyetler { display: flex; flex-direction: column; overflow: hidden; }
+.yf-ust { flex: none; background: var(--zemin); padding: 10px 14px 0; border-bottom: 1px solid var(--kenarlik); z-index: 2; }
+.yf-gecis { display: flex; margin: 8px -14px 0; border-top: 1px solid var(--kenarlik); }
+.yf-govde { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.yf-harita-alan { position: relative; flex: 1; min-height: 0; display: flex; isolation: isolate; }
+.yf-harita { flex: 1; min-height: 0; }
+.yf-liste-kap { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--zemin); }
+.yf-govde[data-gorunum="harita"] > .yf-liste-kap,
+.yf-govde[data-gorunum="liste"] > .yf-harita-alan { display: none; }
+.yf-odak { position: absolute; bottom: calc(36px + env(safe-area-inset-bottom)); left: 8px; right: 8px; z-index: 1001; display: flex; align-items: center; gap: 8px;
+  background: var(--zemin); border-radius: 10px; padding: 6px 6px 6px 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); font-size: 14px; }
+.yf-odak-yazi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.yf-odak-don { flex: none; min-height: 48px; padding: 0 14px; border: 1px solid var(--marka); border-radius: 8px; background: var(--zemin); color: var(--marka); font-weight: 600; font-size: 14px; }
+.yf-pin { flex: none; width: 44px; height: 44px; margin: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--marka); }
+.yf-durum { padding: 6px 0 10px; }
+.yf-pin:active, .yf-odak-don:active { background: var(--gri-acik); }
+.yf-bas { display: flex; align-items: center; }
+.yf-bas > .yf-ozet { flex: 1; width: auto; min-width: 0; }
+@media (min-width: 900px) {
+  .yf-gecis, .yf-odak-don { display: none; }
+  .yf-ust { padding-bottom: 8px; }
+  .yf-govde { flex-direction: row; }
+  .yf-govde[data-gorunum] > .yf-harita-alan, .yf-govde[data-gorunum] > .yf-liste-kap { display: flex; }
+  .yf-govde[data-gorunum] > .yf-liste-kap { display: block; flex: none; width: 360px; border-left: 1px solid var(--kenarlik); }
+}
 .yf-cipler { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
 .yf-toplam { font-size: 13px; color: var(--metin-ikincil); margin-top: 6px; }
 .yf-liste { list-style: none; margin: 0; padding: 0; }
-.yf-satir { border-bottom: 1px solid var(--kenarlik); }
+.yf-satir { border-bottom: 1px solid var(--kenarlik); display: flex; flex-wrap: wrap; align-items: center; }
+.yf-satir > .yf-ozet { flex: 1; width: auto; min-width: 0; }
+.yf-satir > .yf-detay { width: 100%; }
 .yf-ozet { display: block; width: 100%; text-align: left; border: none; background: none; padding: 10px 14px; min-height: 48px; font-size: 14px; color: var(--metin); }
 .yf-baslik { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
 .yf-alt { display: block; color: var(--metin-ikincil); font-size: 13px; margin-top: 2px; }

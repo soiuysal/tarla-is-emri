@@ -62,6 +62,9 @@ function _oncelikliRenkAdi(islerListesi) {
   var durumlar = islerListesi.map(function (i) { return i.durum; });
   if (durumlar.indexOf('Yapılacak') > -1) return 'yapilacak';
   if (durumlar.indexOf('Başlandı') > -1 || durumlar.indexOf('Yarım kaldı') > -1) return 'devam';
+  // Yalniz iptal isi olan tarla gri (yonetici Faaliyetler > Iptal suzgeci;
+  // soforlere iptal isi hic gelmez).
+  if (durumlar.length && durumlar.every(function (d) { return d === 'İptal'; })) return 'pasif';
   if (durumlar.length) return 'tamam';
   return null;
 }

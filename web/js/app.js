@@ -726,6 +726,7 @@ var Uygulama = (function () {
             hal.faaliyet = YoneticiFaaliyet.baglan({
               kap: document.getElementById('yonetici-faaliyetler'),
               tarla: function (id) { return hal.tarlalarMap[id]; },
+              tarlalar: function () { return hal.tarlalar; },
               gecmisHtml: function (isId, cb) {
                 yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
               },
@@ -736,6 +737,7 @@ var Uygulama = (function () {
             });
           }
           hal.faaliyet.yukle();
+          hal.faaliyet.boyutGuncelle();
         }).catch(function () { Arayuz.toastGoster('Faaliyetler açılamadı, internetini kontrol et.', 'hata'); });
       });
     });
