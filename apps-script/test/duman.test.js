@@ -249,3 +249,23 @@ test('is_guncelle ve toplu iptal baslanan ise dokunmaz; gecersiz istek hic yazma
   assert.strictEqual(JSON.stringify(iptal), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
   assert.strictEqual(oku('Is_Emirleri', 2, 'durum'), 'Tamamlandı');
 });
+
+test('basla ve tamamla: cevrimdisi gonderimde dokunulan an kaydedilir, uydurma zaman yok sayilir', () => {
+  const { g, oku } = kur();
+  const S = { rol: 'sofor', ad: 'Hakkı' };
+  const ms = (v) => new Date(v).getTime();
+  const saatOnce = Date.now() - 2 * 3600000;
+  g.baslaIsle_({ is_id: 'IE-0001', istemci_islem_id: 'z1', istemci_zamani: saatOnce - 3600000 }, S);
+  assert.strictEqual(ms(oku('Is_Emirleri', 1, 'baslama_zamani')), saatOnce - 3600000);
+  g.tamamlaIsle_({ is_id: 'IE-0001', istemci_islem_id: 'z2', istemci_zamani: saatOnce }, S);
+  assert.strictEqual(ms(oku('Is_Emirleri', 1, 'tamamlanma_zamani')), saatOnce);
+  // Kayitlar sunucuya ulasma zamanini tutar (geri al suresi buna gore).
+  assert.ok(Math.abs(ms(oku('Kayitlar', 2, 'zaman') + 'Z') - Date.now()) < 120000);
+
+  // Gelecek ya da 7 gunden eski zaman: sunucu saati kullanilir.
+  for (const [no, zaman] of [['IE-0001', Date.now() + 3600000], ['IE-0001', Date.now() - 8 * 24 * 3600000], ['IE-0001', 'abc']]) {
+    g.geriAlIsle_({ is_id: no, istemci_islem_id: 'g' + Math.random() }, { rol: 'yonetici', ad: 'Y' });
+    g.tamamlaIsle_({ is_id: no, istemci_islem_id: 'z' + Math.random(), istemci_zamani: zaman }, S);
+    assert.ok(Math.abs(ms(oku('Is_Emirleri', 1, 'tamamlanma_zamani')) - Date.now()) < 120000);
+  }
+});

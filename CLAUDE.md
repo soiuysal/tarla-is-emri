@@ -217,6 +217,7 @@ Yönetici token'ı burada değil, **Script Properties**'te durur: `YONETICI_TOKE
 
 - `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` (POST) ve `tarla_isleri` (GET) yalnız yöneticidedir. `tarla_duzenle` adı ve/veya sınırı değiştirir; açık iş emirlerinin alanını ve toplamlarını yeniler, tamamlanan ve iptal işler eski alanla kalır.
 - `is_secenekleri` (GET), `is_olustur`, `is_guncelle` ve `is_iptal` (POST) yalnız yöneticidedir. Güncelleme ve iptal bir ya da birden fazla iş alır (`is_idler`), yalnız başlanmamış işleri etkiler ve güncellemede yalnız gönderilen alanlar değişir. Birlikte açılan işler `Kayitlar`'daki ortak `is_olustur` işlem kimliğiyle tanınır (`durum` + `tumu=1` yanıtında `grup_id`). `is_olustur` seçilen tarlaların her birine bir iş emri yazar; dozu boş girdi tarlanın mahsulüne göre dolar. `durum` yöneticide `tumu=1` ile tüm işleri döndürür.
+- Her POST bir `istemci_zamani` (şoförün dokunduğu an, ms) taşır; `basla` ve `tamamla` `baslama_zamani`/`tamamlanma_zamani`'ni buna göre yazar (çevrimdışı kuyruktan geç gelse de gerçek zaman). Gelecek ya da 7 günden eski değer yok sayılır, sunucu saati kullanılır. `Kayitlar.zaman` ise sunucuya ulaşma zamanıdır; ikisinin farkı gecikmeyi verir.
 - Her POST bir `istemci_islem_id` (UUID) taşır. Aynı id ikinci kez gelirse işlem tekrarlanmaz ve önceki sonuç döner. Bu, çevrimdışı kuyruktan gelen tekrar denemeleri için gerekli.
 - Her durum değişikliği `Kayitlar`'a yazılır.
 - `tamamla` sonrasında `eposta_bildirimi = Evet` ise `MailApp` ile yöneticiye kısa e-posta gider: "Ahmet — Alasdere — İlaçlama tamamlandı (14:32)".
@@ -295,7 +296,7 @@ Aynı uygulama, `?y=` ile açılır. v1'de **sadece görüntüleme ve geri alma*
 
 ## 10. Konum
 
-- Şoför ekranında **"Konumumu paylaş"** anahtarı bulunur, varsayılan durumu kapalıdır. İlk açılışta kısa açıklama gösterilir:
+- Şoför ekranında **"Konumumu paylaş"** anahtarı bulunur, varsayılan durumu **açıktır** (Iso, 2026-12-09). İlk açılışta önce kısa açıklama gösterilir, tarayıcının izin penceresi ondan sonra çıkar; "Şimdi değil" ya da anahtarı kapatmak cihazda kapalı tutar (`tarla_konum_acik` = 0), izin reddi de aynı şekilde. Açıklama:
   > "Konumun sadece bu sayfa açıkken alınır. Diğer şoförler ve yönetici son konumunu haritada görür. Konum geçmişi saklanmaz. İstediğin zaman kapatabilirsin."
 - Anahtar açıkken `watchPosition` (yüksek doğruluk) ile kullanıcının kendi noktası anlık gösterilir. Sunucuya `konum_saniye`'de bir (varsayılan 60) ya da 50 metreden fazla hareket edilince gönderilir.
 - Sayfa gizlenince (`visibilitychange`) gönderim durur. iPhone arka planda zaten durdurur, bu beklenen bir davranış.

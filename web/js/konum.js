@@ -1,4 +1,5 @@
-// Sofor konumu (CLAUDE.md bolum 10): "Konumumu paylas" anahtari, kendi nokta
+// Sofor konumu (CLAUDE.md bolum 10): "Konumumu paylas" anahtari (varsayilan
+// ACIK; sofor kapatirsa cihazda kapali kalir), kendi nokta
 // icin watchPosition, sunucuya periyodik gonderim. Konum gonderimleri
 // KASITLI olarak offline kuyruga (Kuyruk) girmez: eski bir konumu sonradan
 // gondermenin anlami yok, bir sonraki olcum zaten gonderilir. Sunucuda
@@ -178,7 +179,7 @@ var Konum = (function () {
   function kapatIc(sunucudanSil) {
     var oncekiAcik = durum.acik;
     durum.acik = false;
-    depoYaz(TERCIH_ANAHTARI, null);
+    depoYaz(TERCIH_ANAHTARI, '0'); // acik secim: bir daha kendiliginden acilmaz
     izlemeyiDurdur();
     durum.mevcut = null;
     durum.sonGonderilen = null;
@@ -221,7 +222,12 @@ var Konum = (function () {
     document.addEventListener('visibilitychange', gorunurlukDegisti);
     window.addEventListener('online', silmeyiDene);
     silmeyiDene();
-    if (depoOku(TERCIH_ANAHTARI) === '1' && destekleniyorMu()) ac();
+    // Varsayilan acik: sofor hic secim yapmadiysa ve aciklamayi gorduyse acilir.
+    // Aciklamayi henuz gormediyse once aciklama gosterilir (app.js), izin
+    // penceresi ondan sonra cikar. Kapatmis ya da reddetmisse kapali kalir.
+    var tercih = depoOku(TERCIH_ANAHTARI);
+    var acilsin = tercih === '1' || (tercih === null && depoOku(ACIKLAMA_ANAHTARI) === '1');
+    if (acilsin && destekleniyorMu()) ac();
   }
 
   function gonderimSaniyeAyarla(saniye) {
@@ -242,6 +248,8 @@ var Konum = (function () {
     dinle: function (fn) { dinleyiciler.push(fn); },
     aciklamaGorulduMu: function () { return depoOku(ACIKLAMA_ANAHTARI) === '1'; },
     aciklamaGorulduYap: function () { depoYaz(ACIKLAMA_ANAHTARI, '1'); },
+    // "Simdi degil": otomatik acilmasin, anahtardan elle acilabilir.
+    tercihKapaliYap: function () { depoYaz(TERCIH_ANAHTARI, '0'); },
     gonderimSaniyeAyarla: gonderimSaniyeAyarla,
     izinReddedildiDinle: function (fn) { geriCagirimlar.izinReddedildi = fn; }
   };

@@ -33,7 +33,9 @@ var Kuyruk = (function () {
     var kayit = {
       id: uuid(),
       eylem: eylem,
-      params: Object.assign({}, params, { istemci_islem_id: uuid() })
+      // istemci_zamani: sofor dokundugu an; cevrimdisi gonderimde sunucuya
+      // ulasma zamani degil, gercek zaman kaydedilsin.
+      params: Object.assign({}, params, { istemci_islem_id: uuid(), istemci_zamani: Date.now() })
     };
     liste.push(kayit);
     yaz(liste);

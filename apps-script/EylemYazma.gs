@@ -36,6 +36,17 @@ function yaziEylemi_(eylem, params, kimlik) {
   }
 }
 
+// Sofor dokundugu an (istemci_zamani, ms): cevrimdisi kuyruktan gelen islerde
+// gercek zaman kaydedilir. Telefon saati yanlissa uydurma zaman girmesin diye
+// gelecek (5 dk'dan fazla) ve 7 gunden eski degerler yok sayilir.
+function olayZamani_(params) {
+  var simdi = new Date();
+  var ms = Number(params.istemci_zamani);
+  if (!isFinite(ms) || ms <= 0) return simdi;
+  if (ms > simdi.getTime() + 5 * 60000 || ms < simdi.getTime() - 7 * 24 * 3600000) return simdi;
+  return new Date(ms);
+}
+
 function kayitVarMi_(islemId) {
   var sheet = sablonSheetGetir_(SEKME.KAYITLAR);
   var baslik = BASLIKLAR.Kayitlar;
@@ -91,7 +102,7 @@ function baslaIsle_(params, kimlik) {
   sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue('Başlandı');
   sheet.getRange(satirNo, baslik.indexOf('baslayanlar') + 1).setValue(isimler.join(', '));
   if (!row[baslik.indexOf('baslama_zamani')]) {
-    sheet.getRange(satirNo, baslik.indexOf('baslama_zamani') + 1).setValue(new Date());
+    sheet.getRange(satirNo, baslik.indexOf('baslama_zamani') + 1).setValue(olayZamani_(params));
   }
   sheet.getRange(satirNo, baslik.indexOf('son_guncelleme') + 1).setValue(new Date());
 
@@ -134,13 +145,13 @@ function tamamlaIsle_(params, kimlik) {
   }
 
   var eskiYuzde = row[baslik.indexOf('ilerleme_yuzde')];
-  var simdi = new Date();
+  var simdi = olayZamani_(params);
   sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue('Tamamlandı');
   sheet.getRange(satirNo, baslik.indexOf('ilerleme_yuzde') + 1).setValue(100);
   sheet.getRange(satirNo, baslik.indexOf('tamamlayan') + 1).setValue(kimlik.ad);
   sheet.getRange(satirNo, baslik.indexOf('tamamlanma_zamani') + 1).setValue(simdi);
   if (params.not) sheet.getRange(satirNo, baslik.indexOf('sofor_notu') + 1).setValue(params.not);
-  sheet.getRange(satirNo, baslik.indexOf('son_guncelleme') + 1).setValue(simdi);
+  sheet.getRange(satirNo, baslik.indexOf('son_guncelleme') + 1).setValue(new Date());
 
   // 'deger' kolonuna eski ilerleme_yuzde'yi yazariz; "geri_al" bunu okuyup
   // ilerleme_yuzde'yi dogru sekilde eski haline dondurur.

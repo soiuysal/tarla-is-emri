@@ -223,6 +223,7 @@ var Uygulama = (function () {
       Konum.ac();
     }, function () {
       Konum.aciklamaGorulduYap();
+      Konum.tercihKapaliYap();
     });
   }
 
@@ -240,6 +241,7 @@ var Uygulama = (function () {
     Konum.baslat();
     Arayuz.konumButonuGuncelle(Konum.acikMi(), false);
     // Ilk acilista kisa aciklama (bolum 10); hosgeldin mesajindan sonra.
+    // Konum varsayilan acik: aciklama gorulmeden izin penceresi cikmaz.
     if (!Konum.aciklamaGorulduMu() && !Konum.acikMi()) setTimeout(konumAciklamasiniGoster, 3500);
   }
 
