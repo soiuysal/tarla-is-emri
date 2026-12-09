@@ -95,7 +95,7 @@ function eylemDurum_(params, kimlik) {
       tamamlayan: row[baslik.indexOf('tamamlayan')],
       tamamlanma_zamani: zamanStr_(row[baslik.indexOf('tamamlanma_zamani')], tz),
       sofor_notu: row[baslik.indexOf('sofor_notu')],
-      su_lt_da: row[baslik.indexOf('su_lt_da')]
+      su_lt_da: suGoster_(row[baslik.indexOf('su_lt_da')])
     };
     // Bitis tarihi yalniz yoneticiye gider (bolum 7.3).
     if (kimlik.rol === 'yonetici') isEmri.bitis_tarihi = sonGun > tarihStr ? sonGun : '';

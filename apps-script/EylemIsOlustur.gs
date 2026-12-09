@@ -39,6 +39,14 @@ function suDegeri_(ham) {
   return isFinite(n) && n >= 0 ? { ok: true, deger: n } : { ok: false };
 }
 
+// Sheet'teki su hucresi -> sayi ya da ''. Elle yazilan metin ("20,5") cevrilir;
+// tarih ya da anlamsiz metin bos gider.
+function suGoster_(hucre) {
+  if (hucre instanceof Date || typeof hucre === 'boolean') return '';
+  var su = suDegeri_(hucre);
+  return su.ok ? su.deger : '';
+}
+
 // 'yyyy-MM-dd' ve takvimde var olan bir gun.
 function gecerliGun_(gun) {
   var m = gun.match(/^(\d{4})-(\d{2})-(\d{2})$/);

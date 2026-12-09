@@ -492,3 +492,14 @@ test('is_guncelle: ilaclama olmayan ise su yazilmaz', () => {
   g.isGuncelleIsle_({ is_id: 'IE-0003', su_lt_da: 30, istemci_islem_id: 's5' }, Y);
   assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), '');
 });
+
+test('durum: Sheet e elle yazilan su degeri sayiya cevrilir, anlamsizsa bos gider', () => {
+  const { g, sayfalar, B, isler } = kur();
+  const k = B.Is_Emirleri.indexOf('su_lt_da');
+  sayfalar.Is_Emirleri.d[1][k] = '20,5';
+  sayfalar.Is_Emirleri.d[2][k] = '20 lt';
+  assert.strictEqual(isler()[0].su_lt_da, 20.5);
+  assert.strictEqual(isler()[1].su_lt_da, '');
+  sayfalar.Is_Emirleri.d[2][k] = vm.runInContext('new Date(2026, 4, 20)', g);
+  assert.strictEqual(isler()[1].su_lt_da, '');
+});

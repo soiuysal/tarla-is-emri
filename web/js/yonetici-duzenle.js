@@ -129,7 +129,7 @@ var IsDuzenle = (function () {
       degistiyse('alt_tur', deger('alt'), altTur);
       degistiyse('plan_notu', deger('not'), not);
       if (suGoster) {
-        if (deger('su') && !/^\d+([.,]\d+)?$/.test(deger('su'))) { opts.toast(HATALAR.su_gecersiz, 'hata'); return; }
+        if (deger('su') && deger('su') !== su && !/^\d+([.,]\d+)?$/.test(deger('su'))) { opts.toast(HATALAR.su_gecersiz, 'hata'); return; }
         degistiyse('su_lt_da', deger('su'), su);
       }
       if (kutu && !kutu.classList.contains('gizli') && JSON.stringify(girdiler()) !== ilkGirdiler) d.girdiler = girdiler();
