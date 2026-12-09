@@ -36,30 +36,31 @@ function yeniSoforEkle() {
     '\nLink (herkes icin ayni): ' + ORTAK_SOFOR_LINKI);
 }
 
+// Etkin sofore yeni kod yazar, kilit ve gunluk sayaci sifirlar. Sofor yoksa null.
+function soforKodunuYenile_(ad) {
+  var sheet = sablonSheetGetir_(SEKME.SOFORLER);
+  var baslik = BASLIKLAR.Soforler;
+  var veriler = sayfaSatirlari_(sheet, baslik.length);
+  var adIdx = baslik.indexOf('ad'), aktifIdx = baslik.indexOf('aktif');
+  for (var i = 0; i < veriler.length; i++) {
+    if (ad && veriler[i][adIdx] === ad && veriler[i][aktifIdx] === 'Evet') {
+      var yeniKod = rastgeleKod_();
+      koduYaz_(sheet, i + 2, yeniKod);
+      girisDenemeSifirla_(ad);
+      gunlukSayaciSil_(ad);
+      return yeniKod;
+    }
+  }
+  return null;
+}
+
 function soforKoduYenile() {
   var ui = SpreadsheetApp.getUi();
   var adCevap = ui.prompt('Sofor kodunu yenile', 'Soforun adini tam olarak yazin:', ui.ButtonSet.OK_CANCEL);
   if (adCevap.getSelectedButton() !== ui.Button.OK || !adCevap.getResponseText()) return;
   var ad = adCevap.getResponseText().trim();
-
-  var sheet = sablonSheetGetir_(SEKME.SOFORLER);
-  var baslik = BASLIKLAR.Soforler;
-  var sonSatir = sheet.getLastRow();
-  if (sonSatir <= 1) { ui.alert('Sofor bulunamadi: ' + ad); return; }
-
-  var veriler = sheet.getRange(2, 1, sonSatir - 1, baslik.length).getValues();
-  var adIdx = baslik.indexOf('ad');
-  for (var i = 0; i < veriler.length; i++) {
-    if (veriler[i][adIdx] === ad) {
-      var yeniKod = rastgeleKod_();
-      koduYaz_(sheet, i + 2, yeniKod);
-      girisDenemeSifirla_(ad);
-      gunlukSayaciSil_(ad);
-      ui.alert('Yeni kod (' + ad + '): ' + yeniKod);
-      return;
-    }
-  }
-  ui.alert('Sofor bulunamadi: ' + ad);
+  var yeniKod = soforKodunuYenile_(ad);
+  ui.alert(yeniKod ? 'Yeni kod (' + ad + '): ' + yeniKod : 'Sofor bulunamadi: ' + ad);
 }
 
 // Profil+kod girisi icin kaba kuvvet kilidi (CLAUDE.md bolum 7/12 - token ve

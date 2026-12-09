@@ -17,3 +17,6 @@ A driver should manage their own details inside the app, and switching driver sh
 
 ## Rule change (approved)
 Hard rule 4 gets one exception: a driver sees their own phone number. Nobody sees another driver's.
+
+## Manager drivers screen (approved by Iso, 2026-12-09)
+Top-right "Soforler" button on the manager screen: active drivers with photo and phone, and "Kodu yenile" (confirm, new code shown once). Existing codes are never listed.

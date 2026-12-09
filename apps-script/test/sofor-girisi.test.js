@@ -397,3 +397,49 @@ test('ayar kayitlari Kayitlar sekmesine kod, numara ya da foto yazmaz', () => {
   assert.strictEqual(o.sayfalar.Kayitlar.d.length, 4);
   ['999 99', 'base64', '2468', '0912', 'tokA'].forEach((gizli) => assert.ok(!metin.includes(gizli), gizli));
 });
+
+// ---- Yonetici: sofor listesi ve kod yenileme ----
+
+function yonKur() {
+  const o = ayarKur();
+  o.ozellikler.YONETICI_TOKEN = 'tokY';
+  o.sayfalar.Soforler.d.push(o.g.BASLIKLAR.Soforler.map((k) => ({ ad: 'Eski', token: 'tokE', kod: '9999', aktif: 'Hayır' }[k] || '')));
+  return o;
+}
+
+test('sofor_listesi: yalniz etkin soforlerin adi, telefonu ve fotografi doner', () => {
+  const o = yonKur();
+  ayarGonder(o, 'ayar_foto', { foto: FOTO });
+  o.sayfalar.Soforler.d[2][o.g.BASLIKLAR.Soforler.indexOf('telefon')] = "'+90 500";
+  assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'sofor_listesi', token: 'tokY' }), {
+    ok: true,
+    soforler: [{ ad: 'A', telefon: '555 11', foto: FOTO }, { ad: 'B', telefon: '+90 500', foto: '' }]
+  });
+});
+
+test('sofor_listesi ve sofor_kod_yenile sofor tokeniyle reddedilir', () => {
+  const o = yonKur();
+  assert.strictEqual(apiCagir(o.g, 'GET', { action: 'sofor_listesi', token: 'tokA' }).hata, 'yetkisiz');
+  assert.strictEqual(ayarGonder(o, 'sofor_kod_yenile', { ad: 'B' }, 'tokA').hata, 'yetkisiz');
+  assert.strictEqual(o.hucre(2, 'kod'), '1357');
+});
+
+test('sofor_kod_yenile: yeni kod doner, giriste calisir, kilit ve gunluk sinir kalkar', () => {
+  const o = yonKur();
+  for (let i = 0; i < 20; i++) { o.cache.remove('giris_kilit_A'); o.g.eylemSoforGirisi_({ ad: 'A', kod: '1111' }); }
+  const y = ayarGonder(o, 'sofor_kod_yenile', { ad: 'A' }, 'tokY');
+  assert.strictEqual(y.ok, true);
+  assert.match(y.kod, /^\d{4}$/);
+  assert.strictEqual(o.hucre(1, 'kod'), y.kod);
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: y.kod }).ok, true);
+});
+
+test('sofor_kod_yenile: kayda kod yazilmaz; olmayan ya da pasif sofor bulunamaz', () => {
+  const o = yonKur();
+  o.g.rastgeleKod_ = () => '8642';
+  ayarGonder(o, 'sofor_kod_yenile', { ad: 'A' }, 'tokY');
+  assert.ok(!JSON.stringify(o.sayfalar.Kayitlar.d).includes('8642'));
+  ['Yok', 'Eski', ''].forEach((ad) => {
+    assert.strictEqual(ayarGonder(o, 'sofor_kod_yenile', { ad }, 'tokY').hata, 'sofor_bulunamadi', ad);
+  });
+});

@@ -14,6 +14,8 @@ var EYLEM_ROLLER = {
   ayar_telefon: ['sofor'],
   ayar_foto: ['sofor'],
   ayar_kod: ['sofor'],
+  sofor_listesi: ['yonetici'],
+  sofor_kod_yenile: ['yonetici'],
   ozet: ['yonetici'],
   gecmis: ['yonetici'],
   tarla_ekle: ['yonetici'],
@@ -33,7 +35,8 @@ var EYLEM_YONTEM = {
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', konum: 'POST',
   tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST',
   sofor_profilleri: 'GET', sofor_girisi: 'POST',
-  ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST'
+  ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
+  sofor_listesi: 'GET', sofor_kod_yenile: 'POST'
 };
 
 function doGet(e) {
@@ -77,6 +80,7 @@ function istekIsle_(e, yontem) {
       case 'tarla_isleri': sonuc = eylemTarlaIsleri_(params, kimlik); break;
       case 'is_secenekleri': sonuc = eylemIsSecenekleri_(); break;
       case 'ayarlarim': sonuc = eylemAyarlarim_(params); break;
+      case 'sofor_listesi': sonuc = eylemSoforListesi_(); break;
       default: sonuc = yaziEylemi_(action, params, kimlik);
     }
     return jsonYanit_(sonuc);

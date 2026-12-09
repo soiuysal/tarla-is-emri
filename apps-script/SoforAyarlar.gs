@@ -75,3 +75,29 @@ function ayarKodIsle_(params, kimlik) {
   if (!deneme.ok) return deneme;
   return ayarKaydet_(params, kimlik, 'ayar_kod', 'kod', yeni);
 }
+
+// ---- Yonetici: sofor listesi ve kod yenileme ----
+
+function eylemSoforListesi_() {
+  var baslik = BASLIKLAR.Soforler;
+  var adIdx = baslik.indexOf('ad'), telefonIdx = baslik.indexOf('telefon'),
+    aktifIdx = baslik.indexOf('aktif'), fotoIdx = baslik.indexOf('foto');
+  var soforler = [];
+  sayfaSatirlari_(sablonSheetGetir_(SEKME.SOFORLER), baslik.length).forEach(function (r) {
+    if (r[aktifIdx] !== 'Evet') return;
+    soforler.push({
+      ad: r[adIdx],
+      telefon: String(r[telefonIdx]).replace(/^'/, ''),
+      foto: fotoGecerli_(r[fotoIdx]) ? r[fotoIdx] : ''
+    });
+  });
+  return { ok: true, soforler: soforler };
+}
+
+// yaziEylemi_ kilidi altinda. Yeni kod yalniz yoneticiye doner, kayda yazilmaz.
+function soforKodYenileIsle_(params, kimlik) {
+  var kod = soforKodunuYenile_(params.ad);
+  if (!kod) return { ok: false, hata: 'sofor_bulunamadi' };
+  kayitEkle_('', kimlik.ad, 'sofor_kod_yenile', '', '', params.ad, params.istemci_islem_id);
+  return { ok: true, kod: kod };
+}

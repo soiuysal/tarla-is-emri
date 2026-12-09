@@ -26,6 +26,7 @@ function yaziEylemi_(eylem, params, kimlik) {
       case 'ayar_telefon': return ayarTelefonIsle_(params, kimlik);
       case 'ayar_foto': return ayarFotoIsle_(params, kimlik);
       case 'ayar_kod': return ayarKodIsle_(params, kimlik);
+      case 'sofor_kod_yenile': return soforKodYenileIsle_(params, kimlik);
       case 'tarla_ekle': return tarlaEkleIsle_(params, kimlik);
       case 'tarla_guncelle': return tarlaGuncelleIsle_(params, kimlik);
       case 'tarla_duzenle': return tarlaDuzenleIsle_(params, kimlik);

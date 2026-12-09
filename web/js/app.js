@@ -742,10 +742,25 @@ var Uygulama = (function () {
     });
   }
 
+  // Sag ustteki "Soforler" dugmesi; ekran ilk dokunusta yuklenir.
+  function yoneticiSoforlerBagla() {
+    var buton = document.getElementById('soforler-buton');
+    buton.classList.remove('gizli');
+    document.getElementById('ust-bar').classList.add('yonetici-menulu');
+    buton.addEventListener('click', function () {
+      betikYukle('js/yonetici-soforler.js').then(function () {
+        YoneticiSoforler.ac();
+      }).catch(function () {
+        Arayuz.toastGoster('Ekran açılamadı. İnternet bağlantını kontrol et.', 'hata');
+      });
+    });
+  }
+
   function yoneticiBaslat() {
     document.getElementById('yonetici-gorunumu').classList.remove('gizli');
     document.getElementById('ust-sekme-bar').classList.add('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
+    yoneticiSoforlerBagla();
     HaritaYonetici.baslat('yonetici-harita');
     yoneticiOlcumunuBagla();
     yoneticiTarlaCiziminiBagla();

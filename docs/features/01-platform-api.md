@@ -35,6 +35,8 @@
 | `konum` | POST | driver | See 7.3 |
 | `ayarlarim` | GET | driver | Own name, phone, photo; see 1.8 |
 | `ayar_telefon`, `ayar_foto`, `ayar_kod` | POST | driver | Own row only; see 1.8 |
+| `sofor_listesi` | GET | manager | Active drivers: name, phone, photo |
+| `sofor_kod_yenile` | POST | manager | `ad` → `{ok, kod}`; see 1.8 |
 | `ozet`, `gecmis` | GET | manager | See 4.8 |
 | `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` | POST | manager | See 3.3 |
 | `tarla_isleri` | GET | manager | Reuses `eylemDurum_` serializer |
@@ -78,7 +80,8 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - Photo: `data:image/jpeg;base64,…` ≤40,000 characters in `Soforler.foto`; empty removes it. Only values matching this are ever returned. Photos are public to anyone with the app link (login screen).
 - Code change needs the current code and goes through the same lock and daily cap as login (1.7); it does not end sessions. New code: 4 digits.
 - `Kayitlar` records only the action name and driver, never values.
-- Errors: `telefon_gecersiz`, `foto_gecersiz`, `yeni_kod_gecersiz`, `kod_yanlis`, `kilitli`, `gunluk_sinir`.
+- Manager: `sofor_kod_yenile` writes a new code for an active driver, clears the lock and daily count, and returns the code to the manager only (not logged). Same path as the Sheet menu (`soforKodunuYenile_`). Existing codes are never listed.
+- Errors: `sofor_bulunamadi`, `telefon_gecersiz`, `foto_gecersiz`, `yeni_kod_gecersiz`, `kod_yanlis`, `kilitli`, `gunluk_sinir`.
 
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.
