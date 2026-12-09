@@ -20,7 +20,7 @@ const KARE = { type: 'Polygon', coordinates: [[[26.6, 40.4], [26.601, 40.4], [26
 
 test('yeni sutunlar basliklarin sonunda', () => {
   assert.strictEqual(T[T.length - 1], 'kaynak_ad');
-  assert.strictEqual(E.slice(-2).join(), 'tarla_id,bitis_tarihi');
+  assert.strictEqual(E.slice(-3).join(), 'tarla_id,bitis_tarihi,su_lt_da');
 });
 
 test('isEmriTarlaId_: kayitli kod addan once gelir; kod yoksa addan bulunur', () => {

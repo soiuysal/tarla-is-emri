@@ -19,7 +19,7 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - **Tarlalar:** `tarla_id` (`T001`…, assigned once, never changes); `ad` (unique display name); `alan_da` (worked area, owner may correct it); `yol_tarifi_url` (owner may replace it with an entry point); `geometri` (GeoJSON geometry as a JSON string); `aktif` (Hayır = hidden on maps); `ic_not` (manager only); `kaynak` (see 2.3); `kaynak_ad` (source name of a renamed field).
 - **Girdiler:** no price column; the owner may add rows.
 - **Is_Turleri:** defaults İlaçlama İL, Gübreleme GÜ, Toprak işleme Tİ, Ekim EK, Hasat HS; `girdi_gerekir` Evet/Hayır. Extendable.
-- **Is_Emirleri:** see 4.2. System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
+- **Is_Emirleri:** see 4.2. Last columns: `tarla_id`, `bitis_tarihi`, `su_lt_da` (added by `yeniSutunlariGarantile_` on the first write). System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
 - **Soforler:** `ad, telefon, token, aktif, link, kod, foto`. `link` is the same shared link for everyone (no token in it). `kod` is the 4-digit login code, stored as text. `foto` is a small JPEG data URL uploaded by the driver (1.8); drivers also edit their own `telefon` and `kod`.
 - **Konumlar:** one row per driver, overwritten (see 7.3).
 - **Kayitlar:** append-only audit log, used by undo and history.

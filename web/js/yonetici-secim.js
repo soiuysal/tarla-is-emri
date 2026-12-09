@@ -5,10 +5,11 @@
 var YoneticiSecim = (function () {
   var HATALAR = {
     tarih_gecersiz: 'Tarihi kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.', is_turu_gecersiz: 'İş türü seç.', metin_uzun: 'Alt tür ya da not çok uzun.',
-    girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', tarla_gerekli: 'Tarla seç.',
+    girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', su_gecersiz: 'Su miktarı sayı olmalı.', tarla_gerekli: 'Tarla seç.',
     tarla_fazla: 'Tek seferde en çok 200 tarla.', tarla_bulunamadi: 'Seçilen tarlalardan biri bulunamadı, sayfayı yenile.',
     sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
   };
+  var SU_IS_TURU = 'İlaçlama'; // sunucudaki SU_IS_TURU ile ayni
   var DOZ_KOLONU = { 'Buğday': 'doz_bugday', 'Ayçiçeği': 'doz_aycicegi', 'Kanola': 'doz_kanola' };
 
   function esc(s) {
@@ -292,6 +293,7 @@ var YoneticiSecim = (function () {
           return '<div class="td-izgara secim-girdi"><label>Girdi ' + n + '<select class="tc-girdi" data-girdi="' + n + '">' + girdiSecenek + '</select></label>' +
             '<label>Doz / da<input type="number" inputmode="decimal" min="0" step="any" class="tc-girdi" data-doz="' + n + '" placeholder="hazır doz"></label></div>';
         }).join('') + '</div>' +
+        '<div class="td-izgara td-tek gizli" data-f="su-kutu"><label>Su (lt/da)<input type="text" inputmode="decimal" class="tc-girdi" data-f="su" placeholder="örn. 20"></label></div>' +
         '<div class="td-izgara td-tek"><label>Not (şoför görür)<input class="tc-girdi" data-f="not" maxlength="500"></label></div>' +
         '<div class="secim-onizleme" data-f="onizleme"></div>' +
         '<button type="button" class="tc-birincil" data-f="olustur">' + secili.length + ' iş emri oluştur</button>';
@@ -333,6 +335,8 @@ var YoneticiSecim = (function () {
       govde.querySelector('[data-f="tur"]').addEventListener('change', function (e) {
         var tur = secenekler.is_turleri.filter(function (t) { return t.is_turu === e.target.value; })[0];
         govde.querySelector('[data-f="girdiler"]').classList.toggle('gizli', !!tur && !tur.girdi_gerekir);
+        // Dekara su yalniz ilaclamada sorulur.
+        govde.querySelector('[data-f="su-kutu"]').classList.toggle('gizli', e.target.value !== SU_IS_TURU);
         onizle();
       });
       onizle();
@@ -349,6 +353,11 @@ var YoneticiSecim = (function () {
           plan_notu: govde.querySelector('[data-f="not"]').value.trim(),
           istemci_islem_id: id
         };
+        var su = govde.querySelector('[data-f="su"]').value.trim();
+        if (istek.is_turu === SU_IS_TURU && su) {
+          if (!/^\d+([.,]\d+)?$/.test(su)) { opts.toast(HATALAR.su_gecersiz, 'hata'); return; }
+          istek.su_lt_da = su;
+        }
         if (!istek.is_turu) { opts.toast('İş türü seç.', 'hata'); return; }
         if (!istek.planlanan_tarih) { opts.toast('Başlangıç tarihi seç.', 'hata'); return; }
         if (istek.bitis_tarihi && istek.bitis_tarihi < istek.planlanan_tarih) { opts.toast(HATALAR.bitis_gecersiz, 'hata'); return; }

@@ -693,6 +693,7 @@ var TarlaDetay = (function () {
       return '<li class="td-is' + (sira < 3 ? '' : ' gizli') + '"><div><strong>' + esc(i.is_turu) + (i.alt_tur ? ' · ' + esc(i.alt_tur) : '') + '</strong>' +
         '<div class="td-alt">' + esc(i.planlanan_tarih) + (i.bitis_tarihi ? ' – ' + esc(i.bitis_tarihi) : '') + ' · ' + esc(i.durum) + (i.tamamlayan ? ' · ' + esc(i.tamamlayan) : '') + '</div>' +
         (girdiler ? '<div class="td-alt">' + girdiler + '</div>' : '') +
+        (i.su_lt_da !== '' && i.su_lt_da != null ? '<div class="td-alt">Su: ' + esc(Arayuz.dozStr(i.su_lt_da)) + ' lt/da</div>' : '') +
         '<div class="gecmis-liste gizli"></div></div>' +
         '<div class="td-is-eylem"><button type="button" class="td-sil" data-is="' + esc(i.is_id) + '">Geçmiş</button>' +
         (i.durum === 'Yapılacak' ? '<button type="button" class="td-sil" data-duzenle="' + esc(i.is_id) + '">Düzenle</button>' +

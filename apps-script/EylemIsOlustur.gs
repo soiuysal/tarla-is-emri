@@ -30,6 +30,15 @@ function duzMetin_(deger) {
   return /^[=+]/.test(s) ? "'" + s : s;
 }
 
+// Dekara su: bos -> ''; virgul ya da nokta; 0 ya da daha buyuk sayi.
+function suDegeri_(ham) {
+  if (ham === '' || ham === null || ham === undefined) return { ok: true, deger: '' };
+  var s = String(ham).trim().replace(',', '.');
+  if (s === '') return { ok: true, deger: '' };
+  var n = Number(s);
+  return isFinite(n) && n >= 0 ? { ok: true, deger: n } : { ok: false };
+}
+
 // 'yyyy-MM-dd' ve takvimde var olan bir gun.
 function gecerliGun_(gun) {
   var m = gun.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -49,6 +58,8 @@ function isOlusturDogrula_(params, baslik, satirlar, secenekler) {
   var altTur = String(params.alt_tur || '').trim();
   var not = String(params.plan_notu || '').trim();
   if (altTur.length > IS_ALT_TUR_EN_COK || not.length > IS_NOTU_EN_COK) return { ok: false, hata: 'metin_uzun' };
+  var su = suDegeri_(params.su_lt_da);
+  if (!su.ok) return { ok: false, hata: 'su_gecersiz' };
 
   var girdiler = Array.isArray(params.girdiler) ? params.girdiler : [];
   if (girdiler.length > 3) return { ok: false, hata: 'girdi_fazla' };
@@ -83,7 +94,7 @@ function isOlusturDogrula_(params, baslik, satirlar, secenekler) {
       alanDa: Number(satir[baslik.indexOf('alan_da')]) || 0
     });
   }
-  return { ok: true, tarih: tarih, bitis: bitis, isTuru: isTuru, altTur: altTur, not: not, girdiler: temizGirdiler, tarlalar: tarlalar };
+  return { ok: true, tarih: tarih, bitis: bitis, isTuru: isTuru, altTur: altTur, not: not, girdiler: temizGirdiler, tarlalar: tarlalar, su: su.deger };
 }
 
 // Tarla basina bir Is_Emirleri satiri. Dozu bos girdi, tarlanin mahsulune
@@ -118,6 +129,7 @@ function isEmriSatirlari_(baslik, dogru, secenekler, ilkNo, tarihDegeri, simdi, 
     yaz('son_guncelleme', simdi);
     yaz('tarla_id', t.id);
     yaz('bitis_tarihi', bitisDegeri || '');
+    yaz('su_lt_da', dogru.isTuru === SU_IS_TURU ? dogru.su : '');
     return satir;
   });
 }

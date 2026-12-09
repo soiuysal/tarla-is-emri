@@ -3,7 +3,7 @@
 // acilan isler Kayitlar'daki ortak is_olustur islem kimligiyle taninir.
 
 // Yalniz gonderilen alanlar degisir.
-// params: { planlanan_tarih?, bitis_tarihi?, alt_tur?, girdiler?, plan_notu? }
+// params: { planlanan_tarih?, bitis_tarihi?, alt_tur?, girdiler?, plan_notu?, su_lt_da? }
 // girdiAdlari: kullanilabilecek girdi adlari (aktifler + islerde olanlar).
 // -> { ok: true, degisiklik } | { ok: false, hata }
 function isGuncelleDogrula_(params, girdiAdlari) {
@@ -25,6 +25,11 @@ function isGuncelleDogrula_(params, girdiAdlari) {
   if (var_('plan_notu')) {
     d.not = String(params.plan_notu).trim();
     if (d.not.length > IS_NOTU_EN_COK) return { ok: false, hata: 'metin_uzun' };
+  }
+  if (var_('su_lt_da')) {
+    var su = suDegeri_(params.su_lt_da);
+    if (!su.ok) return { ok: false, hata: 'su_gecersiz' };
+    d.su = su.deger;
   }
   if (var_('girdiler')) {
     var girdiler = Array.isArray(params.girdiler) ? params.girdiler : null;
@@ -60,6 +65,7 @@ function isEmriHucreleri_(baslik, satir, d, mevcutBas, mevcutBit, mahsul, bilgil
   }
   if (d.altTur !== undefined) h.alt_tur = duzMetin_(d.altTur);
   if (d.not !== undefined) h.plan_notu = duzMetin_(d.not);
+  if (d.su !== undefined && satir[baslik.indexOf('is_turu')] === SU_IS_TURU) h.su_lt_da = d.su;
   if (d.girdiler !== undefined) {
     var eskiDoz = {};
     [1, 2, 3].forEach(function (n) {
@@ -152,7 +158,7 @@ function isGuncelleIsle_(params, kimlik) {
 
   var degisen = [['tarih', dogru.degisiklik.tarih !== undefined || dogru.degisiklik.bitis !== undefined],
     ['alt tür', dogru.degisiklik.altTur !== undefined], ['girdi', dogru.degisiklik.girdiler !== undefined],
-    ['not', dogru.degisiklik.not !== undefined]].filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }).join(', ');
+    ['not', dogru.degisiklik.not !== undefined], ['su', dogru.degisiklik.su !== undefined]].filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }).join(', ');
 
   // Yalniz degisen hucreler yazilir; satirdaki formuller korunur.
   yazilacak.forEach(function (y) {

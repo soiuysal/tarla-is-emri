@@ -481,6 +481,7 @@ var YoneticiFaaliyet = (function () {
       html += '<div class="yf-detay">' + (i.girdiler || []).map(function (g) {
         return '<div>' + esc(g.ad) + (g.doz !== '' ? ' ' + Arayuz.dozStr(g.doz) + ' ' + esc(g.birim) + '/da → toplam ' + Arayuz.sayiStr(g.toplam) + ' ' + esc(g.birim) : ' (doz yok)') + '</div>';
       }).join('') +
+        (i.su_lt_da !== '' && i.su_lt_da != null ? '<div>Su: ' + esc(Arayuz.dozStr(i.su_lt_da)) + ' lt/da</div>' : '') +
         (i.plan_notu ? '<div>Not: ' + esc(i.plan_notu) + '</div>' : '') +
         (i.sofor_notu ? '<div>Şoför notu: ' + esc(i.sofor_notu) + '</div>' : '') +
         zamanSatiri('Başlama', i.baslama_zamani, i.baslayanlar, i.baslama_kaynagi) +

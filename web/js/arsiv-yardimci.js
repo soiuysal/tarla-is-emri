@@ -6,7 +6,7 @@ var ArsivYardimci = (function () {
     'Planlanan başlangıç', 'Planlanan bitiş',
     'Girdi 1', 'Doz 1', 'Birim 1', 'Toplam 1', 'Girdi 2', 'Doz 2', 'Birim 2', 'Toplam 2', 'Girdi 3', 'Doz 3', 'Birim 3', 'Toplam 3',
     'Başlayanlar', 'Başlama zamanı', 'Başlama kaynağı', 'Tamamlayan', 'Tamamlanma zamanı', 'Tamamlama kaynağı',
-    'Plan notu', 'Şoför notu'];
+    'Plan notu', 'Şoför notu', 'Su (lt/da)'];
   var KAYNAK = { sofor: 'şoför', yonetici: 'yönetici' };
 
   // Hasat yili (sezonun bittigi yil): 1 Eylul – 31 Agustos.
@@ -58,7 +58,7 @@ var ArsivYardimci = (function () {
         i.planlanan_tarih, i.bitis_tarihi].concat(girdiler, [
         i.baslayanlar, zaman(i.baslama_zamani), KAYNAK[i.baslama_kaynagi],
         i.tamamlayan, zaman(i.tamamlanma_zamani), KAYNAK[i.tamamlama_kaynagi],
-        i.plan_notu, i.sofor_notu]);
+        i.plan_notu, i.sofor_notu, i.su_lt_da]);
     });
     return '﻿' + [BASLIK].concat(satirlar).map(function (r) { return r.map(hucre).join(';'); }).join('\r\n');
   }

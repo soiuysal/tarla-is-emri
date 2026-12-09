@@ -5,7 +5,7 @@
 var IsDuzenle = (function () {
   var HATALAR = {
     tarih_gecersiz: 'Başlangıç tarihini kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.',
-    metin_uzun: 'Alt tür ya da not çok uzun.', girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.',
+    metin_uzun: 'Alt tür ya da not çok uzun.', girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', su_gecersiz: 'Su miktarı sayı olmalı.',
     is_bulunamadi: 'İş bulunamadı, sayfayı yenile.', sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
   };
   var secenekler = null;
@@ -66,6 +66,9 @@ var IsDuzenle = (function () {
       return { ad: ad, doz: doz === null ? '' : String(doz), farkli: doz === null };
     });
     var AYNI = 'farklı, boşsa aynı kalır';
+    // Dekara su yalniz hepsi ilaclama ise sorulur.
+    var suGoster = isler.every(function (i) { return i.is_turu === 'İlaçlama'; });
+    var su = ortak(isler, function (i) { return i.su_lt_da === '' || i.su_lt_da == null ? '' : String(i.su_lt_da).replace('.', ','); });
 
     function metinAlani(ad, etiket, deger, uzunluk) {
       return '<div class="td-izgara td-tek"><label>' + etiket + '<input class="tc-girdi" data-f="' + ad + '" maxlength="' + uzunluk + '" value="' +
@@ -93,6 +96,8 @@ var IsDuzenle = (function () {
         ? '<p class="td-alt">Tarlaların girdileri farklı.</p><button type="button" class="td-sil td-sil-genis td-notr" data-f="girdi-ac">Hepsine yeni girdi yaz</button>'
         : '') + '<div data-f="girdiler"' + (adlar === null ? ' class="gizli"' : '') + '>' + [1, 2, 3].map(girdiSatiri).join('') +
         '<p class="td-alt">Doz boşsa işin mevcut dozu kalır; yeni eklenen girdide tarlanın hazır dozu yazılır.</p></div>') +
+      (suGoster ? '<div class="td-izgara td-tek"><label>Su (lt/da)<input type="text" inputmode="decimal" class="tc-girdi" data-f="su" value="' +
+        esc(su || '') + '"' + (su === null ? ' placeholder="' + AYNI + '"' : ' placeholder="örn. 20"') + '></label></div>' : '') +
       metinAlani('not', 'Not (şoför görür)', not, 500) +
       '<button type="button" class="tc-birincil" data-f="kaydet">Değişiklikleri kaydet</button>';
 
@@ -123,6 +128,10 @@ var IsDuzenle = (function () {
       degistiyse('bitis_tarihi', deger('bit'), bit);
       degistiyse('alt_tur', deger('alt'), altTur);
       degistiyse('plan_notu', deger('not'), not);
+      if (suGoster) {
+        if (deger('su') && !/^\d+([.,]\d+)?$/.test(deger('su'))) { opts.toast(HATALAR.su_gecersiz, 'hata'); return; }
+        degistiyse('su_lt_da', deger('su'), su);
+      }
       if (kutu && !kutu.classList.contains('gizli') && JSON.stringify(girdiler()) !== ilkGirdiler) d.girdiler = girdiler();
       if (!Object.keys(d).length) { opts.toast('Değişiklik yok.', 'bilgi'); return; }
       if (coklu) Arayuz.onayAc(isler.length + ' faaliyet güncellensin mi?', gonder);
