@@ -38,7 +38,7 @@ var HavaYardimci = (function () {
     u.searchParams.set('timezone', 'Europe/Istanbul');
     u.searchParams.set('forecast_days', '7');
     u.searchParams.set('current_weather', 'true');
-    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,weathercode');
+    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode');
     u.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode');
     return u.toString();
   }
@@ -55,7 +55,8 @@ var HavaYardimci = (function () {
     u.searchParams.set('product', 'ecmwf');
     u.searchParams.set('menu', '');
     u.searchParams.set('message', 'true');
-    u.searchParams.set('marker', '');
+    u.searchParams.set('marker', 'true');
+    u.searchParams.set('lang', 'tr');
     u.searchParams.set('calendar', 'now');
     u.searchParams.set('pressure', '');
     u.searchParams.set('type', 'map');
@@ -108,10 +109,32 @@ var HavaYardimci = (function () {
         saat: saat,
         sicaklik: h.temperature_2m[i],
         ruzgarHizi: h.windspeed_10m[i],
+        ruzgarHamlesi: h.windgusts_10m[i],
         ruzgarYonu: yonHarfi(h.winddirection_10m[i]),
         yagisMm: h.precipitation[i]
       };
     });
+  }
+
+  var GUN_AY_BICIMI = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  var GUN_KISA_BICIMI = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'short' });
+  var ISTANBUL_TARIH_BICIMI = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
+  var ISTANBUL_SAAT_BICIMI = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false });
+
+  function gunAdiKisa(tarihStr) {
+    return GUN_KISA_BICIMI.format(new Date(tarihStr + 'T00:00:00Z'));
+  }
+
+  function gunAy(tarihStr) {
+    return GUN_AY_BICIMI.format(new Date(tarihStr + 'T00:00:00Z'));
+  }
+
+  function bugununTarihiIstanbul(simdi) {
+    return ISTANBUL_TARIH_BICIMI.format(simdi);
+  }
+
+  function saatDakika(ms) {
+    return ISTANBUL_SAAT_BICIMI.format(new Date(ms));
   }
 
   return {
@@ -123,7 +146,11 @@ var HavaYardimci = (function () {
     guncelOzet: guncelOzet,
     gunlukListesi: gunlukListesi,
     ilkGelecekSaatIndeksi: ilkGelecekSaatIndeksi,
-    saatlikListesi: saatlikListesi
+    saatlikListesi: saatlikListesi,
+    gunAdiKisa: gunAdiKisa,
+    gunAy: gunAy,
+    bugununTarihiIstanbul: bugununTarihiIstanbul,
+    saatDakika: saatDakika
   };
 })();
 

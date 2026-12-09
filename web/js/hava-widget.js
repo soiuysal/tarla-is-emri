@@ -2,20 +2,33 @@
 // Apps Script API'sine hic dokunmaz (CLAUDE.md bolum 3, spec "Kapsam ve gizlilik").
 
 var HavaWidget = (function () {
-  var ENLEM = 40.4, BOYLAM = 26.6;
+  var ENLEM = 40.66528, BOYLAM = 26.88028; // Evrese
   var TAZELEME_MS = 30 * 60 * 1000;
+  var BAYATLIK_ESIGI_MS = 60 * 60 * 1000;
 
-  function rozetiDoldur(apiYaniti) {
+  function rozetiDoldur(apiYaniti, onbellekZamani) {
     var ozet = HavaYardimci.guncelOzet(apiYaniti);
     var rozet = document.getElementById('hava-rozeti');
-    rozet.textContent = ozet ? (ozet.ikon + ' ' + ozet.sicaklik + '°') : '🌡️ --°';
+    if (!ozet) { rozet.textContent = '🌡️ --°'; return; }
+    var metin = ozet.ikon + ' ' + ozet.sicaklik + '°';
+    if (onbellekZamani && Date.now() - onbellekZamani > BAYATLIK_ESIGI_MS) {
+      metin += ' · ' + HavaYardimci.saatDakika(onbellekZamani);
+    }
+    rozet.textContent = metin;
   }
 
   function veriyiYukle() {
     fetch(HavaYardimci.openMeteoUrl(ENLEM, BOYLAM))
-      .then(function (r) { return r.json(); })
-      .then(function (veri) { Depo.kaydet('hava', veri); rozetiDoldur(veri); })
-      .catch(function () { /* onbellek zaten gosteriliyor, sessizce gec */ });
+      .then(function (r) { if (!r.ok) throw new Error('hava: http ' + r.status); return r.json(); })
+      .then(function (veri) {
+        if (!HavaYardimci.guncelOzet(veri)) throw new Error('hava: gecersiz yanit');
+        Depo.kaydet('hava', veri);
+        rozetiDoldur(veri, Date.now());
+      })
+      .catch(function () {
+        var o = Depo.oku('hava');
+        if (!o) rozetiDoldur(null);
+      });
   }
 
   function menuyuBagla() {
@@ -34,7 +47,7 @@ var HavaWidget = (function () {
   function baslat() {
     menuyuBagla();
     var onbellek = Depo.oku('hava');
-    if (onbellek) rozetiDoldur(onbellek.veri);
+    if (onbellek) rozetiDoldur(onbellek.veri, onbellek.zaman);
     veriyiYukle();
     setInterval(veriyiYukle, TAZELEME_MS);
     document.addEventListener('visibilitychange', function () {

@@ -11,7 +11,7 @@ test('openMeteoUrl: dogru host, koordinat ve parametreler', () => {
   assert.strictEqual(u.searchParams.get('timezone'), 'Europe/Istanbul');
   assert.strictEqual(u.searchParams.get('forecast_days'), '7');
   assert.strictEqual(u.searchParams.get('current_weather'), 'true');
-  assert.strictEqual(u.searchParams.get('hourly'), 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,weathercode');
+  assert.strictEqual(u.searchParams.get('hourly'), 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode');
   assert.strictEqual(u.searchParams.get('daily'), 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode');
 });
 
@@ -86,16 +86,16 @@ test('saatlikListesi: baslangictan istenen sayida saat doner', () => {
   const liste = HavaYardimci.saatlikListesi({ hourly: {
     time: ['2026-12-09T10:00', '2026-12-09T11:00', '2026-12-09T12:00'],
     temperature_2m: [10, 11, 12], windspeed_10m: [5, 6, 7], winddirection_10m: [0, 90, 180],
-    precipitation: [0, 0.2, 1]
+    windgusts_10m: [8, 9, 10], precipitation: [0, 0.2, 1]
   }}, 1, 2);
   assert.strictEqual(liste.length, 2);
-  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarYonu: 'D', yagisMm: 0.2 });
+  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', yagisMm: 0.2 });
 });
 
 test('saatlikListesi: dizi sonuna yakinken tanimsiz eleman uretmez', () => {
   const liste = HavaYardimci.saatlikListesi({ hourly: {
     time: ['2026-12-09T10:00', '2026-12-09T11:00'],
-    temperature_2m: [10, 11], windspeed_10m: [5, 6], winddirection_10m: [0, 90], precipitation: [0, 0]
+    temperature_2m: [10, 11], windspeed_10m: [5, 6], winddirection_10m: [0, 90], windgusts_10m: [8, 9], precipitation: [0, 0]
   }}, 1, 24);
   assert.strictEqual(liste.length, 1);
   assert.ok(liste.every((s) => s.sicaklik !== undefined));
@@ -103,4 +103,22 @@ test('saatlikListesi: dizi sonuna yakinken tanimsiz eleman uretmez', () => {
 
 test('saatlikListesi: hourly eksikse bos dizi doner', () => {
   assert.deepStrictEqual(HavaYardimci.saatlikListesi({}, 0, 24), []);
+});
+
+test('gunAdiKisa: tarihten dogru kisa gun adini verir', () => {
+  assert.strictEqual(HavaYardimci.gunAdiKisa('2026-01-01'), 'Per');
+  assert.strictEqual(HavaYardimci.gunAdiKisa('2026-01-07'), 'Çar');
+});
+
+test('gunAy: tarihten yilsiz gun+ay dizesi verir', () => {
+  assert.strictEqual(HavaYardimci.gunAy('2026-12-10'), '10 Ara');
+});
+
+test('bugununTarihiIstanbul: Istanbul saatine gore YYYY-MM-DD doner', () => {
+  assert.strictEqual(HavaYardimci.bugununTarihiIstanbul(new Date('2026-01-01T21:30:00Z')), '2026-01-02');
+  assert.strictEqual(HavaYardimci.bugununTarihiIstanbul(new Date('2026-01-01T20:30:00Z')), '2026-01-01');
+});
+
+test('saatDakika: epoch ms degerini Istanbul saatinde HH:MM yapar', () => {
+  assert.strictEqual(HavaYardimci.saatDakika(Date.parse('2026-01-01T08:46:00+03:00')), '08:46');
 });

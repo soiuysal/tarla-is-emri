@@ -1,13 +1,15 @@
 // Hava dashboard sayfasi: Windy iframe, 7 gunluk kartlar, saatlik grafikler
 // (spec: docs/superpowers/specs/2026-12-09-hava-durumu-design.md). Renk/stil
-// kurallari dataviz becerisinin referans paletinden (tek-seri grafikler).
+// kurallari dataviz becerisinin referans paletinden.
 
 var HavaSayfa = (function () {
-  var ENLEM = 40.4, BOYLAM = 26.6;
+  var ENLEM = 40.66528, BOYLAM = 26.88028; // Evrese
+  var BAYATLIK_ESIGI_MS = 60 * 60 * 1000;
 
   var RENK = {
     sicaklik: '#f47230',
     ruzgar: '#257de0',
+    ruzgarHamle: '#ec4647',
     yagis: '#00b894',
     izgara: '#e7e7e7',
     taban: '#c2c2c2',
@@ -15,20 +17,27 @@ var HavaSayfa = (function () {
   };
 
   var grafikler = {};
-
-  function suankiSaatStr() {
-    var d = new Date();
-    function pad(n) { return (n < 10 ? '0' : '') + n; }
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':00';
-  }
+  var sonVeri = null;
+  var seciliTarih = null;
 
   function saatEtiketi(saat) { return saat.slice(11, 16); }
 
   function gunlukKartlariCiz(gunler) {
-    document.getElementById('hava-gunluk-kartlar').innerHTML = gunler.map(function (g) {
-      return '<div class="hava-gun-karti"><div>' + g.tarih + '</div><div>' + g.ikon + '</div>' +
-        '<div>' + g.maksSicaklik + '° / ' + g.minSicaklik + '°</div><div>' + g.yagisMm + ' mm</div></div>';
+    var kutu = document.getElementById('hava-gunluk-kartlar');
+    kutu.innerHTML = gunler.map(function (g, i) {
+      var etiket = i === 0 ? 'Bugün' : HavaYardimci.gunAdiKisa(g.tarih);
+      var seciliSinif = g.tarih === seciliTarih ? ' hava-gun-karti-secili' : '';
+      return '<button type="button" class="hava-gun-karti' + seciliSinif + '" data-tarih="' + g.tarih + '">' +
+        '<div>' + etiket + '</div><div class="hava-gun-ay">' + HavaYardimci.gunAy(g.tarih) + '</div>' +
+        '<div>' + g.ikon + '</div><div>' + g.maksSicaklik + '° / ' + g.minSicaklik + '°</div>' +
+        '<div>' + g.yagisMm + ' mm</div></button>';
     }).join('');
+    Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        seciliTarih = b.getAttribute('data-tarih');
+        guncelGorunumuCiz();
+      });
+    });
   }
 
   // Ortak eksen stili: hairline, recessive gridline/axis (dataviz: marks-and-anatomy).
@@ -84,32 +93,122 @@ var HavaSayfa = (function () {
     grafikler[canvasId] = new Chart(ctx, ayarlar);
   }
 
+  // Ruzgar hizi (bar) + ani ruzgarlar (ustte farkli renkte cizgi). Iki seri oldugu
+  // icin legend acik (dataviz: >=2 seri -> legend hep gorunur).
+  function cizRuzgarGrafigi(etiketler, hizlar, hamleler, yonler) {
+    var canvasId = 'hava-ruzgar-grafik';
+    if (grafikler[canvasId]) grafikler[canvasId].destroy();
+    var ctx = document.getElementById(canvasId).getContext('2d');
+    grafikler[canvasId] = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: etiketler,
+        datasets: [
+          {
+            label: 'Rüzgar hızı',
+            data: hizlar,
+            backgroundColor: RENK.ruzgar,
+            borderRadius: 4,
+            maxBarThickness: 24
+          },
+          {
+            type: 'line',
+            label: 'Ani rüzgarlar',
+            data: hamleler,
+            borderColor: RENK.ruzgarHamle,
+            backgroundColor: RENK.ruzgarHamle,
+            borderWidth: 2,
+            tension: 0.3,
+            fill: false,
+            pointRadius: 4,
+            pointBorderWidth: 2,
+            pointBorderColor: '#ffffff',
+            pointBackgroundColor: RENK.ruzgarHamle
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: true, labels: { color: RENK.inkIkincil, boxWidth: 12, usePointStyle: true } },
+          tooltip: {
+            callbacks: {
+              label: function (ctxItem) {
+                if (ctxItem.datasetIndex === 0) return ctxItem.parsed.y + ' km/s · ' + yonler[ctxItem.dataIndex];
+                return 'Ani: ' + ctxItem.parsed.y + ' km/s';
+              }
+            }
+          }
+        },
+        scales: eksenler('km/s')
+      }
+    });
+  }
+
   function saatlikGrafikleriCiz(saatler) {
     var etiketler = saatler.map(function (s) { return saatEtiketi(s.saat); });
     ciz('hava-sicaklik-grafik', 'line', etiketler, saatler.map(function (s) { return s.sicaklik; }), RENK.sicaklik, '°C');
-    ciz('hava-ruzgar-grafik', 'bar', etiketler, saatler.map(function (s) { return s.ruzgarHizi; }), RENK.ruzgar, 'km/s',
+    cizRuzgarGrafigi(etiketler,
+      saatler.map(function (s) { return s.ruzgarHizi; }),
+      saatler.map(function (s) { return s.ruzgarHamlesi; }),
       saatler.map(function (s) { return s.ruzgarYonu; }));
     ciz('hava-yagis-grafik', 'bar', etiketler, saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'mm');
   }
 
-  function veriyiIsle(apiYaniti) {
+  function guncellemeNotuCiz(zaman) {
+    var not = document.getElementById('hava-guncelleme-notu');
+    if (zaman && Date.now() - zaman > BAYATLIK_ESIGI_MS) {
+      not.textContent = 'Veriler güncel değil · son güncelleme ' + HavaYardimci.saatDakika(zaman);
+      not.classList.remove('gizli');
+    } else {
+      not.classList.add('gizli');
+    }
+  }
+
+  function guncelGorunumuCiz() {
+    if (!sonVeri) return;
+    var apiYaniti = sonVeri.veri;
     gunlukKartlariCiz(HavaYardimci.gunlukListesi(apiYaniti));
     var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
-    var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, suankiSaatStr());
+    var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
     saatlikGrafikleriCiz(HavaYardimci.saatlikListesi(apiYaniti, indeks, 24));
   }
 
+  function veriyiIsle(apiYaniti, zaman) {
+    sonVeri = { veri: apiYaniti, zaman: zaman };
+    if (!seciliTarih) seciliTarih = HavaYardimci.bugununTarihiIstanbul(new Date());
+    document.getElementById('hava-bos-mesaj').classList.add('gizli');
+    document.getElementById('hava-grafikler-kutu').classList.remove('gizli');
+    guncelGorunumuCiz();
+    guncellemeNotuCiz(zaman);
+  }
+
+  function veriYokGoster() {
+    document.getElementById('hava-bos-mesaj').classList.remove('gizli');
+    document.getElementById('hava-grafikler-kutu').classList.add('gizli');
+  }
+
   function baslat() {
-    document.getElementById('hava-geri').addEventListener('click', function () { history.back(); });
+    document.getElementById('hava-geri').addEventListener('click', function () {
+      if (history.length > 1) history.back();
+      else window.location.href = 'index.html';
+    });
     document.getElementById('hava-windy-iframe').src = HavaYardimci.windyGommeUrl(ENLEM, BOYLAM);
 
     var onbellek = Depo.oku('hava');
-    if (onbellek) veriyiIsle(onbellek.veri);
+    if (onbellek && HavaYardimci.guncelOzet(onbellek.veri)) veriyiIsle(onbellek.veri, onbellek.zaman);
+    else veriYokGoster();
 
     fetch(HavaYardimci.openMeteoUrl(ENLEM, BOYLAM))
-      .then(function (r) { return r.json(); })
-      .then(function (veri) { Depo.kaydet('hava', veri); veriyiIsle(veri); })
-      .catch(function () { /* onbellek zaten islendiyse sorun yok */ });
+      .then(function (r) { if (!r.ok) throw new Error('hava: http ' + r.status); return r.json(); })
+      .then(function (veri) {
+        if (!HavaYardimci.guncelOzet(veri)) throw new Error('hava: gecersiz yanit');
+        Depo.kaydet('hava', veri);
+        veriyiIsle(veri, Date.now());
+      })
+      .catch(function () {
+        if (!sonVeri) veriYokGoster();
+      });
   }
 
   return { baslat: baslat };

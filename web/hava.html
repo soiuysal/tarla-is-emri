@@ -22,15 +22,19 @@
   </section>
   <section id="hava-saatlik-bolumu">
     <h2>Saatlik rüzgar ve sıcaklık</h2>
-    <canvas id="hava-sicaklik-grafik"></canvas>
-    <canvas id="hava-ruzgar-grafik"></canvas>
-    <canvas id="hava-yagis-grafik"></canvas>
+    <div id="hava-bos-mesaj" class="gizli">Hava verisi alınamadı.</div>
+    <div id="hava-grafikler-kutu" class="gizli">
+      <canvas id="hava-sicaklik-grafik"></canvas>
+      <canvas id="hava-ruzgar-grafik"></canvas>
+      <canvas id="hava-yagis-grafik"></canvas>
+    </div>
   </section>
+  <p id="hava-guncelleme-notu" class="gizli"></p>
   <p id="hava-kaynak">Veri: Open-Meteo (ECMWF/DWD) · Bulut: Windy.com (EUMETSAT)</p>
 </main>
 <script src="js/depo.js"></script>
 <script src="js/hava-yardimci.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" crossorigin="anonymous"></script>
 <script src="js/hava.js"></script>
 </body>
 </html>
