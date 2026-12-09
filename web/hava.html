@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fieldmate · Hava Durumu</title>
+<link rel="stylesheet" href="css/hava.css">
+</head>
+<body>
+<header id="hava-ust-bar">
+  <button id="hava-geri" type="button" aria-label="Geri">← Geri</button>
+  <strong>Hava Durumu</strong>
+</header>
+<main>
+  <section id="hava-bulut-bolumu">
+    <iframe id="hava-windy-iframe" title="Bulut haritası" loading="lazy" frameborder="0"></iframe>
+  </section>
+  <section id="hava-gunluk-bolumu">
+    <h2>7 günlük tahmin</h2>
+    <div id="hava-gunluk-kartlar"></div>
+  </section>
+  <section id="hava-saatlik-bolumu">
+    <h2>Saatlik rüzgar ve sıcaklık</h2>
+    <canvas id="hava-sicaklik-grafik"></canvas>
+    <canvas id="hava-ruzgar-grafik"></canvas>
+    <canvas id="hava-yagis-grafik"></canvas>
+  </section>
+  <p id="hava-kaynak">Veri: Open-Meteo (ECMWF/DWD) · Bulut: Windy.com (EUMETSAT)</p>
+</main>
+<script src="js/depo.js"></script>
+<script src="js/hava-yardimci.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="js/hava.js"></script>
+</body>
+</html>
