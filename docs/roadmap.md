@@ -31,7 +31,7 @@
 - Weather badge + forecast page (PR #1, 2026-12-09), see `docs/features/10-weather.md`. Not yet tested by Iso or drivers on real phones.
 
 ## Planned features (specs not yet implemented)
-- Driver login: profile picker + 4-digit code. `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`, plan `docs/superpowers/plans/2026-12-09-sofor-girisi.md`.
+- Driver settings screen (idea from Iso, 2026-12-09; not designed yet): change own code, update own contact details, add a profile photo. To settle in design: photos uploaded in the app must be stored server-side, not in the public repo; hard rule 4 says phone numbers never go to drivers, so showing a driver their own number needs Iso's decision; changing the code needs the current one and counts towards the daily cap. Until then photos are added by hand as `web/img/soforler/<slug>.webp` (public, so only with the driver's consent).
 - Finance Planlama tab (plan vs actual).
 - Automate copying next year's crop plan into the Sheet before September sowing (3.5).
 
