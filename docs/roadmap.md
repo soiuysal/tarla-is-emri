@@ -43,7 +43,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 - `konum_saniye` never reaches the client (7).
 - Undo window measured from different clocks on server and client (4).
 - Manager writes not queued offline (6, 8).
-- Multi-row paste gives only the first row an `is_id` (4).
+- Very large pastes into `Is_Emirleri` may hit the 30 s `onEdit` limit, unmeasured (4).
 - Manager-only `tarla-ciz.js`/`olcum.js` are downloaded by drivers (6).
 - Finance responses cached by root SW (9.7, accepted).
 - Windy embed licence holds only for a non-commercial web page; re-check before packaging or commercialising (10).

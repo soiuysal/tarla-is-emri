@@ -5,37 +5,38 @@ function onEdit(e) {
   var sheet = e.range.getSheet();
   if (sheet.getName() === SEKME.TARLALAR) { tarlaAdiElleDegisti_(e); return; }
   if (sheet.getName() !== SEKME.IS_EMIRLERI) return;
-  var satirNo = e.range.getRow();
-  if (satirNo === 1) return; // baslik satiri
+  // Aralik yapistirmada birden cok satir ve sutun kapsar.
+  var ilkSatir = Math.max(e.range.getRow(), 2); // 1: baslik satiri
+  var sonSatir = Math.min(e.range.getRow() + e.range.getNumRows() - 1, sheet.getLastRow());
+  if (sonSatir < ilkSatir) return;
 
   var baslik = BASLIKLAR.Is_Emirleri;
   var tarlaCol = baslik.indexOf('tarla') + 1;
   var isIdCol = baslik.indexOf('is_id') + 1;
   var alanCol = baslik.indexOf('alan_da') + 1;
-  var editedCol = e.range.getColumn();
+  var ilkKolon = e.range.getColumn();
+  function degisti(kolon) { return kolon >= ilkKolon && kolon < ilkKolon + e.range.getNumColumns(); }
 
-  var tarlaAdi = sheet.getRange(satirNo, tarlaCol).getValue();
-  if (tarlaAdi && !sheet.getRange(satirNo, isIdCol).getValue()) {
-    isIdAta_(sheet, satirNo, isIdCol);
-    alanDaDoldur_(sheet, satirNo, tarlaCol, alanCol);
+  var yeniSatirlar = [];
+  for (var no = ilkSatir; no <= sonSatir; no++) {
+    if (sheet.getRange(no, tarlaCol).getValue() && !sheet.getRange(no, isIdCol).getValue()) yeniSatirlar.push(no);
   }
+  if (yeniSatirlar.length) isIdAta_(sheet, yeniSatirlar, isIdCol);
+  yeniSatirlar.forEach(function (no) { alanDaDoldur_(sheet, no, tarlaCol, alanCol); });
 
   var girdiKolonlari = [baslik.indexOf('girdi_1') + 1, baslik.indexOf('girdi_2') + 1, baslik.indexOf('girdi_3') + 1];
   var dozKolonlari = [baslik.indexOf('doz_1') + 1, baslik.indexOf('doz_2') + 1, baslik.indexOf('doz_3') + 1];
+  var toplamDegisir = girdiKolonlari.concat(dozKolonlari, [alanCol, tarlaCol]).some(degisti);
 
-  girdiKolonlari.forEach(function (gCol, idx) {
-    if (editedCol === gCol) dozDoldur_(sheet, satirNo, tarlaCol, gCol, dozKolonlari[idx]);
-  });
-
-  if (girdiKolonlari.indexOf(editedCol) > -1 || dozKolonlari.indexOf(editedCol) > -1 ||
-    editedCol === alanCol || editedCol === tarlaCol) {
-    toplamOzetGuncelle_(sheet, satirNo);
+  for (var satirNo = ilkSatir; satirNo <= sonSatir; satirNo++) {
+    girdiKolonlari.forEach(function (gCol, idx) {
+      if (degisti(gCol)) dozDoldur_(sheet, satirNo, tarlaCol, gCol, dozKolonlari[idx]);
+    });
+    if (toplamDegisir) toplamOzetGuncelle_(sheet, satirNo);
   }
 
-  // Tarla secimi degistiyse (toplu yapistirma dahil) kod yeniden yazilir.
-  if (editedCol <= tarlaCol && editedCol + e.range.getNumColumns() > tarlaCol) {
-    tarlaKodlariniYaz_(sheet, satirNo, e.range.getNumRows());
-  }
+  // Tarla secimi degistiyse kod yeniden yazilir.
+  if (degisti(tarlaCol)) tarlaKodlariniYaz_(sheet, ilkSatir, sonSatir - ilkSatir + 1);
 }
 
 function tarlaKodlariniYaz_(sheet, ilkSatir, adet) {
@@ -62,15 +63,17 @@ function tarlaKodlariniYaz_(sheet, ilkSatir, adet) {
 
 // API'nin is_olustur'u ile ayni betik kilidi: ikisi ayni numarayi vermesin.
 // Kilit alinamazsa satir bos kalir, bir sonraki duzenlemede numara verilir.
-function isIdAta_(sheet, satirNo, isIdCol) {
+function isIdAta_(sheet, satirNolar, isIdCol) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     SpreadsheetApp.getActiveSpreadsheet().toast('Sistem meşgul. İş numarası için satırı tekrar düzenleyin.');
     return;
   }
   try {
-    var hucre = sheet.getRange(satirNo, isIdCol);
-    if (!hucre.getValue()) hucre.setValue(sonrakiIsId_(sheet, isIdCol));
+    satirNolar.forEach(function (satirNo) {
+      var hucre = sheet.getRange(satirNo, isIdCol);
+      if (!hucre.getValue()) hucre.setValue(sonrakiIsId_(sheet, isIdCol));
+    });
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
