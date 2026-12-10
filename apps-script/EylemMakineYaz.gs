@@ -98,3 +98,70 @@ function saatGecersizIsle_(params, kimlik) {
   kayitEkle_(okuma.makine_id, kimlik.ad, 'saat_gecersiz', '', '', okuma.okuma_id, params.istemci_islem_id);
   return { ok: true };
 }
+
+function bakimPlaniKaydetIsle_(params, kimlik) {
+  makineSekmeleriniGarantile_();
+  var planlar = makineSatirlari_(SEKME.BAKIM_PLANLARI);
+  var eski = params.plan_id ? kimlikleBul_(planlar, 'plan_id', params.plan_id) : null;
+  if (params.plan_id && !eski) return { ok: false, hata: 'plan_bulunamadi' };
+
+  if (params.onayla === true) {
+    if (!eski) return { ok: false, hata: 'plan_bulunamadi' };
+    satirGuncelle_(SEKME.BAKIM_PLANLARI, eski.satirNo, { onayli: 'Evet' });
+    kayitEkle_(eski.plan_id, kimlik.ad, 'plan_onayla', '', '', eski.bakim_adi, params.istemci_islem_id);
+    return { ok: true, plan_id: eski.plan_id };
+  }
+
+  var makineId = eski ? eski.makine_id : params.makine_id;
+  if (eski && params.makine_id && params.makine_id !== makineId) return { ok: false, hata: 'makine_degisemez' };
+  var makine = kimlikleBul_(makineSatirlari_(SEKME.MAKINELER), 'makine_id', makineId);
+  if (!makine) return { ok: false, hata: 'makine_bulunamadi' };
+  // Duzenlemede gonderilmeyen onay / aktiflik / kaynak korunur.
+  var girdi = Object.assign({}, eski ? { onayli: eski.onayli, aktif: eski.aktif, kaynak: eski.kaynak } : {}, params);
+  var d = bakimPlaniDogrula_(girdi, makine);
+  if (!d.ok) return d;
+
+  var id = eski ? eski.plan_id : siradakiKimlik_('P', planlar.map(function (p) { return p.plan_id; }), 4);
+  if (eski) {
+    satirGuncelle_(SEKME.BAKIM_PLANLARI, eski.satirNo, d.h);
+  } else {
+    d.h.plan_id = id;
+    d.h.makine_id = makineId;
+    satirEkle_(SEKME.BAKIM_PLANLARI, d.h);
+  }
+  kayitEkle_(id, kimlik.ad, eski ? 'plan_guncelle' : 'plan_ekle', '', '', d.h.bakim_adi, params.istemci_islem_id);
+  return { ok: true, plan_id: id };
+}
+
+function bakimKaydiEkleIsle_(params, kimlik) {
+  makineSekmeleriniGarantile_();
+  var makine = kimlikleBul_(makineSatirlari_(SEKME.MAKINELER), 'makine_id', params.makine_id);
+  if (!makine) return { ok: false, hata: 'makine_bulunamadi' };
+  var planlar = makineSatirlari_(SEKME.BAKIM_PLANLARI).filter(function (p) { return p.makine_id === makine.makine_id; });
+  var d = bakimKaydiDogrula_(params, makine, planlar, bugunTurkiye_());
+  if (!d.ok) return d;
+
+  var kayitlar = makineSatirlari_(SEKME.BAKIM_KAYITLARI);
+  var id = siradakiKimlik_('B', kayitlar.map(function (k) { return k.kayit_id; }), 4);
+  d.h.kayit_id = id;
+  d.h.makine_id = makine.makine_id;
+  d.h.giren = kimlik.ad;
+  satirEkle_(SEKME.BAKIM_KAYITLARI, d.h);
+  // Bakimdaki saat son okumadan buyukse okuma da eklenir; kucukse yalniz kayitta kalir.
+  if (d.h.saat !== '') {
+    var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+    var son = sonOkuma_(okumalar, makine.makine_id);
+    if (!son || d.h.saat > son.saat) saatOkumasiEkle_(okumalar, makine.makine_id, d.h.saat, kimlik.ad, 'bakim');
+  }
+  kayitEkle_(makine.makine_id, kimlik.ad, 'bakim_kaydi_ekle', '', '', id, params.istemci_islem_id);
+  return { ok: true, kayit_id: id };
+}
+
+function bakimKaydiGecersizIsle_(params, kimlik) {
+  makineSekmeleriniGarantile_();
+  var kayit = kimlikleBul_(makineSatirlari_(SEKME.BAKIM_KAYITLARI), 'kayit_id', params.kayit_id);
+  if (!kayit) return { ok: false, hata: 'kayit_bulunamadi' };
+  satirGuncelle_(SEKME.BAKIM_KAYITLARI, kayit.satirNo, { gecersiz: 'Evet' });
+  kayitEkle_(kayit.makine_id, kimlik.ad, 'bakim_kaydi_gecersiz', '', '', kayit.kayit_id, params.istemci_islem_id);
+  return { ok: true };
+}

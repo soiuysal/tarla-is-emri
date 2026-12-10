@@ -161,3 +161,61 @@ test('makine yazma eylemleri yalniz yonetici ve POST', () => {
     assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
   });
 });
+
+test('plan ekle ve onayla', () => {
+  const { g, oku } = kur({
+    Makineler: [TRAKTOR],
+    Bakim_Planlari: [{ plan_id: 'P0007', makine_id: 'M001', bakim_adi: 'Kitapcik maddesi', aralik_saat: 500, onayli: 'Hayır', aktif: 'Evet' }]
+  });
+  assert.strictEqual(yaz(g, 'bakim_plani_kaydet', { makine_id: 'M001', bakim_adi: 'Motor yağı', aralik_saat: '250' }).plan_id, 'P0008');
+  assert.strictEqual(oku('Bakim_Planlari', 2, 'onayli'), 'Evet');
+  assert.strictEqual(yaz(g, 'bakim_plani_kaydet', { plan_id: 'P0007', onayla: true }).ok, true);
+  assert.strictEqual(oku('Bakim_Planlari', 1, 'onayli'), 'Evet');
+  assert.strictEqual(oku('Bakim_Planlari', 1, 'bakim_adi'), 'Kitapcik maddesi');
+});
+
+test('plan guncellemede makine degistirilemez, onaysiz kalir', () => {
+  const { g, oku } = kur({
+    Makineler: [TRAKTOR, { makine_id: 'M002', ad: 'B', tur: 'Traktör', sayac: 'saat' }],
+    Bakim_Planlari: [{ plan_id: 'P0001', makine_id: 'M001', bakim_adi: 'x', aralik_saat: 100, onayli: 'Hayır', aktif: 'Evet' }]
+  });
+  assert.strictEqual(yaz(g, 'bakim_plani_kaydet', { plan_id: 'P0001', makine_id: 'M002', bakim_adi: 'x', aralik_saat: '100' }).hata, 'makine_degisemez');
+  assert.strictEqual(yaz(g, 'bakim_plani_kaydet', { plan_id: 'P0001', makine_id: 'M001', bakim_adi: 'y', aralik_saat: '100' }).ok, true);
+  assert.strictEqual(oku('Bakim_Planlari', 1, 'onayli'), 'Hayır');
+  assert.strictEqual(yaz(g, 'bakim_plani_kaydet', { plan_id: 'P0009', onayla: true }).hata, 'plan_bulunamadi');
+});
+
+test('bakim kaydi saat okumasi da ekler', () => {
+  const { g, sayfalar, oku } = kur({
+    Makineler: [TRAKTOR],
+    Saat_Okumalari: [{ okuma_id: 'O00001', zaman: '2026-01-01T10:00:00', makine_id: 'M001', saat: 1000 }]
+  });
+  const y = yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-01-05', saat: '1250', yapilanlar: 'yağ' });
+  assert.strictEqual(y.kayit_id, 'B0001');
+  assert.strictEqual(oku('Saat_Okumalari', 2, 'saat'), 1250);
+  assert.strictEqual(oku('Saat_Okumalari', 2, 'kaynak'), 'bakim');
+  yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-01-06', saat: '900', yapilanlar: 'eski kayıt' });
+  assert.strictEqual(sayfalar.Saat_Okumalari.d.length, 3);
+  assert.strictEqual(oku('Bakim_Kayitlari', 2, 'saat'), 900);
+});
+
+test('bakim kaydi onaysiz plan ve gecersiz sayma', () => {
+  const { g } = kur({
+    Makineler: [TRAKTOR],
+    Bakim_Planlari: [{ plan_id: 'P0001', makine_id: 'M001', bakim_adi: 'x', aralik_saat: 100, onayli: 'Hayır' }]
+  });
+  const p = { makine_id: 'M001', tarih: '2026-01-05' };
+  assert.strictEqual(yaz(g, 'bakim_kaydi_ekle', Object.assign({ plan_idler: ['P0001'] }, p)).hata, 'plan_gecersiz');
+  yaz(g, 'bakim_kaydi_ekle', Object.assign({ yapilanlar: 'a' }, p));
+  assert.strictEqual(yaz(g, 'bakim_kaydi_gecersiz', { kayit_id: 'B0001' }).ok, true);
+  assert.strictEqual(g.eylemMakineDetay_({ makine_id: 'M001' }).kayitlar[0].gecersiz, true);
+  assert.strictEqual(yaz(g, 'bakim_kaydi_gecersiz', { kayit_id: 'B9' }).hata, 'kayit_bulunamadi');
+});
+
+test('bakim eylemleri yalniz yonetici ve POST', () => {
+  const { g } = ortamKur();
+  ['bakim_plani_kaydet', 'bakim_kaydi_ekle', 'bakim_kaydi_gecersiz'].forEach((e) => {
+    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
+    assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
+  });
+});

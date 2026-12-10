@@ -32,7 +32,10 @@ var EYLEM_ROLLER = {
   makine_kaydet: ['yonetici'],
   servis_kaydet: ['yonetici'],
   saat_ekle: ['yonetici'],
-  saat_gecersiz: ['yonetici']
+  saat_gecersiz: ['yonetici'],
+  bakim_plani_kaydet: ['yonetici'],
+  bakim_kaydi_ekle: ['yonetici'],
+  bakim_kaydi_gecersiz: ['yonetici']
 };
 
 var EYLEM_YONTEM = {
@@ -44,7 +47,8 @@ var EYLEM_YONTEM = {
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
   sofor_listesi: 'GET', sofor_kod_yenile: 'POST',
   makine_listesi: 'GET', makine_detay: 'GET',
-  makine_kaydet: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST'
+  makine_kaydet: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
+  bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST'
 };
 
 function doGet(e) {
