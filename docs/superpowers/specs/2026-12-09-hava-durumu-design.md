@@ -42,6 +42,9 @@ mantığı gerekmiyor.
   - Saatlik/günlük yağış miktarı. Yağış grafiğinin tavanı en az 5 mm'dir
     (az yağış çok görünmesin), aşılırsa büyür; yağışlı günde grafiğin üstünde
     günün beklenen toplamı yazar (2026-12-11)
+  - Sıcaklık ekseni en az -10…40°, rüzgar tavanı en az 50 km/s (günler
+    karşılaştırılabilsin). Sıcaklık grafiğinde her saat kendi derecesinin
+    rengindedir: -5 mavi, 35 koyu kırmızı (2026-12-11)
 - Zayıf çekimde: son başarılı veri `localStorage`'da tutulur, widget hiç
   boş kalmaz (CLAUDE.md bölüm 11'deki genel yaklaşımla aynı).
 

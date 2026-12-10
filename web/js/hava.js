@@ -4,7 +4,6 @@
 
 var HavaSayfa = (function () {
   var RENK = {
-    sicaklik: '#f47230',
     ruzgar: '#257de0',
     ruzgarHamle: '#ec4647',
     yagis: '#00b894',
@@ -18,6 +17,13 @@ var HavaSayfa = (function () {
   // 5 mm veriye dayanir: Evrese'nin Open-Meteo gecmisinde (2006-2025) yagisli
   // saatlerin %99'u 4,6 mm'nin altinda; 5 mm yilda yalniz 6-8 saat asiliyor.
   var YAGIS_EN_AZ_TAVAN_MM = 5;
+
+  // Ayni mantik sicaklik ve ruzgarda: gunler birbiriyle gozle karsilastirilsin.
+  // Evrese 2022-2026: sicaklik -5,3..40 derece (-10..40 hep yeter ve 0 donma
+  // cizgisi gorunur); ani ruzgar 50 km/s'i gunlerin yalniz %11'inde geciyor.
+  // Asilirsa eksen buyur.
+  var SICAKLIK_EKSENI = { enAz: -10, enCok: 40 };
+  var RUZGAR_EN_AZ_TAVAN_KMS = 50;
 
   var grafikler = {};
   var sonVeri = null;
@@ -51,13 +57,14 @@ var HavaSayfa = (function () {
   }
 
   // Ortak eksen stili: hairline, recessive gridline/axis (dataviz: marks-and-anatomy).
-  function eksenler(birimSonek, enAzTavan) {
+  function eksenler(birimSonek, olcek) {
     return {
       x: { grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil, maxTicksLimit: 8 } },
       y: {
         grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil },
         beginAtZero: true,
-        suggestedMax: enAzTavan,
+        suggestedMin: olcek && olcek.enAz,
+        suggestedMax: olcek && olcek.enCok,
         title: birimSonek ? { display: true, text: birimSonek, color: RENK.inkIkincil } : undefined
       }
     };
@@ -86,9 +93,31 @@ var HavaSayfa = (function () {
     };
   }
 
+  // Soldan saga renk gecisi: her saatin altindaki alan o saatin renginde.
+  function yatayGecis(chart, renkler) {
+    var alan = chart.chartArea;
+    if (!alan) return renkler[0]; // ilk yerlesimden once olcu yok
+    var gecis = chart.ctx.createLinearGradient(alan.left, 0, alan.right, 0);
+    renkler.forEach(function (renk, i) {
+      var konum = (chart.scales.x.getPixelForValue(i) - alan.left) / alan.width;
+      gecis.addColorStop(Math.min(1, Math.max(0, konum)), renk);
+    });
+    return gecis;
+  }
+
+  function sicaklikDataset(dereceler) {
+    var cizgi = dereceler.map(function (d) { return HavaYardimci.sicaklikRengi(d); });
+    var dolgu = dereceler.map(function (d) { return HavaYardimci.sicaklikRengi(d, 0.45); });
+    var ds = tekSeriDataset('Sıcaklık', dereceler, cizgi[0], 'line', '°C');
+    ds.borderColor = function (c) { return yatayGecis(c.chart, cizgi); };
+    ds.backgroundColor = function (c) { return yatayGecis(c.chart, dolgu); };
+    ds.pointBackgroundColor = cizgi;
+    return ds;
+  }
+
   // Ayni canvas icin ikinci cagrida (gun secimi degisince) yeniden olusturmak
   // yerine var olan Chart.js nesnesinin verisini gunceller (efficiency).
-  function ciz(canvasId, tip, etiketler, datasetler, birim, legendGoster, enAzTavan) {
+  function ciz(canvasId, tip, etiketler, datasetler, birim, legendGoster, olcek) {
     var mevcut = grafikler[canvasId];
     if (mevcut) {
       mevcut.data.labels = etiketler;
@@ -110,7 +139,7 @@ var HavaSayfa = (function () {
             }
           }
         },
-        scales: eksenler(birim, enAzTavan)
+        scales: eksenler(birim, olcek)
       }
     });
   }
@@ -118,7 +147,7 @@ var HavaSayfa = (function () {
   function saatlikGrafikleriCiz(saatler) {
     var etiketler = saatler.map(function (s) { return saatEtiketi(s.saat); });
     ciz('hava-sicaklik-grafik', 'line', etiketler,
-      [tekSeriDataset('Sıcaklık', saatler.map(function (s) { return s.sicaklik; }), RENK.sicaklik, 'line', '°C')], '°C');
+      [sicaklikDataset(saatler.map(function (s) { return s.sicaklik; }))], '°C', false, SICAKLIK_EKSENI);
 
     // Ruzgar hizi (bar) + ani ruzgarlar (ustte farkli renkte cizgi). Iki seri
     // oldugu icin legend acik (dataviz: >=2 seri -> legend hep gorunur).
@@ -133,10 +162,10 @@ var HavaSayfa = (function () {
         pointRadius: 4, pointBorderWidth: 2, pointBorderColor: '#ffffff', pointBackgroundColor: RENK.ruzgarHamle,
         etiketFn: function (ctxItem) { return 'Ani: ' + ctxItem.parsed.y + ' km/s'; }
       }
-    ], 'km/s', true);
+    ], 'km/s', true, { enCok: RUZGAR_EN_AZ_TAVAN_KMS });
 
     ciz('hava-yagis-grafik', 'bar', etiketler,
-      [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm', false, YAGIS_EN_AZ_TAVAN_MM);
+      [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm', false, { enCok: YAGIS_EN_AZ_TAVAN_MM });
   }
 
   function guncellemeNotuCiz(zaman) {
