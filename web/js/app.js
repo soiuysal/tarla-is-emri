@@ -526,13 +526,7 @@ var Uygulama = (function () {
         },
         isDuzenle: faaliyetDuzenle,
         isDegisti: faaliyetlerDegisti,
-        // Haritadaki mahsul rengi Sheet'ten gelir. Yalniz uygulamada cizilen
-        // tarlalar guncellenir; digerlerinde sunucu reddeder, sorun degil.
-        mahsulDegisti: function (tarlaId, mahsul) {
-          Api.post('tarla_guncelle', { tarla_id: tarlaId, mahsul: mahsul, istemci_islem_id: tarlaId + '-mahsul-' + Date.now() })
-            .then(function (y) { if (y.ok) yoneticiTarlalariTazele(); })
-            .catch(function () { /* bir sonraki kayitta yeniden denenir */ });
-        },
+        mahsulDegisti: mahsulDegisti,
         // Ad ya da sinir degisti: haritayi tazeleyip detayi yeni haliyle ac.
         tarlaDegisti: function (tarlaId) {
           yoneticiTarlalariTazele().then(function () {
@@ -667,6 +661,14 @@ var Uygulama = (function () {
     });
   }
 
+  // Urun kaydi degisti: haritanin okudugu kopya guncellenir.
+  function mahsulDegisti(tarlaIdleri) {
+    TarlaVeri.mahsulYenile(tarlaIdleri).then(function () { return yoneticiTarlalariTazele(); })
+      .catch(function () {
+        Arayuz.toastGoster('Kaydedildi, harita henüz güncellenemedi. Gece kendiliğinden güncellenir.', 'hata');
+      });
+  }
+
   // Tarla secme (toplam, urun plani, toplu is).
   function yoneticiSecimBagla() {
     document.getElementById('secim-buton').addEventListener('click', function () {
@@ -676,6 +678,7 @@ var Uygulama = (function () {
             tarlalar: function () { return hal.tarlalar; },
             normalCiz: yoneticiEkraniGuncelle,
             toast: Arayuz.toastGoster,
+            mahsulDegisti: mahsulDegisti,
             isOlusturuldu: function () { yoneticiDurumuYukle(false); }
           });
         }

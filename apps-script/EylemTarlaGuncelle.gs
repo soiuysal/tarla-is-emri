@@ -47,8 +47,21 @@ function tarlaGuncelleIsle_(params, kimlik) {
     var sonuc = tarlaGuncelleUygula_(baslik, veri[i], dogru.alanlar);
     if (!sonuc.ok) return { ok: false, hata: sonuc.hata };
     sheet.getRange(i + 2, 1, 1, baslik.length).setValues([sonuc.satir]);
+    if (dogru.alanlar.mahsul) cizilenTarlaMahsuluKaydet_(baslik, sonuc.satir);
     kayitEkle_(dogru.tarlaId, kimlik.ad, 'tarla_guncelle', '', '', Object.keys(dogru.alanlar).join(','), params.istemci_islem_id);
     return { ok: true, tarla_id: dogru.tarlaId };
   }
   return { ok: false, hata: 'tarla_bulunamadi' };
+}
+
+// Veritabani ulasilamazsa Sheet kaydi gecerli kalir; kaydi olmayan tarlayi
+// gunluk guncelleme degistirmez.
+function cizilenTarlaMahsuluKaydet_(baslik, satir) {
+  try {
+    var gun = Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd');
+    var sezon = Number(gun.slice(0, 4)) + (Number(gun.slice(5, 7)) >= 9 ? 1 : 0);
+    veritabaniIstegi_('rpc/mahsul_ice_aktar', { p_sezon: sezon, p_satirlar: mahsulAktarimSatirlari_(baslik, [satir], true) });
+  } catch (err) {
+    console.error(err.message);
+  }
 }

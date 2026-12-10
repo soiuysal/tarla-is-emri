@@ -9,7 +9,6 @@
   --viz-izgara: #e7e7e7;
   --viz-taban: #c2c2c2;
   /* dataviz referans paleti: tek-seri hue'lar (kategorik slot 2/1/3) */
-  --viz-sicaklik: #f47230;
   --viz-ruzgar: #257de0;
   --viz-ruzgar-hamle: #ec4647;
   --viz-yagis: #00b894;
@@ -132,6 +131,15 @@ h2 {
   padding: 8px;
   margin-bottom: 12px;
 }
+
+#hava-yagis-toplam {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+/* #id kurali .gizli'den gucludur; yagissiz gunde satir ve boslugu kalmasin. */
+#hava-yagis-toplam.gizli { display: none; }
 
 #hava-kaynak {
   font-size: 12px;

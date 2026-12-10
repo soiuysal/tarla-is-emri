@@ -17,6 +17,7 @@
 
 ## 6.3 Select mode (`yonetici-secim.js`)
 - Pick fields on the map; see total area and crop split.
+- "Ürün planla" asks for a sowing date (required for the current season, whose 1st crop may also be set here); saving updates the map copy (see 3.5).
 - Write the crop plan in bulk (see 3.5) or open bulk work orders for the selection (`is_olustur`). For İlaçlama the form also asks "Su (lt/da)" (see 4.5 `su_lt_da`).
 
 ## 6.4 İşler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`, `yonetici-isaretle.js`, `arsiv-yardimci.js`)

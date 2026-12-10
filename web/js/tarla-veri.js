@@ -93,7 +93,7 @@ var TarlaVeri = (function () {
         if (!satir) return { yonetimTuru: '', iletisimId: null, kadastro: null, gecmis: [], kiralar: [], hissedarlar: [], kisiler: kisiler };
         return Promise.all([
           db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).then(al),
-          db.from('tarla_mahsul_gecmisi').select('id, yil, sira, mahsul, cins, notlar').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
+          db.from('tarla_mahsul_gecmisi').select('id, yil, sira, mahsul, cins, notlar, ekim_tarihi').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
           db.from('kira_tarlalari').select('kira_id, kira_alani_da, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
           db.from('tarla_hissedarlari').select('id, muhatap_id, hisse, hisse_m2').eq('tarla_id', satir.id).order('hisse_m2', { ascending: false, nullsFirst: false }).order('id').then(al)
         ]).then(function (r) {
@@ -192,7 +192,7 @@ var TarlaVeri = (function () {
   }
 
   // Secilen tarlalarin yil planini topluca yazar (varsa urun guncellenir).
-  function planKaydet(tarlalar, yil, sira, mahsul) {
+  function planKaydet(tarlalar, yil, sira, mahsul, ekimTarihi) {
     return istemci().then(function (db) {
       var kodlar = tarlalar.map(function (t) { return t.tarla_id; });
       return db.from('tarlalar').select('id, tarla_id').in('tarla_id', kodlar).then(al).then(function (mevcut) {
@@ -209,10 +209,16 @@ var TarlaVeri = (function () {
       }).then(function (idler) {
         // Urun degisince eski urunun cesidi kalmasin diye cins bosaltilir.
         return db.from('tarla_mahsul_gecmisi').upsert(kodlar.map(function (k) {
-          return { tarla_id: idler[k], yil: yil, sira: sira, mahsul: mahsul, cins: null };
+          return { tarla_id: idler[k], yil: yil, sira: sira, mahsul: mahsul, cins: null, ekim_tarihi: ekimTarihi };
         }), { onConflict: 'tarla_id,yil,sira' }).then(al);
       });
     });
+  }
+
+  // Guncel urunu veritabanindan Sheet'e (harita ve dozlar) tasir.
+  function mahsulYenile(tarlaIdleri) {
+    return Api.post('mahsul_yenile', { tarla_ids: tarlaIdleri, istemci_islem_id: 'mahsul-' + Date.now() + '-' + Math.random() })
+      .then(function (y) { if (!y.ok) throw new Error(y.hata); });
   }
 
   // Isim ve/veya sinir degisikligi Sheet'e yazilir. degisiklik: { ad? , geometri? }
@@ -256,6 +262,6 @@ var TarlaVeri = (function () {
     kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
-    planGetir: planGetir, planKaydet: planKaydet
+    planGetir: planGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
   };
 })();

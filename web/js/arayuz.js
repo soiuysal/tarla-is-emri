@@ -53,6 +53,22 @@ var Arayuz = (function () {
     return Math.floor(dakika / (24 * 60)) + ' gün önce';
   }
 
+  function bugunIstanbul(simdi) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(simdi || new Date());
+  }
+
+  // gun: 'yyyy-MM-dd'. Eylul'den itibaren ertesi yilin sezonu.
+  function sezonYili(gun) {
+    return Number(gun.slice(0, 4)) + (Number(gun.slice(5, 7)) >= 9 ? 1 : 0);
+  }
+
+  // Ekim tarihi bu sezonda zorunlu (harita ona gore degisir); ileride bos = plan.
+  function ekimTarihiKontrol(yil, tarih, bugun) {
+    if (tarih) return { ok: true, tarih: tarih };
+    if (yil === sezonYili(bugun)) return { ok: false, hata: 'Ekim tarihi gir.' };
+    return { ok: true, tarih: null };
+  }
+
   function ikonHtml(ad) {
     return '<svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#' + ad + '"/></svg>';
   }
@@ -740,6 +756,9 @@ var Arayuz = (function () {
     sayiStr: sayiStr,
     dozStr: dozStr,
     ikonHtml: ikonHtml,
+    bugunIstanbul: bugunIstanbul,
+    sezonYili: sezonYili,
+    ekimTarihiKontrol: ekimTarihiKontrol,
     tarihStr: tarihStr,
     gecenSureStr: gecenSureStr
   };

@@ -131,3 +131,42 @@ test('KONUM: tek veri noktasi Evrese koordinatlari (hava-widget.js ve hava.js bu
 test('BAYATLIK_ESIGI_MS: 1 saat (rozet ve dashboard bunu paylasir)', () => {
   assert.strictEqual(HavaYardimci.BAYATLIK_ESIGI_MS, 60 * 60 * 1000);
 });
+
+test('sicaklikRengi: -5 mavi, 35 koyu kirmizi; uclarin disi ayni renkte kalir', () => {
+  assert.strictEqual(HavaYardimci.sicaklikRengi(-5), 'rgba(33, 102, 209, 1)');
+  assert.strictEqual(HavaYardimci.sicaklikRengi(-20), 'rgba(33, 102, 209, 1)');
+  assert.strictEqual(HavaYardimci.sicaklikRengi(35), 'rgba(139, 0, 0, 1)');
+  assert.strictEqual(HavaYardimci.sicaklikRengi(44), 'rgba(139, 0, 0, 1)');
+});
+
+test('sicaklikRengi: iki durak arasini oranli karistirir, saydamlik alir', () => {
+  // 20 (240,190,40) ile 25 (244,114,48) arasinin tam ortasi
+  assert.strictEqual(HavaYardimci.sicaklikRengi(22.5, 0.4), 'rgba(242, 152, 44, 0.4)');
+});
+
+test('sicaklikRengi: deger yoksa gri doner', () => {
+  assert.strictEqual(HavaYardimci.sicaklikRengi(null), 'rgba(194, 194, 194, 1)');
+});
+
+test('mmStr: yagis miktarini virgulle ve en cok tek ondalikla yazar', () => {
+  assert.strictEqual(HavaYardimci.mmStr(1.3), '1,3');
+  assert.strictEqual(HavaYardimci.mmStr(19), '19');
+  assert.strictEqual(HavaYardimci.mmStr(0.30000000000000004), '0,3');
+});
+
+function gunlukVeri(tarihler, yagislar) {
+  const bos = tarihler.map(() => 0);
+  return { daily: { time: tarihler, temperature_2m_max: bos, temperature_2m_min: bos, precipitation_sum: yagislar, weathercode: bos } };
+}
+
+test('yagisToplamMetni: secili gunun gunluk toplamini verir', () => {
+  const veri = gunlukVeri(['2026-12-11', '2026-12-12'], [0.8, 19]);
+  assert.strictEqual(HavaYardimci.yagisToplamMetni(veri, '2026-12-12'), 'Günün beklenen toplam yağışı: 19 mm');
+});
+
+test('yagisToplamMetni: yagis yoksa ya da gun veride yoksa bos doner', () => {
+  const veri = gunlukVeri(['2026-12-11'], [0]);
+  assert.strictEqual(HavaYardimci.yagisToplamMetni(veri, '2026-12-11'), '');
+  assert.strictEqual(HavaYardimci.yagisToplamMetni(veri, '2026-12-20'), '');
+  assert.strictEqual(HavaYardimci.yagisToplamMetni({}, '2026-12-11'), '');
+});

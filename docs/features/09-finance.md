@@ -11,6 +11,7 @@
   2. No `service_role` JWT in tracked or untracked files (`docs/` excluded).
   3. `finans/seed` tracks only its `.gitignore`.
   4. In `.gs` files `SUPABASE_SERVICE_KEY` appears only inside `getProperty(...)`.
+- `tarlalar.mahsul` is derived from `tarla_mahsul_gecmisi` by a trigger (migration 015, see 3.5); do not write it directly.
 
 ## 9.2 Schema & RLS
 - Supabase Postgres (Frankfurt, free plan). Migrations are numbered and append-only.
