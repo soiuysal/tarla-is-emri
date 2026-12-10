@@ -3,7 +3,7 @@
 Static PWA served by GitHub Pages (whole `web/` folder is published, so nothing private goes here). Docs: `docs/features/05-driver-app.md`, `06-manager-app.md`, `07-location.md`, `08-offline-pwa.md`; finance: `js/finans/CLAUDE.md`.
 
 ## Conventions
-- No framework, no build, no npm runtime deps. Plain HTML/CSS/JS; Leaflet from CDN.
+- No framework, no build, no npm runtime deps. Plain HTML/CSS/JS; Leaflet is self-hosted in `web/vendor/leaflet/` (no CDN for the main app shell).
 - Driver scripts load as classic scripts in `index.html` in this order: config → oturum → depo → api → kuyruk → konum → olcum → tarla-ciz → harita → arayuz → hava-yardimci → hava-getir → hava-widget → sofor-giris → sofor-ayarlar → app. Each exposes one global (`Oturum`, `Api`, `Kuyruk`, …).
 - Manager-only scripts are **not** in `index.html`; `app.js` `betikYukle()` loads them on demand. Keep new manager code out of the driver bundle.
 - All visible text is Turkish. Identifiers ASCII. Touch targets ≥48 px, high contrast.
