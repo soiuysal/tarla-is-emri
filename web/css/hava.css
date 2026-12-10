@@ -133,6 +133,15 @@ h2 {
   margin-bottom: 12px;
 }
 
+#hava-yagis-toplam {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+/* #id kurali .gizli'den gucludur; yagissiz gunde satir ve boslugu kalmasin. */
+#hava-yagis-toplam.gizli { display: none; }
+
 #hava-kaynak {
   font-size: 12px;
   color: var(--viz-ink-ikincil);

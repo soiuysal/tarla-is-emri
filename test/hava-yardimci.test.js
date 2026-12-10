@@ -131,3 +131,26 @@ test('KONUM: tek veri noktasi Evrese koordinatlari (hava-widget.js ve hava.js bu
 test('BAYATLIK_ESIGI_MS: 1 saat (rozet ve dashboard bunu paylasir)', () => {
   assert.strictEqual(HavaYardimci.BAYATLIK_ESIGI_MS, 60 * 60 * 1000);
 });
+
+test('mmStr: yagis miktarini virgulle ve en cok tek ondalikla yazar', () => {
+  assert.strictEqual(HavaYardimci.mmStr(1.3), '1,3');
+  assert.strictEqual(HavaYardimci.mmStr(19), '19');
+  assert.strictEqual(HavaYardimci.mmStr(0.30000000000000004), '0,3');
+});
+
+function gunlukVeri(tarihler, yagislar) {
+  const bos = tarihler.map(() => 0);
+  return { daily: { time: tarihler, temperature_2m_max: bos, temperature_2m_min: bos, precipitation_sum: yagislar, weathercode: bos } };
+}
+
+test('yagisToplamMetni: secili gunun gunluk toplamini verir', () => {
+  const veri = gunlukVeri(['2026-12-11', '2026-12-12'], [0.8, 19]);
+  assert.strictEqual(HavaYardimci.yagisToplamMetni(veri, '2026-12-12'), 'Günün beklenen toplam yağışı: 19 mm');
+});
+
+test('yagisToplamMetni: yagis yoksa ya da gun veride yoksa bos doner', () => {
+  const veri = gunlukVeri(['2026-12-11'], [0]);
+  assert.strictEqual(HavaYardimci.yagisToplamMetni(veri, '2026-12-11'), '');
+  assert.strictEqual(HavaYardimci.yagisToplamMetni(veri, '2026-12-20'), '');
+  assert.strictEqual(HavaYardimci.yagisToplamMetni({}, '2026-12-11'), '');
+});

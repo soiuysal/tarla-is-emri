@@ -94,6 +94,17 @@ var HavaYardimci = (function () {
     });
   }
 
+  function mmStr(mm) {
+    return Number(mm).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  }
+
+  // Secili gunun toplam yagisi; yagis yoksa bos dize (satir gizlenir).
+  function yagisToplamMetni(apiYaniti, tarih) {
+    var gun = gunlukListesi(apiYaniti).filter(function (g) { return g.tarih === tarih; })[0];
+    if (!gun || !(gun.yagisMm > 0)) return '';
+    return 'Günün beklenen toplam yağışı: ' + mmStr(gun.yagisMm) + ' mm';
+  }
+
   function ilkGelecekSaatIndeksi(zamanDizisi, suankiSaatStr) {
     if (!zamanDizisi || !zamanDizisi.length) return 0;
     var idx = zamanDizisi.findIndex(function (t) { return t >= suankiSaatStr; });
@@ -147,6 +158,8 @@ var HavaYardimci = (function () {
     yonHarfi: yonHarfi,
     guncelOzet: guncelOzet,
     gunlukListesi: gunlukListesi,
+    mmStr: mmStr,
+    yagisToplamMetni: yagisToplamMetni,
     ilkGelecekSaatIndeksi: ilkGelecekSaatIndeksi,
     saatlikListesi: saatlikListesi,
     gunAdiKisa: gunAdiKisa,
