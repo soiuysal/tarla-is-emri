@@ -38,7 +38,7 @@ var IsDuzenle = (function () {
     var isler = opts.isler;
     var tur = ortak(isler, function (i) { return i.is_turu; });
     form().innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← Geri</button>' +
-      '<div class="td-baslik"><h2>' + (isler.length > 1 ? isler.length + ' faaliyeti düzenle' : 'Faaliyeti düzenle') + '</h2>' +
+      '<div class="td-baslik"><h2>' + (isler.length > 1 ? isler.length + ' işi düzenle' : 'İşi düzenle') + '</h2>' +
       '<div class="td-alt">' + esc(tur || 'Farklı iş türleri') + '</div></div></div>' +
       '<div class="td-govde"><section class="td-kart"><div data-f="govde" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><div class="td-alt">' + opts.adlar.map(esc).join(' · ') + '</div></section></div>';
@@ -134,7 +134,7 @@ var IsDuzenle = (function () {
       }
       if (kutu && !kutu.classList.contains('gizli') && JSON.stringify(girdiler()) !== ilkGirdiler) d.girdiler = girdiler();
       if (!Object.keys(d).length) { opts.toast('Değişiklik yok.', 'bilgi'); return; }
-      if (coklu) Arayuz.onayAc(isler.length + ' faaliyet güncellensin mi?', gonder);
+      if (coklu) Arayuz.onayAc(isler.length + ' iş güncellensin mi?', gonder);
       else gonder();
 
       function gonder() {
@@ -148,7 +148,7 @@ var IsDuzenle = (function () {
             return;
           }
           kapat();
-          opts.toast(y.adet + ' faaliyet güncellendi' + (y.atlanan ? ' · ' + y.atlanan + ' başlamış iş değişmedi' : '') + '.', 'bilgi');
+          opts.toast(y.adet + ' iş güncellendi' + (y.atlanan ? ' · ' + y.atlanan + ' başlamış iş değişmedi' : '') + '.', 'bilgi');
           opts.bitti();
         }).catch(function () {
           buton.disabled = false;

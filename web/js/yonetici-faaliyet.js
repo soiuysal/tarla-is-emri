@@ -180,7 +180,7 @@ var YoneticiFaaliyet = (function () {
       })], { type: 'text/csv;charset=utf-8' }));
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'faaliyetler-' + ArsivYardimci.sezonEtiketi(durum.sezon).replace('–', '-') + '.csv';
+      a.download = 'isler-' + ArsivYardimci.sezonEtiketi(durum.sezon).replace('–', '-') + '.csv';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -603,7 +603,7 @@ var YoneticiFaaliyet = (function () {
 
     function iptalEt(buton, isler) {
       var is = isler[0];
-      var soru = isler.length > 1 ? isler.length + ' faaliyet iptal edilsin mi?'
+      var soru = isler.length > 1 ? isler.length + ' iş iptal edilsin mi?'
         : adi(is) + ' · ' + is.is_turu + ' (' + aralikYaz(is) + ') iptal edilsin mi?';
       Arayuz.onayAc(soru, function () { iptalGonder(buton, isler); });
     }
@@ -617,7 +617,7 @@ var YoneticiFaaliyet = (function () {
         if (!y.ok) {
           opts.toast(y.hata === 'is_baslamis' ? 'Bu iş başlamış, iptal edilemez.' : 'İptal edilemedi (' + y.hata + ').', 'hata');
         } else {
-          opts.toast((isler.length > 1 ? y.adet + ' faaliyet iptal edildi' : 'İş iptal edildi') +
+          opts.toast((isler.length > 1 ? y.adet + ' iş iptal edildi' : 'İş iptal edildi') +
             (y.atlanan ? ' · ' + y.atlanan + ' başlamış iş kaldı' : '') + '.', 'bilgi');
           opts.degisti();
         }

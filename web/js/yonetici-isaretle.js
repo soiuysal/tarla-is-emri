@@ -26,7 +26,7 @@ var IsIsaretle = (function () {
     var baslik = opts.hedef === 'Başlandı' ? 'Başladı işaretle' : 'Tamamlandı işaretle';
     form().innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← Geri</button>' +
       '<div class="td-baslik"><h2>' + baslik + '</h2><div class="td-alt">' +
-      (isler.length > 1 ? isler.length + ' faaliyet' : esc(isler[0].is_turu)) + '</div></div></div>' +
+      (isler.length > 1 ? isler.length + ' iş' : esc(isler[0].is_turu)) + '</div></div></div>' +
       '<div class="td-govde"><section class="td-kart"><div data-f="govde" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><div class="td-alt">' + opts.adlar.map(esc).join(' · ') + '</div></section></div>';
     form().classList.remove('gizli');
@@ -74,7 +74,7 @@ var IsIsaretle = (function () {
           return;
         }
         kapat();
-        opts.toast((y.adet ? y.adet + ' faaliyet işaretlendi' : 'İşaretlendi') +
+        opts.toast((y.adet ? y.adet + ' iş işaretlendi' : 'İşaretlendi') +
           (y.atlanan ? ' · ' + y.atlanan + ' iş değişmedi' : '') + '.', 'bilgi');
         opts.bitti();
       }).catch(function () {

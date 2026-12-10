@@ -31,7 +31,7 @@ js/finans/         finans.html'in ES modülleri (ekran-*.js, veri.js, veri-mock.
 
 ## Mod ayrımı
 
-- `?s=<token>` → şoför ekranı: **Tarlalarım** ve **Faaliyet** üst sekmeleri (CLAUDE.md bölüm 8).
+- `?s=<token>` → şoför ekranı: **Tarlalarım** ve **İşler** üst sekmeleri (CLAUDE.md bölüm 8).
 - `?y=<token>` → yönetici ekranı: tarih filtresi, özet paneli, tüm şoförlerin konumu, Sheet'e link (CLAUDE.md bölüm 9). v1'de sadece görüntüleme ve geri alma yapar; planlama Google Sheet'te kalır.
 - Token eksik/geçersizse `#yetkisiz-ekran` gösterilir; hiçbir veri çekilmez.
 

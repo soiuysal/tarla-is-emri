@@ -7,7 +7,7 @@
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 
 ## 5.1 Shell
-- Two top tabs, **Tarlalarım** and **Faaliyet** (`#ust-sekme-bar`). The shared `#ust-bar` also holds the weather badge (see 10.2).
+- Two top tabs, **Tarlalarım** and **İşler** (`#ust-sekme-bar`). The shared `#ust-bar` also holds the weather badge (see 10.2).
 - Polls `durum` every `yenileme_saniye` (default 20). Does not poll while hidden; refreshes immediately when visible again.
 - Driver writes go through `Kuyruk.ekle` (see 8.3).
 - One row: logo, weather, location toggle, profile avatar; job counts on their own row below. Fits 320 px width.
@@ -19,7 +19,7 @@
 - Badge is fixed 16 px, hidden below zoom 15.
 - Crop legend below: badge + name + total da (e.g. "🌾 Buğday · 420,5 da"); compact by default, tap to toggle the da values.
 
-## 5.3 Faaliyet
+## 5.3 İşler
 - Job-type filter chips ("Tümü" + visible types). When a type with `alt_tur` values is selected, a second row of sub-type chips appears.
 - Summary line for the active filter: total area and completion % ("180,0 da ilaçlama · tamamlanan %40"); tap for total/done/remaining area and Yapılacak/Devam/Tamamlandı counts.
 - **Harita** sub-tab: fields with jobs coloured by status: Yapılacak `#d32f2f`, Başlandı/Yarım kaldı `#f9a825`, completed today `#2e7d32`. Fields without jobs: thin grey. Several jobs on one field: most critical colour wins (Yapılacak > Başlandı/Yarım > Tamam). Field names are **not** shown permanently; tap opens the card.
@@ -34,7 +34,7 @@
 - Display formats (`arayuz.js`): doses are not rounded (`dozStr`, up to 3 decimals), dates read "9 Ara" (`tarihStr`), last-seen reads "5 dk / 9 sa / 2 gün önce" (`gecenSureStr`). Error messages are plain Turkish, never an error code. Tests: `test/arayuz-bicim.test.js`.
 
 ## 5.5 Extras
-- **Nearest open field** button (Faaliyet map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `app.js` `enYakinGuncelle`).
+- **Nearest open field** button (İşler map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `app.js` `enYakinGuncelle`).
 - Toast when another driver changes something: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).
 - First open per session: "Merhaba Ahmet". The location explanation (7.1) appears once per device, after the welcome.
 - Offline banner and pending counter: see 8.

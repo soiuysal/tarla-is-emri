@@ -217,7 +217,7 @@ var Arayuz = (function () {
 
   function faaliyetOzetDetayAc(gorunurIsler, filtreEtiketi) {
     var m = _faaliyetMetrikleriHesapla(gorunurIsler);
-    var baslik = filtreEtiketi && filtreEtiketi !== 'tumu' ? esc(filtreEtiketi) : 'Tüm faaliyetler';
+    var baslik = filtreEtiketi && filtreEtiketi !== 'tumu' ? esc(filtreEtiketi) : 'Tüm işler';
 
     var html = '<h3>' + baslik + ' özeti</h3>';
     html += '<div class="ozet-detay-satir"><span>Toplam alan</span><span>' + sayiStr(m.toplamAlan) + ' da</span></div>';

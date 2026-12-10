@@ -117,7 +117,7 @@ var YoneticiSecim = (function () {
       if (durum.mesaj) html += '<div class="secim-mesaj">' + durum.mesaj + '</div>';
       if (!secili.length) html += '<div class="secim-ipucu">Seçmek için tarlaya dokun.</div>';
       html += '<button type="button" data-s="plan" class="secim-ana"' + (secili.length ? '' : ' disabled') + '>Ürün planla</button>' +
-        '<button type="button" data-s="faaliyet" class="secim-ana"' + (secili.length ? '' : ' disabled') + '>Faaliyet oluştur</button>' +
+        '<button type="button" data-s="faaliyet" class="secim-ana"' + (secili.length ? '' : ' disabled') + '>İş oluştur</button>' +
         '<div class="secim-alt"><button type="button" data-s="temizle">Temizle</button><button type="button" data-s="kapat">Kapat</button></div>';
       panel.innerHTML = html;
 
@@ -265,7 +265,7 @@ var YoneticiSecim = (function () {
     }
 
     function faaliyetFormu() {
-      formAc('Faaliyet oluştur', '<div data-f="govde" class="td-bos">Listeler yükleniyor…</div>');
+      formAc('İş oluştur', '<div data-f="govde" class="td-bos">Listeler yükleniyor…</div>');
       secenekleriGetir().then(faaliyetAlanlari).catch(function () {
         var g = form.querySelector('[data-f="govde"]');
         if (g) g.textContent = 'Listeler alınamadı, internetini kontrol et.';

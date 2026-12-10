@@ -53,7 +53,7 @@ Read the matching doc before changing a feature. Folder-level `CLAUDE.md` files 
 | 3.x | `docs/features/03-fields.md` | Field geometry, rename, draw/edit, field detail, crop plan |
 | 4.x | `docs/features/04-work-orders.md` | Job lifecycle, onEdit, driver actions, undo, bulk create/edit, visibility, e-mail |
 | 5.x | `docs/features/05-driver-app.md` | Driver screens: tabs, maps, filters, field card, login |
-| 6.x | `docs/features/06-manager-app.md` | Manager map, filters, summary, Select mode, Faaliyetler |
+| 6.x | `docs/features/06-manager-app.md` | Manager map, filters, summary, Select mode, İşler tab |
 | 7.x | `docs/features/07-location.md` | Location consent, sending, storage, display |
 | 8.x | `docs/features/08-offline-pwa.md` | Service worker, local cache, outbox queue |
 | 9.x | `docs/features/09-finance.md` | Supabase schema/RLS, cost model, finance UI, backup |

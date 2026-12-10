@@ -64,7 +64,7 @@ var TarlaDetay = (function () {
       '<section class="td-kart"><h3>İletişim kişisi</h3><div id="td-iletisim" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><button type="button" id="td-kad-ac" class="td-acilir" aria-expanded="false"><h3>Kadastro kaydı</h3><span>▼</span></button>' +
       '<div id="td-kad-ozet" class="td-alt">Yükleniyor…</div><div id="td-kadastro" class="td-bos gizli">Yükleniyor…</div></section>' +
-      '<section class="td-kart"><h3>Faaliyetler</h3><div id="td-isler" class="td-bos">Yükleniyor…</div></section>' +
+      '<section class="td-kart"><h3>İşler</h3><div id="td-isler" class="td-bos">Yükleniyor…</div></section>' +
       '</div>';
     el.querySelector('#td-kapat').addEventListener('click', kapat);
     el.querySelector('#td-ad-duzenle').addEventListener('click', adFormu);
@@ -81,7 +81,7 @@ var TarlaDetay = (function () {
       ctx.sheetKadastro = y.kadastro;
       islerCiz(y.isler);
     }).catch(function (err) {
-      if (acikTarlaId === id) bolum('isler').textContent = err.message || 'Faaliyetler alınamadı.';
+      if (acikTarlaId === id) bolum('isler').textContent = err.message || 'İşler alınamadı.';
     });
     // Kadastro formu Sheet'teki ada/parsel ile on dolduruldugu icin isler beklenir.
     islerSozu.then(function () { if (acikTarlaId === id) detayYukle(); });

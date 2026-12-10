@@ -36,7 +36,7 @@ var TarlaVeri = (function () {
 
   function isler(tarlaId) {
     return Api.get('tarla_isleri', { tarla_id: tarlaId }).then(function (y) {
-      if (!y.ok) throw new Error('Faaliyetler alınamadı.');
+      if (!y.ok) throw new Error('İşler alınamadı.');
       return { isler: y.isler || [], kadastro: y.kadastro || null };
     });
   }

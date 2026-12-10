@@ -19,7 +19,8 @@
 - Pick fields on the map; see total area and crop split.
 - Write the crop plan in bulk (see 3.5) or open bulk work orders for the selection (`is_olustur`). For İlaçlama the form also asks "Su (lt/da)" (see 4.5 `su_lt_da`).
 
-## 6.4 Faaliyetler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`, `yonetici-isaretle.js`, `arsiv-yardimci.js`)
+## 6.4 İşler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`, `yonetici-isaretle.js`, `arsiv-yardimci.js`)
+- UI wording (owner, 2026-12-10): jobs are called "iş" / "İşler", never "faaliyet" or "görev". Code identifiers keep `faaliyet`.
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
 - A completed job's detail (and the field detail job list) shows "Tamamlanırken hava: …" when `hava` is present (4.9).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note; "Su (lt/da)" only when every selected job is İlaçlama, blank on a group keeps each job's value) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).

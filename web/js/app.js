@@ -737,7 +737,7 @@ var Uygulama = (function () {
           }
           hal.faaliyet.yukle();
           hal.faaliyet.boyutGuncelle();
-        }).catch(function () { Arayuz.toastGoster('Faaliyetler açılamadı, internetini kontrol et.', 'hata'); });
+        }).catch(function () { Arayuz.toastGoster('İşler açılamadı, internetini kontrol et.', 'hata'); });
       });
     });
   }
