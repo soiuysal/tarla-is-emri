@@ -489,7 +489,7 @@ const IZINLI = {
   tarla: ['tarla_id', 'ad', 'koy', 'mahsul', 'alan_da', 'merkez', 'yol_tarifi_url', 'geometri'],
   durumYaniti: ['ok', 'sunucu_zamani', 'yenileme_saniye', 'kullanici_adi', 'is_emirleri', 'konumlar'],
   isEmri: ['is_id', 'tarla_id', 'planlanan_tarih', 'is_turu', 'kisaltma', 'alt_tur', 'alan_da', 'girdiler', 'plan_notu',
-    'durum', 'ilerleme_yuzde', 'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu'],
+    'durum', 'ilerleme_yuzde', 'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu', 'su_lt_da'],
   girdi: ['ad', 'doz', 'birim', 'toplam'],
   konum: ['sofor', 'enlem', 'boylam', 'zaman'],
   profil: ['ad'],
@@ -536,8 +536,8 @@ test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler 
 
 test('dar canli sekme: ilk API istegi eksik sutunlari ekler, durum bozulmaz (yayin sonrasi menu adimi atlansa da)', () => {
   const { g, B, sayfalar } = kur();
-  // Yayindan onceki canli Is_Emirleri: 26 sutunluk sayfa, bitis_tarihi'ne kadar baslik.
-  const eskiGenislik = B.Is_Emirleri.indexOf('bitis_tarihi') + 1;
+  // Yayindan onceki canli Is_Emirleri: 26 sutunluk sayfa, su_lt_da'ya kadar baslik.
+  const eskiGenislik = B.Is_Emirleri.indexOf('su_lt_da') + 1;
   const dar = sahteSayfa('Is_Emirleri', sayfalar.Is_Emirleri.d.map((r) => r.slice(0, eskiGenislik)), true);
   let eklenen = 0;
   const ekle = dar.insertColumnsAfter;
@@ -559,4 +559,63 @@ test('dar canli sekme: ilk API istegi eksik sutunlari ekler, durum bozulmaz (yay
   assert.strictEqual(dar.getMaxColumns(), B.Is_Emirleri.length);
   assert.strictEqual(istek('yonetici-anahtari-123').ok, true);
   assert.strictEqual(eklenen, B.Is_Emirleri.length - 26); // ikinci istek onbellekten, yeniden eklemez
+});
+
+// ---- Ilaclama: dekara su (su_lt_da) ----
+test('is_olustur: ilaclamada su_lt_da yazilir, virgul kabul, durum yanitinda gelir', () => {
+  const { g, oku, isler } = kur();
+  assert.strictEqual(g.isOlusturIsle_(istek({ su_lt_da: '20,5' }), Y).ok, true);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), 20.5);
+  assert.strictEqual(isler().filter((i) => i.is_id === 'IE-0003')[0].su_lt_da, 20.5);
+  const sofor = JSON.parse(JSON.stringify(g.eylemDurum_({}, { rol: 'sofor', ad: 'S' }).is_emirleri));
+  assert.ok(sofor.every((i) => 'su_lt_da' in i));
+});
+
+test('is_olustur: su bos birakilabilir, ilaclama disinda yazilmaz', () => {
+  const { g, sayfalar, oku } = kur();
+  g.isOlusturIsle_(istek(), Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), '');
+  sayfalar.Is_Turleri.d.push(['Gübreleme', 'Hayır', '']);
+  g.isOlusturIsle_(istek({ is_turu: 'Gübreleme', girdiler: [], su_lt_da: 20, istemci_islem_id: 'b2' }), Y);
+  assert.strictEqual(oku('Is_Emirleri', 5, 'is_turu'), 'Gübreleme');
+  assert.strictEqual(oku('Is_Emirleri', 5, 'su_lt_da'), '');
+});
+
+test('is_olustur: gecersiz su hic satir yazmaz', () => {
+  const { g, sayfalar } = kur();
+  assert.strictEqual(g.isOlusturIsle_(istek({ su_lt_da: 'abc' }), Y).hata, 'su_gecersiz');
+  assert.strictEqual(g.isOlusturIsle_(istek({ su_lt_da: -1 }), Y).hata, 'su_gecersiz');
+  assert.strictEqual(sayfalar.Is_Emirleri.d.length, 3);
+});
+
+test('is_guncelle: su yalniz gonderilince degisir; gecersiz su reddedilir', () => {
+  const { g, oku } = kur();
+  g.isOlusturIsle_(istek({ su_lt_da: 20 }), Y);
+  g.isGuncelleIsle_({ is_id: 'IE-0003', plan_notu: 'yeni', istemci_islem_id: 's1' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), 20);
+  g.isGuncelleIsle_({ is_idler: ['IE-0003', 'IE-0004'], su_lt_da: '15', istemci_islem_id: 's2' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), 15);
+  assert.strictEqual(oku('Is_Emirleri', 4, 'su_lt_da'), 15);
+  g.isGuncelleIsle_({ is_id: 'IE-0003', su_lt_da: '', istemci_islem_id: 's3' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), '');
+  assert.strictEqual(g.isGuncelleIsle_({ is_id: 'IE-0003', su_lt_da: 'x', istemci_islem_id: 's4' }, Y).hata, 'su_gecersiz');
+});
+
+test('is_guncelle: ilaclama olmayan ise su yazilmaz', () => {
+  const { g, sayfalar, oku } = kur();
+  sayfalar.Is_Turleri.d.push(['Gübreleme', 'Hayır', '']);
+  g.isOlusturIsle_(istek({ is_turu: 'Gübreleme', girdiler: [] }), Y);
+  g.isGuncelleIsle_({ is_id: 'IE-0003', su_lt_da: 30, istemci_islem_id: 's5' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'su_lt_da'), '');
+});
+
+test('durum: Sheet e elle yazilan su degeri sayiya cevrilir, anlamsizsa bos gider', () => {
+  const { g, sayfalar, B, isler } = kur();
+  const k = B.Is_Emirleri.indexOf('su_lt_da');
+  sayfalar.Is_Emirleri.d[1][k] = '20,5';
+  sayfalar.Is_Emirleri.d[2][k] = '20 lt';
+  assert.strictEqual(isler()[0].su_lt_da, 20.5);
+  assert.strictEqual(isler()[1].su_lt_da, '');
+  sayfalar.Is_Emirleri.d[2][k] = vm.runInContext('new Date(2026, 4, 20)', g);
+  assert.strictEqual(isler()[1].su_lt_da, '');
 });

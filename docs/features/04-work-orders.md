@@ -13,7 +13,7 @@
 - All "today" logic uses Europe/Istanbul even though the owner is in Munich.
 
 ## 4.2 Sheet entry & `onEdit`
-- The owner fills `planlanan_tarih`, `tarla` (dropdown from Tarlalar!ad), `is_turu` (dropdown), `alt_tur` (free text: "pulluk", "2. ilaçlama"), `girdi_1..3` + `doz_1..3`, `plan_notu` (visible to drivers), optional `bitis_tarihi` (last day; blank = one-day job; driver visibility still uses `planlanan_tarih`).
+- The owner fills `planlanan_tarih`, `tarla` (dropdown from Tarlalar!ad), `is_turu` (dropdown), `alt_tur` (free text: "pulluk", "2. ilaçlama"), `girdi_1..3` + `doz_1..3`, `plan_notu` (visible to drivers), optional `bitis_tarihi` (last day; blank = one-day job; driver visibility still uses `planlanan_tarih`), optional `su_lt_da` (water litres per da, İlaçlama only).
 - `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it.
 - `alan_da` comes from Tarlalar; `toplam_ozet` reads like "Enforcer 0,28 L/da × 12,5 da = 3,5 L + …".
 - A dose is always **input unit / da**.
@@ -34,6 +34,7 @@
 
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
+- `su_lt_da` (water per da): optional in `is_olustur` / `is_guncelle`; number ≥ 0, comma or dot (`suDegeri_`), else `su_gecersiz`. Written only on rows whose `is_turu` is `SU_IS_TURU` (İlaçlama, `Sabitler.gs`); ignored for other types. Blank = not recorded. Not shown on the map card.
 - `is_guncelle` / `is_iptal`: take one or many ids (`is_idler`) and affect **only jobs still in Yapılacak**. `is_guncelle` validates every row before writing any and writes only the fields that were sent.
 - Jobs created together share the `is_olustur` `islem_id` in `Kayitlar` (`isGruplari_`); `durum` with `tumu=1` returns it as `grup_id`.
 - Editing from the field detail affects only that field's job.
