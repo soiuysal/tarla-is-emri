@@ -13,6 +13,12 @@ var HavaSayfa = (function () {
     inkIkincil: '#666666'
   };
 
+  // Yagis ekseninin tavani bunun altina inmez: 0,1 mm'lik gun saganak gibi
+  // gorunmesin. Daha yuksek bir saat olursa Chart.js ekseni kendisi buyutur.
+  // 5 mm veriye dayanir: Evrese'nin Open-Meteo gecmisinde (2006-2025) yagisli
+  // saatlerin %99'u 4,6 mm'nin altinda; 5 mm yilda yalniz 6-8 saat asiliyor.
+  var YAGIS_EN_AZ_TAVAN_MM = 5;
+
   var grafikler = {};
   var sonVeri = null;
   var seciliTarih = null;
@@ -33,7 +39,7 @@ var HavaSayfa = (function () {
       return '<button type="button" class="hava-gun-karti' + seciliSinif + '" data-tarih="' + g.tarih + '">' +
         '<div>' + etiket + '</div><div class="hava-gun-ay">' + HavaYardimci.gunAy(g.tarih) + '</div>' +
         '<div>' + g.ikon + '</div><div>' + g.maksSicaklik + '° / ' + g.minSicaklik + '°</div>' +
-        '<div>' + g.yagisMm + ' mm</div></button>';
+        '<div>' + HavaYardimci.mmStr(g.yagisMm) + ' mm</div></button>';
     }).join('');
     Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
       b.addEventListener('click', function () {
@@ -45,12 +51,13 @@ var HavaSayfa = (function () {
   }
 
   // Ortak eksen stili: hairline, recessive gridline/axis (dataviz: marks-and-anatomy).
-  function eksenler(birimSonek) {
+  function eksenler(birimSonek, enAzTavan) {
     return {
       x: { grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil, maxTicksLimit: 8 } },
       y: {
         grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil },
         beginAtZero: true,
+        suggestedMax: enAzTavan,
         title: birimSonek ? { display: true, text: birimSonek, color: RENK.inkIkincil } : undefined
       }
     };
@@ -81,7 +88,7 @@ var HavaSayfa = (function () {
 
   // Ayni canvas icin ikinci cagrida (gun secimi degisince) yeniden olusturmak
   // yerine var olan Chart.js nesnesinin verisini gunceller (efficiency).
-  function ciz(canvasId, tip, etiketler, datasetler, birim, legendGoster) {
+  function ciz(canvasId, tip, etiketler, datasetler, birim, legendGoster, enAzTavan) {
     var mevcut = grafikler[canvasId];
     if (mevcut) {
       mevcut.data.labels = etiketler;
@@ -103,7 +110,7 @@ var HavaSayfa = (function () {
             }
           }
         },
-        scales: eksenler(birim)
+        scales: eksenler(birim, enAzTavan)
       }
     });
   }
@@ -129,7 +136,7 @@ var HavaSayfa = (function () {
     ], 'km/s', true);
 
     ciz('hava-yagis-grafik', 'bar', etiketler,
-      [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm');
+      [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm', false, YAGIS_EN_AZ_TAVAN_MM);
   }
 
   function guncellemeNotuCiz(zaman) {
@@ -155,6 +162,9 @@ var HavaSayfa = (function () {
     document.getElementById('hava-bos-mesaj').classList.add('gizli');
     document.getElementById('hava-grafikler-kutu').classList.remove('gizli');
     var apiYaniti = sonVeri.veri;
+    var toplam = document.getElementById('hava-yagis-toplam');
+    toplam.textContent = HavaYardimci.yagisToplamMetni(apiYaniti, seciliTarih);
+    toplam.classList.toggle('gizli', !toplam.textContent);
     var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
     var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
     saatlikGrafikleriCiz(HavaYardimci.saatlikListesi(apiYaniti, indeks, 24));
