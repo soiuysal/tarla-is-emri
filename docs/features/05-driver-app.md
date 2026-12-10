@@ -10,6 +10,8 @@
 - Two top tabs, **Tarlalarım** and **Faaliyet** (`#ust-sekme-bar`). The shared `#ust-bar` also holds the weather badge (see 10.2).
 - Polls `durum` every `yenileme_saniye` (default 20). Does not poll while hidden; refreshes immediately when visible again.
 - Driver writes go through `Kuyruk.ekle` (see 8.3).
+- One row: logo, weather, location toggle, profile avatar; job counts on their own row below. Fits 320 px width.
+- Location toggle shows pin + "Kapalı" / "Açık" / "İzin yok"; the full wording is its `aria-label` (`konumButonuGuncelle`, `test/ust-bar.test.js`).
 
 ## 5.2 Tarlalarım
 - Leaflet map of all active fields. Shows **no** job status (called with an empty job list).

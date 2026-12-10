@@ -625,7 +625,9 @@ var Arayuz = (function () {
     b.classList.toggle('acik', !!acik);
     b.classList.toggle('reddedildi', !!reddedildi && !acik);
     b.setAttribute('aria-pressed', acik ? 'true' : 'false');
-    b.innerHTML = ikonHtml('konum') + (acik ? 'Konum açık' : (reddedildi ? 'İzin yok' : 'Konum kapalı'));
+    // Gorunen yazi kisa (ust cubuk tek satir); tam anlam ekran okuyucuda.
+    b.setAttribute('aria-label', acik ? 'Konum açık' : (reddedildi ? 'Konum izni yok' : 'Konum kapalı'));
+    b.innerHTML = ikonHtml('konum') + (acik ? 'Açık' : (reddedildi ? 'İzin yok' : 'Kapalı'));
   }
 
   // "En yakin acik tarla" butonu: yakin tarla yoksa ya da konum bilinmiyorsa gizli.

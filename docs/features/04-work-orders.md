@@ -17,6 +17,7 @@
 - `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it.
 - `alan_da` comes from Tarlalar; `toplam_ozet` reads like "Enforcer 0,28 L/da × 12,5 da = 3,5 L + …".
 - A dose is always **input unit / da**.
+- `onEdit` handles the whole edited range (multi-row, multi-column paste), not just the first cell.
 - `onEdit` (`isIdAta_`) and `is_olustur` assign ids under the same script lock and `flush()` before releasing it. If the lock is busy, `onEdit` leaves the id blank and the next edit of the row assigns it.
 
 ## 4.3 Driver actions (POST, through `yaziEylemi_`)
@@ -66,6 +67,6 @@
 - Where it shows (owner 2026-12-09): only inside the job detail, as "Tamamlanırken hava: …" (`Arayuz.havaStr`): the Faaliyetler row detail (`yonetici-faaliyet.js`) and the field detail job list (`tarla-detay.js` `islerCiz`). **Not** on the map field card (`arayuz.js` `kartGoster` / `yoneticiKartGoster`).
 
 ## Known issues
-- Pasting several new rows at once assigns `is_id` to the first row only (`onEdit` reads `e.range.getRow()`).
+- Very large pastes may exceed the 30 s simple-trigger limit (not measured). Ids are assigned first; doses/totals of later rows could be missed.
 - Undo window: the server counts 30 min from `Kayitlar.zaman` (arrival), the client from `tamamlanma_zamani` (tap time). They disagree after an offline sync.
 - `eylemOzet_` and `bugununOzeti` duplicate the same counting logic.

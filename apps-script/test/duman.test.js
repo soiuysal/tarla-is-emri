@@ -619,3 +619,45 @@ test('durum: Sheet e elle yazilan su degeri sayiya cevrilir, anlamsizsa bos gide
   sayfalar.Is_Emirleri.d[2][k] = vm.runInContext('new Date(2026, 4, 20)', g);
   assert.strictEqual(isler()[1].su_lt_da, '');
 });
+
+// Yapistirma: aralik birden cok satir ve sutun kapsar.
+const yapistir = (g, B, sayfalar, satirlar, kolonlar) => {
+  const ilk = sayfalar.Is_Emirleri.d.length + 1;
+  satirlar.forEach((o) => sayfalar.Is_Emirleri.d.push(B.Is_Emirleri.map((k) => (o[k] === undefined ? '' : o[k]))));
+  const sutun = B.Is_Emirleri.indexOf(kolonlar[0]) + 1;
+  const genislik = B.Is_Emirleri.indexOf(kolonlar[kolonlar.length - 1]) + 2 - sutun;
+  g.onEdit({ range: sayfalar.Is_Emirleri.getRange(ilk, sutun, satirlar.length, genislik) });
+  return ilk - 1; // d dizisindeki ilk indeks
+};
+
+test('onEdit: yapistirilan her satir numara, alan ve kod alir; kilit bir kez alinir', () => {
+  const { g, B, sayfalar, oku, olaylar } = kur();
+  const i = yapistir(g, B, sayfalar, [{ tarla: 'Dere' }, { tarla: 'Tepe' }, {}], ['tarla']);
+  assert.deepStrictEqual([oku('Is_Emirleri', i, 'is_id'), oku('Is_Emirleri', i + 1, 'is_id')], ['IE-0003', 'IE-0004']);
+  assert.deepStrictEqual([oku('Is_Emirleri', i, 'alan_da'), oku('Is_Emirleri', i + 1, 'alan_da')], [10, 20]);
+  assert.deepStrictEqual([oku('Is_Emirleri', i, 'tarla_id'), oku('Is_Emirleri', i + 1, 'tarla_id')], ['T001', 'T002']);
+  assert.strictEqual(oku('Is_Emirleri', i + 2, 'is_id'), '', 'bos satira numara verilmez');
+  assert.strictEqual(olaylar.filter((o) => o === 'kilit').length, 1);
+});
+
+test('onEdit: tarihten baslayan satir yapistirmasinda doz ve toplam dolar, elle doz korunur', () => {
+  const { g, B, sayfalar, oku } = kur();
+  sayfalar.Tarlalar.d[1][B.Tarlalar.indexOf('mahsul')] = 'Buğday';
+  sayfalar.Tarlalar.d[2][B.Tarlalar.indexOf('mahsul')] = 'Buğday';
+  const i = yapistir(g, B, sayfalar,
+    [{ tarla: 'Dere', girdi_1: 'Ilac' }, { tarla: 'Tepe', girdi_1: 'Ilac', doz_1: 5 }],
+    ['planlanan_tarih', 'girdi_1']);
+  assert.deepStrictEqual([oku('Is_Emirleri', i, 'doz_1'), oku('Is_Emirleri', i + 1, 'doz_1')], [3, 5]);
+  assert.strictEqual(oku('Is_Emirleri', i, 'toplam_ozet'), 'Ilac 3 L/da x 10 da = 30 L');
+  assert.strictEqual(oku('Is_Emirleri', i + 1, 'toplam_ozet'), 'Ilac 5 L/da x 20 da = 100 L');
+});
+
+test('onEdit: baslik satirini da kapsayan yapistirma veri satirlarini isler, basliga yazmaz', () => {
+  const { g, B, sayfalar, oku } = kur();
+  yeniIsSatiri(B, sayfalar);
+  const baslik = sayfalar.Is_Emirleri.d[0].slice();
+  const sutun = B.Is_Emirleri.indexOf('tarla') + 1;
+  g.onEdit({ range: sayfalar.Is_Emirleri.getRange(1, sutun, sayfalar.Is_Emirleri.d.length, 1) });
+  assert.strictEqual(oku('Is_Emirleri', 3, 'is_id'), 'IE-0003');
+  assert.deepStrictEqual(sayfalar.Is_Emirleri.d[0].slice(0, baslik.length), baslik);
+});
