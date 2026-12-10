@@ -1,0 +1,85 @@
+// Bellekteki sahte Sheet ve Apps Script ortami (uctan uca testler icin).
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+function sahteSayfa(ad, satirlar, siki = false) {
+  const d = satirlar.map((r) => r.slice());
+  const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
+  const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
+  let maxKolon = 26;
+  return {
+    d,
+    getName: () => ad,
+    setFrozenRows() {},
+    getLastRow: () => d.length,
+    getMaxColumns: () => maxKolon,
+    insertColumnsAfter: (sonra, adet) => { maxKolon += adet; },
+    getMaxRows: () => 1000,
+    appendRow: (r) => d.push(r.slice()),
+    getRange(satir, sutun, ns = 1, nc = 1) {
+      // siki: canli Sheet gibi sayfa genisligi disindaki aralik hata verir.
+      if (siki && sutun + nc - 1 > maxKolon) throw new Error('aralik sayfanin disinda');
+      const aralik = {
+        getSheet: () => this,
+        getRow: () => satir,
+        getColumn: () => sutun,
+        getNumRows: () => ns,
+        getNumColumns: () => nc,
+        getValue: () => hucre(satir - 1, sutun - 1),
+        getValues: () => Array.from({ length: ns }, (_, i) => Array.from({ length: nc }, (_, j) => hucre(satir - 1 + i, sutun - 1 + j))),
+        setValue(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
+        setValues(v) { v.forEach((r, i) => r.forEach((x, j) => yaz(satir - 1 + i, sutun - 1 + j, x))); return aralik; },
+        setFontWeight: () => aralik,
+        setBackground: () => aralik
+      };
+      return aralik;
+    }
+  };
+}
+
+// Butun .gs dosyalarini sahte servislerle yukler. Sekmeleri cagiran test kurar.
+function ortamKur() {
+  const sayfalar = {};
+  const olaylar = [];
+  // beklerken: kilit alinmadan hemen once baska bir yazanin yaptigi is.
+  const kilit = {
+    musait: true,
+    beklerken: null,
+    tryLock() { if (this.beklerken) this.beklerken(); if (this.musait) olaylar.push('kilit'); return this.musait; },
+    releaseLock() { olaylar.push('birak'); }
+  };
+  const g = vm.createContext({
+    console,
+    LockService: { getScriptLock: () => kilit },
+    SpreadsheetApp: {
+      flush() { olaylar.push('flush'); },
+      getActiveSpreadsheet: () => ({
+        getSheetByName: (ad) => sayfalar[ad],
+        insertSheet: (ad) => (sayfalar[ad] = sahteSayfa(ad, [])),
+        getUrl: () => 'url',
+        toast() {}
+      })
+    },
+    Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
+    Utilities: {
+      formatDate: (d, tz, bicim) => d.toISOString().slice(0, bicim.length > 12 ? 19 : 10)
+    }
+  });
+  // Tarih, betik baglamindaki Date olmali (instanceof Date).
+  g.Utilities.parseDate = vm.runInContext("(function (s) { return new Date(s.replace(' ', 'T') + ':00Z'); })", g);
+  const kok = path.join(__dirname, '..');
+  fs.readdirSync(kok).filter((f) => f.endsWith('.gs')).forEach((f) => {
+    vm.runInContext(fs.readFileSync(path.join(kok, f), 'utf8'), g, { filename: f });
+  });
+  const B = JSON.parse(JSON.stringify(g.BASLIKLAR));
+  const satir = (sekmeAdi, o) => B[sekmeAdi].map((k) => (o[k] === undefined ? '' : o[k]));
+  // eksik: canli sheet'teki gibi son sutunlarin basliklari henuz yok.
+  const sekme = (ad, kayitlar, eksik = 0) => {
+    sayfalar[ad] = sahteSayfa(ad, [B[ad].slice(0, B[ad].length - eksik)].concat(kayitlar.map((o) => satir(ad, o))));
+  };
+  const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
+  return { g, B, sayfalar, sekme, oku, kilit, olaylar };
+}
+
+module.exports = { sahteSayfa, ortamKur };

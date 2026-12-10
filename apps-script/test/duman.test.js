@@ -1,78 +1,12 @@
 // Sheet'e dokunan eylemlerin bellekteki sahte bir Sheet ile uctan uca denemesi.
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
 const vm = require('vm');
-
-function sahteSayfa(ad, satirlar, siki = false) {
-  const d = satirlar.map((r) => r.slice());
-  const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
-  const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
-  let maxKolon = 26;
-  return {
-    d,
-    getName: () => ad,
-    getLastRow: () => d.length,
-    getMaxColumns: () => maxKolon,
-    insertColumnsAfter: (sonra, adet) => { maxKolon += adet; },
-    getMaxRows: () => 1000,
-    appendRow: (r) => d.push(r.slice()),
-    getRange(satir, sutun, ns = 1, nc = 1) {
-      // siki: canli Sheet gibi sayfa genisligi disindaki aralik hata verir.
-      if (siki && sutun + nc - 1 > maxKolon) throw new Error('aralik sayfanin disinda');
-      const aralik = {
-        getSheet: () => this,
-        getRow: () => satir,
-        getColumn: () => sutun,
-        getNumRows: () => ns,
-        getNumColumns: () => nc,
-        getValue: () => hucre(satir - 1, sutun - 1),
-        getValues: () => Array.from({ length: ns }, (_, i) => Array.from({ length: nc }, (_, j) => hucre(satir - 1 + i, sutun - 1 + j))),
-        setValue(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
-        setValues(v) { v.forEach((r, i) => r.forEach((x, j) => yaz(satir - 1 + i, sutun - 1 + j, x))); return aralik; },
-        setFontWeight: () => aralik,
-        setBackground: () => aralik
-      };
-      return aralik;
-    }
-  };
-}
+const { sahteSayfa, ortamKur } = require('./sahte-sheet');
 
 function kur() {
-  const sayfalar = {};
-  const olaylar = [];
-  // beklerken: kilit alinmadan hemen once baska bir yazanin yaptigi is.
-  const kilit = {
-    musait: true,
-    beklerken: null,
-    tryLock() { if (this.beklerken) this.beklerken(); if (this.musait) olaylar.push('kilit'); return this.musait; },
-    releaseLock() { olaylar.push('birak'); }
-  };
-  const g = vm.createContext({
-    console,
-    LockService: { getScriptLock: () => kilit },
-    SpreadsheetApp: {
-      flush() { olaylar.push('flush'); },
-      getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad], getUrl: () => 'url', toast() {} })
-    },
-    Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
-    Utilities: {
-      formatDate: (d, tz, bicim) => d.toISOString().slice(0, bicim.length > 12 ? 19 : 10)
-    }
-  });
-  // Tarih, betik baglamindaki Date olmali (instanceof Date).
-  g.Utilities.parseDate = vm.runInContext("(function (s) { return new Date(s.replace(' ', 'T') + ':00Z'); })", g);
-  const kok = path.join(__dirname, '..');
-  fs.readdirSync(kok).filter((f) => f.endsWith('.gs')).forEach((f) => {
-    vm.runInContext(fs.readFileSync(path.join(kok, f), 'utf8'), g, { filename: f });
-  });
-  const B = JSON.parse(JSON.stringify(g.BASLIKLAR));
-  const satir = (sekme, o) => B[sekme].map((k) => (o[k] === undefined ? '' : o[k]));
-  // Canli sheet'teki gibi: yeni sutunlarin basliklari henuz yok.
-  const sekme = (ad, kayitlar, eksik = 0) => {
-    sayfalar[ad] = sahteSayfa(ad, [B[ad].slice(0, B[ad].length - eksik)].concat(kayitlar.map((o) => satir(ad, o))));
-  };
+  const ortam = ortamKur();
+  const { g, sekme } = ortam;
   sekme('Tarlalar', [
     { tarla_id: 'T001', ad: 'Dere', alan_da: 10, aktif: 'Evet' },
     { tarla_id: 'T002', ad: 'Tepe', alan_da: 20, aktif: 'Evet' }
@@ -85,9 +19,8 @@ function kur() {
   sekme('Is_Turleri', [{ is_turu: 'İlaçlama', girdi_gerekir: 'Evet' }]);
   ['Kayitlar', 'Konumlar', 'Ayarlar'].forEach((ad) => sekme(ad, []));
   sekme('Soforler', [{ ad: 'Hakkı', telefon: '05000000000', token: 'gizli-token', aktif: 'Evet' }, { ad: 'Eski Şoför', aktif: 'Hayır' }]);
-  const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
   const isler = () => JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01', bitis: '2999-01-01' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri));
-  return { g, B, sayfalar, oku, isler, kilit, olaylar };
+  return Object.assign({ isler }, ortam);
 }
 
 const KARE = { type: 'Polygon', coordinates: [[[26.6, 40.4], [26.601, 40.4], [26.601, 40.401], [26.6, 40.401], [26.6, 40.4]]] };

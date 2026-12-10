@@ -10,7 +10,12 @@ var SEKME = {
   SOFORLER: 'Soforler',
   KONUMLAR: 'Konumlar',
   KAYITLAR: 'Kayitlar',
-  AYARLAR: 'Ayarlar'
+  AYARLAR: 'Ayarlar',
+  MAKINELER: 'Makineler',
+  SERVISLER: 'Servisler',
+  SAAT_OKUMALARI: 'Saat_Okumalari',
+  BAKIM_PLANLARI: 'Bakim_Planlari',
+  BAKIM_KAYITLARI: 'Bakim_Kayitlari'
 };
 
 var BASLIKLAR = {
@@ -28,7 +33,17 @@ var BASLIKLAR = {
   Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
-  Ayarlar: ['anahtar', 'deger']
+  Ayarlar: ['anahtar', 'deger'],
+  // Makine parkuru (docs/features/12-machinery.md). Hicbirinde fiyat, deger ya da tutar yok.
+  Makineler: ['makine_id', 'ad', 'tur', 'ekipman_turu', 'marka', 'model', 'model_yili', 'satin_alma_yili',
+    'seri_no', 'plaka', 'sayac', 'durum', 'servis_id', 'parca_kodlari', 'sigorta_bitis', 'garanti_bitis',
+    'kitapcik_dosya_id', 'ic_not', 'aktif'],
+  Servisler: ['servis_id', 'ad', 'tur', 'telefon', 'sofor_gorebilir', 'not'],
+  Saat_Okumalari: ['okuma_id', 'zaman', 'makine_id', 'saat', 'giren', 'kaynak', 'gecersiz'],
+  Bakim_Planlari: ['plan_id', 'makine_id', 'bakim_adi', 'aralik_saat', 'aralik_dekar', 'aralik_ay',
+    'ilk_saat', 'kaynak', 'onayli', 'aktif'],
+  Bakim_Kayitlari: ['kayit_id', 'makine_id', 'tarih', 'saat', 'plan_idler', 'yapilanlar', 'yapan', 'giren',
+    'not', 'gecersiz']
 };
 
 // Is_Emirleri'nde Iso'nun elle doldurdugu kolonlar disinda kalan, sistemin
@@ -59,3 +74,15 @@ var IS_TURLERI_VARSAYILAN = [
 
 // Dekara su (Is_Emirleri.su_lt_da) yalniz bu is turunde yazilir.
 var SU_IS_TURU = 'İlaçlama';
+
+// ---- Makine parkuru ----
+var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI];
+var MAKINE_TURLERI = ['Traktör', 'Römork', 'Ekipman'];
+var MAKINE_DURUMLARI = ['Çalışıyor', 'Arızalı', 'Serviste', 'Satıldı'];
+var SAYAC_TURLERI = ['saat', 'dekar', 'yok'];
+var VARSAYILAN_SAYAC = { 'Traktör': 'saat', 'Römork': 'yok', 'Ekipman': 'dekar' };
+var EKIPMAN_TURU_ONERILERI = ['Pulluk', 'Diskaro', 'Kültivatör', 'Mibzer', 'İlaçlama makinesi', 'Gübre serpme', 'Tırmık', 'Balya makinesi'];
+var SERVIS_TURLERI = ['Bayi servisi', 'Usta', 'Lastikçi', 'Diğer'];
+var BAKIM_YAPANLAR = ['Servis', 'Kendimiz'];
+var MAKINE_METIN_EN_COK = 80;
+var MAKINE_NOT_EN_COK = 500;
