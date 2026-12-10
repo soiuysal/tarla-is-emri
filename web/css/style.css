@@ -1275,3 +1275,13 @@ main {
 
 /* Hata durumundaki "Tekrar dene" dugmesi ekran boyunca uzamasin. */
 #sofor-giris-ekran .buton { flex: none; min-width: 200px; }
+
+/* Sofor ust cubugu: logo, hava, konum ve profil tek satir; is sayilari altta. */
+#ust-bar.profilli { justify-content: flex-start; column-gap: 8px; }
+#ust-bar.profilli #konum-buton { white-space: nowrap; }
+#ust-bar.profilli #ozet-satir { flex-basis: 100%; order: 1; text-align: left; }
+#ust-bar.profilli #kuyruk-sayac { order: 2; }
+@media (max-width: 359px) {
+  #ust-bar.profilli { padding-left: 10px; column-gap: 5px; padding-right: 62px; }
+  #ust-bar.profilli #ust-logo { height: 18px; padding: 4px 6px; }
+}
