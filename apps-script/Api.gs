@@ -30,6 +30,8 @@ var EYLEM_ROLLER = {
   makine_listesi: ['yonetici'],
   makine_detay: ['yonetici'],
   makine_kaydet: ['yonetici'],
+  makine_foto: ['yonetici'],
+  makine_ruhsat: ['yonetici'],
   servis_kaydet: ['yonetici'],
   saat_ekle: ['yonetici'],
   saat_gecersiz: ['yonetici'],
@@ -47,7 +49,7 @@ var EYLEM_YONTEM = {
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
   sofor_listesi: 'GET', sofor_kod_yenile: 'POST',
   makine_listesi: 'GET', makine_detay: 'GET',
-  makine_kaydet: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
+  makine_kaydet: 'POST', makine_foto: 'POST', makine_ruhsat: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
   bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST'
 };
 

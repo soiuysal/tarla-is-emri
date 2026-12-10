@@ -71,6 +71,49 @@ function makineKaydetIsle_(params, kimlik) {
   return { ok: true, makine_id: id };
 }
 
+// Profil fotografi kucuk bir veri adresi olarak kartta durur; '' kaldirir.
+function makineFotoIsle_(params, kimlik) {
+  if (params.foto !== '' && !fotoGecerli_(params.foto)) return { ok: false, hata: 'foto_gecersiz' };
+  return kartAlaniYaz_(params, kimlik, 'makine_foto', 'foto', function () { return params.foto; });
+}
+
+// Ruhsat okunakli kalsin diye Drive'a dosya olarak yazilir; '' baglantiyi
+// kaldirir (eski dosya Drive'da kalir).
+function makineRuhsatIsle_(params, kimlik) {
+  var dosya = String(params.dosya || '');
+  var parca = null;
+  if (dosya) {
+    if (dosya.length > RUHSAT_EN_COK_UZUNLUK) return { ok: false, hata: 'dosya_buyuk' };
+    parca = dosya.match(/^data:(image\/jpeg|application\/pdf);base64,([A-Za-z0-9+\/]+=*)$/);
+    if (!parca) return { ok: false, hata: 'dosya_gecersiz' };
+  }
+  return kartAlaniYaz_(params, kimlik, 'makine_ruhsat', 'ruhsat_dosya_id', function (makine) {
+    if (!parca) return '';
+    var uzanti = parca[1] === 'application/pdf' ? '.pdf' : '.jpg';
+    var blob = Utilities.newBlob(Utilities.base64Decode(parca[2]), parca[1],
+      'Ruhsat ' + makine.makine_id + ' ' + String(makine.ad).replace(/^'/, '') + uzanti);
+    return ruhsatKlasoru_().createFile(blob).getId();
+  });
+}
+
+function ruhsatKlasoru_() {
+  var ustId = PropertiesService.getScriptProperties().getProperty('TARIM_KLASOR_ID');
+  var ust = ustId ? DriveApp.getFolderById(ustId) : DriveApp.getRootFolder();
+  var bulunan = ust.getFoldersByName(RUHSAT_KLASOR_ADI);
+  return bulunan.hasNext() ? bulunan.next() : ust.createFolder(RUHSAT_KLASOR_ADI);
+}
+
+function kartAlaniYaz_(params, kimlik, eylem, kolon, deger) {
+  makineSekmeleriniGarantile_();
+  var makine = kimlikleBul_(makineSatirlari_(SEKME.MAKINELER), 'makine_id', params.makine_id);
+  if (!makine) return { ok: false, hata: 'makine_bulunamadi' };
+  var h = {};
+  h[kolon] = deger(makine);
+  satirGuncelle_(SEKME.MAKINELER, makine.satirNo, h);
+  kayitEkle_(makine.makine_id, kimlik.ad, eylem, '', '', h[kolon] ? 'eklendi' : 'kaldirildi', params.istemci_islem_id);
+  return { ok: true };
+}
+
 function servisKaydetIsle_(params, kimlik) {
   makineSekmeleriniGarantile_();
   var servisler = makineSatirlari_(SEKME.SERVISLER);

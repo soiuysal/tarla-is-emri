@@ -267,3 +267,77 @@ test('serbest metin hucreleri yazmadan once duz metin bicimine alinir', () => {
   yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-03-02', yapilanlar: '3-1' });
   assert.strictEqual(bicim('Bakim_Kayitlari', 2, 'yapilanlar'), '@');
 });
+
+const FOTO = 'data:image/jpeg;base64,AAAA';
+
+test('makine fotografi kaydedilir, listede doner, duzenlemede korunur, silinebilir', () => {
+  const { g } = kur({ Makineler: [TRAKTOR] });
+  assert.strictEqual(yaz(g, 'makine_foto', { makine_id: 'M001', foto: FOTO }).ok, true);
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].foto, FOTO);
+  yaz(g, 'makine_kaydet', { makine_id: 'M001', ad: 'Mavi', tur: 'Traktör' });
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].foto, FOTO);
+  yaz(g, 'makine_foto', { makine_id: 'M001', foto: '' });
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].foto, '');
+});
+
+test('makine fotografi: bozuk ya da buyuk veri, olmayan makine reddedilir', () => {
+  const { g } = kur({ Makineler: [TRAKTOR] });
+  assert.strictEqual(yaz(g, 'makine_foto', { makine_id: 'M001', foto: 'https://x/a.jpg' }).hata, 'foto_gecersiz');
+  assert.strictEqual(yaz(g, 'makine_foto', { makine_id: 'M001', foto: FOTO + 'A'.repeat(40000) }).hata, 'foto_gecersiz');
+  assert.strictEqual(yaz(g, 'makine_foto', { makine_id: 'M009', foto: FOTO }).hata, 'makine_bulunamadi');
+});
+
+// Drive: klasor adla bulunur ya da olusur, dosya icine yazilir.
+function sahteDrive(g) {
+  const dosyalar = [], klasorler = [];
+  const klasor = (ad) => ({
+    ad,
+    getFoldersByName: (n) => {
+      const bulunan = klasorler.filter((k) => k.ad === n);
+      return { hasNext: () => bulunan.length > 0, next: () => bulunan[0] };
+    },
+    createFolder: (n) => { const k = klasor(n); klasorler.push(k); return k; },
+    createFile: (blob) => {
+      dosyalar.push(Object.assign({ klasor: ad }, blob));
+      return { getId: () => 'dosya-' + dosyalar.length };
+    }
+  });
+  g.DriveApp = { getFolderById: (id) => klasor(id), getRootFolder: () => klasor('kok') };
+  g.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k === 'TARIM_KLASOR_ID' ? 'tarim' : null) }) };
+  g.Utilities.base64Decode = (s) => Buffer.from(s, 'base64');
+  g.Utilities.newBlob = (veri, tip, ad) => ({ boy: veri.length, tip, ad });
+  return { dosyalar, klasorler };
+}
+
+test('ruhsat Drive klasorune yazilir, kimligi kartta durur, veri gunluge girmez', () => {
+  const { g, sayfalar } = kur({ Makineler: [TRAKTOR] });
+  const drive = sahteDrive(g);
+  const pdf = 'data:application/pdf;base64,JVBERg==';
+  assert.strictEqual(yaz(g, 'makine_ruhsat', { makine_id: 'M001', dosya: pdf }).ok, true);
+  assert.deepStrictEqual(drive.klasorler.map((k) => k.ad), ['Makine Ruhsatları']);
+  assert.deepStrictEqual(d(drive.dosyalar), [{ klasor: 'Makine Ruhsatları', boy: 4, tip: 'application/pdf', ad: 'Ruhsat M001 Mavi.pdf' }]);
+  assert.strictEqual(g.eylemMakineDetay_({ makine_id: 'M001' }).makine.ruhsat_dosya_id, 'dosya-1');
+  assert.ok(!JSON.stringify(sayfalar.Kayitlar.d).includes('JVBERg'));
+  yaz(g, 'makine_ruhsat', { makine_id: 'M001', dosya: 'data:image/jpeg;base64,AAAA' });
+  assert.strictEqual(drive.klasorler.length, 1);
+  assert.strictEqual(drive.dosyalar[1].ad, 'Ruhsat M001 Mavi.jpg');
+  yaz(g, 'makine_ruhsat', { makine_id: 'M001', dosya: '' });
+  assert.strictEqual(g.eylemMakineDetay_({ makine_id: 'M001' }).makine.ruhsat_dosya_id, '');
+});
+
+test('ruhsat: baska dosya turu ve cok buyuk dosya reddedilir, Drive a yazilmaz', () => {
+  const { g } = kur({ Makineler: [TRAKTOR] });
+  const drive = sahteDrive(g);
+  assert.strictEqual(yaz(g, 'makine_ruhsat', { makine_id: 'M001', dosya: 'data:text/html;base64,AAAA' }).hata, 'dosya_gecersiz');
+  const buyuk = 'data:application/pdf;base64,' + 'A'.repeat(7100000);
+  assert.strictEqual(yaz(g, 'makine_ruhsat', { makine_id: 'M001', dosya: buyuk }).hata, 'dosya_buyuk');
+  assert.strictEqual(drive.dosyalar.length, 0);
+});
+
+test('foto ve ruhsat yalniz yoneticiye acik', () => {
+  const { g } = kur();
+  ['makine_foto', 'makine_ruhsat'].forEach((e) => {
+    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
+    assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
+  });
+});

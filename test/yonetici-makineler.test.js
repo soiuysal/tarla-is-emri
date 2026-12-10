@@ -17,7 +17,9 @@ function oge(etiket) {
     addEventListener(t, f) { o.dinleyiciler[t] = f; },
     click() { if (!o.disabled && o.dinleyiciler.click) o.dinleyiciler.click(); },
     degistir(v) { o.value = v; if (o.dinleyiciler.change) o.dinleyiciler.change(); },
-    set innerHTML(v) { o.children = []; }
+    set innerHTML(v) { o.children = []; },
+    getContext: () => ({ fillRect() {}, drawImage() {} }),
+    toDataURL: () => 'data:image/jpeg;base64,' + o.width + 'x' + o.height
   };
   return o;
 }
@@ -46,6 +48,9 @@ function kur({ liste = LISTE, detay = DETAY, post } = {}) {
   let no = 0;
   const ctx = vm.createContext({
     console,
+    URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
+    Image: class { set src(v) { this.naturalWidth = 4000; this.naturalHeight = 3000; setImmediate(() => this.onload()); } },
+    FileReader: class { readAsDataURL(d) { this.result = 'data:' + d.type + ';base64,UERG'; setImmediate(() => this.onload()); } },
     document: { createElement: oge, getElementById: () => ekran },
     Arayuz: {
       onayAc: (mesaj, evet) => onaylar.push({ mesaj, evet }),
@@ -96,7 +101,8 @@ test('makine ekle formu makine_kaydet gonderir, kaydederken dugme kapali', async
   assert.ok(p.istemci_islem_id);
   bitir({ ok: true, makine_id: 'M002' });
   await bekle();
-  assert.ok(t.metinler().includes('Makineler'));
+  // Yeni makinenin kartina gecilir: fotograf ve ruhsat hemen eklenebilsin.
+  assert.ok(t.dugme('Fotoğraf ekle'));
 });
 
 test('hata kodu turkce gosterilir', async () => {
@@ -176,4 +182,69 @@ test('yeni ekran basa kayar; ekipman turu yalniz ekipmanda gorunur', async () =>
   assert.strictEqual(saat.classList.contains('gizli'), true);
   t.alan('Bakım takibi').degistir('saat');
   assert.strictEqual(saat.classList.contains('gizli'), false);
+});
+
+const dosyaSec = async (t, kabul, dosya) => {
+  const g = hepsi(t.ekran).find((o) => o.etiket === 'input' && o.type === 'file' && o.accept === kabul);
+  g.files = [dosya];
+  g.degistir('x');
+  await bekle(); await bekle(); await bekle();
+};
+
+test('profil fotografi kucultulup gonderilir', async () => {
+  const t = kur();
+  await t.ac();
+  await t.tikla('Mavi');
+  await dosyaSec(t, 'image/*', { type: 'image/png', size: 9e6 });
+  const p = t.gonderilen[0];
+  assert.deepStrictEqual([p.eylem, p.makine_id, p.foto], ['makine_foto', 'M001', 'data:image/jpeg;base64,320x240']);
+  assert.ok(p.istemci_islem_id);
+});
+
+test('fotograf listede ve kartta gorunur, kaldirmak onay ister', async () => {
+  const foto = 'data:image/jpeg;base64,AAAA';
+  const liste = Object.assign({}, LISTE, { makineler: [Object.assign({}, LISTE.makineler[0], { foto })] });
+  const detay = Object.assign({}, DETAY, { makine: Object.assign({}, DETAY.makine, { foto }) });
+  const t = kur({ liste, detay });
+  await t.ac();
+  const gorsel = () => hepsi(t.ekran).find((o) => o.etiket === 'img');
+  assert.strictEqual(gorsel().src, foto);
+  await t.tikla('Mavi');
+  assert.strictEqual(gorsel().src, foto);
+  assert.ok(t.dugme('Fotoğrafı değiştir'));
+  await t.tikla('Fotoğrafı kaldır');
+  assert.strictEqual(t.gonderilen.length, 0);
+  t.onaylar[0].evet();
+  assert.deepStrictEqual([t.gonderilen[0].eylem, t.gonderilen[0].foto], ['makine_foto', '']);
+});
+
+test('ruhsat: pdf oldugu gibi, resim kucultulerek gider; buyuk pdf gonderilmez', async () => {
+  const kabul = 'image/*,application/pdf';
+  const pdf = kur();
+  await pdf.ac();
+  await pdf.tikla('Mavi');
+  await dosyaSec(pdf, kabul, { type: 'application/pdf', size: 6e6 });
+  assert.strictEqual(pdf.gonderilen.length, 0);
+  assert.ok(pdf.metinler().includes('Dosya çok büyük (en çok 5 MB).'));
+  await dosyaSec(pdf, kabul, { type: 'application/pdf', size: 1000 });
+  assert.deepStrictEqual([pdf.gonderilen[0].eylem, pdf.gonderilen[0].dosya], ['makine_ruhsat', 'data:application/pdf;base64,UERG']);
+
+  const resim = kur();
+  await resim.ac();
+  await resim.tikla('Mavi');
+  await dosyaSec(resim, kabul, { type: 'image/heic', size: 9e6 });
+  assert.strictEqual(resim.gonderilen[0].dosya, 'data:image/jpeg;base64,2000x1500');
+});
+
+test('ruhsat baglantisi gorunur; ekipmanda ruhsat bolumu yok', async () => {
+  const detay = Object.assign({}, DETAY, { makine: Object.assign({}, DETAY.makine, { ruhsat_dosya_id: 'abc' }) });
+  const t = kur({ detay });
+  await t.ac();
+  await t.tikla('Mavi');
+  const a = hepsi(t.ekran).find((o) => o.etiket === 'a' && o.textContent === 'Ruhsatı aç');
+  assert.strictEqual(a.href, 'https://drive.google.com/file/d/abc/view');
+  const ekipman = kur({ detay: Object.assign({}, DETAY, { makine: Object.assign({}, DETAY.makine, { tur: 'Ekipman' }) }) });
+  await ekipman.ac();
+  await ekipman.tikla('Mavi');
+  assert.ok(!ekipman.metinler().includes('Ruhsat'));
 });

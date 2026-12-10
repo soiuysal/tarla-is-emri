@@ -58,7 +58,10 @@ var MakineYardimci = (function () {
     aralik_gecersiz: 'Aralığı sıfırdan büyük tam sayı olarak yaz.',
     plan_gecersiz: 'Seçilen bakım maddesi bu makineye ait değil ya da onaylı değil.',
     icerik_gerekli: 'Bir bakım maddesi seç ya da yapılanları yaz.',
-    metin_uzun: 'Metin çok uzun, kısalt.'
+    metin_uzun: 'Metin çok uzun, kısalt.',
+    foto_gecersiz: 'Bu fotoğraf kaydedilemedi, başka bir tane dene.',
+    dosya_gecersiz: 'Dosya okunamadı. Fotoğraf ya da PDF seç.',
+    dosya_buyuk: 'Dosya çok büyük (en çok 5 MB).'
   };
 
   function hataMetni(kod) {

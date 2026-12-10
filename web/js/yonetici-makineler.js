@@ -133,6 +133,124 @@ var YoneticiMakineler = (function () {
     });
   }
 
+  // ---- Fotograf ve ruhsat ----
+
+  var FOTO_KENAR = 320;
+  var FOTO_MAX_UZUNLUK = 40000; // sunucudaki sinirla ayni
+  var RUHSAT_KENAR = 2000; // yazilar okunsun
+  var PDF_MAX_BAYT = 5000000;
+
+  // En-boy orani korunur; uzunluk siniri varsa kalite dusurulur.
+  function gorselKucult(dosya, enKenar, enUzunluk) {
+    return new Promise(function (coz, reddet) {
+      var adres = URL.createObjectURL(dosya);
+      var gorsel = new Image();
+      gorsel.onload = function () {
+        var oran = Math.min(1, enKenar / Math.max(gorsel.naturalWidth, gorsel.naturalHeight));
+        var tuval = document.createElement('canvas');
+        tuval.width = Math.round(gorsel.naturalWidth * oran);
+        tuval.height = Math.round(gorsel.naturalHeight * oran);
+        var c = tuval.getContext('2d');
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, tuval.width, tuval.height);
+        c.drawImage(gorsel, 0, 0, tuval.width, tuval.height);
+        URL.revokeObjectURL(adres);
+        var kalite = 0.85;
+        var veriAdresi = tuval.toDataURL('image/jpeg', kalite);
+        while (enUzunluk && veriAdresi.length > enUzunluk && kalite > 0.4) {
+          kalite -= 0.15;
+          veriAdresi = tuval.toDataURL('image/jpeg', kalite);
+        }
+        coz(veriAdresi);
+      };
+      gorsel.onerror = function () {
+        URL.revokeObjectURL(adres);
+        reddet(new Error('dosya_gecersiz'));
+      };
+      gorsel.src = adres;
+    });
+  }
+
+  function ruhsatOku(dosya) {
+    if (dosya.type !== 'application/pdf') return gorselKucult(dosya, RUHSAT_KENAR);
+    if (dosya.size > PDF_MAX_BAYT) return Promise.reject(new Error('dosya_buyuk'));
+    return new Promise(function (coz, reddet) {
+      var okuyucu = new FileReader();
+      okuyucu.onload = function () { coz(okuyucu.result); };
+      okuyucu.onerror = function () { reddet(new Error('dosya_gecersiz')); };
+      okuyucu.readAsDataURL(dosya);
+    });
+  }
+
+  // Dosya sectiren dugme: secilen dosya hazirlanip hemen yuklenir.
+  function yuklemeDugmesi(kap, metin, kabul, eylem, alanAdi, makineId, hazirla, tamam) {
+    var benim = gorunum;
+    var girdi = ekle(kap, 'input', 'gizli');
+    girdi.type = 'file';
+    girdi.accept = kabul;
+    var buton = dugme(kap, 'buton-ikincil', metin, function () { girdi.click(); });
+    var mesaj = ekle(kap, 'p', 'ayar-mesaj');
+    girdi.addEventListener('change', function () {
+      var dosya = girdi.files && girdi.files[0];
+      if (!dosya) return;
+      girdi.value = '';
+      buton.disabled = true;
+      mesaj.textContent = 'Yükleniyor…';
+      hazirla(dosya).then(function (veriAdresi) {
+        var params = { makine_id: makineId, istemci_islem_id: Kuyruk.uuid() };
+        params[alanAdi] = veriAdresi;
+        return Api.post(eylem, params);
+      }).then(function (yanit) {
+        if (!yanit.ok) throw new Error(yanit.hata);
+        if (benim === gorunum) tamam();
+      }).catch(function (hata) {
+        buton.disabled = false;
+        mesaj.textContent = MakineYardimci.hataMetni(hata.message);
+      });
+    });
+  }
+
+  function kaldirDugmesi(kap, metin, soru, eylem, params, tazele) {
+    var b = dugme(kap, 'buton-tehlike', metin, function () {
+      Arayuz.onayAc(soru, function () { tekIslem(b, eylem, params, tazele); });
+    });
+  }
+
+  function gorselEkle(kap, sinif, src) {
+    var g = ekle(kap, 'img', sinif);
+    g.src = src;
+    g.alt = '';
+  }
+
+  function fotoAlani(kart, m, tazele) {
+    if (m.foto) gorselEkle(kart, 'makine-foto', m.foto);
+    yuklemeDugmesi(kart, m.foto ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle', 'image/*', 'makine_foto', 'foto', m.makine_id,
+      function (dosya) { return gorselKucult(dosya, FOTO_KENAR, FOTO_MAX_UZUNLUK); }, tazele);
+    if (m.foto) {
+      kaldirDugmesi(kart, 'Fotoğrafı kaldır', 'Fotoğraf kaldırılsın mı?', 'makine_foto', { makine_id: m.makine_id, foto: '' }, tazele);
+    }
+  }
+
+  function baglanti(kap, metin, adres) {
+    var a = ekle(kap, 'a', 'sofor-telefon', metin);
+    a.href = adres;
+    a.target = '_blank';
+    a.rel = 'noopener';
+  }
+
+  function ruhsatBolumu(govde, m, tazele) {
+    if (m.tur === 'Ekipman' && !m.ruhsat_dosya_id) return;
+    var b = bolum(govde, 'Ruhsat');
+    if (m.ruhsat_dosya_id) baglanti(b, 'Ruhsatı aç', MakineYardimci.kitapcikUrl(m.ruhsat_dosya_id));
+    else ekle(b, 'p', 'ayar-not', 'Ruhsatın fotoğrafını ya da PDF’ini ekle.');
+    yuklemeDugmesi(b, m.ruhsat_dosya_id ? 'Ruhsatı değiştir' : 'Ruhsat ekle', 'image/*,application/pdf',
+      'makine_ruhsat', 'dosya', m.makine_id, ruhsatOku, tazele);
+    if (m.ruhsat_dosya_id) {
+      kaldirDugmesi(b, 'Ruhsatı kaldır', 'Ruhsat bu makineden kaldırılsın mı? Dosya Drive’da kalır.',
+        'makine_ruhsat', { makine_id: m.makine_id, dosya: '' }, tazele);
+    }
+  }
+
   // ---- Liste ----
 
   function listeAc() {
@@ -158,6 +276,7 @@ var YoneticiMakineler = (function () {
 
   function listeSatiri(govde, m) {
     var kart = ekle(govde, 'section', 'ayar-bolum');
+    if (m.foto) gorselEkle(kart, 'makine-kucuk-foto', m.foto);
     dugme(kart, 'buton-ikincil makine-ad', m.ad, function () { detayAc(m.makine_id); });
     var alt = ekle(kart, 'div', 'makine-alt');
     var model = [m.marka, m.model].filter(Boolean).join(' ') || m.ekipman_turu;
@@ -224,7 +343,10 @@ var YoneticiMakineler = (function () {
       if (m) p.makine_id = m.makine_id;
       else p.ilk_saat = ilkSaat.value;
       return p;
-    }, geri);
+    }, m ? geri : function (yanit) {
+      if (yanit.makine_id) detayAc(yanit.makine_id);
+      else listeAc();
+    });
   }
 
   // ---- Detay ----
@@ -253,6 +375,7 @@ var YoneticiMakineler = (function () {
     var tazele = function () { detayAc(m.makine_id); };
     var kart = ekle(govde, 'section', 'ayar-bolum');
     ekle(kart, 'h3', '', m.ad);
+    fotoAlani(kart, m, tazele);
     durumRozeti(ekle(kart, 'div', 'makine-alt'), m.durum);
     satir(kart, 'Tür', [m.tur, m.ekipman_turu].filter(Boolean).join(' · '));
     satir(kart, 'Marka / model', [m.marka, m.model].filter(Boolean).join(' '));
@@ -269,14 +392,10 @@ var YoneticiMakineler = (function () {
     if (m.sigorta_bitis) satir(kart, 'Sigorta bitişi', Arayuz.tarihStr(m.sigorta_bitis));
     if (m.garanti_bitis) satir(kart, 'Garanti bitişi', Arayuz.tarihStr(m.garanti_bitis));
     satir(kart, 'Not', m.ic_not);
-    if (m.kitapcik_dosya_id) {
-      var a = ekle(kart, 'a', 'sofor-telefon', 'Kitapçığı aç');
-      a.href = MakineYardimci.kitapcikUrl(m.kitapcik_dosya_id);
-      a.target = '_blank';
-      a.rel = 'noopener';
-    }
+    if (m.kitapcik_dosya_id) baglanti(kart, 'Kitapçığı aç', MakineYardimci.kitapcikUrl(m.kitapcik_dosya_id));
     dugme(kart, 'buton-ikincil', 'Düzenle', function () { makineFormu(m); });
 
+    ruhsatBolumu(govde, m, tazele);
     if (m.sayac === 'saat') saatBolumu(govde, y, tazele);
     planBolumu(govde, y, tazele);
     defterBolumu(govde, y, tazele);

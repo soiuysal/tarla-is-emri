@@ -36,7 +36,7 @@ function eylemMakineListesi_() {
         marka: m.marka, model: m.model, durum: m.durum, sayac: m.sayac,
         son_saat: son ? son.saat : null,
         son_saat_tarihi: son ? tarihStrYap_(son.zaman, tz) : '',
-        aktif: m.aktif
+        aktif: m.aktif, foto: m.foto
       };
     });
   var servisler = makineSatirlari_(SEKME.SERVISLER)
