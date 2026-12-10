@@ -19,7 +19,14 @@ function yaziEylemi_(eylem, params, kimlik) {
     lock.releaseLock();
   }
   // Hava kilit disinda alinir; yeni tamamlanan iste o saatin havasi yazilir (4.9).
-  if (eylem === 'tamamla' && sonuc.ok && !sonuc.tekrar && !sonuc.zatenTamam) tamamlamaHavasiKaydet_(params.is_id);
+  var havaIsleri = [];
+  if (eylem === 'tamamla' && sonuc.ok && !sonuc.tekrar && !sonuc.zatenTamam) havaIsleri = [params.is_id];
+  if (sonuc && sonuc._havaIsleri) {
+    havaIsleri = sonuc._havaIsleri;
+    delete sonuc._havaIsleri; // yanita gitmez (beyaz liste)
+  }
+  var onbellek = {};
+  havaIsleri.forEach(function (isId) { tamamlamaHavasiKaydet_(isId, onbellek); });
   return sonuc;
 }
 

@@ -375,7 +375,7 @@ const HAKKI = { rol: 'sofor', ad: 'Hakkı' };
 test('is_isaretle: yonetici sofor adina tamamlar, uygun olmayani atlar', () => {
   const { g, oku } = kur();
   const y = isaretle(g, { is_id: undefined, is_idler: ['IE-0001', 'IE-0002'] });
-  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1, _havaIsleri: ['IE-0001'] }));
   assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
   assert.strictEqual(oku('Is_Emirleri', 1, 'ilerleme_yuzde'), 100);
   assert.strictEqual(oku('Is_Emirleri', 1, 'tamamlayan'), 'Hakkı');
@@ -660,4 +660,40 @@ test('onEdit: baslik satirini da kapsayan yapistirma veri satirlarini isler, bas
   g.onEdit({ range: sayfalar.Is_Emirleri.getRange(1, sutun, sayfalar.Is_Emirleri.d.length, 1) });
   assert.strictEqual(oku('Is_Emirleri', 3, 'is_id'), 'IE-0003');
   assert.deepStrictEqual(sayfalar.Is_Emirleri.d[0].slice(0, baslik.length), baslik);
+});
+
+// Open-Meteo sahtesi: istenen gunun 24 saati, her saat ayni degerler.
+const tumGun = (url) => {
+  const gun = url.match(/start_date=([\d-]+)/)[1];
+  const time = Array.from({ length: 24 }, (_, s) => gun + 'T' + String(s).padStart(2, '0') + ':00');
+  const dolu = (v) => time.map(() => v);
+  return { kod: 200, govde: { hourly: { time, temperature_2m: dolu(9.5), relative_humidity_2m: dolu(80), precipitation: dolu(0.6),
+    weather_code: dolu(61), wind_speed_10m: dolu(22), wind_direction_10m: dolu(180), wind_gusts_10m: dolu(40) } } };
+};
+
+test('is_isaretle: yonetici sofor adina tamamlayinca hava yazilir; ayni gun bir kez cekilir; eski gun arsivden', () => {
+  const { g, oku, istekler } = havaKur(tumGun);
+  g.isOlusturIsle_(istek(), Y); // IE-0003, IE-0004
+  const y = g.yaziEylemi_('is_isaretle', { is_idler: ['IE-0001', 'IE-0002', 'IE-0003', 'IE-0004'], durum: 'Tamamlandı',
+    sofor: 'Hakkı', tarih: '2026-01-05', saat: '10:00', istemci_islem_id: 'm1' }, Y);
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 3, atlanan: 1 }));
+  assert.strictEqual(istekler.length, 1);
+  assert.ok(istekler[0].startsWith('https://historical-forecast-api.open-meteo.com/'));
+  for (const i of [1, 3, 4]) assert.strictEqual(oku('Is_Emirleri', i, 'hava_durumu'), 'Yağmurlu');
+  assert.ok(!oku('Is_Emirleri', 2, 'hava_durumu'), 'zaten tamam olan eski ise hava yazilmaz');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_ruzgar_yonu'), 'G');
+
+  // Baslandi isareti hava cekmez; geri al havayi siler.
+  g.yaziEylemi_('geri_al', { is_id: 'IE-0003', istemci_islem_id: 'm2' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'hava_durumu'), '');
+  g.yaziEylemi_('is_isaretle', { is_id: 'IE-0003', durum: 'Başlandı', sofor: 'Hakkı', tarih: '2026-01-05', istemci_islem_id: 'm3' }, Y);
+  assert.strictEqual(istekler.length, 1);
+});
+
+test('havaUrl_: son 80 gun normal adres, daha eskisi arsiv adresi', () => {
+  const { g } = kur();
+  const simdi = new Date('2026-12-10T09:00:00Z');
+  assert.ok(g.havaUrl_('2026-12-01', simdi).startsWith('https://api.open-meteo.com/'));
+  assert.ok(g.havaUrl_('2026-09-21', simdi).startsWith('https://api.open-meteo.com/'));
+  assert.ok(g.havaUrl_('2026-09-20', simdi).startsWith('https://historical-forecast-api.open-meteo.com/'));
 });

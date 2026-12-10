@@ -36,8 +36,14 @@ function havaSaati_(zaman) {
   return Utilities.formatDate(yuvarlak, 'Europe/Istanbul', "yyyy-MM-dd'T'HH:00");
 }
 
-function havaUrl_(gun) {
-  return 'https://api.open-meteo.com/v1/forecast?latitude=' + HAVA_KONUM_.enlem +
+// Normal adres yalniz son ~92 gunu verir; yoneticinin eski bir gune isaretledigi
+// is icin ayni verinin arsiv adresi (historical-forecast) kullanilir.
+var HAVA_ARSIV_GUN_ = 80;
+
+function havaUrl_(gun, simdi) {
+  var sinir = Utilities.formatDate(new Date(simdi.getTime() - HAVA_ARSIV_GUN_ * 86400000), 'Europe/Istanbul', 'yyyy-MM-dd');
+  var sunucu = gun < sinir ? 'historical-forecast-api.open-meteo.com' : 'api.open-meteo.com';
+  return 'https://' + sunucu + '/v1/forecast?latitude=' + HAVA_KONUM_.enlem +
     '&longitude=' + HAVA_KONUM_.boylam + '&timezone=Europe%2FIstanbul' +
     '&start_date=' + gun + '&end_date=' + gun +
     '&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
@@ -66,8 +72,9 @@ function havaSatiri_(yanit, saat) {
 }
 
 // yaziEylemi_ kilidi birakildiktan sonra cagrilir: Open-Meteo yavassa diger
-// soforler beklemesin. Hata tamamlamayi bozmaz, hava bos kalir.
-function tamamlamaHavasiKaydet_(isId) {
+// soforler beklemesin. Hata tamamlamayi bozmaz, hava bos kalir. onbellek
+// (istege bagli, url -> yanit): toplu isaretlemede ayni gun bir kez cekilir.
+function tamamlamaHavasiKaydet_(isId, onbellek) {
   try {
     var bulunan = isEmriSatiriBul_(isId);
     if (!bulunan) return false;
@@ -77,9 +84,14 @@ function tamamlamaHavasiKaydet_(isId) {
     if (r[b.indexOf('hava_durumu')]) return false;
 
     var saat = havaSaati_(zaman);
-    var yanit = UrlFetchApp.fetch(havaUrl_(saat.slice(0, 10)), { muteHttpExceptions: true });
-    if (yanit.getResponseCode() !== 200) throw new Error('open-meteo http ' + yanit.getResponseCode());
-    var degerler = havaSatiri_(JSON.parse(yanit.getContentText()), saat);
+    var url = havaUrl_(saat.slice(0, 10), new Date());
+    onbellek = onbellek || {};
+    if (!onbellek[url]) {
+      var yanit = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+      if (yanit.getResponseCode() !== 200) throw new Error('open-meteo http ' + yanit.getResponseCode());
+      onbellek[url] = JSON.parse(yanit.getContentText());
+    }
+    var degerler = havaSatiri_(onbellek[url], saat);
     if (!degerler) throw new Error('open-meteo saat yok ' + saat);
 
     var lock = LockService.getScriptLock();
