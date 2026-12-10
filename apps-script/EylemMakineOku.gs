@@ -1,0 +1,87 @@
+// Makine parkuru okuma eylemleri (yalniz yonetici). Yanitlar alan alan kurulur.
+
+// Sekme satirlari nesne olarak: { satirNo, <baslik>: deger }.
+function makineSatirlari_(sekmeAdi) {
+  var baslik = BASLIKLAR[sekmeAdi];
+  return sayfaSatirlari_(sablonSheetGetir_(sekmeAdi), baslik.length).map(function (r, i) {
+    var o = { satirNo: i + 2 };
+    baslik.forEach(function (k, j) { o[k] = r[j]; });
+    return o;
+  });
+}
+
+// okumalar: makineSatirlari_(Saat_Okumalari). -> { saat, zaman: Date } | null
+function sonOkuma_(okumalar, makineId) {
+  var son = null;
+  okumalar.forEach(function (o) {
+    if (o.makine_id !== makineId || o.gecersiz === 'Evet') return;
+    var zaman = new Date(o.zaman);
+    if (!son || zaman.getTime() >= son.zaman.getTime()) son = { saat: Number(o.saat), zaman: zaman };
+  });
+  return son;
+}
+
+function eylemMakineListesi_() {
+  makineSekmeleriniGarantile_();
+  var tz = Session.getScriptTimeZone();
+  var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var turler = EKIPMAN_TURU_ONERILERI.slice();
+  var makineler = makineSatirlari_(SEKME.MAKINELER)
+    .filter(function (m) { return m.makine_id; })
+    .map(function (m) {
+      if (m.ekipman_turu && turler.indexOf(m.ekipman_turu) === -1) turler.push(m.ekipman_turu);
+      var son = sonOkuma_(okumalar, m.makine_id);
+      return {
+        makine_id: m.makine_id, ad: m.ad, tur: m.tur, ekipman_turu: m.ekipman_turu,
+        marka: m.marka, model: m.model, durum: m.durum, sayac: m.sayac,
+        son_saat: son ? son.saat : null,
+        son_saat_tarihi: son ? tarihStrYap_(son.zaman, tz) : '',
+        aktif: m.aktif
+      };
+    });
+  var servisler = makineSatirlari_(SEKME.SERVISLER)
+    .filter(function (s) { return s.servis_id; })
+    .map(function (s) {
+      return {
+        servis_id: s.servis_id, ad: s.ad, tur: s.tur, telefon: String(s.telefon).replace(/^'/, ''),
+        sofor_gorebilir: s.sofor_gorebilir, not: s.not
+      };
+    });
+  return { ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler };
+}
+
+function eylemMakineDetay_(params) {
+  makineSekmeleriniGarantile_();
+  var tz = Session.getScriptTimeZone();
+  var bulunan = makineSatirlari_(SEKME.MAKINELER).filter(function (m) { return m.makine_id === params.makine_id; })[0];
+  if (!bulunan) return { ok: false, hata: 'makine_bulunamadi' };
+  var makine = {};
+  BASLIKLAR.Makineler.forEach(function (k) { makine[k] = bulunan[k]; });
+  makine.sigorta_bitis = tarihStrYap_(bulunan.sigorta_bitis, tz);
+  makine.garanti_bitis = tarihStrYap_(bulunan.garanti_bitis, tz);
+
+  var buMakine = function (r) { return r.makine_id === params.makine_id; };
+  var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI).filter(buMakine).map(function (o) {
+    return {
+      okuma_id: o.okuma_id, zaman: zamanStr_(o.zaman, tz), saat: o.saat, giren: o.giren,
+      kaynak: o.kaynak, gecersiz: o.gecersiz === 'Evet'
+    };
+  });
+  okumalar.sort(function (a, b) { return a.zaman < b.zaman ? 1 : a.zaman > b.zaman ? -1 : 0; });
+  var planlar = makineSatirlari_(SEKME.BAKIM_PLANLARI).filter(buMakine).map(function (p) {
+    return {
+      plan_id: p.plan_id, bakim_adi: p.bakim_adi, aralik_saat: p.aralik_saat, aralik_dekar: p.aralik_dekar,
+      aralik_ay: p.aralik_ay, ilk_saat: p.ilk_saat, kaynak: p.kaynak,
+      onayli: p.onayli === 'Evet', aktif: p.aktif !== 'Hayır'
+    };
+  });
+  var kayitlar = makineSatirlari_(SEKME.BAKIM_KAYITLARI).filter(buMakine).map(function (k) {
+    return {
+      kayit_id: k.kayit_id, tarih: tarihStrYap_(k.tarih, tz), saat: k.saat,
+      plan_idler: String(k.plan_idler || '').split(',').filter(Boolean),
+      yapilanlar: k.yapilanlar, yapan: k.yapan, giren: k.giren, not: k.not, gecersiz: k.gecersiz === 'Evet'
+    };
+  });
+  kayitlar.sort(function (a, b) { return a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : 0; });
+  return { ok: true, makine: makine, okumalar: okumalar, planlar: planlar, kayitlar: kayitlar };
+}
