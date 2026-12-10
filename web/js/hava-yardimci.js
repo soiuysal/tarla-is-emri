@@ -94,6 +94,24 @@ var HavaYardimci = (function () {
     });
   }
 
+  // Sicaklik -> renk: [derece, r, g, b]. Mutlak olcek: ayni derece her gun ayni renk.
+  var SICAKLIK_DURAKLARI = [
+    [-5, 33, 102, 209], [0, 74, 160, 232], [8, 56, 178, 172], [15, 132, 190, 75],
+    [20, 240, 190, 40], [25, 244, 114, 48], [30, 214, 48, 49], [35, 139, 0, 0]
+  ];
+
+  function sicaklikRengi(derece, saydamlik) {
+    var a = saydamlik === undefined ? 1 : saydamlik;
+    if (typeof derece !== 'number' || isNaN(derece)) return 'rgba(194, 194, 194, ' + a + ')';
+    var d = SICAKLIK_DURAKLARI;
+    var t = Math.min(d[d.length - 1][0], Math.max(d[0][0], derece));
+    var i = 1;
+    while (d[i][0] < t) i++;
+    var oran = (t - d[i - 1][0]) / (d[i][0] - d[i - 1][0]);
+    var rgb = [1, 2, 3].map(function (k) { return Math.round(d[i - 1][k] + (d[i][k] - d[i - 1][k]) * oran); });
+    return 'rgba(' + rgb.join(', ') + ', ' + a + ')';
+  }
+
   function mmStr(mm) {
     return Number(mm).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
   }
@@ -158,6 +176,7 @@ var HavaYardimci = (function () {
     yonHarfi: yonHarfi,
     guncelOzet: guncelOzet,
     gunlukListesi: gunlukListesi,
+    sicaklikRengi: sicaklikRengi,
     mmStr: mmStr,
     yagisToplamMetni: yagisToplamMetni,
     ilkGelecekSaatIndeksi: ilkGelecekSaatIndeksi,
