@@ -756,11 +756,25 @@ var Uygulama = (function () {
     });
   }
 
+  // "Makineler" dugmesi (docs/features/12-machinery.md); ekran ilk dokunusta yuklenir.
+  function yoneticiMakinelerBagla() {
+    var buton = document.getElementById('makineler-buton');
+    buton.classList.remove('gizli');
+    buton.addEventListener('click', function () {
+      betikYukle('js/makine-yardimci.js').then(function () { return betikYukle('js/yonetici-makineler.js'); }).then(function () {
+        YoneticiMakineler.ac();
+      }).catch(function () {
+        Arayuz.toastGoster('Ekran açılamadı. İnternet bağlantını kontrol et.', 'hata');
+      });
+    });
+  }
+
   function yoneticiBaslat() {
     document.getElementById('yonetici-gorunumu').classList.remove('gizli');
     document.getElementById('ust-sekme-bar').classList.add('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
     yoneticiSoforlerBagla();
+    yoneticiMakinelerBagla();
     HaritaYonetici.baslat('yonetici-harita');
     yoneticiOlcumunuBagla();
     yoneticiTarlaCiziminiBagla();

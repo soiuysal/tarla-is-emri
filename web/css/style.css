@@ -1210,8 +1210,9 @@ main {
 }
 
 /* Yoneticinin sag ust "Soforler" dugmesi */
-#ust-bar.yonetici-menulu { padding-right: 116px; min-height: 60px; }
-#soforler-buton {
+#ust-bar.yonetici-menulu { padding-right: 222px; min-height: 60px; }
+#profil-alani { display: flex; gap: 8px; }
+#makineler-buton, #soforler-buton {
   min-height: 48px;
   padding: 0 14px;
   border: 1.5px solid var(--ust-yazi);
@@ -1285,3 +1286,17 @@ main {
   #ust-bar.profilli { padding-left: 10px; column-gap: 5px; padding-right: 62px; }
   #ust-bar.profilli #ust-logo { height: 18px; padding: 4px 6px; }
 }
+
+/* Yonetici: Makineler ekrani (docs/features/12-machinery.md) */
+.makine-govde { display: flex; flex-direction: column; gap: 12px; }
+.makine-govde .buton-grup { margin-top: 0; }
+.makine-grup { margin: 8px 0 0; font-size: 15px; }
+.makine-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.makine-bilgi { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.makine-satir { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--kenarlik); overflow-wrap: anywhere; }
+.makine-satir .buton { flex: none; min-height: 40px; padding: 0 14px; }
+.makine-satir.gecersiz > span:first-of-type, .makine-satir.gecersiz > strong { text-decoration: line-through; color: var(--metin-ikincil); }
+.makine-kutu { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.makine-kutu input { width: 24px; height: 24px; flex: none; }
+.durum-etiket.renk-soluk { background: var(--gri-acik); color: var(--metin); }
+#sofor-ayarlar-ekran textarea.ayar-girdi { padding-top: 10px; min-height: 72px; font-family: inherit; }
