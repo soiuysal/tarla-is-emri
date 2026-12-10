@@ -2,7 +2,7 @@
 
 **Purpose:** Shared job pool. Jobs are **not assigned to people**: every driver sees the same open list and they split the work in the field, sometimes on the same field together.
 
-**Files:** `apps-script/IsEmirleriOnEdit.gs`, `EylemYazma.gs`, `EylemDurum.gs`, `EylemIsOlustur.gs`, `EylemIsGuncelle.gs`, `EylemGecmis.gs`, `EylemOzet.gs`, `Ozet.gs`. Test: `apps-script/test/duman.test.js` (fake in-memory Sheet).
+**Files:** `apps-script/IsEmirleriOnEdit.gs`, `EylemYazma.gs`, `EylemDurum.gs`, `EylemIsOlustur.gs`, `EylemIsGuncelle.gs`, `EylemGecmis.gs`, `EylemOzet.gs`, `Ozet.gs`, `TamamlamaHavasi.gs`. Test: `apps-script/test/duman.test.js` (fake in-memory Sheet).
 
 **Depends on:** tabs `Is_Emirleri`, `Kayitlar`, `Tarlalar`, `Girdiler`, `Is_Turleri`, `Ayarlar`.
 
@@ -55,6 +55,17 @@
 ## 4.8 History & summary (manager)
 - `gecmis`: full `Kayitlar` history of one job, shown on the manager job card.
 - `ozet`: today's counts and completed jobs per driver.
+
+## 4.9 Weather at completion (`TamamlamaHavasi.gs`)
+- After a new `tamamla` (not a repeat, not `zatenTamam`), `yaziEylemi_` releases the script lock, then `tamamlamaHavasiKaydet_` fetches Open-Meteo hourly data with `UrlFetchApp` and writes it under a second short lock. A slow Open-Meteo never blocks other drivers.
+- Hour used: `tamamlanma_zamani` (the driver's tap time, see 1.4) rounded to the nearest full hour, Istanbul time. An offline completion synced hours later still gets the weather of the tap hour (`start_date=end_date=` that day).
+- Manager marks (`is_isaretle` with Tamamlandı, owner decision 2026-12-10) also get weather, for the time the manager entered (noon if no time was entered). `isIsaretleIsle_` returns the internal `_havaIsleri` list, and `yaziEylemi_` deletes it before the response. One fetch per day per request (`onbellek`). Days older than 80 days use the same data from `historical-forecast-api.open-meteo.com`, because `api.open-meteo.com` serves only about the last 92 days (`havaUrl_`).
+- Point: the fixed regional point Evreşe (`HAVA_KONUM_`, same as `HavaYardimci.KONUM`, see 10.1). No field, job or person data is sent. Owner decision 2026-12-09: no per-field weather.
+- Columns (end of `Is_Emirleri`, grey system columns): `hava_durumu` (Turkish text from the weathercode table, no emoji), `hava_sicaklik_c` (1 decimal), `hava_ruzgar_kmh`, `hava_ruzgar_yonu` (8 Turkish compass letters, direction the wind comes from), `hava_hamle_kmh` (gusts), `hava_yagis_mm` (that hour, 1 decimal), `hava_nem_yuzde`.
+- Failure (HTTP error, missing hour, exception) logs `err.message` and leaves the cells blank; completion itself always succeeds. No retry and no backfill (owner decision): jobs whose status was changed by hand in the Sheet, or completed before this feature, have no weather.
+- Before writing it re-reads the row and skips if the job was undone or re-completed meanwhile. `geri_al` of a `tamamla` clears the seven cells (`tamamlamaHavasiTemizle_`); a later completion fetches again.
+- API: `durum` (and so `tarla_isleri`) adds `hava {durum, sicaklik_c, ruzgar_kmh, ruzgar_yonu, hamle_kmh, yagis_mm, nem_yuzde}` or `null` for the manager (see 1.5). Weather is **not** sensitive (owner 2026-12-09, no driver restriction); it is only left out of driver responses because no driver screen shows it yet. Add it there if a driver job-detail screen is built.
+- Where it shows (owner 2026-12-09): only inside the job detail, as "Tamamlanırken hava: …" (`Arayuz.havaStr`): the Faaliyetler row detail (`yonetici-faaliyet.js`) and the field detail job list (`tarla-detay.js` `islerCiz`). **Not** on the map field card (`arayuz.js` `kartGoster` / `yoneticiKartGoster`).
 
 ## Known issues
 - Very large pastes may exceed the 30 s simple-trigger limit (not measured). Ids are assigned first; doses/totals of later rows could be missed.

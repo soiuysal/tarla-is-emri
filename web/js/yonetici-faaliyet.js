@@ -487,6 +487,7 @@ var YoneticiFaaliyet = (function () {
         zamanSatiri('Başlama', i.baslama_zamani, i.baslayanlar, i.baslama_kaynagi) +
         zamanSatiri('Bitiş', i.tamamlanma_zamani, i.tamamlayan, i.tamamlama_kaynagi) +
         isaretHtml(i) +
+        (i.durum === 'Tamamlandı' && i.hava ? '<div>Tamamlanırken hava: ' + esc(Arayuz.havaStr(i.hava)) + '</div>' : '') +
         '<div class="olcum-eylemler">' +
         (i.durum === 'Yapılacak' ? '<button type="button" data-eylem="duzenle">Düzenle</button>' : '') +
         '<button type="button" data-eylem="gecmis">Geçmiş</button>' +

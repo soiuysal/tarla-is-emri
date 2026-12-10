@@ -89,7 +89,9 @@ function isIsaretleIsle_(params, kimlik) {
     kayitEkle_(y.isId, d.sofor, d.durum === 'Başlandı' ? 'yonetici_basla' : 'yonetici_tamamla',
       y.onceki, d.durum, eskiYuzde, params.istemci_islem_id);
   });
-  return { ok: true, adet: yazilacak.length, atlanan: atlanan };
+  // _havaIsleri: yaziEylemi_ kilitten sonra bu islerin tamamlanma havasini alir (4.9), yanittan siler.
+  return { ok: true, adet: yazilacak.length, atlanan: atlanan,
+    _havaIsleri: d.durum === 'Tamamlandı' ? yazilacak.map(function (y) { return y.isId; }) : [] };
 }
 
 // is_id -> { baslama, tamamlama }: 'sofor' | 'yonetici' | ''. Kayitlar sirayla

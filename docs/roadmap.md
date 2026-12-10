@@ -31,6 +31,7 @@
 - Weather badge + forecast page (PR #1, 2026-12-09), see `docs/features/10-weather.md`. Not yet tested by Iso or drivers on real phones.
 - Driver profile menu and settings: own photo, phone and code (2026-12-09), see `docs/features/05-driver-app.md` 5.7. Not yet tried by a driver on a phone.
 - Manager drivers screen: photo, phone, renew code (2026-12-09), see `docs/features/06-manager-app.md`.
+- Weather saved with each completed job (2026-12-09), see `docs/features/04-work-orders.md` 4.9. Not yet deployed or tested with a real completion.
 
 ## Planned features (specs not yet implemented)
 - Finance Planlama tab (plan vs actual).

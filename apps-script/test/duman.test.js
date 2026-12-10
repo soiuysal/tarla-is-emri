@@ -5,18 +5,22 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function sahteSayfa(ad, satirlar) {
+function sahteSayfa(ad, satirlar, siki = false) {
   const d = satirlar.map((r) => r.slice());
   const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
   const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
+  let maxKolon = 26;
   return {
     d,
     getName: () => ad,
     getLastRow: () => d.length,
-    getMaxColumns: () => 26,
+    getMaxColumns: () => maxKolon,
+    insertColumnsAfter: (sonra, adet) => { maxKolon += adet; },
     getMaxRows: () => 1000,
     appendRow: (r) => d.push(r.slice()),
     getRange(satir, sutun, ns = 1, nc = 1) {
+      // siki: canli Sheet gibi sayfa genisligi disindaki aralik hata verir.
+      if (siki && sutun + nc - 1 > maxKolon) throw new Error('aralik sayfanin disinda');
       const aralik = {
         getSheet: () => this,
         getRow: () => satir,
@@ -280,13 +284,98 @@ test('basla ve tamamla: cevrimdisi gonderimde dokunulan an kaydedilir, uydurma z
   }
 });
 
+// ---- Tamamlama havasi (04 bolum 4.9) ----
+// Istanbul saatiyle "yyyy-MM-ddTHH:00" (havaSaati_ bicimi).
+const istSaat = (ms) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':00';
+};
+
+function havaKur(yanitFn) {
+  const k = kur();
+  const istekler = [];
+  const loglar = [];
+  const eskiBicim = k.g.Utilities.formatDate;
+  k.g.Utilities.formatDate = (d, tz, bicim) => (bicim === "yyyy-MM-dd'T'HH:00" ? istSaat(d.getTime()) : eskiBicim(d, tz, bicim));
+  k.g.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  k.g.Logger = { log: (m) => loglar.push(m) };
+  k.g.UrlFetchApp = {
+    fetch(url) {
+      istekler.push(url);
+      const y = yanitFn(url);
+      return { getResponseCode: () => y.kod, getContentText: () => JSON.stringify(y.govde) };
+    }
+  };
+  return Object.assign(k, { istekler, loglar });
+}
+
+const saatlik = (saat) => ({
+  hourly: {
+    time: ['2000-01-01T00:00', saat], temperature_2m: [0, 18.44], relative_humidity_2m: [0, 61.6], precipitation: [0, 0.04],
+    weather_code: [0, 2], wind_speed_10m: [0, 12.6], wind_direction_10m: [0, 316], wind_gusts_10m: [0, 25.2]
+  }
+});
+
+test('havaSatiri_: saatin degerleri Turkce ve yuvarlanmis; saat yoksa null', () => {
+  const { g } = kur();
+  const saat = '2026-12-09T15:00';
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(g.havaSatiri_(saatlik(saat), saat))),
+    ['Parçalı bulutlu', 18.4, 13, 'KB', 25, 0, 62]);
+  assert.strictEqual(g.havaSatiri_(saatlik(saat), '2026-12-09T16:00'), null);
+  assert.strictEqual(g.havaSatiri_({}, saat), null);
+  assert.strictEqual(g.havaKodMetni_(1234), 'Bilinmiyor');
+});
+
+test('tamamla: dokunulan saatin havasi Evrese noktasindan alinip yaziliyor; yalniz yonetici goruyor', () => {
+  const dokunma = Date.now() - 3 * 3600000; // cevrimdisi: 3 saat once basildi
+  const { g, oku, isler, istekler, sayfalar } = havaKur(() => ({ kod: 200, govde: saatlik(istSaat(Math.round(dokunma / 3600000) * 3600000)) }));
+  const S = { rol: 'sofor', ad: 'Hakkı' };
+  const y = g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'h1', istemci_zamani: dokunma }, S);
+  assert.strictEqual(JSON.stringify(y), '{"ok":true}');
+  assert.strictEqual(istekler.length, 1);
+  assert.ok(istekler[0].includes('latitude=40.66528&longitude=26.88028'));
+  assert.ok(istekler[0].includes('start_date=' + istSaat(Math.round(dokunma / 3600000) * 3600000).slice(0, 10)));
+  assert.ok(!/Dere|IE-0001|Hak/.test(istekler[0]));
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_durumu'), 'Parçalı bulutlu');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_ruzgar_kmh'), 13);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_nem_yuzde'), 62);
+  assert.strictEqual(sayfalar.Is_Emirleri.d[0][g.BASLIKLAR.Is_Emirleri.indexOf('hava_nem_yuzde')], 'hava_nem_yuzde');
+  assert.deepStrictEqual(isler()[0].hava, { durum: 'Parçalı bulutlu', sicaklik_c: 18.4, ruzgar_kmh: 13, ruzgar_yonu: 'KB',
+    hamle_kmh: 25, yagis_mm: 0, nem_yuzde: 62 });
+  assert.strictEqual(isler()[1].hava, null);
+  const sofor = JSON.parse(JSON.stringify(g.eylemDurum_({}, S).is_emirleri));
+  assert.ok(sofor.length > 0 && sofor.every((i) => !('hava' in i)));
+
+  // Ayni istek tekrar gelirse ya da is zaten tamamsa hava yeniden alinmaz.
+  g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'h1' }, S);
+  g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'h2' }, S);
+  assert.strictEqual(istekler.length, 1);
+
+  // Geri al havayi siler.
+  assert.strictEqual(JSON.stringify(g.yaziEylemi_('geri_al', { is_id: 'IE-0001', istemci_islem_id: 'h3' }, { rol: 'yonetici', ad: 'Y' })), '{"ok":true}');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_durumu'), '');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_sicaklik_c'), '');
+});
+
+test('tamamla: Open-Meteo hatasi tamamlamayi bozmaz, hava bos kalir', () => {
+  for (const yanit of [{ kod: 500, govde: {} }, { kod: 200, govde: { hourly: { time: [] } } }]) {
+    const { g, oku, loglar } = havaKur(() => yanit);
+    const y = g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'e1' }, { rol: 'sofor', ad: 'Hakkı' });
+    assert.strictEqual(y.ok, true);
+    assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
+    assert.ok(!oku('Is_Emirleri', 1, 'hava_durumu'));
+    assert.strictEqual(loglar.length, 1);
+  }
+});
+
 const isaretle = (g, ek) => g.isIsaretleIsle_(Object.assign({ is_id: 'IE-0001', durum: 'Tamamlandı', sofor: 'Hakkı', tarih: '2026-01-05', istemci_islem_id: 'i' + Math.random() }, ek), Y);
 const HAKKI = { rol: 'sofor', ad: 'Hakkı' };
 
 test('is_isaretle: yonetici sofor adina tamamlar, uygun olmayani atlar', () => {
   const { g, oku } = kur();
   const y = isaretle(g, { is_id: undefined, is_idler: ['IE-0001', 'IE-0002'] });
-  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1, _havaIsleri: ['IE-0001'] }));
   assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
   assert.strictEqual(oku('Is_Emirleri', 1, 'ilerleme_yuzde'), 100);
   assert.strictEqual(oku('Is_Emirleri', 1, 'tamamlayan'), 'Hakkı');
@@ -445,6 +534,33 @@ test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler 
   assert.ok(!/BASKA|GIZLI-(TOKEN|KOD|LINK)/.test(JSON.stringify(ayarlarim)));
 });
 
+test('dar canli sekme: ilk API istegi eksik sutunlari ekler, durum bozulmaz (yayin sonrasi menu adimi atlansa da)', () => {
+  const { g, B, sayfalar } = kur();
+  // Yayindan onceki canli Is_Emirleri: 26 sutunluk sayfa, su_lt_da'ya kadar baslik.
+  const eskiGenislik = B.Is_Emirleri.indexOf('su_lt_da') + 1;
+  const dar = sahteSayfa('Is_Emirleri', sayfalar.Is_Emirleri.d.map((r) => r.slice(0, eskiGenislik)), true);
+  let eklenen = 0;
+  const ekle = dar.insertColumnsAfter;
+  dar.insertColumnsAfter = (sonra, adet) => { eklenen += adet; ekle(sonra, adet); };
+  sayfalar.Is_Emirleri = dar;
+  assert.ok(B.Is_Emirleri.length > 26);
+  assert.throws(() => g.eylemDurum_({}, HAKKI), /disinda/);
+
+  const bellek = {};
+  g.CacheService = { getScriptCache: () => ({ get: (k) => bellek[k] || null, put: (k, v) => { bellek[k] = v; } }) };
+  g.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k === 'YONETICI_TOKEN' ? 'yonetici-anahtari-123' : null) }) };
+  g.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ s, setMimeType() { return this; } }) };
+  g.Logger = { log() {} };
+  const istek = (token) => JSON.parse(g.istekIsle_({ parameter: { action: 'durum', token } }, 'GET').s);
+
+  const y = istek('gizli-token');
+  assert.strictEqual(y.ok, true);
+  assert.ok(y.is_emirleri.length > 0);
+  assert.strictEqual(dar.getMaxColumns(), B.Is_Emirleri.length);
+  assert.strictEqual(istek('yonetici-anahtari-123').ok, true);
+  assert.strictEqual(eklenen, B.Is_Emirleri.length - 26); // ikinci istek onbellekten, yeniden eklemez
+});
+
 // ---- Ilaclama: dekara su (su_lt_da) ----
 test('is_olustur: ilaclamada su_lt_da yazilir, virgul kabul, durum yanitinda gelir', () => {
   const { g, oku, isler } = kur();
@@ -544,4 +660,40 @@ test('onEdit: baslik satirini da kapsayan yapistirma veri satirlarini isler, bas
   g.onEdit({ range: sayfalar.Is_Emirleri.getRange(1, sutun, sayfalar.Is_Emirleri.d.length, 1) });
   assert.strictEqual(oku('Is_Emirleri', 3, 'is_id'), 'IE-0003');
   assert.deepStrictEqual(sayfalar.Is_Emirleri.d[0].slice(0, baslik.length), baslik);
+});
+
+// Open-Meteo sahtesi: istenen gunun 24 saati, her saat ayni degerler.
+const tumGun = (url) => {
+  const gun = url.match(/start_date=([\d-]+)/)[1];
+  const time = Array.from({ length: 24 }, (_, s) => gun + 'T' + String(s).padStart(2, '0') + ':00');
+  const dolu = (v) => time.map(() => v);
+  return { kod: 200, govde: { hourly: { time, temperature_2m: dolu(9.5), relative_humidity_2m: dolu(80), precipitation: dolu(0.6),
+    weather_code: dolu(61), wind_speed_10m: dolu(22), wind_direction_10m: dolu(180), wind_gusts_10m: dolu(40) } } };
+};
+
+test('is_isaretle: yonetici sofor adina tamamlayinca hava yazilir; ayni gun bir kez cekilir; eski gun arsivden', () => {
+  const { g, oku, istekler } = havaKur(tumGun);
+  g.isOlusturIsle_(istek(), Y); // IE-0003, IE-0004
+  const y = g.yaziEylemi_('is_isaretle', { is_idler: ['IE-0001', 'IE-0002', 'IE-0003', 'IE-0004'], durum: 'Tamamlandı',
+    sofor: 'Hakkı', tarih: '2026-01-05', saat: '10:00', istemci_islem_id: 'm1' }, Y);
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 3, atlanan: 1 }));
+  assert.strictEqual(istekler.length, 1);
+  assert.ok(istekler[0].startsWith('https://historical-forecast-api.open-meteo.com/'));
+  for (const i of [1, 3, 4]) assert.strictEqual(oku('Is_Emirleri', i, 'hava_durumu'), 'Yağmurlu');
+  assert.ok(!oku('Is_Emirleri', 2, 'hava_durumu'), 'zaten tamam olan eski ise hava yazilmaz');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'hava_ruzgar_yonu'), 'G');
+
+  // Baslandi isareti hava cekmez; geri al havayi siler.
+  g.yaziEylemi_('geri_al', { is_id: 'IE-0003', istemci_islem_id: 'm2' }, Y);
+  assert.strictEqual(oku('Is_Emirleri', 3, 'hava_durumu'), '');
+  g.yaziEylemi_('is_isaretle', { is_id: 'IE-0003', durum: 'Başlandı', sofor: 'Hakkı', tarih: '2026-01-05', istemci_islem_id: 'm3' }, Y);
+  assert.strictEqual(istekler.length, 1);
+});
+
+test('havaUrl_: son 80 gun normal adres, daha eskisi arsiv adresi', () => {
+  const { g } = kur();
+  const simdi = new Date('2026-12-10T09:00:00Z');
+  assert.ok(g.havaUrl_('2026-12-01', simdi).startsWith('https://api.open-meteo.com/'));
+  assert.ok(g.havaUrl_('2026-09-21', simdi).startsWith('https://api.open-meteo.com/'));
+  assert.ok(g.havaUrl_('2026-09-20', simdi).startsWith('https://historical-forecast-api.open-meteo.com/'));
 });

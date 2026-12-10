@@ -70,6 +70,7 @@ function istekIsle_(e, yontem) {
     if (!EYLEM_ROLLER[action]) return jsonYanit_({ ok: false, hata: 'bilinmeyen_eylem' });
     if (EYLEM_YONTEM[action] !== yontem) return jsonYanit_({ ok: false, hata: 'yontem_hatali' });
     if (EYLEM_ROLLER[action].indexOf(kimlik.rol) === -1) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
+    sekmeGenislikleriniGarantile_(); // yeni sutunlu yayindan sonra dar sekme okumayi bozmasin
 
     var sonuc;
     switch (action) {

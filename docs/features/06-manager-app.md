@@ -12,7 +12,7 @@
 
 ## 6.2 Summary, history, Sheet link
 - Summary panel: total, to-do, in-progress, done; per-driver jobs done today; remaining da.
-- Job card adds the full `Kayitlar` history (`gecmis`).
+- Job card adds the full `Kayitlar` history (`gecmis`). Weather at completion is not shown on the map card, only in job details (4.9).
 - Button that opens the Sheet using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo).
 
 ## 6.3 Select mode (`yonetici-secim.js`)
@@ -21,6 +21,7 @@
 
 ## 6.4 Faaliyetler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`, `yonetici-isaretle.js`, `arsiv-yardimci.js`)
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
+- A completed job's detail (and the field detail job list) shows "Tamamlanırken hava: …" when `hava` is present (4.9).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note; "Su (lt/da)" only when every selected job is İlaçlama, blank on a group keeps each job's value) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).
 - Map + list: the status chip and iş türü filter drive both. The map (own `_haritaOlustur()` instance) colours fields of listed jobs by status; other fields are drawn faint (no crop colour or badge); fields with only İptal jobs are grey (`harita.js` `_oncelikliRenkAdi`). It fits to the listed fields on first open and on filter change only, never on refresh.
 - Phone (<900 px): Harita | Liste switch under the filters, opens on Harita. Wide (≥900 px, `GENIS_EKRAN`): map left, 360 px list right, no switch.

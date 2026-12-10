@@ -58,7 +58,7 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu, su_lt_da`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
-- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`.
+- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
 - **Login** (token-free): `profiller[{ad, foto?}]`; `token` (only the caller's own, only after a correct code).
 - **Own settings** (`ayarlarim`): `ad, telefon, foto` of the caller's row only.
 - Never in any driver response: `ic_not`, `ada`, `parsel`, other people's phone numbers or tokens, codes, money, owner, share, tenure.
@@ -66,6 +66,8 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
 - After every backend change: `clasp push`, then update the **same** deployment (`clasp deploy -i <deploymentId>`) so `API_URL` never changes. Claude does this and explains it to the owner.
+- Reads use the `BASLIKLAR` width, and a range wider than the tab throws. So every authenticated request first calls `sekmeGenislikleriniGarantile_` (`Yardimci.gs`, from `istekIsle_`): it appends missing columns to any narrow tab under the script lock, and caches the check for 6 h. The cache key holds the column counts, so a new column triggers a fresh check. Headers are written by writes (`sutunBasliginiGarantile_`). Sheet edits (`onEdit`) are not guarded, but the 20 s `durum` poll widens the tab first.
+- When `BASLIKLAR` gains columns, it is still good practice to run Operasyon › "Is emirlerine tarla kodu yaz" once after `clasp push` so the new headers appear right away.
 
 ## 1.7 Driver login (`Soforler.gs`)
 - Name + 4-digit code. `eylemSoforGirisi_` holds the script lock around lock check, comparison and attempt counter.
