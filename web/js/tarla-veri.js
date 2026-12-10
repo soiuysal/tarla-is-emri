@@ -95,7 +95,7 @@ var TarlaVeri = (function () {
           db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).then(al),
           db.from('tarla_mahsul_gecmisi').select('id, yil, sira, mahsul, cins, notlar').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
           db.from('kira_tarlalari').select('kira_id, kira_alani_da, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
-          db.from('tarla_hissedarlari').select('id, muhatap_id, hisse').eq('tarla_id', satir.id).order('id').then(al)
+          db.from('tarla_hissedarlari').select('id, muhatap_id, hisse, hisse_m2').eq('tarla_id', satir.id).order('hisse_m2', { ascending: false, nullsFirst: false }).order('id').then(al)
         ]).then(function (r) {
           return {
             yonetimTuru: satir.yonetim_turu || '',
@@ -121,9 +121,10 @@ var TarlaVeri = (function () {
     });
   }
 
-  function hissedarEkle(tarla, muhatapId, hisse) {
+  // m2: sayi ya da null.
+  function hissedarEkle(tarla, muhatapId, hisse, m2) {
     return yazarak(tarla, function (db, id) {
-      return db.from('tarla_hissedarlari').upsert({ tarla_id: id, muhatap_id: muhatapId, hisse: hisse || null }, { onConflict: 'tarla_id,muhatap_id' }).then(al);
+      return db.from('tarla_hissedarlari').upsert({ tarla_id: id, muhatap_id: muhatapId, hisse: hisse || null, hisse_m2: m2 }, { onConflict: 'tarla_id,muhatap_id' }).then(al);
     });
   }
 

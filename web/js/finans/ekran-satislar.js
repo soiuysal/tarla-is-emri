@@ -66,7 +66,7 @@ async function yeniSatisFormu(ayar, yenile) {
   const muhataplar = await veri.muhatapListele();
   const mahsul = el('select', {}, [el('option', { value: '' }, '— seç —'), ...(ayar.mahsuller || []).map((m) => el('option', { value: m }, m))]);
   const tarih = el('input', { type: 'date', value: Bicim.bugunIso() });
-  const alici = await muhatapSecici(muhataplar, 'alici', (m) => !['mal_sahibi', 'sofor', 'isci'].includes(m.tur), 'Alıcı');
+  const alici = await muhatapSecici(muhataplar, 'alici', (m) => !['mal_sahibi', 'sofor', 'isci', 'hissedar'].includes(m.tur), 'Alıcı');
   const ton = el('input', { type: 'number', step: 'any', min: '0' });
   const fiyat = el('input', { type: 'number', step: '0.01', min: '0' });
   const stopaj = el('input', { type: 'number', step: '0.01', min: '0', max: '100', value: '0' });

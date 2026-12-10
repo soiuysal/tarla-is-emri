@@ -64,7 +64,7 @@ async function yeniAlimFormu(ayar, yenile) {
   const [girdiler, kategoriler, muhataplar] = await Promise.all([veri.girdileriListele(), veri.kategorileriListele(), veri.muhatapListele()]);
   const secenekler = (liste, bosEtiket) => [el('option', { value: '' }, bosEtiket), ...liste.map((x) => el('option', { value: x.id }, x.ad))];
   const tarih = el('input', { type: 'date', value: Bicim.bugunIso() });
-  const muhatap = await muhatapSecici(muhataplar, 'tedarikci', (m) => m.tur !== 'mal_sahibi' && m.tur !== 'alici');
+  const muhatap = await muhatapSecici(muhataplar, 'tedarikci', (m) => !['mal_sahibi', 'alici', 'hissedar'].includes(m.tur));
   const sekil = el('select', {}, Object.entries(ODEME_SEKLI_AD).filter(([k]) => k !== 'mahsup').map(([k, v]) => el('option', { value: k }, v)));
   const vadeSec = el('select', {}, [...VADE_AYLARI.map((a) => el('option', { value: String(a) }, `${a} ay`)), el('option', { value: 'tarih' }, 'Belirli tarih…')]);
   const vade = el('input', { type: 'date' }), faiz = el('input', { type: 'number', step: '0.01', min: '0', value: '0' });

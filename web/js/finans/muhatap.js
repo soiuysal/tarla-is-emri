@@ -2,7 +2,7 @@
 import { el, alan } from './ui.js';
 import { veri } from './veri.js';
 
-const TUR_AD = { tedarikci: 'Tedarikçi', mal_sahibi: 'Mal sahibi', sofor: 'Şoför', isci: 'İşçi', kurum: 'Kurum', diger: 'Diğer', alici: 'Alıcı' };
+const TUR_AD = { tedarikci: 'Tedarikçi', mal_sahibi: 'Mal sahibi', sofor: 'Şoför', isci: 'İşçi', kurum: 'Kurum', diger: 'Diğer', alici: 'Alıcı', hissedar: 'Hissedar' };
 
 /**
  * varsayilanTur: yeni muhatap bu turle onerilir; sure: listeyi suzer.

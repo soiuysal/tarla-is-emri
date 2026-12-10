@@ -408,10 +408,21 @@ var TarlaDetay = (function () {
     return k;
   }
 
+  // Tapu hissedarlari kalabalik oldugu icin listenin sonunda ayri grupta durur.
+  function kisiSecenekleri(seciliId) {
+    function secenek(k) {
+      return '<option value="' + k.id + '"' + (k.id === seciliId ? ' selected' : '') + '>' + esc(k.ad) + '</option>';
+    }
+    var digerleri = ctx.detay.kisiler.filter(function (k) { return k.tur !== 'hissedar'; });
+    var hissedarlar = ctx.detay.kisiler.filter(function (k) { return k.tur === 'hissedar'; });
+    return digerleri.map(secenek).join('') +
+      (hissedarlar.length ? '<optgroup label="Tapu hissedarları">' + hissedarlar.map(secenek).join('') + '</optgroup>' : '');
+  }
+
   // Kayitli kisilerden secim ya da yeni kisi. degerAl() -> Promise<kisi id>
   function kisiSecici(kap, tur) {
     kap.innerHTML = '<select class="tc-girdi td-secici"><option value="">Kişi seç…</option>' +
-      ctx.detay.kisiler.map(function (k) { return '<option value="' + k.id + '">' + esc(k.ad) + '</option>'; }).join('') +
+      kisiSecenekleri() +
       '<option value="yeni">+ Yeni kişi</option></select><div class="td-yeni gizli">' + kisiAlanlariHtml() + '</div>';
     var sec = kap.querySelector('.td-secici');
     var yeni = kap.querySelector('.td-yeni');
@@ -432,9 +443,8 @@ var TarlaDetay = (function () {
   // degisim null ise yalniz kart bilgisi duzenlenir. Degilse kisi de
   // degistirilir: { tur, tutar (kira ise), bagla(kisiId, tutar) -> Promise }
   function kisiDuzenleFormu(kap, kisi, degisim) {
-    var html = degisim ? '<label class="td-alt">Kişi<select class="tc-girdi td-degistir">' + ctx.detay.kisiler.map(function (k) {
-      return '<option value="' + k.id + '"' + (k.id === kisi.id ? ' selected' : '') + '>' + esc(k.ad) + '</option>';
-    }).join('') + '<option value="yeni">+ Yeni kişi</option></select></label>' : '';
+    var html = degisim ? '<label class="td-alt">Kişi<select class="tc-girdi td-degistir">' + kisiSecenekleri(kisi.id) +
+      '<option value="yeni">+ Yeni kişi</option></select></label>' : '';
     html += '<div class="td-alanlar">' + kisiAlanlariHtml(kisi) + '</div>';
     if (degisim && degisim.tutar !== undefined) {
       html += '<div class="td-izgara td-tek"><label>Kira tutarı TL (isteğe bağlı)<input class="tc-girdi td-tutar" type="number" inputmode="decimal" min="0" step="0.01" value="' +
@@ -530,22 +540,28 @@ var TarlaDetay = (function () {
     });
   }
 
+  function m2Metni(m2) { return Number(m2).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' m²'; }
+
   function hissedarCiz(el) {
     var tarla = ctx.tarla;
     el.innerHTML = (ctx.detay.hissedarlar.length ? ctx.detay.hissedarlar.map(function (h) {
       var k = kisiBul(h.muhatap_id);
       if (!k) return '';
-      return kisiKartiHtml(k, h.hisse ? 'Hisse: ' + esc(h.hisse) : '') +
+      var pay = [h.hisse ? esc(h.hisse) : '', h.hisse_m2 != null ? m2Metni(h.hisse_m2) : ''].filter(Boolean).join(' · ');
+      return kisiKartiHtml(k, pay ? 'Hisse: ' + pay : '') +
         '<button type="button" class="td-sil" data-hissedar="' + h.id + '">Hissedarlıktan çıkar</button>';
     }).join('') : '<p class="td-alt">Henüz hissedar eklenmemiş.</p>') +
       '<h4>Hissedar ekle</h4><div id="td-hissedar-secici"></div>' +
-      '<div class="td-izgara td-tek"><label>Hisse payı (isteğe bağlı, örn. 1/4)<input id="td-hisse" class="tc-girdi" maxlength="30"></label></div>' +
+      '<div class="td-izgara"><label>Hisse payı (isteğe bağlı, örn. 1/4)<input id="td-hisse" class="tc-girdi" maxlength="30"></label>' +
+      '<label>Hisse alanı m² (isteğe bağlı)<input id="td-hisse-m2" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
       '<button type="button" id="td-hissedar-ekle" class="tc-birincil">Hissedarı ekle</button>';
-    var secici = kisiSecici(el.querySelector('#td-hissedar-secici'), 'mal_sahibi');
+    var secici = kisiSecici(el.querySelector('#td-hissedar-secici'), 'hissedar');
     el.querySelector('#td-hissedar-ekle').addEventListener('click', function () {
       var hisse = el.querySelector('#td-hisse').value.trim();
+      var ham = el.querySelector('#td-hisse-m2').value;
+      var m2 = ham === '' ? null : Number(ham);
       kaydet(this, function () {
-        return secici.degerAl().then(function (id) { return TarlaVeri.hissedarEkle(tarla, id, hisse); });
+        return secici.degerAl().then(function (id) { return TarlaVeri.hissedarEkle(tarla, id, hisse, m2); });
       }, 'Hissedar eklendi.');
     });
     el.querySelectorAll('[data-hissedar]').forEach(function (b) {

@@ -4,7 +4,7 @@
 
 **Files:** `apps-script/Geometri.gs`, `TarlaKimlik.gs`, `TarlaKaynak.gs`, `EylemTarlalar.gs`, `EylemTarlaEkle.gs`, `EylemTarlaGuncelle.gs`, `EylemTarlaDuzenle.gs`, `EylemTarlaIsleri.gs`; `web/js/tarla-ciz.js`, `tarla-veri.js`, `tarla-detay.js`; `web/css/style.css` sections "Yeni tarla cizme" and "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
 
-**Depends on:** `Tarlalar` tab (2.2); Supabase tables `tarla_mahsul_gecmisi`, tarla detail and person tables (migrations 008, 012, 013).
+**Depends on:** `Tarlalar` tab (2.2); Supabase tables `tarla_mahsul_gecmisi`, tarla detail and person tables (migrations 008, 012, 013, 014).
 
 ## 3.1 Geometry
 - `geometriDogrula_`: a single ring, min/max vertex count, no self-intersection.
@@ -27,6 +27,14 @@
 - `tarla-detay.js` + `tarla-veri.js` read and write cadastre, crop history, tenure, shareholders, contact person and landowner (lease) in Supabase. `tarla-veri.js` is the **only** bridge to Supabase from the field screens.
 - TC ID numbers exist only in the database: never in the Sheet, driver side, repo or weekly backup. UI masks them (`tcMaske`).
 - These scripts are lazy-loaded by path from `app.js` so driver files never mention Supabase (see 9.1).
+- A shareholder has a fraction (`hisse`, free text) and a share area (`hisse_m2`), one row per person per field; for multi-parcel fields the m² is summed and the fraction left empty.
+- Title-deed co-owners are persons of type `hissedar`: grouped last in the field-detail pickers and hidden from the purchase and sale pickers.
+- A field's cadastre areas are sums over its parcels. `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.
+- Once a cadastre row exists it overrides the Sheet's ada/parsel on this screen.
+- Multi-parcel fields list every parcel number joined by "-" (no ranges). With several adas, `parsel` is grouped per ada ("124/…, 259/…"), except a single parcel per ada, which is just "31-7" with ada "175-176".
+
+## Known issues
+- The Sheet turns a parcel list like "2-3" into a date unless the cell is plain text; a re-import or hand edit can reintroduce this.
 
 ## 3.5 Crop plan (Select mode, see 6.3)
 - Written to `tarla_mahsul_gecmisi`: at most 3 consecutive crops per year (`sira`). The 1st crop of the current season is **not** written here; it still comes from Mahsul Planı via the Sheet.
