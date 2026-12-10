@@ -31,7 +31,7 @@ test('gecenSureStr: dakika, saat, gun', () => {
 
 test('havaStr: tamamlanma havasi tek okunur satir; eksik alan atlanir', () => {
   assert.strictEqual(Arayuz.havaStr({ durum: 'Parçalı bulutlu', sicaklik_c: 18.4, ruzgar_kmh: 13, ruzgar_yonu: 'KB',
-    hamle_kmh: 25, yagis_mm: 0, nem_yuzde: 62 }), 'Parçalı bulutlu · 18,4 °C · rüzgar 13 km/sa kuzeybatıdan, hamle 25 · yağış yok · nem %62');
+    hamle_kmh: 25, yagis_mm: 0, nem_yuzde: 62 }), 'Parçalı bulutlu · 18,4 °C · rüzgar 13 km/sa kuzeybatıdan, ani esinti 25 km/sa · yağış yok · nem %62');
   assert.strictEqual(Arayuz.havaStr({ durum: 'Yağmurlu', sicaklik_c: -2, ruzgar_kmh: 0, ruzgar_yonu: '', hamle_kmh: '', yagis_mm: 1.2, nem_yuzde: '' }),
     'Yağmurlu · -2 °C · rüzgar 0 km/sa · yağış 1,2 mm');
   assert.strictEqual(Arayuz.havaStr(null), '');

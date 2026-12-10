@@ -60,7 +60,7 @@ var Arayuz = (function () {
   function renkSinifi(durum) { return 'renk-' + (DURUM_RENK[durum] || 'yapilacak'); }
 
   // Tamamlanma havasi (yonetici yanitindaki i.hava, 04 bolum 4.9) tek satir:
-  // "Parçalı bulutlu · 18,4 °C · rüzgar 13 km/sa kuzeybatıdan, hamle 25 · yağış yok · nem %62".
+  // "Parçalı bulutlu · 18,4 °C · rüzgar 13 km/sa kuzeybatıdan, ani esinti 25 km/sa · yağış yok · nem %62".
   var YONDEN = { K: 'kuzeyden', KD: 'kuzeydoğudan', D: 'doğudan', GD: 'güneydoğudan', G: 'güneyden', GB: 'güneybatıdan', B: 'batıdan', KB: 'kuzeybatıdan' };
   function havaStr(h) {
     if (!h || !h.durum) return '';
@@ -69,7 +69,7 @@ var Arayuz = (function () {
     if (dolu(h.sicaklik_c)) parca.push(sayiStr(h.sicaklik_c) + ' °C');
     if (dolu(h.ruzgar_kmh)) {
       parca.push('rüzgar ' + sayiStr(h.ruzgar_kmh) + ' km/sa' + (YONDEN[h.ruzgar_yonu] ? ' ' + YONDEN[h.ruzgar_yonu] : '') +
-        (dolu(h.hamle_kmh) ? ', hamle ' + sayiStr(h.hamle_kmh) : ''));
+        (dolu(h.hamle_kmh) ? ', ani esinti ' + sayiStr(h.hamle_kmh) + ' km/sa' : ''));
     }
     if (dolu(h.yagis_mm)) parca.push(Number(h.yagis_mm) > 0 ? 'yağış ' + sayiStr(h.yagis_mm) + ' mm' : 'yağış yok');
     if (dolu(h.nem_yuzde)) parca.push('nem %' + sayiStr(h.nem_yuzde));

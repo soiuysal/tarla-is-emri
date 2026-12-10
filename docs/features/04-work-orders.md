@@ -65,7 +65,7 @@
 - Failure (HTTP error, missing hour, exception) logs `err.message` and leaves the cells blank; completion itself always succeeds. No retry and no backfill (owner decision): jobs whose status was changed by hand in the Sheet, or completed before this feature, have no weather.
 - Before writing it re-reads the row and skips if the job was undone or re-completed meanwhile. `geri_al` of a `tamamla` clears the seven cells (`tamamlamaHavasiTemizle_`); a later completion fetches again.
 - API: `durum` (and so `tarla_isleri`) adds `hava {durum, sicaklik_c, ruzgar_kmh, ruzgar_yonu, hamle_kmh, yagis_mm, nem_yuzde}` or `null` for the manager (see 1.5). Weather is **not** sensitive (owner 2026-12-09, no driver restriction); it is only left out of driver responses because no driver screen shows it yet. Add it there if a driver job-detail screen is built.
-- Where it shows (owner 2026-12-09): only inside the job detail, as "Tamamlanırken hava: …" (`Arayuz.havaStr`): the İşler tab row detail (`yonetici-faaliyet.js`) and the field detail job list (`tarla-detay.js` `islerCiz`). **Not** on the map field card (`arayuz.js` `kartGoster` / `yoneticiKartGoster`).
+- Where it shows (owner 2026-12-09): only inside the job detail, as "Tamamlanırken hava: …" (`Arayuz.havaStr`; gusts read "ani esinti N km/sa", owner 2026-12-10): the İşler tab row detail (`yonetici-faaliyet.js`) and the field detail job list (`tarla-detay.js` `islerCiz`). **Not** on the map field card (`arayuz.js` `kartGoster` / `yoneticiKartGoster`).
 
 ## Known issues
 - Very large pastes may exceed the 30 s simple-trigger limit (not measured). Ids are assigned first; doses/totals of later rows could be missed.
