@@ -30,3 +30,8 @@ test('mahsul_yenile yalniz yonetici ve POST', () => {
   assert.strictEqual(g.EYLEM_ROLLER.mahsul_yenile.join(), 'yonetici');
   assert.strictEqual(g.EYLEM_YONTEM.mahsul_yenile, 'POST');
 });
+
+test('yalniz tarihli kaydi olan tarla "kayitli" sayilir (plan tek basina Sheet\'i degistirmez)', () => {
+  const kod = require('fs').readFileSync(require('path').join(__dirname, '..', 'MahsulYenile.gs'), 'utf8');
+  assert.ok(kod.includes('tarla_mahsul_gecmisi.ekim_tarihi=not.is.null'));
+});

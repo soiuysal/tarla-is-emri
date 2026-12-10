@@ -3,7 +3,7 @@
 // Supabase adresi ve servis anahtari Script Properties'tedir (YedekFinans.gs).
 
 // dbSatirlari: [{ tarla_id, mahsul, tarla_mahsul_gecmisi: [..] }]. -> [{ satir, mahsul }]
-// Veritabaninda kaydi olmayan tarlaya dokunulmaz; zorunluKodlar (az once
+// Tarihli kaydi olmayan tarlaya dokunulmaz; zorunluKodlar (az once
 // degistirilen tarlalar) kaydi kalmasa da yazilir.
 function mahsulSheetFarklari_(baslik, veri, dbSatirlari, zorunluKodlar) {
   var kodaGore = {};
@@ -45,7 +45,8 @@ function veritabaniIstegi_(yol, secenek) {
 // Cagiran script kilidini tutar. Degisen hucre sayisini dondurur.
 function mahsulSheetiYenile_(zorunluKodlar) {
   veritabaniIstegi_('rpc/guncel_mahsul_yenile', {});
-  var dbSatirlari = veritabaniIstegi_('tarlalar?select=tarla_id,mahsul,tarla_mahsul_gecmisi(id)&limit=1000');
+  var dbSatirlari = veritabaniIstegi_('tarlalar?select=tarla_id,mahsul,tarla_mahsul_gecmisi(id)' +
+    '&tarla_mahsul_gecmisi.ekim_tarihi=not.is.null&limit=1000');
   var sheet = sablonSheetGetir_(SEKME.TARLALAR);
   var baslik = BASLIKLAR.Tarlalar;
   var sonSatir = sheet.getLastRow();

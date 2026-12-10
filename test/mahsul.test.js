@@ -17,3 +17,15 @@ test('ekim tarihi: bu sezonda bos kabul edilmez, sonraki sezonda plandir', () =>
   assert.deepStrictEqual(Arayuz.ekimTarihiKontrol(2028, '', '2026-12-11'), { ok: true, tarih: null });
   assert.deepStrictEqual(Arayuz.ekimTarihiKontrol(2027, '2027-04-01', '2026-12-11'), { ok: true, tarih: '2027-04-01' });
 });
+
+// Sonradan yuklenen betikler tarayicida calistirilinca hata vermemeli
+// (silinen bir yardimciya kalan basvuru ekrani hic actirmaz).
+for (const [dosya, ad] of [['tarla-detay.js', 'TarlaDetay'], ['yonetici-secim.js', 'YoneticiSecim']]) {
+  test(dosya + ' yuklenir', () => {
+    const vm = require('node:vm');
+    const kod = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'js', dosya), 'utf8');
+    const baglam = vm.createContext({ Arayuz, window: {}, document: {} });
+    vm.runInContext(kod, baglam);
+    assert.strictEqual(typeof baglam[ad], 'object');
+  });
+}

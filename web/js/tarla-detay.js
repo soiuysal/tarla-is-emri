@@ -775,5 +775,5 @@ var TarlaDetay = (function () {
     }).catch(function () { /* liste eski haliyle kalir */ });
   }
 
-  return { ac: ac, kapat: kapat, sezonYili: sezonYili };
+  return { ac: ac, kapat: kapat };
 })();

@@ -89,3 +89,9 @@ test('girissiz kullanici mahsul fonksiyonlarini cagiramaz', async () => {
     await assert.rejects(kullaniciOlarak(db, null, (d) => sor(d, sql)), /permission denied/i);
   }
 });
+
+test('sunucu anahtari (service_role) fonksiyonlari acikca calistirabilir', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../supabase/migrations/015_ekim_tarihi.sql', import.meta.url), 'utf8');
+  assert.match(sql, /grant execute[\s\S]*to service_role/);
+});

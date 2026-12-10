@@ -82,3 +82,10 @@ revoke execute on function mahsul_sezonu(date), guncel_mahsul_yenile(bigint, dat
   mahsul_ice_aktar(int, jsonb), mahsul_geri_doldur(date) from public, anon;
 grant execute on function mahsul_sezonu(date), guncel_mahsul_yenile(bigint, date), mahsul_kaydi_degisti(),
   mahsul_ice_aktar(int, jsonb), mahsul_geri_doldur(date) to authenticated;
+
+-- Apps Script servis anahtariyla cagirir.
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function mahsul_sezonu(date), guncel_mahsul_yenile(bigint, date), mahsul_ice_aktar(int, jsonb) to service_role;
+  end if;
+end $$;
