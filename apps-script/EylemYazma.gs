@@ -52,6 +52,10 @@ function kilitliEylem_(eylem, params, kimlik, islemId) {
     case 'is_iptal': return isIptalIsle_(params, kimlik);
     case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
     case 'is_isaretle': return isIsaretleIsle_(params, kimlik);
+    case 'makine_kaydet': return makineKaydetIsle_(params, kimlik);
+    case 'servis_kaydet': return servisKaydetIsle_(params, kimlik);
+    case 'saat_ekle': return saatEkleIsle_(params, kimlik);
+    case 'saat_gecersiz': return saatGecersizIsle_(params, kimlik);
     default: return { ok: false, hata: 'bilinmeyen_eylem' };
   }
 }

@@ -76,3 +76,88 @@ test('makine okuma eylemleri yalniz yonetici', () => {
   assert.deepStrictEqual(d(g.EYLEM_ROLLER.makine_listesi), ['yonetici']);
   assert.deepStrictEqual(d(g.EYLEM_ROLLER.makine_detay), ['yonetici']);
 });
+
+let sayac = 0;
+const yaz = (g, eylem, params) => d(g.yaziEylemi_(eylem, Object.assign({ istemci_islem_id: 'i' + (++sayac) }, params), YON));
+
+test('makine_kaydet yeni makine', () => {
+  const { g, sayfalar, oku } = kur();
+  const y = yaz(g, 'makine_kaydet', { ad: 'Mavi', tur: 'Traktör' });
+  assert.deepStrictEqual(y, { ok: true, makine_id: 'M001' });
+  assert.strictEqual(oku('Makineler', 1, 'sayac'), 'saat');
+  assert.strictEqual(sayfalar.Saat_Okumalari.d.length, 1);
+  assert.strictEqual(oku('Kayitlar', 1, 'eylem'), 'makine_ekle');
+});
+
+test('makine_kaydet ayni islem iki kez', () => {
+  const { g, sayfalar } = kur();
+  const p = { ad: 'Mavi', tur: 'Traktör', istemci_islem_id: 'ayni' };
+  g.yaziEylemi_('makine_kaydet', p, YON);
+  assert.strictEqual(g.yaziEylemi_('makine_kaydet', p, YON).tekrar, true);
+  assert.strictEqual(sayfalar.Makineler.d.length, 2);
+});
+
+test('makine_kaydet guncelleme', () => {
+  const { g, oku } = kur({ Makineler: [TRAKTOR, { makine_id: 'M002', ad: 'Kirmizi', tur: 'Traktör' }] });
+  const y = yaz(g, 'makine_kaydet', { makine_id: 'M001', ad: 'Mavi', tur: 'Traktör', durum: 'Serviste' });
+  assert.strictEqual(y.makine_id, 'M001');
+  assert.strictEqual(oku('Makineler', 1, 'durum'), 'Serviste');
+  assert.strictEqual(oku('Makineler', 2, 'ad'), 'Kirmizi');
+  assert.strictEqual(oku('Kayitlar', 1, 'eylem'), 'makine_guncelle');
+  assert.strictEqual(yaz(g, 'makine_kaydet', { makine_id: 'M009', ad: 'X', tur: 'Traktör' }).hata, 'makine_bulunamadi');
+});
+
+test('makine_kaydet ilk saat; gecersiz saatte makine de yazilmaz', () => {
+  const { g, sayfalar, oku } = kur();
+  assert.strictEqual(yaz(g, 'makine_kaydet', { ad: 'A', tur: 'Traktör', ilk_saat: '1.250' }).hata, 'saat_gecersiz');
+  assert.strictEqual(sayfalar.Makineler.d.length, 1);
+  yaz(g, 'makine_kaydet', { ad: 'A', tur: 'Traktör', ilk_saat: '1200' });
+  assert.strictEqual(oku('Saat_Okumalari', 1, 'saat'), 1200);
+  assert.strictEqual(oku('Saat_Okumalari', 1, 'makine_id'), 'M001');
+});
+
+test('servis_kaydet ekler ve gunceller', () => {
+  const { g, sayfalar, oku } = kur();
+  assert.strictEqual(yaz(g, 'servis_kaydet', { ad: 'Usta A', tur: 'Usta' }).servis_id, 'S001');
+  yaz(g, 'servis_kaydet', { servis_id: 'S001', ad: 'Usta A', tur: 'Usta', sofor_gorebilir: 'Evet' });
+  assert.strictEqual(sayfalar.Servisler.d.length, 2);
+  assert.strictEqual(oku('Servisler', 1, 'sofor_gorebilir'), 'Evet');
+});
+
+test('saat_ekle kucuk ve sicrama', () => {
+  const { g, sayfalar } = kur({
+    Makineler: [TRAKTOR],
+    Saat_Okumalari: [{ okuma_id: 'O00001', zaman: new Date(), makine_id: 'M001', saat: 1000 }]
+  });
+  assert.strictEqual(yaz(g, 'saat_ekle', { makine_id: 'M001', saat: '999' }).hata, 'saat_kucuk');
+  assert.strictEqual(yaz(g, 'saat_ekle', { makine_id: 'M001', saat: '1100' }).hata, 'saat_sicrama');
+  assert.strictEqual(yaz(g, 'saat_ekle', { makine_id: 'M001', saat: '1100', emin: true }).okuma_id, 'O00002');
+  assert.strictEqual(sayfalar.Saat_Okumalari.d.length, 3);
+});
+
+test('saat_ekle sayaci olmayan makine', () => {
+  const { g } = kur({ Makineler: [{ makine_id: 'M001', ad: 'Pulluk', tur: 'Ekipman', sayac: 'dekar' }] });
+  assert.strictEqual(yaz(g, 'saat_ekle', { makine_id: 'M001', saat: '1' }).hata, 'sayac_yok');
+  assert.strictEqual(yaz(g, 'saat_ekle', { makine_id: 'M009', saat: '1' }).hata, 'makine_bulunamadi');
+});
+
+test('saat_gecersiz onceki okumaya doner', () => {
+  const { g } = kur({
+    Makineler: [TRAKTOR],
+    Saat_Okumalari: [
+      { okuma_id: 'O00001', zaman: '2026-11-01T10:00:00', makine_id: 'M001', saat: 1000 },
+      { okuma_id: 'O00002', zaman: '2026-12-01T10:00:00', makine_id: 'M001', saat: 5000 }
+    ]
+  });
+  assert.strictEqual(yaz(g, 'saat_gecersiz', { okuma_id: 'O00002' }).ok, true);
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].son_saat, 1000);
+  assert.strictEqual(yaz(g, 'saat_gecersiz', { okuma_id: 'O9' }).hata, 'okuma_bulunamadi');
+});
+
+test('makine yazma eylemleri yalniz yonetici ve POST', () => {
+  const { g } = ortamKur();
+  ['makine_kaydet', 'servis_kaydet', 'saat_ekle', 'saat_gecersiz'].forEach((e) => {
+    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
+    assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
+  });
+});
