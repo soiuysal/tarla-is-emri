@@ -24,7 +24,7 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - **Konumlar:** one row per driver, overwritten (see 7.3).
 - **Kayitlar:** append-only audit log, used by undo and history.
 - **Ayarlar** (key/value): `yonetici_eposta`, `eposta_bildirimi`, `yenileme_saniye` (20), `konum_saniye` (60), `saat_dilimi` (Europe/Istanbul). The manager token is **not** here; it is the Script Property `YONETICI_TOKEN`.
-- New columns are appended at the end only. Code finds columns with `BASLIKLAR` + `indexOf`.
+- New columns are appended at the end only. Code finds columns with `BASLIKLAR` + `indexOf`. A live tab narrower than `BASLIKLAR` is widened on the first API request (`sekmeGenislikleriniGarantile_`, 1.6).
 
 ## 2.3 Field import (`IceAktarTarlalar.gs`)
 - Re-running the import keeps existing `tarla_id`s and never overwrites a hand-corrected `alan_da` or `yol_tarifi_url`.

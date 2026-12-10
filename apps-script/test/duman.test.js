@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function sahteSayfa(ad, satirlar) {
+function sahteSayfa(ad, satirlar, siki = false) {
   const d = satirlar.map((r) => r.slice());
   const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
   const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
@@ -19,6 +19,8 @@ function sahteSayfa(ad, satirlar) {
     getMaxRows: () => 1000,
     appendRow: (r) => d.push(r.slice()),
     getRange(satir, sutun, ns = 1, nc = 1) {
+      // siki: canli Sheet gibi sayfa genisligi disindaki aralik hata verir.
+      if (siki && sutun + nc - 1 > maxKolon) throw new Error('aralik sayfanin disinda');
       const aralik = {
         getSheet: () => this,
         getRow: () => satir,
@@ -530,4 +532,31 @@ test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler 
   anahtarlar(ayarlarim, IZINLI.ayarlarim, 'ayarlarim');
   assert.strictEqual(ayarlarim.telefon, 'GIZLI-TEL');
   assert.ok(!/BASKA|GIZLI-(TOKEN|KOD|LINK)/.test(JSON.stringify(ayarlarim)));
+});
+
+test('dar canli sekme: ilk API istegi eksik sutunlari ekler, durum bozulmaz (yayin sonrasi menu adimi atlansa da)', () => {
+  const { g, B, sayfalar } = kur();
+  // Yayindan onceki canli Is_Emirleri: 26 sutunluk sayfa, bitis_tarihi'ne kadar baslik.
+  const eskiGenislik = B.Is_Emirleri.indexOf('bitis_tarihi') + 1;
+  const dar = sahteSayfa('Is_Emirleri', sayfalar.Is_Emirleri.d.map((r) => r.slice(0, eskiGenislik)), true);
+  let eklenen = 0;
+  const ekle = dar.insertColumnsAfter;
+  dar.insertColumnsAfter = (sonra, adet) => { eklenen += adet; ekle(sonra, adet); };
+  sayfalar.Is_Emirleri = dar;
+  assert.ok(B.Is_Emirleri.length > 26);
+  assert.throws(() => g.eylemDurum_({}, HAKKI), /disinda/);
+
+  const bellek = {};
+  g.CacheService = { getScriptCache: () => ({ get: (k) => bellek[k] || null, put: (k, v) => { bellek[k] = v; } }) };
+  g.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k === 'YONETICI_TOKEN' ? 'yonetici-anahtari-123' : null) }) };
+  g.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ s, setMimeType() { return this; } }) };
+  g.Logger = { log() {} };
+  const istek = (token) => JSON.parse(g.istekIsle_({ parameter: { action: 'durum', token } }, 'GET').s);
+
+  const y = istek('gizli-token');
+  assert.strictEqual(y.ok, true);
+  assert.ok(y.is_emirleri.length > 0);
+  assert.strictEqual(dar.getMaxColumns(), B.Is_Emirleri.length);
+  assert.strictEqual(istek('yonetici-anahtari-123').ok, true);
+  assert.strictEqual(eklenen, B.Is_Emirleri.length - 26); // ikinci istek onbellekten, yeniden eklemez
 });

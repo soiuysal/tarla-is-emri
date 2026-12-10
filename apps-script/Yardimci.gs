@@ -9,6 +9,37 @@ function sablonSheetGetir_(ad) {
   return sheet;
 }
 
+// Canli sekme BASLIKLAR'dan darsa (yeni sutun eklendi, yayin sonrasi menu
+// adimi atlandi) tam genislikte okuma "aralik disinda" hatasi verir ve
+// "durum" herkes icin bozulur. Her API isteginde cagrilir; kontrol 6 saat
+// onbellekte tutulur (anahtar sutun sayilarini icerir, yeni sutun gelince
+// yeniden bakilir). Eksik sutunlar kilit altinda sona eklenir; basliklari
+// yazma eylemleri sutunBasliginiGarantile_ ile yazar.
+function sekmeGenislikleriniGarantile_() {
+  var anahtar = 'genislik_' + Object.keys(BASLIKLAR).map(function (ad) { return BASLIKLAR[ad].length; }).join('_');
+  var cache = CacheService.getScriptCache();
+  if (cache.get(anahtar)) return;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var eksikVar = function (ad) {
+    var sheet = ss.getSheetByName(ad);
+    return !!sheet && sheet.getMaxColumns() < BASLIKLAR[ad].length;
+  };
+  var darlar = Object.keys(BASLIKLAR).filter(eksikVar);
+  if (darlar.length) {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return;
+    try {
+      darlar.filter(eksikVar).forEach(function (ad) {
+        var sheet = ss.getSheetByName(ad);
+        sheet.insertColumnsAfter(sheet.getMaxColumns(), BASLIKLAR[ad].length - sheet.getMaxColumns());
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  cache.put(anahtar, '1', 21600);
+}
+
 function basliklariYazCiz_(sheet, baslik) {
   var genislik = Math.max(baslik.length, sheet.getMaxColumns());
   var mevcutIlkSatir = sheet.getRange(1, 1, 1, genislik).getValues()[0];

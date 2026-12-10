@@ -66,7 +66,8 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
 - After every backend change: `clasp push`, then update the **same** deployment (`clasp deploy -i <deploymentId>`) so `API_URL` never changes. Claude does this and explains it to the owner.
-- When `BASLIKLAR` gains columns: after `clasp push` and **before** `clasp deploy -i`, run Operasyon › "Is emirlerine tarla kodu yaz" once (`yeniSutunlariGarantile_` adds the headers and widens the tab). Reads use `BASLIKLAR` width, so an old narrow tab would break `durum`.
+- Reads use the `BASLIKLAR` width, and a range wider than the tab throws. So every authenticated request first calls `sekmeGenislikleriniGarantile_` (`Yardimci.gs`, from `istekIsle_`): it appends missing columns to any narrow tab under the script lock, and caches the check for 6 h. The cache key holds the column counts, so a new column triggers a fresh check. Headers are written by writes (`sutunBasliginiGarantile_`). Sheet edits (`onEdit`) are not guarded, but the 20 s `durum` poll widens the tab first.
+- When `BASLIKLAR` gains columns, it is still good practice to run Operasyon › "Is emirlerine tarla kodu yaz" once after `clasp push` so the new headers appear right away.
 
 ## 1.7 Driver login (`Soforler.gs`)
 - Name + 4-digit code. `eylemSoforGirisi_` holds the script lock around lock check, comparison and attempt counter.
