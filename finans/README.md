@@ -37,4 +37,4 @@ cd finans && npm install && npm test
 
 ## Haftalık yedek
 
-`apps-script/YedekFinans.gs` (kurulum henüz yapılmadı): Script Properties'e `SUPABASE_SERVICE_KEY` ve `YEDEK_SHEET_ID` Iso tarafından elle girilir. Son yedek zamanı `ayarlar.son_yedek_zamani` olarak yazılır ve finans Özet ekranı 8 günden eskiyse uyarır.
+`apps-script/YedekFinans.gs` (kuruldu; mahsul eşitlemesi `MahsulYenile.gs` de aynı `SUPABASE_URL` ve anahtarı kullanır): Script Properties'e `SUPABASE_SERVICE_KEY` ve `YEDEK_SHEET_ID` Iso tarafından elle girilir. Son yedek zamanı `ayarlar.son_yedek_zamani` olarak yazılır ve finans Özet ekranı 8 günden eskiyse uyarır.
