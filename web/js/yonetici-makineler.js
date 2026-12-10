@@ -204,11 +204,13 @@ var YoneticiMakineler = (function () {
 
     function turuUygula() {
       ekipmanTuru.etiketi.classList[tur.value === 'Ekipman' ? 'remove' : 'add']('gizli');
+      if (ilkSaat) ilkSaat.etiketi.classList[sayac.value === 'saat' ? 'remove' : 'add']('gizli');
     }
     tur.addEventListener('change', function () {
       sayac.value = VARSAYILAN_SAYAC[tur.value];
       turuUygula();
     });
+    sayac.addEventListener('change', turuUygula);
     turuUygula();
 
     kaydetDugmesi(f, 'makine_kaydet', function () {

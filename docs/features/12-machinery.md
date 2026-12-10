@@ -12,7 +12,8 @@
 - `sayac` (saat / dekar / yok) decides which intervals a plan may use. Default: Traktör saat, Römork yok, Ekipman dekar.
 - Nothing is deleted: a wrong reading or logbook entry gets `gecersiz = Evet`; a sold machine gets `durum = Satıldı`.
 - Hours: "1250,5" is accepted, "1.250" rejected. A reading below the latest valid one is refused; more than 24 h per elapsed day needs `emin: true` (`saatKontrol_`).
-- A logbook entry with hours above the latest reading also adds a reading (`kaynak: bakim`); lower hours stay on the entry only.
+- A logbook entry adds a reading (`kaynak: bakim`, dated on the entry's date, linked by `kayit_id`) only if its hours exceed the latest reading and its date is not older; otherwise the hours stay on the entry. The jump check applies here too. Voiding the entry voids its reading.
+- Free-text cells are set to plain-text format before writing (`MAKINE_METIN_KOLONLARI`), so serial numbers and part codes are not turned into numbers or dates.
 - Plan rows with `onayli = Hayır` (proposed from a manual) wait for approval and cannot be ticked in the logbook.
 - `kitapcik_dosya_id` is the Drive file id taken from a pasted share link; it lives only in the Sheet.
 

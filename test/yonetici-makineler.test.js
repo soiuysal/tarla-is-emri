@@ -172,4 +172,8 @@ test('yeni ekran basa kayar; ekipman turu yalniz ekipmanda gorunur', async () =>
   t.alan('Tür').degistir('Ekipman');
   assert.strictEqual(etiket.classList.contains('gizli'), false);
   assert.strictEqual(t.alan('Bakım takibi').value, 'dekar');
+  const saat = hepsi(t.ekran).find((o) => o.etiket === 'label' && o.textContent === 'Şu anki saat');
+  assert.strictEqual(saat.classList.contains('gizli'), true);
+  t.alan('Bakım takibi').degistir('saat');
+  assert.strictEqual(saat.classList.contains('gizli'), false);
 });

@@ -39,7 +39,7 @@ var BASLIKLAR = {
     'seri_no', 'plaka', 'sayac', 'durum', 'servis_id', 'parca_kodlari', 'sigorta_bitis', 'garanti_bitis',
     'kitapcik_dosya_id', 'ic_not', 'aktif'],
   Servisler: ['servis_id', 'ad', 'tur', 'telefon', 'sofor_gorebilir', 'not'],
-  Saat_Okumalari: ['okuma_id', 'zaman', 'makine_id', 'saat', 'giren', 'kaynak', 'gecersiz'],
+  Saat_Okumalari: ['okuma_id', 'zaman', 'makine_id', 'saat', 'giren', 'kaynak', 'gecersiz', 'kayit_id'],
   Bakim_Planlari: ['plan_id', 'makine_id', 'bakim_adi', 'aralik_saat', 'aralik_dekar', 'aralik_ay',
     'ilk_saat', 'kaynak', 'onayli', 'aktif'],
   Bakim_Kayitlari: ['kayit_id', 'makine_id', 'tarih', 'saat', 'plan_idler', 'yapilanlar', 'yapan', 'giren',
@@ -86,3 +86,10 @@ var SERVIS_TURLERI = ['Bayi servisi', 'Usta', 'Lastikçi', 'Diğer'];
 var BAKIM_YAPANLAR = ['Servis', 'Kendimiz'];
 var MAKINE_METIN_EN_COK = 80;
 var MAKINE_NOT_EN_COK = 500;
+// Sheet'in sayiya ya da tarihe cevirmemesi gereken serbest metin sutunlari.
+var MAKINE_METIN_KOLONLARI = {
+  Makineler: ['ad', 'ekipman_turu', 'marka', 'model', 'seri_no', 'plaka', 'parca_kodlari', 'kitapcik_dosya_id', 'ic_not'],
+  Servisler: ['ad', 'telefon', 'not'],
+  Bakim_Planlari: ['bakim_adi', 'kaynak'],
+  Bakim_Kayitlari: ['plan_idler', 'yapilanlar', 'not']
+};

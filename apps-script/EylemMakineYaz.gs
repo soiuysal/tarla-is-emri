@@ -5,26 +5,40 @@ function satirDizisi_(sekmeAdi, nesne) {
   return BASLIKLAR[sekmeAdi].map(function (k) { return nesne[k] === undefined ? '' : nesne[k]; });
 }
 
+// "00123456", "5.90", "3-1" oldugu gibi kalsin: deger yazilmadan once bicim.
+function metinBicimi_(sheet, sekmeAdi, satirNo) {
+  (MAKINE_METIN_KOLONLARI[sekmeAdi] || []).forEach(function (k) {
+    sheet.getRange(satirNo, BASLIKLAR[sekmeAdi].indexOf(k) + 1).setNumberFormat('@');
+  });
+}
+
 // Yalniz verilen alanlari yazar.
 function satirGuncelle_(sekmeAdi, satirNo, h) {
   var sheet = sablonSheetGetir_(sekmeAdi);
+  metinBicimi_(sheet, sekmeAdi, satirNo);
   Object.keys(h).forEach(function (k) {
     sheet.getRange(satirNo, BASLIKLAR[sekmeAdi].indexOf(k) + 1).setValue(h[k]);
   });
 }
 
+// appendRow yerine: bicim degerden once ayarlanabilsin. Kilit altinda cagrilir.
 function satirEkle_(sekmeAdi, nesne) {
-  sablonSheetGetir_(sekmeAdi).appendRow(satirDizisi_(sekmeAdi, nesne));
+  var sheet = sablonSheetGetir_(sekmeAdi);
+  var satirNo = sheet.getLastRow() + 1;
+  if (satirNo > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 100);
+  metinBicimi_(sheet, sekmeAdi, satirNo);
+  sheet.getRange(satirNo, 1, 1, BASLIKLAR[sekmeAdi].length).setValues([satirDizisi_(sekmeAdi, nesne)]);
 }
 
 function kimlikleBul_(satirlar, alan, id) {
   return satirlar.filter(function (r) { return r[alan] === id; })[0] || null;
 }
 
-function saatOkumasiEkle_(okumalar, makineId, saat, giren, kaynak) {
+function saatOkumasiEkle_(okumalar, makineId, saat, giren, kaynak, zaman, kayitId) {
   var id = siradakiKimlik_('O', okumalar.map(function (o) { return o.okuma_id; }), 5);
   satirEkle_(SEKME.SAAT_OKUMALARI, {
-    okuma_id: id, zaman: new Date(), makine_id: makineId, saat: saat, giren: giren, kaynak: kaynak
+    okuma_id: id, zaman: zaman || new Date(), makine_id: makineId, saat: saat, giren: giren, kaynak: kaynak,
+    kayit_id: kayitId || ''
   });
   return id;
 }
@@ -141,18 +155,31 @@ function bakimKaydiEkleIsle_(params, kimlik) {
   var d = bakimKaydiDogrula_(params, makine, planlar, bugunTurkiye_());
   if (!d.ok) return d;
 
+  // Saat okumaya yalniz son okumadan yeni tarihli ve buyukse donusur; okuma
+  // bakim tarihini tasir. Sicrama onayi her sey yazilmadan once istenir.
+  var okumalar = [], okumaZamani = null;
+  if (d.h.saat !== '') {
+    okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+    var son = sonOkuma_(okumalar, makine.makine_id);
+    var tz = Session.getScriptTimeZone();
+    if (!son || (d.h.saat > son.saat && d.h.tarih >= tarihStrYap_(son.zaman, tz))) {
+      var zaman = Utilities.parseDate(d.h.tarih + ' 12:00', tz, 'yyyy-MM-dd HH:mm');
+      var simdi = new Date();
+      if (zaman.getTime() > simdi.getTime()) zaman = simdi;
+      if (son && zaman.getTime() < son.zaman.getTime()) zaman = son.zaman;
+      var kontrol = saatKontrol_(d.h.saat, son, zaman, params.emin === true);
+      if (!kontrol.ok) return kontrol;
+      okumaZamani = zaman;
+    }
+  }
+
   var kayitlar = makineSatirlari_(SEKME.BAKIM_KAYITLARI);
   var id = siradakiKimlik_('B', kayitlar.map(function (k) { return k.kayit_id; }), 4);
   d.h.kayit_id = id;
   d.h.makine_id = makine.makine_id;
   d.h.giren = kimlik.ad;
   satirEkle_(SEKME.BAKIM_KAYITLARI, d.h);
-  // Bakimdaki saat son okumadan buyukse okuma da eklenir; kucukse yalniz kayitta kalir.
-  if (d.h.saat !== '') {
-    var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
-    var son = sonOkuma_(okumalar, makine.makine_id);
-    if (!son || d.h.saat > son.saat) saatOkumasiEkle_(okumalar, makine.makine_id, d.h.saat, kimlik.ad, 'bakim');
-  }
+  if (okumaZamani) saatOkumasiEkle_(okumalar, makine.makine_id, d.h.saat, kimlik.ad, 'bakim', okumaZamani, id);
   kayitEkle_(makine.makine_id, kimlik.ad, 'bakim_kaydi_ekle', '', '', id, params.istemci_islem_id);
   return { ok: true, kayit_id: id };
 }
@@ -162,6 +189,10 @@ function bakimKaydiGecersizIsle_(params, kimlik) {
   var kayit = kimlikleBul_(makineSatirlari_(SEKME.BAKIM_KAYITLARI), 'kayit_id', params.kayit_id);
   if (!kayit) return { ok: false, hata: 'kayit_bulunamadi' };
   satirGuncelle_(SEKME.BAKIM_KAYITLARI, kayit.satirNo, { gecersiz: 'Evet' });
+  // Kaydin ekledigi saat okumasi da hesaplardan cikar.
+  makineSatirlari_(SEKME.SAAT_OKUMALARI).forEach(function (o) {
+    if (o.kayit_id === kayit.kayit_id) satirGuncelle_(SEKME.SAAT_OKUMALARI, o.satirNo, { gecersiz: 'Evet' });
+  });
   kayitEkle_(kayit.makine_id, kimlik.ad, 'bakim_kaydi_gecersiz', '', '', kayit.kayit_id, params.istemci_islem_id);
   return { ok: true };
 }

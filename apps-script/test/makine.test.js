@@ -190,7 +190,7 @@ test('bakim kaydi saat okumasi da ekler', () => {
     Makineler: [TRAKTOR],
     Saat_Okumalari: [{ okuma_id: 'O00001', zaman: '2026-01-01T10:00:00', makine_id: 'M001', saat: 1000 }]
   });
-  const y = yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-01-05', saat: '1250', yapilanlar: 'yağ' });
+  const y = yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-02-05', saat: '1250', yapilanlar: 'yağ' });
   assert.strictEqual(y.kayit_id, 'B0001');
   assert.strictEqual(oku('Saat_Okumalari', 2, 'saat'), 1250);
   assert.strictEqual(oku('Saat_Okumalari', 2, 'kaynak'), 'bakim');
@@ -218,4 +218,52 @@ test('bakim eylemleri yalniz yonetici ve POST', () => {
     assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
     assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
   });
+});
+
+const OKUMA = { okuma_id: 'O00001', zaman: '2026-03-01T10:00:00', makine_id: 'M001', saat: 1000 };
+
+test('bakim kaydindaki saat bakim tarihiyle okunur, bugunle degil', () => {
+  const { g } = kur({ Makineler: [TRAKTOR] });
+  yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-06-10', saat: '1250', yapilanlar: 'x' });
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].son_saat_tarihi, '2026-06-10');
+});
+
+test('son okumadan eski tarihli bakim kaydi sayaci degistirmez', () => {
+  const { g, sayfalar } = kur({ Makineler: [TRAKTOR], Saat_Okumalari: [OKUMA] });
+  yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-02-01', saat: '1500', yapilanlar: 'x' });
+  assert.strictEqual(sayfalar.Saat_Okumalari.d.length, 2);
+});
+
+test('bakim kaydinda saat sicramasi onay ister, onaysiz hicbir sey yazilmaz', () => {
+  const { g, sayfalar } = kur({ Makineler: [TRAKTOR], Saat_Okumalari: [OKUMA] });
+  const p = { makine_id: 'M001', tarih: '2026-03-02', saat: '12500', yapilanlar: 'x' };
+  assert.strictEqual(yaz(g, 'bakim_kaydi_ekle', p).hata, 'saat_sicrama');
+  assert.strictEqual(sayfalar.Bakim_Kayitlari.d.length, 1);
+  assert.strictEqual(sayfalar.Saat_Okumalari.d.length, 2);
+  assert.strictEqual(yaz(g, 'bakim_kaydi_ekle', Object.assign({ emin: true }, p)).ok, true);
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].son_saat, 12500);
+});
+
+test('bakim kaydi gecersiz sayilinca ekledigi saat de geri alinir', () => {
+  const { g } = kur({ Makineler: [TRAKTOR], Saat_Okumalari: [OKUMA] });
+  const y = yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-03-20', saat: '1200', yapilanlar: 'x' });
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].son_saat, 1200);
+  yaz(g, 'bakim_kaydi_gecersiz', { kayit_id: y.kayit_id });
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].son_saat, 1000);
+});
+
+test('serbest metin hucreleri yazmadan once duz metin bicimine alinir', () => {
+  const { g, B, sayfalar, oku } = kur();
+  const bicim = (sekme, satir, k) => sayfalar[sekme].bicimler[satir + ':' + (B[sekme].indexOf(k) + 1)];
+  yaz(g, 'makine_kaydet', { ad: 'A', tur: 'Traktör', seri_no: '00123456', model: '5.90', parca_kodlari: '3-1' });
+  ['ad', 'marka', 'model', 'seri_no', 'plaka', 'parca_kodlari', 'ic_not'].forEach((k) =>
+    assert.strictEqual(bicim('Makineler', 2, k), '@', k));
+  assert.strictEqual(oku('Makineler', 1, 'seri_no'), '00123456');
+  yaz(g, 'makine_kaydet', { makine_id: 'M001', ad: 'A', tur: 'Traktör', seri_no: '007' });
+  assert.strictEqual(oku('Makineler', 1, 'seri_no'), '007');
+  yaz(g, 'servis_kaydet', { ad: '1/2', tur: 'Usta', telefon: '0500 000 00 00' });
+  assert.strictEqual(bicim('Servisler', 2, 'ad'), '@');
+  assert.strictEqual(bicim('Servisler', 2, 'telefon'), '@');
+  yaz(g, 'bakim_kaydi_ekle', { makine_id: 'M001', tarih: '2026-03-02', yapilanlar: '3-1' });
+  assert.strictEqual(bicim('Bakim_Kayitlari', 2, 'yapilanlar'), '@');
 });

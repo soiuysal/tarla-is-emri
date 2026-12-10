@@ -8,8 +8,10 @@ function sahteSayfa(ad, satirlar, siki = false) {
   const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
   const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
   let maxKolon = 26;
+  const bicimler = {}; // 'satir:sutun' -> sayi bicimi (1 tabanli)
   return {
     d,
+    bicimler,
     getName: () => ad,
     setFrozenRows() {},
     getLastRow: () => d.length,
@@ -31,7 +33,11 @@ function sahteSayfa(ad, satirlar, siki = false) {
         setValue(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
         setValues(v) { v.forEach((r, i) => r.forEach((x, j) => yaz(satir - 1 + i, sutun - 1 + j, x))); return aralik; },
         setFontWeight: () => aralik,
-        setBackground: () => aralik
+        setBackground: () => aralik,
+        setNumberFormat(b) {
+          for (let i = 0; i < ns; i++) for (let j = 0; j < nc; j++) bicimler[(satir + i) + ':' + (sutun + j)] = b;
+          return aralik;
+        }
       };
       return aralik;
     }
