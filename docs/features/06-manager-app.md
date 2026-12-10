@@ -19,7 +19,7 @@
 - Pick fields on the map; see total area and crop split.
 - Write the crop plan in bulk (see 3.5) or open bulk work orders for the selection (`is_olustur`).
 
-## 6.4 Faaliyetler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`)
+## 6.4 Faaliyetler tab (`yonetici-faaliyet.js`, `yonetici-duzenle.js`, `yonetici-isaretle.js`, `arsiv-yardimci.js`)
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
 - A completed job's detail (and the field detail job list) shows "Tamamlanırken hava: …" when `hava` is present (4.9).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).
@@ -28,11 +28,20 @@
 - List → map: each row and group header has a pin button ("Haritada göster") that outlines the field(s) in white, zooms there and (phone) switches to Harita with a bottom bar "tarla · iş türü · tarih" + "Listeye dön". Plain row/group tap still expands it and also outlines the field(s).
 - Map → list: tapping a coloured field opens its first job by list order (inside its group when the group has ≥2 jobs in the list; `odakBul`) and scrolls to it; faint fields do nothing. Pure helpers `filtrele`/`odakBul` are tested in `test/yonetici-faaliyet.test.js`.
 - Confirmations use the in-app dialog `Arayuz.onayAc(message, onConfirm, onCancel)`, not `window.confirm`; doses via `Arayuz.dozStr`.
+- Archive: season = 1 Sep – 31 Aug ("2026–27"), by completion time, else planned date. The season selector filters **Tamamlanan** and **İptal** only; open jobs are never hidden. Finished group rows show a per-driver line.
+- "Excel'e indir" (on Tamamlanan) builds a CSV in the browser: every job of the selected season and iş türü, all statuses, BOM + `;` + decimal comma, formula-like text escaped. No crop column (the Sheet only knows the current crop).
+- "Başladı / Tamamlandı işaretle" on a job or checked group members (`is_isaretle`, see 4.5); "İşareti geri al" on manager-entered steps. Buttons appear only when the server returns `tamamlama_kaynagi`, so an older backend shows nothing broken.
+- Design history: `docs/superpowers/specs/2026-12-09-faaliyet-arsivi-design.md`.
 
 ## 6.5 Measurement (`olcum.js`)
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.
 
+## Drivers screen (`yonetici-soforler.js`, lazy)
+- "Şoförler" button at the top right opens a full-screen list: photo, name, phone (tap to call), "Kodu yenile" with confirm.
+- The new code is shown once on the card for the owner to pass on; open driver sessions stay logged in. Adding or deactivating drivers is still done in the Sheet.
+
 ## Known issues
+- `tarla-ciz.js` and `olcum.js` are manager-only but still in `index.html` and the SW precache, so drivers download them.
 - Manager writes call `Api.post` directly and are lost if offline (only `yoneticiEylemGeriAl` uses the queue).
 - `islem_id` formats are ad hoc (`'iptal-'+id+Date.now()`, `tarlaId+'-mahsul-'+Date.now()`) instead of UUIDs.
 - `sayi` exists in `tarla-detay.js` and `yonetici-secim.js` with different behaviour.

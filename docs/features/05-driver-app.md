@@ -39,11 +39,18 @@
 
 ## 5.6 Login
 - One shared link (`?s=sofor`) → "Kimsin?" profile picker → 4-digit code on an on-screen keypad (`sofor-giris.js`). The session is remembered on the device.
-- Avatars: `web/img/soforler/<slug>.webp` if present, else a coloured initial.
+- Avatars (`SoforGiris.avatarEkle`): photo uploaded by the driver, else `web/img/soforler/<slug>.webp`, else a coloured initial.
 - Profile list is cached; with no cache and no signal the screen says so and offers retry. A late response never replaces the keypad.
-- "Ben <ad> değilim" (`app.js` `cikisYap`) deletes that driver's location, forgets location consent, cached `durum` and the greeting, then shows the picker. The same happens when the server answers `yetkisiz`.
+- "Kullanıcı değiştir" in the profile menu (`app.js` `cikisYap`) deletes that driver's location, forgets location consent, cached `durum` and the greeting, then shows the picker. The same happens when the server answers `yetkisiz`.
 - Queued actions keep the token of the moment they were made (8.3).
 - Spec: `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`.
+
+## 5.7 Profile menu & settings (`sofor-ayarlar.js`)
+- Round photo/initial button at the top right of `#ust-bar`, drivers only: **Ayarlar**, **Kullanıcı değiştir**.
+- Settings is a full-screen section with ← Geri: photo (pick, or remove with confirm; cropped square and shrunk to 192 px on the phone), own phone number, change code (current + new twice).
+- Saves go straight to the API, not through the queue, so a code is never stored on the phone; offline it says to check the connection. The phone field stays disabled until loaded.
+- A photo added from `web/img/soforler/` cannot be removed from the app; uploading one overrides it.
+- Spec: `docs/superpowers/specs/2026-12-09-sofor-ayarlar-design.md`.
 
 ## Known issues
 - `arayuz.js` and `app.js` mix driver and manager code; candidates to split by role.

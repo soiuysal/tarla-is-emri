@@ -1,7 +1,8 @@
 // Yonetici ekrani: tum is emirleri listesi (planlanan, devam eden, tamamlanan,
 // iptal) ve ayni suzgecle ciziln harita. Birlikte acilan isler tek satirda
 // toplanir; gruba ya da tek ise islem yapilabilir. Telefonda Harita | Liste
-// gecisi, genis ekranda (>=900 px) harita solda, liste sagda. Yalniz yonetici
+// gecisi, genis ekranda (>=900 px) harita solda, liste sagda. Tamamlanan ve
+// Iptal listeleri sezona gore suzulur (arsiv-yardimci.js). Yalniz yonetici
 // modunda, ilk acilista yuklenir.
 
 var YoneticiFaaliyet = (function () {
@@ -50,6 +51,12 @@ var YoneticiFaaliyet = (function () {
     return m ? m[3] + '.' + m[2] + '.' + m[1] : 'tarihsiz';
   }
 
+  function zamanSatiri(etiket, zaman, kim, kaynak) {
+    if (!zaman) return '';
+    return '<div>' + etiket + ': ' + tarihYaz(zaman) + ' ' + esc(String(zaman).slice(11, 16)) +
+      (kim ? ' · ' + esc(kim) : '') + (kaynak === 'yonetici' ? ' · yönetici girdi' : '') + '</div>';
+  }
+
   // Tek gunluk is: tarih; aralikli is: baslangic – bitis.
   function aralikYaz(i) {
     return tarihYaz(i.planlanan_tarih) + (i.bitis_tarihi ? ' – ' + tarihYaz(i.bitis_tarihi) : '');
@@ -73,14 +80,14 @@ var YoneticiFaaliyet = (function () {
     return !!(window.matchMedia && window.matchMedia(GENIS_EKRAN).matches);
   }
 
-  // opts: { kap, tarla(id), tarlalar(), gecmisHtml(isId, cb), detayAc(tarla), duzenle(isler, adlar), toast, degisti() }
+  // opts: { kap, tarla(id), tarlalar(), gecmisHtml(isId, cb), detayAc(tarla), duzenle(isler, adlar), isaretle(isler, adlar, hedef), toast, degisti() }
   function baglan(opts) {
     // haric: acik grupta isareti kaldirilan isler. odak: haritada vurgulanan
     // tarlalar { tarlaIdler, etiket }. sigdir: bir sonraki cizimde harita
     // listedeki tarlalara sigdirilir (ilk acilis ve suzgec degisince).
     var durum = {
       isler: null, grup: 'plan', tur: '', acikIs: null, acikGrup: null, haric: {}, hata: '',
-      gorunum: 'harita', sigdir: true, odak: null
+      gorunum: 'harita', sigdir: true, odak: null, sezon: null
     };
     var dom = null;
     var harita = null;
@@ -133,6 +140,54 @@ var YoneticiFaaliyet = (function () {
       });
     }
 
+    function buSezon() {
+      return ArsivYardimci.sezonYili({ planlanan_tarih: bugunStr() });
+    }
+
+    function secilenSezonda(i) {
+      return (ArsivYardimci.sezonYili(i) || buSezon()) === durum.sezon;
+    }
+
+    // Acik isler her zaman gorunur; biten ve iptal isler secilen sezondakiler.
+    function ekrandakiler() {
+      return durum.isler.filter(function (i) {
+        return (i.durum !== 'Tamamlandı' && i.durum !== 'İptal') || secilenSezonda(i);
+      });
+    }
+
+    function sezonlar() {
+      var yillar = [buSezon()];
+      durum.isler.forEach(function (i) {
+        var y = ArsivYardimci.sezonYili(i);
+        if (y && (i.durum === 'Tamamlandı' || i.durum === 'İptal') && yillar.indexOf(y) === -1) yillar.push(y);
+      });
+      return yillar.sort(function (a, b) { return b - a; });
+    }
+
+    // Sunucu henuz guncellenmediyse isaretleme dugmeleri hic gorunmez.
+    function isaretVar() {
+      return durum.isler.some(function (i) { return i.tamamlama_kaynagi !== undefined; });
+    }
+
+    // Secilen sezonun butun isleri (is turu suzgeciyle) Excel icin indirilir.
+    function indir() {
+      var isler = durum.isler.filter(function (i) { return (!durum.tur || i.is_turu === durum.tur) && secilenSezonda(i); });
+      if (!isler.length) { opts.toast('Bu sezonda indirilecek iş yok.', 'bilgi'); return; }
+      isler.sort(function (a, b) { return a.is_id < b.is_id ? -1 : 1; });
+      var url = URL.createObjectURL(new Blob([ArsivYardimci.csv(isler, function (id) {
+        var t = opts.tarla(id);
+        return t ? t.ad : '';
+      })], { type: 'text/csv;charset=utf-8' }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'faaliyetler-' + ArsivYardimci.sezonEtiketi(durum.sezon).replace('–', '-') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      opts.toast(isler.length + ' iş indirildi.', 'bilgi');
+    }
+
     function adi(i) {
       var t = opts.tarla(i.tarla_id);
       return t ? t.ad : 'Bilinmeyen tarla';
@@ -175,24 +230,31 @@ var YoneticiFaaliyet = (function () {
       var turler = [];
       durum.isler.forEach(function (i) { if (i.is_turu && turler.indexOf(i.is_turu) === -1) turler.push(i.is_turu); });
       if (durum.tur && turler.indexOf(durum.tur) === -1) durum.tur = '';
-      var liste = sirala(filtrele(durum.isler, durum.grup, durum.tur));
+      if (!durum.sezon) durum.sezon = buSezon();
+      var gorunen = ekrandakiler();
+      var arsivde = durum.grup === 'tamam' || durum.grup === 'iptal';
+      var liste = sirala(filtrele(gorunen, durum.grup, durum.tur));
       sonListe = liste;
       var alan = liste.reduce(function (s, i) { return s + (Number(i.alan_da) || 0); }, 0);
 
       dom.ust.innerHTML = '<div class="yf-cipler">' + GRUPLAR.map(function (g) {
-        var n = filtrele(durum.isler, g.anahtar, durum.tur).length;
+        var n = filtrele(gorunen, g.anahtar, durum.tur).length;
         return '<button type="button" class="cip' + (g.anahtar === durum.grup ? ' secili' : '') + '" data-grup="' + g.anahtar + '">' + g.etiket + ' (' + n + ')</button>';
       }).join('') + '</div>' +
-        '<select class="tc-girdi yf-tur"><option value="">Tüm iş türleri</option>' + turler.map(function (t) {
+        '<div class="yf-suzgec"><select class="tc-girdi yf-tur" aria-label="İş türü"><option value="">Tüm iş türleri</option>' + turler.map(function (t) {
           return '<option' + (t === durum.tur ? ' selected' : '') + '>' + esc(t) + '</option>';
         }).join('') + '</select>' +
-        '<div class="yf-toplam">' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
-        (durum.hata ? ' · ' + esc(durum.hata) : '') + '</div>' +
+        (arsivde ? '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
+          return '<option value="' + y + '"' + (y === durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + ' sezonu</option>';
+        }).join('') + '</select>' : '') + '</div>' +
+        '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
+        (durum.hata ? ' · ' + esc(durum.hata) : '') + '</span>' +
+        (durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</div>' +
         '<nav class="yf-gecis">' + ['harita', 'liste'].map(function (g) {
           return '<button type="button" class="sekme-buton' + (durum.gorunum === g ? ' aktif' : '') + '" data-gorunum="' + g + '">' +
             (g === 'harita' ? 'Harita' : 'Liste') + '</button>';
         }).join('') + '</nav>';
-      dom.liste.innerHTML = '<ul class="yf-liste">' + (liste.length ? kayitlarHtml(liste) : '<li class="yf-bos">Bu grupta iş yok.</li>') + '</ul>';
+      dom.liste.innerHTML = '<ul class="yf-liste">' + (liste.length ? kayitlarHtml(liste) : '<li class="yf-bos">' + (arsivde ? 'Bu sezonda iş yok.' : 'Bu grupta iş yok.') + '</li>') + '</ul>';
       dom.govde.setAttribute('data-gorunum', durum.gorunum);
       haritaCiz(liste);
       bagla();
@@ -376,15 +438,27 @@ var YoneticiFaaliyet = (function () {
         '<span class="yf-baslik"><strong>' + esc(ilk.is_turu) + (altTur ? ' · ' + esc(altTur) : '') + '</strong>' +
         '<span>' + uyeler.length + ' tarla · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da ' + (acik ? '▲' : '▼') + '</span></span>' +
         '<span class="yf-alt">' + grupTarihi(uyeler) + (uyeler.some(gecikmisMi) ? ' <b class="yf-gec">gecikti</b>' : '') + '</span>' +
+        (durum.grup === 'tamam' ? '<span class="yf-alt">' + ArsivYardimci.soforDagilimi(uyeler).map(function (s) {
+          return esc(s.sofor) + ' ' + s.adet + ' tarla · ' + Arayuz.sayiStr(s.alan) + ' da';
+        }).join(', ') + '</span>' : '') +
         (dagilim ? '<span class="yf-alt">Grubun tamamı: ' + dagilim + '</span>' : '') + '</button>' +
         (haritadaVar(uyeler.map(function (i) { return i.tarla_id; })) ? pinHtml() : '') + '</div>';
       if (!acik) return html + '</li>';
 
-      var secimli = durum.grup === 'plan';
+      var isaret = isaretVar();
+      var secimli = durum.grup === 'plan' || (durum.grup === 'devam' && isaret);
       if (secimli) {
         var n = secililer(uyeler).length;
-        html += '<div class="olcum-eylemler yf-grup-eylem"><button type="button" data-g="duzenle"' + (n ? '' : ' disabled') + '>Düzenle (' + n + ')</button>' +
-          '<button type="button" data-g="iptal" class="yf-iptal"' + (n ? '' : ' disabled') + '>İptal et (' + n + ')</button></div>';
+        var kapali = n ? '' : ' disabled';
+        if (isaret) {
+          html += '<div class="olcum-eylemler yf-grup-eylem">' +
+            (durum.grup === 'plan' ? '<button type="button" data-g="isaret-basla"' + kapali + '>Başladı işaretle (' + n + ')</button>' : '') +
+            '<button type="button" data-g="isaret-tamam"' + kapali + '>Tamamlandı işaretle (' + n + ')</button></div>';
+        }
+        if (durum.grup === 'plan') {
+          html += '<div class="olcum-eylemler yf-grup-eylem"><button type="button" data-g="duzenle"' + kapali + '>Düzenle (' + n + ')</button>' +
+            '<button type="button" data-g="iptal" class="yf-iptal"' + kapali + '>İptal et (' + n + ')</button></div>';
+        }
       }
       return html + '<ul class="yf-liste">' + uyeler.map(function (i) { return satirHtml(i, secimli); }).join('') + '</ul></li>';
     }
@@ -409,6 +483,9 @@ var YoneticiFaaliyet = (function () {
       }).join('') +
         (i.plan_notu ? '<div>Not: ' + esc(i.plan_notu) + '</div>' : '') +
         (i.sofor_notu ? '<div>Şoför notu: ' + esc(i.sofor_notu) + '</div>' : '') +
+        zamanSatiri('Başlama', i.baslama_zamani, i.baslayanlar, i.baslama_kaynagi) +
+        zamanSatiri('Bitiş', i.tamamlanma_zamani, i.tamamlayan, i.tamamlama_kaynagi) +
+        isaretHtml(i) +
         (i.durum === 'Tamamlandı' && i.hava ? '<div>Tamamlanırken hava: ' + esc(Arayuz.havaStr(i.hava)) + '</div>' : '') +
         '<div class="olcum-eylemler">' +
         (i.durum === 'Yapılacak' ? '<button type="button" data-eylem="duzenle">Düzenle</button>' : '') +
@@ -417,6 +494,28 @@ var YoneticiFaaliyet = (function () {
         (i.durum === 'Yapılacak' ? '<button type="button" data-eylem="iptal" class="yf-iptal">İptal et</button>' : '') +
         '</div><div class="yf-gecmis"></div></div></li>';
       return html;
+    }
+
+    // Acik iste isaretleme; yoneticinin girdigi son adimda geri alma.
+    function isaretHtml(i) {
+      if (!isaretVar() || i.durum === 'İptal') return '';
+      var dugmeler = '';
+      if (i.durum === 'Yapılacak') dugmeler += '<button type="button" data-eylem="isaret-basla">Başladı işaretle</button>';
+      if (i.durum !== 'Tamamlandı') dugmeler += '<button type="button" data-eylem="isaret-tamam">Tamamlandı işaretle</button>';
+      if ((i.durum === 'Tamamlandı' && i.tamamlama_kaynagi === 'yonetici') || (i.durum === 'Başlandı' && i.baslama_kaynagi === 'yonetici')) {
+        dugmeler += '<button type="button" data-eylem="gerial" class="yf-iptal">İşareti geri al</button>';
+      }
+      return dugmeler ? '<div class="olcum-eylemler">' + dugmeler + '</div>' : '';
+    }
+
+    function geriAl(is) {
+      Arayuz.onayAc(adi(is) + ' · ' + is.is_turu + ': "' + is.durum + '" işareti geri alınsın mı?', function () {
+        Api.post('geri_al', { is_id: is.is_id, istemci_islem_id: 'gerial-' + Date.now() + '-' + Math.random().toString(36).slice(2) }).then(function (y) {
+          if (!y.ok) opts.toast('Geri alınamadı, listeyi yenileyip tekrar dene.', 'hata');
+          else { opts.toast('İşaret geri alındı.', 'bilgi'); opts.degisti(); }
+          return yukle();
+        }).catch(function () { opts.toast('Bağlantı yok, geri alınmadı.', 'hata'); });
+      });
     }
 
     function suzgecDegisti() {
@@ -433,6 +532,10 @@ var YoneticiFaaliyet = (function () {
         b.addEventListener('click', function () { durum.grup = b.getAttribute('data-grup'); suzgecDegisti(); });
       });
       dom.ust.querySelector('.yf-tur').addEventListener('change', function (e) { durum.tur = e.target.value; suzgecDegisti(); });
+      var sezonSec = dom.ust.querySelector('.yf-sezon');
+      if (sezonSec) sezonSec.addEventListener('change', function () { durum.sezon = Number(sezonSec.value); suzgecDegisti(); });
+      var indirButon = dom.ust.querySelector('.yf-indir');
+      if (indirButon) indirButon.addEventListener('click', indir);
       dom.ust.querySelectorAll('.yf-gecis [data-gorunum]').forEach(function (b) {
         b.addEventListener('click', function () { gorunumAyarla(b.getAttribute('data-gorunum')); });
       });
@@ -450,9 +553,12 @@ var YoneticiFaaliyet = (function () {
         if (pin) pin.addEventListener('click', function () { odakla(grupOdagi(grupId), true); });
         li.querySelectorAll('[data-g]').forEach(function (b) {
           b.addEventListener('click', function () {
-            var secili = secililer(durum.isler.filter(function (i) { return i.grup_id === grupId && i.durum === 'Yapılacak'; }));
-            if (b.getAttribute('data-g') === 'duzenle') opts.duzenle(secili, secili.map(adi));
-            else iptalEt(b, secili);
+            var secili = secililer(grupUyeleri(grupId));
+            var eylem = b.getAttribute('data-g');
+            if (eylem === 'duzenle') opts.duzenle(secili, secili.map(adi));
+            if (eylem === 'iptal') iptalEt(b, secili);
+            if (eylem === 'isaret-basla') opts.isaretle(secili, secili.map(adi), 'Başlandı');
+            if (eylem === 'isaret-tamam') opts.isaretle(secili, secili.map(adi), 'Tamamlandı');
           });
         });
       });
@@ -486,6 +592,9 @@ var YoneticiFaaliyet = (function () {
               opts.gecmisHtml(isId, function (html) { liste.innerHTML = html; });
             }
             if (eylem === 'iptal') iptalEt(b, [is]);
+            if (eylem === 'isaret-basla') opts.isaretle([is], [adi(is)], 'Başlandı');
+            if (eylem === 'isaret-tamam') opts.isaretle([is], [adi(is)], 'Tamamlandı');
+            if (eylem === 'gerial') geriAl(is);
           });
         });
       });

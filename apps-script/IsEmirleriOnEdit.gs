@@ -16,7 +16,7 @@ function onEdit(e) {
 
   var tarlaAdi = sheet.getRange(satirNo, tarlaCol).getValue();
   if (tarlaAdi && !sheet.getRange(satirNo, isIdCol).getValue()) {
-    sheet.getRange(satirNo, isIdCol).setValue(sonrakiIsId_(sheet, isIdCol));
+    isIdAta_(sheet, satirNo, isIdCol);
     alanDaDoldur_(sheet, satirNo, tarlaCol, alanCol);
   }
 
@@ -57,6 +57,23 @@ function tarlaKodlariniYaz_(sheet, ilkSatir, adet) {
       alanDaDoldur_(sheet, no, baslik.indexOf('tarla') + 1, baslik.indexOf('alan_da') + 1);
       toplamOzetGuncelle_(sheet, no);
     }
+  }
+}
+
+// API'nin is_olustur'u ile ayni betik kilidi: ikisi ayni numarayi vermesin.
+// Kilit alinamazsa satir bos kalir, bir sonraki duzenlemede numara verilir.
+function isIdAta_(sheet, satirNo, isIdCol) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    SpreadsheetApp.getActiveSpreadsheet().toast('Sistem meşgul. İş numarası için satırı tekrar düzenleyin.');
+    return;
+  }
+  try {
+    var hucre = sheet.getRange(satirNo, isIdCol);
+    if (!hucre.getValue()) hucre.setValue(sonrakiIsId_(sheet, isIdCol));
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
   }
 }
 

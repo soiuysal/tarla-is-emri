@@ -290,3 +290,156 @@ test('soforKoduYenile: gunluk siniri ve kilidi kaldirir', () => {
   const sutun = JSON.parse(JSON.stringify(o.g.BASLIKLAR.Soforler)).indexOf('kod');
   assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: o.sayfalar.Soforler.d[1][sutun] }).ok, true);
 });
+
+// ---- Sofor ayarlari (kendi fotografi, telefonu, kodu) ----
+
+const FOTO = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+
+function ayarKur() {
+  const o = kur([
+    { ad: 'A', telefon: '555 11', token: 'tokA', kod: '2468', aktif: 'Evet' },
+    { ad: 'B', telefon: '555 22', token: 'tokB', kod: '1357', aktif: 'Evet' }
+  ]);
+  o.sayfalar.Kayitlar = sahteSayfa('Kayitlar', [JSON.parse(JSON.stringify(o.g.BASLIKLAR.Kayitlar))]);
+  o.g.Session = { getScriptTimeZone: () => 'Europe/Istanbul' };
+  o.hucre = (satir, alan) => o.sayfalar.Soforler.d[satir][o.g.BASLIKLAR.Soforler.indexOf(alan)];
+  return o;
+}
+let islemSayaci = 0;
+const ayarGonder = (o, action, params, token = 'tokA') =>
+  apiCagir(o.g, 'POST', Object.assign({ action, token, istemci_islem_id: 'ayar-' + (++islemSayaci) }, params));
+
+test('ayarlarim: yalniz kendi adi, telefonu ve fotografi doner', () => {
+  const o = ayarKur();
+  assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'ayarlarim', token: 'tokA' }),
+    { ok: true, ad: 'A', telefon: '555 11', foto: '' });
+});
+
+test('ayar eylemleri yonetici tokeniyle ve tokensiz reddedilir', () => {
+  const o = ayarKur();
+  o.ozellikler.YONETICI_TOKEN = 'tokY';
+  assert.strictEqual(apiCagir(o.g, 'GET', { action: 'ayarlarim', token: 'tokY' }).hata, 'yetkisiz');
+  assert.strictEqual(ayarGonder(o, 'ayar_telefon', { telefon: '1' }, 'tokY').hata, 'yetkisiz');
+  assert.strictEqual(ayarGonder(o, 'ayar_kod', { eski_kod: '2468', yeni_kod: '1111' }, '').hata, 'yetkisiz');
+});
+
+test('ayar_telefon: yalniz kendi satirina, duz metin olarak yazar', () => {
+  const o = ayarKur();
+  assert.deepStrictEqual(ayarGonder(o, 'ayar_telefon', { telefon: ' +90 (532) 000-00-00 ' }), { ok: true });
+  assert.strictEqual(o.hucre(1, 'telefon'), "'+90 (532) 000-00-00"); // duzMetin_: formul sayilmaz
+  assert.strictEqual(apiCagir(o.g, 'GET', { action: 'ayarlarim', token: 'tokA' }).telefon, '+90 (532) 000-00-00');
+  assert.strictEqual(o.hucre(2, 'telefon'), '555 22');
+  const sutun = o.g.BASLIKLAR.Soforler.indexOf('telefon') + 1;
+  assert.strictEqual(o.sayfalar.Soforler.bicimler['2,' + sutun], '@');
+});
+
+test('ayar_telefon: formul ya da harf kabul edilmez', () => {
+  const o = ayarKur();
+  ['=1+1', 'abc', '1'.repeat(21)].forEach((telefon) => {
+    assert.strictEqual(ayarGonder(o, 'ayar_telefon', { telefon }).hata, 'telefon_gecersiz', telefon);
+  });
+  assert.strictEqual(o.hucre(1, 'telefon'), '555 11');
+});
+
+test('ayar_foto: kucuk JPEG kaydedilir ve giris profillerinde gorunur; bos deger kaldirir', () => {
+  const o = ayarKur();
+  assert.deepStrictEqual(ayarGonder(o, 'ayar_foto', { foto: FOTO }), { ok: true });
+  assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'sofor_profilleri' }).profiller,
+    [{ ad: 'A', foto: FOTO }, { ad: 'B' }]);
+  ayarGonder(o, 'ayar_foto', { foto: '' });
+  assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'sofor_profilleri' }).profiller, [{ ad: 'A' }, { ad: 'B' }]);
+});
+
+test('ayar_foto: JPEG olmayan ya da buyuk veri reddedilir', () => {
+  const o = ayarKur();
+  ['https://ornek/x.jpg', 'data:image/svg+xml;base64,AAAA', 'data:image/jpeg;base64,AA"<',
+    'data:image/jpeg;base64,' + 'A'.repeat(40001)].forEach((foto) => {
+    assert.strictEqual(ayarGonder(o, 'ayar_foto', { foto }).hata, 'foto_gecersiz');
+  });
+});
+
+test('sofor_profilleri: sayfadaki gecersiz foto degeri yayinlanmaz', () => {
+  const o = ayarKur();
+  o.sayfalar.Soforler.d[1][o.g.BASLIKLAR.Soforler.indexOf('foto')] = 'not: gizli';
+  assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'sofor_profilleri' }).profiller, [{ ad: 'A' }, { ad: 'B' }]);
+});
+
+test('ayar_kod: dogru eski kodla degisir ve yeni kod giriste calisir', () => {
+  const o = ayarKur();
+  assert.deepStrictEqual(ayarGonder(o, 'ayar_kod', { eski_kod: '2468', yeni_kod: '0912' }), { ok: true });
+  assert.strictEqual(o.hucre(1, 'kod'), '0912');
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: '0912' }).ok, true);
+});
+
+test('ayar_kod: yanlis eski kod degistirmez ve giris sinirlarina sayilir', () => {
+  const o = ayarKur();
+  for (let i = 0; i < 5; i++) {
+    assert.strictEqual(ayarGonder(o, 'ayar_kod', { eski_kod: '0000', yeni_kod: '1111' }).hata, 'kod_yanlis');
+  }
+  assert.strictEqual(ayarGonder(o, 'ayar_kod', { eski_kod: '2468', yeni_kod: '1111' }).hata, 'kilitli');
+  assert.strictEqual(o.hucre(1, 'kod'), '2468');
+  assert.strictEqual(JSON.parse(o.ozellikler.giris_gun_A).sayi, 5);
+});
+
+test('ayar_kod: yeni kod 4 rakam olmali', () => {
+  const o = ayarKur();
+  ['123', '12345', '12a4', ''].forEach((yeni_kod) => {
+    assert.strictEqual(ayarGonder(o, 'ayar_kod', { eski_kod: '2468', yeni_kod }).hata, 'yeni_kod_gecersiz');
+  });
+});
+
+test('ayar kayitlari Kayitlar sekmesine kod, numara ya da foto yazmaz', () => {
+  const o = ayarKur();
+  ayarGonder(o, 'ayar_telefon', { telefon: '999 99' });
+  ayarGonder(o, 'ayar_foto', { foto: FOTO });
+  ayarGonder(o, 'ayar_kod', { eski_kod: '2468', yeni_kod: '0912' });
+  const metin = JSON.stringify(o.sayfalar.Kayitlar.d);
+  assert.strictEqual(o.sayfalar.Kayitlar.d.length, 4);
+  ['999 99', 'base64', '2468', '0912', 'tokA'].forEach((gizli) => assert.ok(!metin.includes(gizli), gizli));
+});
+
+// ---- Yonetici: sofor listesi ve kod yenileme ----
+
+function yonKur() {
+  const o = ayarKur();
+  o.ozellikler.YONETICI_TOKEN = 'tokY';
+  o.sayfalar.Soforler.d.push(o.g.BASLIKLAR.Soforler.map((k) => ({ ad: 'Eski', token: 'tokE', kod: '9999', aktif: 'Hayır' }[k] || '')));
+  return o;
+}
+
+test('sofor_listesi: yalniz etkin soforlerin adi, telefonu ve fotografi doner', () => {
+  const o = yonKur();
+  ayarGonder(o, 'ayar_foto', { foto: FOTO });
+  o.sayfalar.Soforler.d[2][o.g.BASLIKLAR.Soforler.indexOf('telefon')] = "'+90 500";
+  assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'sofor_listesi', token: 'tokY' }), {
+    ok: true,
+    soforler: [{ ad: 'A', telefon: '555 11', foto: FOTO }, { ad: 'B', telefon: '+90 500', foto: '' }]
+  });
+});
+
+test('sofor_listesi ve sofor_kod_yenile sofor tokeniyle reddedilir', () => {
+  const o = yonKur();
+  assert.strictEqual(apiCagir(o.g, 'GET', { action: 'sofor_listesi', token: 'tokA' }).hata, 'yetkisiz');
+  assert.strictEqual(ayarGonder(o, 'sofor_kod_yenile', { ad: 'B' }, 'tokA').hata, 'yetkisiz');
+  assert.strictEqual(o.hucre(2, 'kod'), '1357');
+});
+
+test('sofor_kod_yenile: yeni kod doner, giriste calisir, kilit ve gunluk sinir kalkar', () => {
+  const o = yonKur();
+  for (let i = 0; i < 20; i++) { o.cache.remove('giris_kilit_A'); o.g.eylemSoforGirisi_({ ad: 'A', kod: '1111' }); }
+  const y = ayarGonder(o, 'sofor_kod_yenile', { ad: 'A' }, 'tokY');
+  assert.strictEqual(y.ok, true);
+  assert.match(y.kod, /^\d{4}$/);
+  assert.strictEqual(o.hucre(1, 'kod'), y.kod);
+  assert.strictEqual(o.g.eylemSoforGirisi_({ ad: 'A', kod: y.kod }).ok, true);
+});
+
+test('sofor_kod_yenile: kayda kod yazilmaz; olmayan ya da pasif sofor bulunamaz', () => {
+  const o = yonKur();
+  o.g.rastgeleKod_ = () => '8642';
+  ayarGonder(o, 'sofor_kod_yenile', { ad: 'A' }, 'tokY');
+  assert.ok(!JSON.stringify(o.sayfalar.Kayitlar.d).includes('8642'));
+  ['Yok', 'Eski', ''].forEach((ad) => {
+    assert.strictEqual(ayarGonder(o, 'sofor_kod_yenile', { ad }, 'tokY').hata, 'sofor_bulunamadi', ad);
+  });
+});

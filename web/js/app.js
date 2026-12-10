@@ -374,15 +374,7 @@ var Uygulama = (function () {
     });
   }
 
-  function cikisButonunuGuncelle() {
-    var cikisButon = document.getElementById('cikis-yap-buton');
-    if (!cikisButon) return;
-    var gosterilsin = Oturum.mod() === 'sofor' && Oturum.gecerliMi() && hal.kullaniciAdi;
-    cikisButon.classList.toggle('gizli', !gosterilsin);
-    if (gosterilsin) cikisButon.textContent = 'Ben ' + hal.kullaniciAdi + ' değilim';
-  }
-
-  // Cikis ("Ben ... degilim" ya da erisim iptali): once konum, cikan soforun
+  // Cikis ("Kullanici degistir" ya da erisim iptali): once konum, cikan soforun
   // tokeniyle silinir; sonra cihazdaki kisiye ozel izler temizlenir.
   function cikisYap() {
     Konum.cikis();
@@ -411,7 +403,7 @@ var Uygulama = (function () {
       hal.isEmirleri = yanit.is_emirleri;
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(yanit.is_emirleri);
       hal.kullaniciAdi = yanit.kullanici_adi;
-      cikisButonunuGuncelle();
+      SoforAyarlar.ustGuncelle(hal.kullaniciAdi);
       hal.yenilemeSaniye = yanit.yenileme_saniye || 20;
       if (yanit.konum_saniye) Konum.gonderimSaniyeAyarla(Number(yanit.konum_saniye));
       // Kendi konumumuz zaten ayri (mavi) nokta olarak cizilir.
@@ -711,6 +703,12 @@ var Uygulama = (function () {
     }).catch(function () { Arayuz.toastGoster('Düzenleme açılamadı, internetini kontrol et.', 'hata'); });
   }
 
+  function faaliyetIsaretle(isler, adlar, hedef) {
+    betikYukle('js/yonetici-isaretle.js').then(function () {
+      IsIsaretle.ac({ isler: isler, adlar: adlar, hedef: hedef, toast: Arayuz.toastGoster, bitti: faaliyetlerDegisti });
+    }).catch(function () { Arayuz.toastGoster('İşaretleme açılamadı, internetini kontrol et.', 'hata'); });
+  }
+
   function yoneticiSekmeleriniBagla() {
     var butonlar = document.querySelectorAll('#yonetici-sekme-bar .sekme-buton');
     butonlar.forEach(function (b) {
@@ -721,7 +719,7 @@ var Uygulama = (function () {
         document.getElementById('yonetici-faaliyetler').classList.toggle('gizli', sekme !== 'faaliyetler');
         yoneticiKartiKapat();
         if (sekme === 'harita') { HaritaYonetici.boyutGuncelle(); return; }
-        betikYukle('js/yonetici-faaliyet.js').then(function () {
+        betikYukle('js/arsiv-yardimci.js').then(function () { return betikYukle('js/yonetici-faaliyet.js'); }).then(function () {
           if (!hal.faaliyet) {
             hal.faaliyet = YoneticiFaaliyet.baglan({
               kap: document.getElementById('yonetici-faaliyetler'),
@@ -732,6 +730,7 @@ var Uygulama = (function () {
               },
               detayAc: yoneticiDetayAc,
               duzenle: faaliyetDuzenle,
+              isaretle: faaliyetIsaretle,
               toast: Arayuz.toastGoster,
               degisti: function () { yoneticiDurumuYukle(false); }
             });
@@ -743,10 +742,25 @@ var Uygulama = (function () {
     });
   }
 
+  // Sag ustteki "Soforler" dugmesi; ekran ilk dokunusta yuklenir.
+  function yoneticiSoforlerBagla() {
+    var buton = document.getElementById('soforler-buton');
+    buton.classList.remove('gizli');
+    document.getElementById('ust-bar').classList.add('yonetici-menulu');
+    buton.addEventListener('click', function () {
+      betikYukle('js/yonetici-soforler.js').then(function () {
+        YoneticiSoforler.ac();
+      }).catch(function () {
+        Arayuz.toastGoster('Ekran açılamadı. İnternet bağlantını kontrol et.', 'hata');
+      });
+    });
+  }
+
   function yoneticiBaslat() {
     document.getElementById('yonetici-gorunumu').classList.remove('gizli');
     document.getElementById('ust-sekme-bar').classList.add('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
+    yoneticiSoforlerBagla();
     HaritaYonetici.baslat('yonetici-harita');
     yoneticiOlcumunuBagla();
     yoneticiTarlaCiziminiBagla();
@@ -792,10 +806,7 @@ var Uygulama = (function () {
       });
     });
 
-    var cikisButon = document.getElementById('cikis-yap-buton');
-    if (cikisButon) {
-      cikisButon.addEventListener('click', cikisYap);
-    }
+    SoforAyarlar.bagla();
 
     document.getElementById('tarla-karti-arkaplan').addEventListener('click', kartiKapat);
     var kapatButon = document.getElementById('tarla-karti-kapat');
@@ -857,7 +868,7 @@ var Uygulama = (function () {
       hal.isEmirleri = onbellekDurum.veri.is_emirleri;
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(onbellekDurum.veri.is_emirleri);
       hal.kullaniciAdi = onbellekDurum.veri.kullanici_adi;
-      cikisButonunuGuncelle();
+      SoforAyarlar.ustGuncelle(hal.kullaniciAdi);
       Arayuz.cevrimdisiBannerAyarla(false, 'Çevrimdışı — son güncelleme ' + saatStrFromMs(onbellekDurum.zaman));
     }
     if (onbellekTarlalar || onbellekDurum) guncelleEkrani();

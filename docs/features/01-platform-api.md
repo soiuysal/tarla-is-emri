@@ -26,18 +26,22 @@
 ## 1.3 Action catalogue
 | Action | Method | Role | Notes |
 |---|---|---|---|
-| `sofor_profilleri` | GET | none | Active driver names only |
+| `sofor_profilleri` | GET | none | Active drivers: name and photo |
 | `sofor_girisi` | POST | none | `ad`, `kod` → `{ok, token}`; see 1.7 |
 | `tarlalar` | GET | both | Active fields + `surum` content hash; client re-downloads only when it changes |
 | `durum` | GET | both | Visible work orders, other drivers' locations, server time, settings. Manager: `tumu=1`, date range |
 | `basla`, `yarim`, `tamamla`, `not_ekle` | POST | driver | See 4.3 |
 | `geri_al` | POST | both | See 4.4 |
 | `konum` | POST | driver | See 7.3 |
+| `ayarlarim` | GET | driver | Own name, phone, photo; see 1.8 |
+| `ayar_telefon`, `ayar_foto`, `ayar_kod` | POST | driver | Own row only; see 1.8 |
+| `sofor_listesi` | GET | manager | Active drivers: name, phone, photo |
+| `sofor_kod_yenile` | POST | manager | `ad` → `{ok, kod}`; see 1.8 |
 | `ozet`, `gecmis` | GET | manager | See 4.8 |
 | `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` | POST | manager | See 3.3 |
 | `tarla_isleri` | GET | manager | Reuses `eylemDurum_` serializer |
 | `is_secenekleri` | GET | manager | Options for the create/edit forms |
-| `is_olustur`, `is_guncelle`, `is_iptal` | POST | manager | See 4.5 |
+| `is_olustur`, `is_guncelle`, `is_iptal`, `is_isaretle` | POST | manager | See 4.5 |
 
 ## 1.4 Write pipeline (`EylemYazma.gs` `yaziEylemi_`)
 - Every POST carries `istemci_islem_id` (UUID). `kayitVarMi_` is checked before and after `LockService.getScriptLock().tryLock(10000)`; a repeat returns the earlier result and writes nothing.
@@ -49,14 +53,15 @@
 - `duzMetin_` keeps user text from being read as a formula.
 
 ## 1.5 Response whitelist
-Never return a Sheet row as-is. Build each response from these fields only:
+Never return a Sheet row as-is. Build each response from these fields only. `apps-script/test/duman.test.js` ("beyaz liste") compares the exact keys of the driver `tarlalar`, `durum`, `sofor_profilleri` and `ayarlarim` responses; adding a field means editing `IZINLI` there, as a deliberate privacy decision.
 - **Field (tarla):** `tarla_id, ad, koy, mahsul, alan_da, merkez, yol_tarifi_url, geometri`. Built in `EylemTarlalar.gs` `tarlaBeyazListele_`.
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
-- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
-- **Login** (token-free): `profiller[{ad}]`; `token` (only the caller's own, only after a correct code).
-- Never in any driver response: `ic_not`, `ada`, `parsel`, phone numbers, other people's tokens, codes, money, owner, share, tenure.
+- **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
+- **Login** (token-free): `profiller[{ad, foto?}]`; `token` (only the caller's own, only after a correct code).
+- **Own settings** (`ayarlarim`): `ad, telefon, foto` of the caller's row only.
+- Never in any driver response: `ic_not`, `ada`, `parsel`, other people's phone numbers or tokens, codes, money, owner, share, tenure.
 
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
@@ -70,9 +75,17 @@ Never return a Sheet row as-is. Build each response from these fields only:
 - The code cell is plain text; older numeric cells are zero-padded on compare; an empty cell never matches.
 - Resetting a code does **not** end existing sessions. Revoke with `aktif = Hayır`; the app then returns to the login screen.
 
+## 1.8 Driver settings (`SoforAyarlar.gs`)
+- The row is found by the request token (`soforSatiriBul_`), never by a name or id from the client.
+- Phone: digits, spaces, `+ ( ) -`, ≤20 characters, may be empty; written as plain text through `duzMetin_`.
+- Photo: `data:image/jpeg;base64,…` ≤40,000 characters in `Soforler.foto`; empty removes it. Only values matching this are ever returned. Photos are public to anyone with the app link (login screen).
+- Code change needs the current code and goes through the same lock and daily cap as login (1.7); it does not end sessions. New code: 4 digits.
+- `Kayitlar` records only the action name and driver, never values.
+- Manager: `sofor_kod_yenile` writes a new code for an active driver, clears the lock and daily count, and returns the code to the manager only (not logged). Same path as the Sheet menu (`soforKodunuYenile_`). Existing codes are never listed.
+- Errors: `sofor_bulunamadi`, `telefon_gecersiz`, `foto_gecersiz`, `yeni_kod_gecersiz`, `kod_yanlis`, `kilitli`, `gunluk_sinir`.
+
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.
-- There is no automated test that compares response keys to the whitelist. Only `duman.test.js:185,204` assert that `bitis_tarihi`/`grup_id` are absent for drivers.
 - Dead code: `rastgeleBayt` and probably `basligaGoreIndeks_` in `Yardimci.gs`.
 
 ## Design history

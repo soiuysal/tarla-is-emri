@@ -39,11 +39,20 @@ function sahteSayfa(ad, satirlar) {
 
 function kur() {
   const sayfalar = {};
+  const olaylar = [];
+  // beklerken: kilit alinmadan hemen once baska bir yazanin yaptigi is.
+  const kilit = {
+    musait: true,
+    beklerken: null,
+    tryLock() { if (this.beklerken) this.beklerken(); if (this.musait) olaylar.push('kilit'); return this.musait; },
+    releaseLock() { olaylar.push('birak'); }
+  };
   const g = vm.createContext({
     console,
+    LockService: { getScriptLock: () => kilit },
     SpreadsheetApp: {
-      flush() {},
-      getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad], getUrl: () => 'url' })
+      flush() { olaylar.push('flush'); },
+      getActiveSpreadsheet: () => ({ getSheetByName: (ad) => sayfalar[ad], getUrl: () => 'url', toast() {} })
     },
     Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
     Utilities: {
@@ -73,9 +82,10 @@ function kur() {
   sekme('Girdiler', [{ girdi_adi: 'Ilac', birim: 'L', doz_bugday: 3 }, { girdi_adi: 'Eski', birim: 'L', aktif: 'Hayır' }]);
   sekme('Is_Turleri', [{ is_turu: 'İlaçlama', girdi_gerekir: 'Evet' }]);
   ['Kayitlar', 'Konumlar', 'Ayarlar'].forEach((ad) => sekme(ad, []));
+  sekme('Soforler', [{ ad: 'Hakkı', telefon: '05000000000', token: 'gizli-token', aktif: 'Evet' }, { ad: 'Eski Şoför', aktif: 'Hayır' }]);
   const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
   const isler = () => JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01', bitis: '2999-01-01' }, { rol: 'yonetici', ad: 'Y' }).is_emirleri));
-  return { g, B, sayfalar, oku, isler };
+  return { g, B, sayfalar, oku, isler, kilit, olaylar };
 }
 
 const KARE = { type: 'Polygon', coordinates: [[[26.6, 40.4], [26.601, 40.4], [26.601, 40.401], [26.6, 40.401], [26.6, 40.4]]] };
@@ -355,4 +365,169 @@ test('tamamla: Open-Meteo hatasi tamamlamayi bozmaz, hava bos kalir', () => {
     assert.ok(!oku('Is_Emirleri', 1, 'hava_durumu'));
     assert.strictEqual(loglar.length, 1);
   }
+});
+
+const isaretle = (g, ek) => g.isIsaretleIsle_(Object.assign({ is_id: 'IE-0001', durum: 'Tamamlandı', sofor: 'Hakkı', tarih: '2026-01-05', istemci_islem_id: 'i' + Math.random() }, ek), Y);
+const HAKKI = { rol: 'sofor', ad: 'Hakkı' };
+
+test('is_isaretle: yonetici sofor adina tamamlar, uygun olmayani atlar', () => {
+  const { g, oku } = kur();
+  const y = isaretle(g, { is_id: undefined, is_idler: ['IE-0001', 'IE-0002'] });
+  assert.strictEqual(JSON.stringify(y), JSON.stringify({ ok: true, adet: 1, atlanan: 1 }));
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'ilerleme_yuzde'), 100);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'tamamlayan'), 'Hakkı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'tamamlanma_zamani').toISOString(), '2026-01-05T12:00:00.000Z');
+  assert.deepStrictEqual([oku('Kayitlar', 1, 'eylem'), oku('Kayitlar', 1, 'sofor')], ['yonetici_tamamla', 'Hakkı']);
+});
+
+test('is_isaretle: gecersiz istek hic yazmaz', () => {
+  const { g, oku } = kur();
+  const hata = (ek) => isaretle(g, ek).hata;
+  assert.strictEqual(hata({ durum: 'İptal' }), 'durum_gecersiz');
+  assert.strictEqual(hata({ sofor: 'Eski Şoför' }), 'sofor_gecersiz');
+  assert.strictEqual(hata({ tarih: '2999-01-01' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ tarih: '2026-02-30' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ saat: '25:00' }), 'saat_gecersiz');
+  assert.strictEqual(hata({ is_id: 'IE-0002' }), 'uygun_is_yok');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Yapılacak');
+  assert.strictEqual(isaretle(g, { durum: 'Başlandı', saat: '08:30' }).adet, 1);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'baslayanlar'), 'Hakkı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'baslama_zamani').toISOString(), '2026-01-05T08:30:00.000Z');
+  assert.strictEqual(hata({ tarih: '2026-01-04' }), 'baslamadan_once');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Başlandı');
+});
+
+test('is_isaretle: bugun saatsiz isaretleme gelecege yazmaz', () => {
+  const { g, oku } = kur();
+  const bugun = g.Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd');
+  assert.strictEqual(isaretle(g, { tarih: bugun }).ok, true);
+  assert.ok(oku('Is_Emirleri', 1, 'tamamlanma_zamani').getTime() <= Date.now());
+});
+
+test('tamamlanan ise gec gelen basla ve yarim dokunmaz', () => {
+  const { g, oku } = kur();
+  isaretle(g);
+  const b = g.baslaIsle_({ is_id: 'IE-0001', istemci_islem_id: 'l1' }, HAKKI);
+  const y = g.yarimIsle_({ is_id: 'IE-0001', yuzde: 50, istemci_islem_id: 'l2' }, HAKKI);
+  assert.deepStrictEqual([b.ok, b.zatenTamam, y.ok, y.zatenTamam], [true, true, true, true]);
+  assert.strictEqual(oku('Is_Emirleri', 1, 'durum'), 'Tamamlandı');
+  assert.strictEqual(oku('Is_Emirleri', 1, 'ilerleme_yuzde'), 100);
+});
+
+test('geri_al: sofor yonetici kaydini geri alamaz, yonetici alir', () => {
+  const { g, oku } = kur();
+  isaretle(g, { durum: 'Başlandı' });
+  isaretle(g);
+  assert.strictEqual(g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u1' }, HAKKI).hata, 'yetkisiz');
+  assert.strictEqual(g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u2' }, Y).ok, true);
+  assert.deepStrictEqual([oku('Is_Emirleri', 1, 'durum'), oku('Is_Emirleri', 1, 'tamamlayan'), oku('Is_Emirleri', 1, 'tamamlanma_zamani')], ['Başlandı', '', '']);
+  const ayri = kur();
+  isaretle(ayri.g, { durum: 'Başlandı' });
+  ayri.g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u3' }, Y);
+  assert.deepStrictEqual([ayri.oku('Is_Emirleri', 1, 'durum'), ayri.oku('Is_Emirleri', 1, 'baslayanlar'), ayri.oku('Is_Emirleri', 1, 'baslama_zamani')], ['Yapılacak', '', '']);
+  // Art arda geri al bir onceki adima iner.
+  g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'u4' }, Y);
+  assert.deepStrictEqual([oku('Is_Emirleri', 1, 'durum'), oku('Is_Emirleri', 1, 'baslayanlar')], ['Yapılacak', '']);
+});
+
+test('arsiv: kayit kaynagi ve sofor adlari yalniz yoneticiye', () => {
+  const { g } = kur();
+  const S_isler = () => g.eylemDurum_({}, HAKKI).is_emirleri;
+  const is = () => g.eylemDurum_({ tumu: '1' }, Y).is_emirleri.filter((i) => i.is_id === 'IE-0001')[0];
+  g.baslaIsle_({ is_id: 'IE-0001', istemci_islem_id: 'k1' }, HAKKI);
+  isaretle(g, { tarih: g.Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd') });
+  assert.deepStrictEqual([is().baslama_kaynagi, is().tamamlama_kaynagi], ['sofor', 'yonetici']);
+  g.geriAlIsle_({ is_id: 'IE-0001', istemci_islem_id: 'k2' }, Y);
+  assert.deepStrictEqual([is().baslama_kaynagi, is().tamamlama_kaynagi], ['sofor', '']);
+  assert.ok(S_isler().every((i) => !('baslama_kaynagi' in i) && !('tamamlama_kaynagi' in i)));
+  const s = JSON.stringify(g.eylemIsSecenekleri_());
+  assert.deepStrictEqual(JSON.parse(s).soforler, ['Hakkı']);
+  assert.ok(!s.includes('gizli-token') && !s.includes('05000000000'));
+});
+
+const yeniIsSatiri = (B, sayfalar, isId = '') => {
+  const r = B.Is_Emirleri.map(() => '');
+  r[B.Is_Emirleri.indexOf('is_id')] = isId;
+  r[B.Is_Emirleri.indexOf('tarla')] = 'Dere';
+  sayfalar.Is_Emirleri.d.push(r);
+  return sayfalar.Is_Emirleri.d.length;
+};
+
+test('onEdit: is numarasi kilit altinda verilir; beklerken API\'nin yazdigi numara tekrarlanmaz', () => {
+  const { g, B, sayfalar, oku, kilit, olaylar } = kur();
+  const satirNo = yeniIsSatiri(B, sayfalar);
+  kilit.beklerken = () => yeniIsSatiri(B, sayfalar, 'IE-0003');
+  g.onEdit({ range: sayfalar.Is_Emirleri.getRange(satirNo, B.Is_Emirleri.indexOf('tarla') + 1) });
+  assert.strictEqual(oku('Is_Emirleri', satirNo - 1, 'is_id'), 'IE-0004');
+  assert.deepStrictEqual(olaylar.slice(0, 3), ['kilit', 'flush', 'birak']);
+});
+
+test('onEdit: kilit alinamazsa numara verilmez (sonraki duzenlemede verilir)', () => {
+  const { g, B, sayfalar, oku, kilit } = kur();
+  const satirNo = yeniIsSatiri(B, sayfalar);
+  const duzenle = () => g.onEdit({ range: sayfalar.Is_Emirleri.getRange(satirNo, B.Is_Emirleri.indexOf('tarla') + 1) });
+  kilit.musait = false;
+  duzenle();
+  assert.strictEqual(oku('Is_Emirleri', satirNo - 1, 'is_id'), '');
+  kilit.musait = true;
+  duzenle();
+  assert.strictEqual(oku('Is_Emirleri', satirNo - 1, 'is_id'), 'IE-0003');
+});
+
+test('is_olustur: satirlar kilit birakilmadan once Sheet\'e islenir', () => {
+  const { g, olaylar } = kur();
+  g.isOlusturIsle_(istek(), Y);
+  assert.strictEqual(olaylar[olaylar.length - 1], 'flush');
+});
+
+// Beyaz liste (docs/features/01 §1.5). Bu listeye alan eklemek bilincli bir gizlilik kararidir.
+const IZINLI = {
+  tarlaYaniti: ['ok', 'surum', 'tarlalar'],
+  tarla: ['tarla_id', 'ad', 'koy', 'mahsul', 'alan_da', 'merkez', 'yol_tarifi_url', 'geometri'],
+  durumYaniti: ['ok', 'sunucu_zamani', 'yenileme_saniye', 'kullanici_adi', 'is_emirleri', 'konumlar'],
+  isEmri: ['is_id', 'tarla_id', 'planlanan_tarih', 'is_turu', 'kisaltma', 'alt_tur', 'alan_da', 'girdiler', 'plan_notu',
+    'durum', 'ilerleme_yuzde', 'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu'],
+  girdi: ['ad', 'doz', 'birim', 'toplam'],
+  konum: ['sofor', 'enlem', 'boylam', 'zaman'],
+  profil: ['ad'],
+  ayarlarim: ['ok', 'ad', 'telefon', 'foto']
+};
+const anahtarlar = (nesne, izinli, ad) => assert.deepStrictEqual(Object.keys(nesne).sort(), izinli.slice().sort(), ad);
+
+test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler sizmiyor', () => {
+  const { g, B, sayfalar } = kur();
+  const hucreYaz = (sekme, i, alan, deger) => { sayfalar[sekme].d[i][B[sekme].indexOf(alan)] = deger; };
+  hucreYaz('Tarlalar', 1, 'ic_not', 'GIZLI-NOT');
+  hucreYaz('Tarlalar', 1, 'ada', 'GIZLI-ADA');
+  hucreYaz('Tarlalar', 1, 'parsel', 'GIZLI-PARSEL');
+  const ekle = (sekme, o) => { sayfalar[sekme] = sahteSayfa(sekme, [B[sekme], B[sekme].map((k) => (o[k] === undefined ? '' : o[k]))]); };
+  ekle('Soforler', { ad: 'Hakki', telefon: 'GIZLI-TEL', token: 'GIZLI-TOKEN', aktif: 'Evet', link: 'GIZLI-LINK', kod: 'GIZLI-KOD' });
+  ekle('Konumlar', { sofor: 'Hakki', enlem: 40.4, boylam: 26.6, dogruluk_m: 'GIZLI-DOGRULUK', zaman: new Date().toISOString() });
+  g.Utilities.DigestAlgorithm = { MD5: 'md5' };
+  g.Utilities.computeDigest = () => [];
+  g.Utilities.base64EncodeWebSafe = () => 'surum';
+  const sofor = { rol: 'sofor', ad: 'Hakki' };
+  const duz = (x) => JSON.parse(JSON.stringify(x));
+
+  const tarlalar = duz(g.eylemTarlalar_(sofor));
+  const durum = duz(g.eylemDurum_({ tumu: '1', baslangic: '2000-01-01' }, sofor));
+  const profiller = duz(g.eylemSoforProfilleri_());
+
+  anahtarlar(tarlalar, IZINLI.tarlaYaniti, 'tarlalar yaniti');
+  anahtarlar(durum, IZINLI.durumYaniti, 'durum yaniti');
+  assert.ok(tarlalar.tarlalar.length && durum.is_emirleri.length && durum.konumlar.length && profiller.profiller.length);
+  tarlalar.tarlalar.forEach((t) => anahtarlar(t, IZINLI.tarla, 'tarla'));
+  durum.is_emirleri.forEach((i) => anahtarlar(i, IZINLI.isEmri, 'is emri'));
+  durum.is_emirleri.forEach((i) => i.girdiler.forEach((x) => anahtarlar(x, IZINLI.girdi, 'girdi')));
+  durum.konumlar.forEach((k) => anahtarlar(k, IZINLI.konum, 'konum'));
+  profiller.profiller.forEach((p) => anahtarlar(p, IZINLI.profil, 'profil'));
+  assert.ok(!JSON.stringify([tarlalar, durum, profiller]).includes('GIZLI'));
+
+  // Kendi ayarlari: yalniz kendi satiri; telefonunu gorur, baskasininkini ve token/kodu gormez.
+  sayfalar.Soforler.d.push(B.Soforler.map((k) => ({ ad: 'Baska', telefon: 'BASKA-TEL', token: 'BASKA-TOKEN', aktif: 'Evet' }[k] || '')));
+  const ayarlarim = duz(g.eylemAyarlarim_({ token: 'GIZLI-TOKEN' }));
+  anahtarlar(ayarlarim, IZINLI.ayarlarim, 'ayarlarim');
+  assert.strictEqual(ayarlarim.telefon, 'GIZLI-TEL');
+  assert.ok(!/BASKA|GIZLI-(TOKEN|KOD|LINK)/.test(JSON.stringify(ayarlarim)));
 });

@@ -17,16 +17,19 @@
 - `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it.
 - `alan_da` comes from Tarlalar; `toplam_ozet` reads like "Enforcer 0,28 L/da × 12,5 da = 3,5 L + …".
 - A dose is always **input unit / da**.
+- `onEdit` (`isIdAta_`) and `is_olustur` assign ids under the same script lock and `flush()` before releasing it. If the lock is busy, `onEdit` leaves the id blank and the next edit of the row assigns it.
 
 ## 4.3 Driver actions (POST, through `yaziEylemi_`)
 - `basla`: status Başlandı, adds the name to `baslayanlar` (no duplicates), first `baslama_zamani` only.
 - `yarim`: `yuzde` must be 25, 50 or 75, optional note. Status Yarım kaldı.
 - `tamamla`: status Tamamlandı, sets `tamamlayan`, `tamamlanma_zamani`. Writes the previous `ilerleme_yuzde` into `Kayitlar.deger` so undo can restore it. If already completed, it does not fail: `{ok:true, zatenTamam:true, tamamlayan, zaman}`. Two simultaneous `tamamla` calls record one completer.
 - `not_ekle`: overwrites `sofor_notu` with the latest note.
+- A late queued `basla`/`yarim`/`tamamla` on a completed job writes nothing and returns `zatenTamam`.
 
 ## 4.4 Undo (`geri_al`, `geriAlIsle_`)
-- Reverts the last status change in `Kayitlar`.
-- A driver may undo only their **own** last action, within **30 minutes**. The manager may undo any.
+- Reverts the last status change in `Kayitlar` that is not already undone, so repeated undo steps back one action at a time.
+- A driver may undo only their **own** last action, within **30 minutes**, never a `yonetici_*` entry. The manager may undo any.
+- Undoing `yonetici_basla` also clears `baslayanlar` and `baslama_zamani`.
 - The client shows "Geri al" for 30 min after completion (`app.js` `geriAlMumkunMu`).
 
 ## 4.5 Manager create / update / cancel
@@ -35,6 +38,8 @@
 - Jobs created together share the `is_olustur` `islem_id` in `Kayitlar` (`isGruplari_`); `durum` with `tumu=1` returns it as `grup_id`.
 - Editing from the field detail affects only that field's job.
 - Out of scope: changing a job's field or job type from the app.
+- `is_isaretle` (`EylemIsIsaretle.gs`): the manager marks one or many jobs Başlandı (from Yapılacak) or Tamamlandı (from any open status) **for an active driver** with a date (not in the future) and optional time (default noon, never in the future). All rows are checked before any write; completion cannot precede the recorded start. No e-mail.
+- `Kayitlar` for these: `eylem` `yonetici_basla`/`yonetici_tamamla`, `sofor` = the driver marked for. `durum` with `tumu=1` returns `baslama_kaynagi`/`tamamlama_kaynagi` (`sofor`|`yonetici`|`''`, `isKaynaklari_`) so analysis can tell real taps from manager entries.
 
 ## 4.6 Visibility (`eylemDurum_`)
 - Driver sees: status Yapılacak, Başlandı or Yarım kaldı with `planlanan_tarih <= today` (unfinished jobs stay open), plus jobs completed **today** (shown green).
@@ -60,6 +65,6 @@
 - Where it shows (owner 2026-12-09): only inside the job detail, as "Tamamlanırken hava: …" (`Arayuz.havaStr`): the Faaliyetler row detail (`yonetici-faaliyet.js`) and the field detail job list (`tarla-detay.js` `islerCiz`). **Not** on the map field card (`arayuz.js` `kartGoster` / `yoneticiKartGoster`).
 
 ## Known issues
-- `onEdit` `sonrakiIsId_` runs without the script lock; together with `isOlusturIsle_` (`sonIsNo_`) it can produce duplicate `IE-` ids.
+- Pasting several new rows at once assigns `is_id` to the first row only (`onEdit` reads `e.range.getRow()`).
 - Undo window: the server counts 30 min from `Kayitlar.zaman` (arrival), the client from `tamamlanma_zamani` (tap time). They disagree after an offline sync.
 - `eylemOzet_` and `bugununOzeti` duplicate the same counting logic.

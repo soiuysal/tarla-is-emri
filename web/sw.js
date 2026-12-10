@@ -3,7 +3,7 @@
 // dosyadan gecmez; onlar normal agdan gider, cevrimdisi kuyruk app.js /
 // kuyruk.js tarafinda yonetilir.
 
-var ONBELLEK_ADI = 'tarla-is-emri-v21';
+var ONBELLEK_ADI = 'tarla-is-emri-v27';
 var ONBELLEK_DOSYALARI = [
   './',
   'index.html',
@@ -21,6 +21,7 @@ var ONBELLEK_DOSYALARI = [
   'js/harita.js',
   'js/arayuz.js',
   'js/sofor-giris.js',
+  'js/sofor-ayarlar.js',
   'js/app.js',
   'js/hava-yardimci.js',
   'js/hava-getir.js',
@@ -36,7 +37,10 @@ var ONBELLEK_DOSYALARI = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(ONBELLEK_ADI).then(function (c) { return c.addAll(ONBELLEK_DOSYALARI); })
+    caches.open(ONBELLEK_ADI).then(function (c) {
+      // Tarayici onbellegi atlanir: yoksa yeni surume eski dosya yazilabilir.
+      return c.addAll(ONBELLEK_DOSYALARI.map(function (d) { return new Request(d, { cache: 'reload' }); }));
+    })
   );
   self.skipWaiting();
 });
@@ -62,8 +66,12 @@ self.addEventListener('fetch', function (e) {
   // Ag-once stratejisi: cevrimici iken her zaman en guncel dosya gelir
   // (kod guncellemeleri hemen etkili olur); cevrimdisi iken onbellege
   // duser (CLAUDE.md bolum 11).
+  // Uygulamanin kendi dosyalari her seferinde sunucuya sorulur: sunucu 10
+  // dakika onbellek tutturdugu icin yoksa yayindan sonra yeni sayfa eski
+  // betikle calisabilir.
+  var secenek = istekUrl.indexOf(self.registration.scope) === 0 ? { cache: 'no-cache' } : undefined;
   e.respondWith(
-    fetch(e.request).then(function (agYaniti) {
+    fetch(e.request, secenek).then(function (agYaniti) {
       if (agYaniti && agYaniti.ok) {
         var kopya = agYaniti.clone();
         caches.open(ONBELLEK_ADI).then(function (c) { c.put(e.request, kopya); });

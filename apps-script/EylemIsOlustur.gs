@@ -139,7 +139,8 @@ function isSecenekleriOku_() {
 
 function eylemIsSecenekleri_() {
   var s = isSecenekleriOku_();
-  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler };
+  // soforler: yalniz adlar (yoneticinin sofor adina isaretlemesi icin).
+  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler, soforler: aktifSoforAdlari_() };
 }
 
 // yaziEylemi_ kilidi altinda cagrilir.
@@ -167,5 +168,6 @@ function isOlusturIsle_(params, kimlik) {
   satirlar.forEach(function (r) {
     kayitEkle_(r[baslik.indexOf('is_id')], kimlik.ad, 'is_olustur', '', 'Yapılacak', '', params.istemci_islem_id);
   });
+  SpreadsheetApp.flush(); // kilit birakilmadan once: onEdit ayni numarayi vermesin
   return { ok: true, adet: satirlar.length };
 }

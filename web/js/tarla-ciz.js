@@ -229,7 +229,7 @@ var TarlaCiz = (function () {
         '<div><label class="tc-etiket" for="tc-ada">Ada</label><input type="text" id="tc-ada" class="tc-girdi" maxlength="20" inputmode="numeric"></div>' +
         '<div><label class="tc-etiket" for="tc-parsel">Parsel</label><input type="text" id="tc-parsel" class="tc-girdi" maxlength="20" inputmode="numeric"></div>' +
         '</div>' +
-        '<div class="tc-not">Sahiplik, kira ve kira sahibi bilgisi gizlilik kuralı gereği bu Sheet\'e yazılmaz; sonraki adımda finans veritabanına eklenecek.</div>' +
+        '<div class="tc-not">Sahiplik ve kira bilgisi burada sorulmaz; tarlayı kaydettikten sonra tarla detayından ekleyebilirsin.</div>' +
         '<div class="tc-hata" id="tc-hata"></div>' +
         '<div class="olcum-eylemler">' +
         '<button type="button" id="tc-bitti">Kapat</button>' +

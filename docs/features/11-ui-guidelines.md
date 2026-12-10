@@ -22,12 +22,12 @@
 ## 11.3 Tokens and theme
 - Every colour lives in `web/css/tema.css` (theme "Saros"). To re-skin the app edit only that file, bump `ONBELLEK_ADI`, and update `theme-color` in `index.html` and `manifest.json`.
 - `style.css` and `hava.css` contain no hex codes (`test/tema.test.js`). Leaflet layers read the theme with `temaRengi()` (`harita.js`).
-- Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-filtre`.
+- Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-zemin` (the multi-colour logo is never filtered).
 - Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. Green means done only, never a primary action. Errors and destructive actions `--tehlike`.
 - Text `--metin` / `--metin-ikincil`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
 - Outside the theme on purpose: crop colours (`harita.js`), weather chart series (`hava.css`, `hava.js`), driver avatar colours (`sofor-giris.js`), finance pages (`finans.css`).
 - Radii: 8 px controls, 10 px cards, 20 px chips.
-- Overlay layers (z-index): map controls 450–470, bottom sheets 500/501, full-screen detail and driver login 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
+- Overlay layers (z-index): map controls 450–470, bottom sheets 500/501, full-screen detail, driver login and driver settings 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
 
 ## 11.4 Components
 - Buttons: `.buton` + `.buton-birincil` (main), `.buton-ikincil` (cancel, neutral), `.buton-tehlike` (undo, cancel job, delete). Use these three; do not add button classes.

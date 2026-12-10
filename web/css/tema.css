@@ -10,7 +10,7 @@
   /* 2) Ust cubuk */
   --ust-zemin: #0b4f66;
   --ust-yazi: #ffffff;
-  --logo-filtre: brightness(0) invert(1);  /* acik ust cubukta: none */
+  --logo-zemin: #ffffff;   /* logo kendi renkleriyle bu zeminde durur */
 
   /* 3) Zemin, yazi, cizgi */
   --zemin: #ffffff;
