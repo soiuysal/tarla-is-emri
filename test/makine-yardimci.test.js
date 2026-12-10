@@ -1,0 +1,37 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const Y = require('../web/js/makine-yardimci.js');
+
+test('gruplar: sira, siralama, satilan ve pasif', () => {
+  const g = Y.gruplar([
+    { ad: 'Çapa', tur: 'Ekipman', aktif: 'Evet' }, { ad: 'Zetor', tur: 'Traktör' }, { ad: 'Ada', tur: 'Traktör' },
+    { ad: 'Eski', tur: 'Traktör', durum: 'Satıldı' }, { ad: 'Yok', tur: 'Römork', aktif: 'Hayır' }
+  ]);
+  assert.deepStrictEqual(g.map((x) => x.baslik), ['Traktörler', 'Ekipmanlar', 'Satılanlar']);
+  assert.deepStrictEqual(g[0].makineler.map((m) => m.ad), ['Ada', 'Zetor']);
+});
+
+test('durumEtiketi', () => {
+  assert.deepStrictEqual(Y.durumEtiketi('Arızalı'), { metin: 'Arızalı', sinif: 'renk-yapilacak' });
+  assert.strictEqual(Y.durumEtiketi('Çalışıyor').sinif, 'renk-tamam');
+  assert.strictEqual(Y.durumEtiketi('Serviste').sinif, 'renk-devam');
+  assert.strictEqual(Y.durumEtiketi('Satıldı').sinif, 'renk-soluk');
+});
+
+test('saatStr', () => {
+  assert.strictEqual(Y.saatStr(null), 'Saat girilmemiş');
+  assert.strictEqual(Y.saatStr(1250.5), '1.250,5 sa');
+  assert.strictEqual(Y.saatStr(980), '980 sa');
+});
+
+test('planAraligiStr', () => {
+  assert.strictEqual(Y.planAraligiStr({ aralik_saat: 250, aralik_ay: 12, ilk_saat: 50 }), 'Her 250 saatte veya her 12 ayda (ilk: 50 saat)');
+  assert.strictEqual(Y.planAraligiStr({ aralik_dekar: 500 }), 'Her 500 dekarda');
+});
+
+test('kitapcikUrl ve hataMetni', () => {
+  assert.strictEqual(Y.kitapcikUrl(''), '');
+  assert.strictEqual(Y.kitapcikUrl('abc'), 'https://drive.google.com/file/d/abc/view');
+  assert.strictEqual(Y.hataMetni('ad_mevcut'), 'Bu adla bir kayıt zaten var.');
+  assert.strictEqual(Y.hataMetni('sunucu_hatasi'), 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
+});
