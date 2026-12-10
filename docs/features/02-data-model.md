@@ -31,6 +31,7 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - Dedupe: if the same (name, village, ada, parsel) appears more than once, keep the row that has a crop, skip the others and report them. This turned the expected 109 fields into **108** (≈1,127 da); `Kavak Erikli Trala-2` was an xFarm duplicate.
 - `kaynak` values (`TarlaKaynak.gs`): blank/xfarm = imported; `uygulama` = drawn in the app (import never deletes these, `icAktarKorunacakSatirlar_`); `sinir` = imported but boundary edited in the app (import keeps the geometry).
 - Renames survive re-import: matching is by `kaynak_ad || ad` (`icAktarDuzeltmeleriKoru_`).
+- Crops follow the file: after a confirmation, the database replaces the `MAHSUL_PLANI_SEZONU` entries of every field the file gives a crop (second crops of that season are removed; later seasons stay). If the database call fails nothing is written. Raise the constant when a new season's plan is imported.
 - 4 fields have no crop: `gultekinin mehmet bademin arkasi`, `kavak mehmet kazanin yer`, `kavak seralilarin yer`, `Kirlar Salih Yorgancinin Yer`. Doses are not auto-filled for them (see 4.2).
 
 ## 2.4 Input import (`IceAktarGirdiler.gs`)

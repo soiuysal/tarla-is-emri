@@ -27,11 +27,6 @@ var TarlaDetay = (function () {
   function kap() { return document.getElementById('tarla-detay'); }
   function bolum(id) { return kap().querySelector('#td-' + id); }
 
-  // Hasat yili: eylulden itibaren bir sonraki yilin sezonu baslar.
-  function sezonYili(tarih) {
-    return tarih.getMonth() >= 8 ? tarih.getFullYear() + 1 : tarih.getFullYear();
-  }
-
   function haritayiKaldir() {
     if (harita) { harita.map.remove(); harita = null; }
   }
@@ -44,7 +39,7 @@ var TarlaDetay = (function () {
     kap().innerHTML = '';
   }
 
-  // secenek: { gecmisHtml(isId, cb), isDuzenle(isler, adlar, bitti), isDegisti(), mahsulDegisti(tarlaId, mahsul),
+  // secenek: { gecmisHtml(isId, cb), isDuzenle(isler, adlar, bitti), isDegisti(), mahsulDegisti(tarlaIdleri),
   //            tarlaDegisti(tarlaId), toast(metin, tur) }
   function ac(tarla, secenek) {
     haritayiKaldir();
@@ -152,7 +147,7 @@ var TarlaDetay = (function () {
 
   function gecmisCiz() {
     var el = bolum('gecmis');
-    var buYil = sezonYili(new Date());
+    var buYil = Arayuz.sezonYili(Arayuz.bugunIstanbul());
     // kayitlar[yil][sira]: ayni yil art arda ekilen urunler.
     var kayitlar = {};
     ctx.detay.gecmis.forEach(function (k) {
@@ -174,7 +169,8 @@ var TarlaDetay = (function () {
       return '<button type="button" class="td-yil' + (yil === buYil ? ' bu' : (yil > buYil ? ' plan' : '')) + '" data-yil="' + yil + '">' +
         '<span class="td-yil-no">' + yil + '</span><span class="td-yil-etiket">' + etiket + '</span>' +
         (liste.length ? liste.map(function (k) {
-          return '<strong>' + (k.sira > 1 ? '→ ' : '') + esc(k.mahsul) + '</strong>' + (k.cins ? '<span class="td-yil-cins">' + esc(k.cins) + '</span>' : '');
+          return '<strong>' + (k.sira > 1 ? '→ ' : '') + esc(k.mahsul) + '</strong>' + (k.cins ? '<span class="td-yil-cins">' + esc(k.cins) + '</span>' : '') +
+            (k.ekim_tarihi ? '<span class="td-yil-cins">ekim ' + esc(Arayuz.tarihStr(k.ekim_tarihi)) + '</span>' : '');
         }).join('') : '<span class="td-yil-ekle">+ Mahsul</span>') +
         '</button>';
     }).join('') + '</div><div id="td-yil-form"></div>';
@@ -204,7 +200,9 @@ var TarlaDetay = (function () {
     }).join('') + '</div><div class="td-izgara">' +
       '<label>' + yil + ' · ' + adi + mahsulSeciciHtml('yil', k.mahsul || '') + '</label>' +
       '<label>Çeşit (cins)<input id="td-cins" class="tc-girdi" maxlength="60" value="' + esc(k.cins || '') + '"></label>' +
-      '</div><div class="td-izgara td-tek"><label>Not<input id="td-mnot" class="tc-girdi" maxlength="200" value="' + esc(k.notlar || '') + '"></label></div>' +
+      '</div><div class="td-izgara"><label>Ekim tarihi<input type="date" id="td-ekim" class="tc-girdi" value="' +
+      esc(kayit ? (kayit.ekim_tarihi || '') : (yil === buYil ? Arayuz.bugunIstanbul() : '')) + '"></label>' +
+      '<label>Not<input id="td-mnot" class="tc-girdi" maxlength="200" value="' + esc(k.notlar || '') + '"></label></div>' +
       '<button type="button" id="td-mahsul-kaydet" class="tc-birincil">' + yil + ' ' + adi + 'ü kaydet</button>' +
       (kayit ? '<button type="button" id="td-mahsul-sil" class="td-sil td-sil-genis">' + yil + ' ' + adi + 'ü sil</button>' : '');
 
@@ -221,19 +219,24 @@ var TarlaDetay = (function () {
         notlar: el.querySelector('#td-mnot').value.trim() || null
       };
       if (!yeni.mahsul) { ctx.secenek.toast('Ürün seç.', 'hata'); return; }
+      var ekim = Arayuz.ekimTarihiKontrol(yil, el.querySelector('#td-ekim').value, Arayuz.bugunIstanbul());
+      if (!ekim.ok) { ctx.secenek.toast(ekim.hata, 'hata'); return; }
+      yeni.ekim_tarihi = ekim.tarih;
       var tarla = ctx.tarla;
       var secenek = ctx.secenek;
       kaydet(this, function () {
-        return TarlaVeri.mahsulKaydet(tarla, yeni).then(function () {
-          // Haritadaki renk ilk urundur.
-          if (yil === buYil && sira === 1) secenek.mahsulDegisti(tarla.tarla_id, yeni.mahsul);
-        });
+        // Harita yalniz veritabani kaydi basarili olursa tazelenir.
+        return TarlaVeri.mahsulKaydet(tarla, yeni).then(function () { secenek.mahsulDegisti([tarla.tarla_id]); });
       }, yil + ' ' + adi + ' kaydedildi.');
     });
     var sil = el.querySelector('#td-mahsul-sil');
     if (sil) sil.addEventListener('click', function () {
       Arayuz.onayAc(yil + ' ' + adi + ' (' + kayit.mahsul + ') silinsin mi?', function () {
-        kaydet(sil, function () { return TarlaVeri.mahsulSil(kayit.id); }, 'Kayıt silindi.');
+        var tarlaId = ctx.tarla.tarla_id;
+        var secenek = ctx.secenek;
+        kaydet(sil, function () {
+          return TarlaVeri.mahsulSil(kayit.id).then(function () { secenek.mahsulDegisti([tarlaId]); });
+        }, 'Kayıt silindi.');
       });
     });
   }

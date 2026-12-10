@@ -37,8 +37,10 @@
 - The Sheet turns a parcel list like "2-3" into a date unless the cell is plain text; a re-import or hand edit can reintroduce this.
 
 ## 3.5 Crop plan (Select mode, see 6.3)
-- Written to `tarla_mahsul_gecmisi`: at most 3 consecutive crops per year (`sira`). The 1st crop of the current season is **not** written here; it still comes from Mahsul Planı via the Sheet.
-- Before the September sowing, next year's plan must be copied into the Sheet's `mahsul` (map colours and default doses read it). Not automated yet.
+- `tarla_mahsul_gecmisi` is the only crop record: at most 3 consecutive crops per year (`sira`), each with a sowing date `ekim_tarihi`.
+- Current crop = latest sowing date that is today or earlier (Istanbul). An entry without a date is a plan. The date is required for the current season (`Arayuz.ekimTarihiKontrol`).
+- A database trigger keeps `tarlalar.mahsul` (finance) current (migration 015). The Sheet's `mahsul` (map, default doses) is a copy written by `mahsul_yenile` after every save and by a nightly trigger (`MahsulYenile.gs`, menu "Gunluk mahsul guncellemesini kur").
+- Finance uses one current crop per field; it does not split costs between consecutive crops of a season.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-yonetici-tarla-yonetimi-design.md`, `2026-12-09-tarla-detay-kisiler-sinir-design.md`, `2026-12-09-toplu-secim-ve-faaliyetler-design.md`; plan `docs/superpowers/plans/2026-12-06-yonetici-tarla-yonetimi.md`.

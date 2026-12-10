@@ -22,7 +22,9 @@ function mahsulSheetFarklari_(baslik, veri, dbSatirlari, zorunluKodlar) {
 }
 
 function veritabaniIstegi_(yol, secenek) {
-  var url = yedekOzellik_('SUPABASE_URL'), anahtar = yedekOzellik_('SUPABASE_SERVICE_KEY');
+  var url = yedekOzellik_('SUPABASE_URL');
+  var anahtar = PropertiesService.getScriptProperties().getProperty('SUPABASE_SERVICE_KEY');
+  if (!anahtar) throw new Error('Veritabani anahtari ayarlanmamis (Script Properties).');
   var istek = {
     method: secenek ? 'post' : 'get',
     headers: yedekBasliklari_(anahtar),
