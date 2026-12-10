@@ -42,6 +42,9 @@
 - "Şoförler" button at the top right opens a full-screen list: photo, name, phone (tap to call), "Kodu yenile" with confirm.
 - The new code is shown once on the card for the owner to pass on; open driver sessions stay logged in. Adding or deactivating drivers is still done in the Sheet.
 
+## Machinery screen
+- "Makineler" button at the top right; see 12.2.
+
 ## Known issues
 - `tarla-ciz.js` and `olcum.js` are manager-only but still in `index.html` and the SW precache, so drivers download them.
 - Manager writes call `Api.post` directly and are lost if offline (only `yoneticiEylemGeriAl` uses the queue).

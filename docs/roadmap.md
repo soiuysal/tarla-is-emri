@@ -34,6 +34,7 @@
 - Weather saved with each completed job (2026-12-09), see `docs/features/04-work-orders.md` 4.9. Not yet deployed or tested with a real completion.
 
 ## Planned features (specs not yet implemented)
+- Machinery (spec `2026-12-11-makine-parkuru-design.md`): slice 1 (cards, services, hours, plans, logbook; manager only) is built, see 12, not yet tried by the owner. Next: 2 machines on jobs, 3 hour questions, reminders and driver screen, 4 manuals to plans, 5 economic depreciation in finance.
 - Finance Planlama tab (plan vs actual).
 - Automate copying next year's crop plan into the Sheet before September sowing (3.5).
 
