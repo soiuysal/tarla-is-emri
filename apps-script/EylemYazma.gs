@@ -48,6 +48,7 @@ function kilitliEylem_(eylem, params, kimlik, islemId) {
     case 'tarla_ekle': return tarlaEkleIsle_(params, kimlik);
     case 'tarla_guncelle': return tarlaGuncelleIsle_(params, kimlik);
     case 'tarla_duzenle': return tarlaDuzenleIsle_(params, kimlik);
+    case 'mahsul_yenile': return mahsulYenileIsle_(params);
     case 'is_olustur': return isOlusturIsle_(params, kimlik);
     case 'is_iptal': return isIptalIsle_(params, kimlik);
     case 'is_guncelle': return isGuncelleIsle_(params, kimlik);

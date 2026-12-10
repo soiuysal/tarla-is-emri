@@ -1,0 +1,32 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { yukle } = require('./yukle.js');
+
+const g = yukle(['Sabitler.gs', 'MahsulYenile.gs', 'Api.gs']);
+const baslik = JSON.parse(JSON.stringify(g.BASLIKLAR.Tarlalar));
+const satir = (kod, mahsul) => {
+  const s = new Array(baslik.length).fill('');
+  s[baslik.indexOf('tarla_id')] = kod;
+  s[baslik.indexOf('mahsul')] = mahsul;
+  return s;
+};
+const db = (kod, mahsul, kayitli) => ({ tarla_id: kod, mahsul, tarla_mahsul_gecmisi: kayitli ? [{ id: 1 }] : [] });
+const farklar = (veri, satirlar, zorunlu) => JSON.parse(JSON.stringify(g.mahsulSheetFarklari_(baslik, veri, satirlar, zorunlu || [])));
+
+test('kaydi olan tarlada farkli urun yazilir, ayni olan yazilmaz', () => {
+  assert.deepStrictEqual(farklar([satir('T1', 'Kanola'), satir('T2', 'Buğday')], [db('T1', 'Arpa', true), db('T2', 'Buğday', true)]),
+    [{ satir: 0, mahsul: 'Arpa' }]);
+});
+
+test('kaydi olmayan tarlanin Sheet urunu korunur; bilinmeyen kod yok sayilir', () => {
+  assert.deepStrictEqual(farklar([satir('T1', 'Buğday')], [db('T1', null, false), db('T9', 'Arpa', true)]), []);
+});
+
+test('zorunlu kod: son kaydi silinen tarlanin urunu bosalir', () => {
+  assert.deepStrictEqual(farklar([satir('T1', 'Arpa')], [db('T1', null, false)], ['T1']), [{ satir: 0, mahsul: '' }]);
+});
+
+test('mahsul_yenile yalniz yonetici ve POST', () => {
+  assert.strictEqual(g.EYLEM_ROLLER.mahsul_yenile.join(), 'yonetici');
+  assert.strictEqual(g.EYLEM_YONTEM.mahsul_yenile, 'POST');
+});

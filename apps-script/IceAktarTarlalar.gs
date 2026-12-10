@@ -182,12 +182,30 @@ function tarlalariIceAktar() {
   });
   var tumSatirlar = cikacakSatirlar.concat(korunan);
 
+  // Mahsul: dosyada ne yaziyorsa o gecerli olur. Once veritabani (tek kayit),
+  // o basarisizsa hicbir sey degismez.
+  var aktarim = mahsulAktarimSatirlari_(baslik, cikacakSatirlar);
+  if (aktarim.length) {
+    var ui = SpreadsheetApp.getUi();
+    var degisen = mahsulDegisenler_(baslik, mevcutVeri, cikacakSatirlar);
+    var soru = MAHSUL_PLANI_SEZONU + ' sezonunda ' + aktarim.length + ' tarlanin urunu dosyadakiyle yazilacak. ' +
+      'Bu sezona girdiginiz diger urun kayitlari (ikinci urun) silinir.\n\n' +
+      (degisen.length ? 'Urunu degisecek tarlalar:\n' + degisen.slice(0, 30).map(function (d) {
+        return '- ' + d.ad + ': ' + (d.eski || 'bos') + ' -> ' + d.yeni;
+      }).join('\n') + (degisen.length > 30 ? '\n... ve ' + (degisen.length - 30) + ' tarla daha' : '') : 'Urunu degisecek tarla yok.') +
+      '\n\nDevam edilsin mi?';
+    if (ui.alert('Tarlalari ice aktar', soru, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+    veritabaniIstegi_('rpc/mahsul_ice_aktar', { p_sezon: MAHSUL_PLANI_SEZONU, p_satirlar: aktarim });
+  }
+
   if (mevcutSonSatir > 1) {
     tarlalarSheet.getRange(2, 1, mevcutSonSatir - 1, baslik.length).clearContent();
   }
   if (tumSatirlar.length) {
     tarlalarSheet.getRange(2, 1, tumSatirlar.length, baslik.length).setValues(tumSatirlar);
   }
+  // Sheet'teki urun veritabanindaki guncel urune esitlenir.
+  mahsulSheetiYenile_([]);
 
   var toplamAlan = tumSatirlar.reduce(function (s, r) { return s + (Number(r[alanIdx]) || 0); }, 0);
 
