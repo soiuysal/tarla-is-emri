@@ -4,7 +4,7 @@
 
 **Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
-**Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
+**Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
 ## 12.1 Data
 - The tabs are created on first use (`makineSekmeleriniGarantile_`). Column order: `BASLIKLAR`. **No price, value or amount column in any of them**; money belongs to finance only.
@@ -22,6 +22,7 @@
 - Profile photo (`makine_foto`): resized on the phone to 320 px and stored in `Makineler.foto` (≤40,000 characters, like driver photos); shown as a round avatar beside each list row (first letter if none) and large on the card. `''` removes it.
 - Ruhsat (`makine_ruhsat`): photo (resized to 2000 px) or PDF (≤5 MB) saved to the Drive folder "Makine Ruhsatları" under `TARIM_KLASOR_ID`; `Makineler.ruhsat_dosya_id` holds the file id. Shown for Traktör and Römork. Removing or replacing only changes the link; old files stay in Drive. A ruhsat carries personal data: manager only, never cached, and the folder inherits the Tarım folder's sharing.
 - Saving a new machine opens its card, so photo and ruhsat can be added at once.
+- Manuals (`makine_kilavuz`, tab `Makine_Belgeleri`): any number per machine, all kinds; PDF (≤20 MB) or page photo, saved to the Drive folder "Makine Kılavuzları" under `TARIM_KLASOR_ID`, named `Kilavuz <id> <machine> - <file name>`. "Kaldır" only hides the row (`aktif = Hayır`); the file stays. Bigger files: upload to Drive and paste the link in Düzenle (`kitapcik_dosya_id`, shown in the same section). Manager only. The folder is the intended source for later manual-to-plan extraction and a chatbot.
 - "Makineler" button left of "Şoförler"; full-screen, same container as the drivers screen. Nothing is cached on the device.
 - List grouped Traktörler / Römorklar / Ekipmanlar / Satılanlar; machine detail has Saat geçmişi, Bakım planı, Bakım defteri; Servisler as the third tab.
 - One `istemci_islem_id` per opened form, so a retry does not write twice. Manager writes are not queued offline (like other manager writes, 8.4).
@@ -56,7 +57,7 @@
 - Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.
 
 ## 12.6 Manuals and "Nasıl yapılır?"
-- Manuals live in the private Drive folder "Makine Kitapçıkları" under the Tarım folder, never in the repo. Each has a plain-text copy with `=====PAGE n=====` markers beside it, kept for a later "ask the manual" chat (not built; a paid service needs the owner's approval). Figures cut from the pages are in a subfolder.
+- Manuals are never in the repo. The card upload (12.2) saves to "Makine Kılavuzları"; the MF 5400 plain-text copies with `=====PAGE n=====` markers, and the figures cut from the pages, are in the private folder "Makine Kitapçıkları" under the Tarım folder. The text copies are for a later "ask the manual" chat (not built; a paid service needs the owner's approval).
 - Plan rows proposed from a manual carry `kaynak` "Kitapçık PDF s. N" (PDF page, not the printed chapter page) and start with `onayli = Hayır`.
 - `Bakim_Anlatimlari`: one row per plan item: `plan_id`, `gerekenler`, `adimlar`, `dikkat` (one entry per line), `sayfalar`, `resimler` (one `driveFileId|caption` per line). Written in a work session; the owner may correct it in the Sheet. Only what a manual says; dealer work is marked "Servis işi".
 - `bakim_anlatim` and `bakim_resim` are manager only. The client asks for a picture by `plan_id` and position, never by file id, so no other Drive file can be read. Nothing is cached on the device.

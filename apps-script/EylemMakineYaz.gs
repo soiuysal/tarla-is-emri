@@ -97,10 +97,53 @@ function makineRuhsatIsle_(params, kimlik) {
 }
 
 function ruhsatKlasoru_() {
+  return tarimAltKlasoru_(RUHSAT_KLASOR_ADI);
+}
+
+function tarimAltKlasoru_(ad) {
   var ustId = PropertiesService.getScriptProperties().getProperty('TARIM_KLASOR_ID');
   var ust = ustId ? DriveApp.getFolderById(ustId) : DriveApp.getRootFolder();
-  var bulunan = ust.getFoldersByName(RUHSAT_KLASOR_ADI);
-  return bulunan.hasNext() ? bulunan.next() : ust.createFolder(RUHSAT_KLASOR_ADI);
+  var bulunan = ust.getFoldersByName(ad);
+  return bulunan.hasNext() ? bulunan.next() : ust.createFolder(ad);
+}
+
+// Kilavuzlar (makine basina birden fazla). dosya gelirse eklenir, gelmezse
+// belge_id listeden kaldirilir; Drive'daki dosya silinmez.
+function makineKilavuzIsle_(params, kimlik) {
+  var dosya = String(params.dosya || '');
+  var parca = null;
+  if (dosya) {
+    if (dosya.length > KILAVUZ_EN_COK_UZUNLUK) return { ok: false, hata: 'dosya_buyuk' };
+    var bas = dosya.slice(0, 40).match(/^data:(image\/jpeg|application\/pdf);base64,/);
+    // Govde buyuk olabilir: desen yalniz yasak karakter arar.
+    var veri = bas ? dosya.slice(bas[0].length) : '';
+    if (!veri || /[^A-Za-z0-9+\/=]/.test(veri)) return { ok: false, hata: 'dosya_gecersiz' };
+    parca = { tip: bas[1], veri: veri };
+  }
+  makineSekmeleriniGarantile_();
+  var makine = kimlikleBul_(makineSatirlari_(SEKME.MAKINELER), 'makine_id', params.makine_id);
+  if (!makine) return { ok: false, hata: 'makine_bulunamadi' };
+  var belgeler = makineSatirlari_(SEKME.MAKINE_BELGELERI);
+
+  if (!parca) {
+    var eski = kimlikleBul_(belgeler, 'belge_id', params.belge_id);
+    if (!eski || eski.makine_id !== makine.makine_id) return { ok: false, hata: 'belge_bulunamadi' };
+    satirGuncelle_(SEKME.MAKINE_BELGELERI, eski.satirNo, { aktif: 'Hayır' });
+    kayitEkle_(makine.makine_id, kimlik.ad, 'makine_kilavuz', '', '', 'kaldirildi', params.istemci_islem_id);
+    return { ok: true };
+  }
+
+  var ad = metin_(params.dosya_adi).replace(/\.(pdf|jpe?g|png|heic)$/i, '').slice(0, MAKINE_METIN_EN_COK) || 'Kılavuz';
+  var blob = Utilities.newBlob(Utilities.base64Decode(parca.veri), parca.tip,
+    'Kilavuz ' + makine.makine_id + ' ' + String(makine.ad).replace(/^'/, '') + ' - ' + ad +
+    (parca.tip === 'application/pdf' ? '.pdf' : '.jpg'));
+  var dosyaId = tarimAltKlasoru_(KILAVUZ_KLASOR_ADI).createFile(blob).getId();
+  satirEkle_(SEKME.MAKINE_BELGELERI, {
+    belge_id: siradakiKimlik_('B', belgeler.map(function (b) { return b.belge_id; }), 4),
+    makine_id: makine.makine_id, ad: duzMetin_(ad), dosya_id: dosyaId, zaman: new Date(), aktif: 'Evet'
+  });
+  kayitEkle_(makine.makine_id, kimlik.ad, 'makine_kilavuz', '', '', 'eklendi', params.istemci_islem_id);
+  return { ok: true };
 }
 
 function kartAlaniYaz_(params, kimlik, eylem, kolon, deger) {

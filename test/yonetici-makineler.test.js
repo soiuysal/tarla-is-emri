@@ -411,3 +411,34 @@ test('nasil yapilir: bakim sekmesinden acilir ve oraya donulur', async () => {
   await t.tikla('← Geri');
   assert.ok(t.metinler().includes('Şimdi yapılmalı'));
 });
+
+test('kilavuz: pdf adiyla gider, 20 MB ustu gonderilmez; her turde bolum var', async () => {
+  const kabul = 'application/pdf,image/*';
+  const t = kur({ detay: Object.assign({}, DETAY, { makine: Object.assign({}, DETAY.makine, { tur: 'Ekipman' }) }) });
+  await t.ac();
+  await t.tikla('Mavi');
+  assert.ok(t.metinler().includes('Kılavuzlar'));
+  await dosyaSec(t, kabul, { type: 'application/pdf', size: 21e6, name: 'buyuk.pdf' });
+  assert.strictEqual(t.gonderilen.length, 0);
+  assert.ok(t.metinler().includes('Dosya çok büyük (en çok 20 MB). Drive’a yükleyip “Düzenle” içinden bağlantısını yapıştır.'));
+  await dosyaSec(t, kabul, { type: 'application/pdf', size: 8e6, name: 'Pulluk.pdf' });
+  const g = t.gonderilen[0];
+  assert.deepStrictEqual([g.eylem, g.dosya_adi, g.dosya], ['makine_kilavuz', 'Pulluk.pdf', 'data:application/pdf;base64,UERG']);
+});
+
+test('kilavuz baglantilari gorunur ve onayla kaldirilir', async () => {
+  const detay = Object.assign({}, DETAY, {
+    makine: Object.assign({}, DETAY.makine, { kitapcik_dosya_id: 'eski' }),
+    kilavuzlar: [{ belge_id: 'B0001', ad: 'Bakım kitabı', dosya_id: 'abc' }]
+  });
+  const t = kur({ detay });
+  await t.ac();
+  await t.tikla('Mavi');
+  const a = (metin) => hepsi(t.ekran).find((o) => o.etiket === 'a' && o.textContent === metin);
+  assert.strictEqual(a('Bakım kitabı').href, 'https://drive.google.com/file/d/abc/view');
+  assert.strictEqual(a('Kitapçığı aç').href, 'https://drive.google.com/file/d/eski/view');
+  await t.tikla('Kaldır');
+  assert.strictEqual(t.gonderilen.length, 0);
+  t.onaylar[0].evet();
+  assert.deepStrictEqual([t.gonderilen[0].eylem, t.gonderilen[0].belge_id], ['makine_kilavuz', 'B0001']);
+});

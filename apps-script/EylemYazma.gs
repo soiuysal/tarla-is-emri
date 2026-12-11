@@ -58,6 +58,7 @@ function kilitliEylem_(eylem, params, kimlik, islemId) {
     case 'makine_kaydet': return makineKaydetIsle_(params, kimlik);
     case 'makine_foto': return makineFotoIsle_(params, kimlik);
     case 'makine_ruhsat': return makineRuhsatIsle_(params, kimlik);
+    case 'makine_kilavuz': return makineKilavuzIsle_(params, kimlik);
     case 'servis_kaydet': return servisKaydetIsle_(params, kimlik);
     case 'saat_ekle': return saatEkleIsle_(params, kimlik);
     case 'saat_gecersiz': return saatGecersizIsle_(params, kimlik);

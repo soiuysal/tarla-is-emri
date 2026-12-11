@@ -104,7 +104,10 @@ function eylemMakineDetay_(params) {
   kayitlar.sort(function (a, b) { return a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : 0; });
   var tumOkumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
   var tahmini = tahminiToplam_(sonOkuma_(tumOkumalar, params.makine_id), tahminiSaatler_(tumOkumalar)[params.makine_id]);
-  return { ok: true, makine: makine, okumalar: okumalar, planlar: planlar, kayitlar: kayitlar, tahmini_saat: tahmini };
+  var kilavuzlar = makineSatirlari_(SEKME.MAKINE_BELGELERI).filter(buMakine)
+    .filter(function (b) { return b.aktif !== 'Hayır' && b.dosya_id; })
+    .map(function (b) { return { belge_id: b.belge_id, ad: String(b.ad).replace(/^'/, ''), dosya_id: b.dosya_id }; });
+  return { ok: true, makine: makine, okumalar: okumalar, planlar: planlar, kayitlar: kayitlar, tahmini_saat: tahmini, kilavuzlar: kilavuzlar };
 }
 
 // ---- "Nasil yapilir?" anlatimlari (docs/features/12-machinery.md 12.6) ----

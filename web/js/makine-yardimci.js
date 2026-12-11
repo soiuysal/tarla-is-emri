@@ -81,7 +81,9 @@ var MakineYardimci = (function () {
     metin_uzun: 'Metin çok uzun, kısalt.',
     foto_gecersiz: 'Bu fotoğraf kaydedilemedi, başka bir tane dene.',
     dosya_gecersiz: 'Dosya okunamadı. Fotoğraf ya da PDF seç.',
-    dosya_buyuk: 'Dosya çok büyük (en çok 5 MB).'
+    dosya_buyuk: 'Dosya çok büyük (en çok 5 MB).',
+    kilavuz_buyuk: 'Dosya çok büyük (en çok 20 MB). Drive’a yükleyip “Düzenle” içinden bağlantısını yapıştır.',
+    belge_bulunamadi: 'Bu kılavuz bulunamadı. Sayfayı kapatıp tekrar aç.'
   };
 
   function hataMetni(kod) {
