@@ -23,7 +23,9 @@
 - Switching driver (`Konum.cikis`) queues the delete with the leaving driver's token and clears the consent flags, so the next driver sees the explanation and chooses.
 
 ## 7.4 Display
-- Other drivers' and manager views: name + "x dk önce"; grey after 15 min, hidden after 2 h (server also drops >2 h).
+- Other drivers' and manager views: name + "x dk önce" / "x sa önce"; grey after 15 min, hidden after 2 h (server also drops >2 h). The last position stays on the map after the driver leaves the app.
+- Shown on every field map: driver Faaliyet and Tarlalarım, manager Harita and İşler. A new map must call `konumlariGuncelle`.
+- The server sends `zaman` as Istanbul time without an offset; `konumDakika` (`harita.js`) adds +03:00 so the age is right on devices in other time zones.
 - Location payload to clients: `sofor, enlem, boylam, zaman` only (no accuracy, no phone).
 
 ## Out of scope
