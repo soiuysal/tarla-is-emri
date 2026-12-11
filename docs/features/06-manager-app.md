@@ -49,6 +49,10 @@
 ## Machinery screen
 - "Makineler" button at the top right; see 12.2.
 
+## Timing panel (diagnostics)
+- Adding `&olc=1` to the URL shows a small bottom-left panel with the duration of each `Api.get` call (`api.js`, `olcKaydet`). Off by default, no data stored.
+- Use it to find which request makes tab switches slow (`durum(tumu)` is the İşler tab fetch).
+
 ## Known issues
 - `tarla-ciz.js` and `olcum.js` are manager-only but still in `index.html` and the SW precache, so drivers download them.
 - Manager writes call `Api.post` directly and are lost if offline (only `yoneticiEylemGeriAl` uses the queue).
