@@ -261,7 +261,9 @@ test('havaSatiri_: saatin degerleri Turkce ve yuvarlanmis; saat yoksa null', () 
 });
 
 test('tamamla: dokunulan saatin havasi Evrese noktasindan alinip yaziliyor; yalniz yonetici goruyor', () => {
-  const dokunma = Date.now() - 3 * 3600000; // cevrimdisi: 3 saat once basildi
+  // Cevrimdisi: 3 saat once basildi, ama gun degismeden. Sofor yalniz bugun tamamlanani
+  // gorur; sahte formatDate gunu UTC'ye gore hesaplar (aksi halde 00:00-03:00 UTC'de liste bos).
+  const dokunma = Math.max(Date.now() - 3 * 3600000, new Date().setUTCHours(0, 0, 0, 0));
   const { g, oku, isler, istekler, sayfalar } = havaKur(() => ({ kod: 200, govde: saatlik(istSaat(Math.round(dokunma / 3600000) * 3600000)) }));
   const S = { rol: 'sofor', ad: 'Hakkı' };
   const y = g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'h1', istemci_zamani: dokunma }, S);
