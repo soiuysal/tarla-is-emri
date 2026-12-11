@@ -398,3 +398,19 @@ test('kilavuz baglantilari gorunur ve onayla kaldirilir', async () => {
   t.onaylar[0].evet();
   assert.deepStrictEqual([t.gonderilen[0].eylem, t.gonderilen[0].belge_id], ['makine_kilavuz', 'B0001']);
 });
+
+test('kartta yapilan islemden sonra sayfa sifirlanmaz: ayni sayfa, ayni kaydirma yeri', async () => {
+  const detay = Object.assign({}, DETAY, { kilavuzlar: [] });
+  const t = kur({ detay });
+  await t.ac();
+  await t.tikla('Mavi');
+  const geri = t.dugme('← Geri');
+  t.ekran.scrollTop = 500;
+  detay.kilavuzlar = [{ belge_id: 'B0001', ad: 'Yeni kılavuz', dosya_id: 'abc' }];
+  await dosyaSec(t, 'application/pdf,image/*', { type: 'application/pdf', size: 1000, name: 'a.pdf' });
+  await bekle();
+  assert.ok(t.metinler().includes('Yeni kılavuz'));
+  assert.strictEqual(t.dugme('← Geri'), geri);
+  assert.strictEqual(t.ekran.scrollTop, 500);
+  assert.strictEqual(t.metinler().filter((m) => m === 'Kılavuzlar').length, 1);
+});

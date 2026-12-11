@@ -493,6 +493,22 @@ var YoneticiMakineler = (function () {
     });
   }
 
+  // Karttaki bir islemden sonra: eski icerik durur, yeni veri gelince yerinde
+  // degisir ve kaydirma yeri korunur. Veri alinamazsa sayfa bastan acilir.
+  function detayTazele(govde, makineId) {
+    var benim = gorunum;
+    Api.get('makine_detay', { makine_id: makineId }).then(function (y) {
+      if (benim !== gorunum) return;
+      if (!y.ok) throw new Error('yanit');
+      var konum = ekran.scrollTop;
+      govde.innerHTML = '';
+      detayCiz(govde, y);
+      ekran.scrollTop = konum;
+    }).catch(function () {
+      if (benim === gorunum) detayAc(makineId);
+    });
+  }
+
   function satir(kap, etiket, deger) {
     if (deger === '' || deger === undefined || deger === null) return;
     ekle(kap, 'p', 'makine-bilgi', etiket + ': ' + deger);
@@ -507,7 +523,7 @@ var YoneticiMakineler = (function () {
 
   function detayCiz(govde, y) {
     var m = y.makine;
-    var tazele = function () { detayAc(m.makine_id); };
+    var tazele = function () { detayTazele(govde, m.makine_id); };
     var kart = ekle(govde, 'section', 'ayar-bolum');
     ekle(kart, 'h3', '', m.ad);
     fotoAlani(kart, m, tazele);
