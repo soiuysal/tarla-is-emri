@@ -48,9 +48,16 @@
 - Hidden from drivers: future dates and İptal.
 - Manager: same by default, plus date filters and `tumu=1` (whole season).
 
-## 4.7 E-mail notification
-- After `tamamla`, if `Ayarlar.eposta_bildirimi = Evet`, `MailApp` sends a short mail to `yonetici_eposta`: "Ahmet — Alasdere — İlaçlama tamamlandı (14:32)".
-- No UI toggle yet; the owner edits `Ayarlar`.
+## 4.7 End-of-day report (`GunSonuRaporu.gs`)
+- No per-job e-mail (owner 2026-12-11). One summary to `yonetici_eposta` around 20:00 Europe/Istanbul; install once with Operasyon > "Gun sonu raporunu kur".
+- Sent only if a job was completed, or a still-open Başlandı / Yarım kaldı job had a status action, since the previous report. Quiet days send nothing.
+- Window comes from `Kayitlar.zaman` (server time) and Script Property `GUN_SONU_SON_RAPOR`, so a completion synced late appears in the next report. Undone actions are dropped because current job status is checked. Manager marks count.
+- HTML dashboard (`GunSonuSablon.gs`, plain text fallback): headline, four numbers, today's % by da and all-jobs % by count (İptal excluded), map, weather, drivers, completed jobs with completion weather, planned girdi totals, remaining work.
+- Map (`GunSonuGorsel.gs`): static hybrid image from the Apps Script `Maps` service, inline `cid:harita`; field boundaries go to Google. Colour per field: in progress > completed > waiting. Points are thinned to keep the URL short.
+- Weather: Open-Meteo daily, today and tomorrow, fixed Evreşe point. A map or weather error drops only that section.
+- Operasyon > "Ornek gun sonu raporu gonder": sample from the last 30 days, marker untouched.
+- No prices or costs. Manager only.
+- `Ayarlar.gun_sonu_raporu` = `Hayır` turns it off. A failed send does not move the marker.
 
 ## 4.8 History & summary (manager)
 - `gecmis`: full `Kayitlar` history of one job, shown on the manager job card.

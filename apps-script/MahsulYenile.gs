@@ -55,6 +55,8 @@ function mahsulSheetiYenile_(zorunluKodlar) {
   var farklar = mahsulSheetFarklari_(baslik, veri, dbSatirlari, zorunluKodlar || []);
   var kolon = baslik.indexOf('mahsul') + 1;
   farklar.forEach(function (f) { sheet.getRange(f.satir + 2, kolon).setValue(f.mahsul); });
+  // Kilit birakilmadan ve onay penceresi beklemeden Sheet'e islensin.
+  if (farklar.length) SpreadsheetApp.flush();
   return farklar.length;
 }
 

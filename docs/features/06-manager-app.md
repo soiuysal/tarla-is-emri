@@ -24,7 +24,7 @@
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
 - A completed job's detail (and the field detail job list) shows "Tamamlanırken hava: …" when `hava` is present (4.9).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note; "Su (lt/da)" only when every selected job is İlaçlama, blank on a group keeps each job's value) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).
-- Date filter: Tümü (default) / Bugün / Yarın / Bu hafta / Tarih seç (`tarihAraligi`, `tarihteMi`; Istanbul day). Choosing a date switches the status chip to "Hepsi" (all but İptal) and shows the summary line "Bugün: … da · tamamlanan %…" (tap: totals, per-driver done, remaining da). Batch actions on a group are available under Planlanan / Devam eden, not under Hepsi.
+- Date filter: Tümü (default) / Bugün / Yarın / Bu hafta / Tarih seç (a Başlangıç–Bitiş range; `tarihAraligi`, `tarihteMi`; Istanbul day). Choosing a date switches the status chip to "Hepsi" (all but İptal) and shows the summary line "Bugün: … da · tamamlanan %…" (tap: totals, per-driver done, remaining da). Batch actions on a group are available under Planlanan / Devam eden, not under Hepsi.
 - While this tab is open the `durum` poll also refreshes the list when something changed (`tazele`).
 - Map + list: the date, status chip and iş türü filter drive both. The map (own `_haritaOlustur()` instance) colours fields of listed jobs by status; other fields are drawn faint (no crop colour or badge); fields with only İptal jobs are grey (`harita.js` `_oncelikliRenkAdi`). It fits to the listed fields on first open and on filter change only, never on refresh.
 - Phone (<900 px): Harita | Liste switch under the filters, opens on Harita. Wide (≥900 px, `GENIS_EKRAN`): map left, 360 px list right, no switch.
@@ -52,4 +52,4 @@
 - Manager writes call `Api.post` directly and are lost if offline (only `yoneticiEylemGeriAl` uses the queue).
 - `islem_id` formats are ad hoc (`'iptal-'+id+Date.now()`, `tarlaId+'-mahsul-'+Date.now()`) instead of UUIDs.
 - `sayi` exists in `tarla-detay.js` and `yonetici-secim.js` with different behaviour.
-- E-mail notification has no toggle in the UI (see 4.7). The owner has not yet tested filters/summary/history on real Sheet data.
+- The end-of-day report has no toggle in the UI (see 4.7). The owner has not yet tested filters/summary/history on real Sheet data.

@@ -59,6 +59,13 @@ test('tarihAraligi: Bugün, Yarın, Bu hafta (Pazartesi–Pazar), seçilen gün;
   assert.strictEqual(ara('tumu'), null);
 });
 
+test('tarihAraligi: Tarih seç iki gun arasi; ters girilirse duzeltilir', () => {
+  const ara = (bas, son) => { const r = YF.tarihAraligi('sec', '2026-12-11', bas, son); return [r.baslangic, r.bitis, r.etiket]; };
+  assert.deepStrictEqual(ara('2026-12-01', '2026-12-20'), ['2026-12-01', '2026-12-20', '01.12.2026 – 20.12.2026']);
+  assert.deepStrictEqual(ara('2026-12-20', '2026-12-01'), ['2026-12-01', '2026-12-20', '01.12.2026 – 20.12.2026']);
+  assert.deepStrictEqual(ara('2026-12-05', ''), ['2026-12-05', '2026-12-05', '05.12.2026']);
+});
+
 test('tarihteMi: aralikli is her gununde gorunur, tarihsiz is yalniz Tümü’nde', () => {
   const r = YF.tarihAraligi('bugun', '2026-12-11');
   assert.ok(YF.tarihteMi({ planlanan_tarih: '2026-12-09', bitis_tarihi: '2026-12-12' }, r));

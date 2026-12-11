@@ -183,7 +183,6 @@ function tamamlaIsle_(params, kimlik) {
   // 'deger' kolonuna eski ilerleme_yuzde'yi yazariz; "geri_al" bunu okuyup
   // ilerleme_yuzde'yi dogru sekilde eski haline dondurur.
   kayitEkle_(params.is_id, kimlik.ad, 'tamamla', oncekiDurum, 'Tamamlandı', eskiYuzde || '', params.istemci_islem_id);
-  epostaBildirGonder_(row, baslik, kimlik.ad, simdi);
 
   return { ok: true };
 }
@@ -196,21 +195,6 @@ function zatenTamamYaniti_(baslik, row) {
     tamamlayan: row[baslik.indexOf('tamamlayan')],
     zaman: zamanStr_(row[baslik.indexOf('tamamlanma_zamani')], Session.getScriptTimeZone())
   };
-}
-
-function epostaBildirGonder_(row, baslik, soforAdi, zaman) {
-  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
-  if (ayarlar.eposta_bildirimi !== 'Evet' || !ayarlar.yonetici_eposta) return;
-  var tz = Session.getScriptTimeZone();
-  var tarlaAdi = row[baslik.indexOf('tarla')];
-  var isTuru = row[baslik.indexOf('is_turu')];
-  var saat = Utilities.formatDate(zaman, tz, 'HH:mm');
-  var konu = soforAdi + ' - ' + tarlaAdi + ' - ' + isTuru + ' tamamlandi (' + saat + ')';
-  try {
-    MailApp.sendEmail(ayarlar.yonetici_eposta, konu, konu);
-  } catch (err) {
-    Logger.log('Eposta gonderilemedi: ' + err.message);
-  }
 }
 
 function geriAlIsle_(params, kimlik) {

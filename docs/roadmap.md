@@ -17,7 +17,7 @@
   - [x] No price/rent/owner data in page source or network responses.
 - **Phase 4 – Manager screen & e-mail:**
   - [ ] Date filter, summary, history. Built and tested with mock data (2026-12-06); Iso has not tried it on real data.
-  - [ ] E-mail notification toggle. Sending works; no UI toggle, edited in `Ayarlar`.
+  - [ ] E-mail report toggle. Daily end-of-day report (4.7); no UI toggle, edited in `Ayarlar`.
 - **Phase 5 – Location:**
   - [ ] Explanation, toggle, own dot, other drivers, last seen. Tested with mocked geolocation/API (2026-12-06); not on real iPhone + Android with two drivers.
   - [ ] One row per driver in `Konumlar`, deleted on toggle-off. Client request verified with mock; not checked in the real Sheet.
