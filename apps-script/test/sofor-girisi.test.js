@@ -407,18 +407,19 @@ function yonKur() {
   return o;
 }
 
-test('sofor_listesi: yalniz etkin soforlerin adi, telefonu ve fotografi doner', () => {
+test('sofor_listesi: yalniz etkin soforlerin adi, telefonu, fotografi ve notu doner', () => {
   const o = yonKur();
   ayarGonder(o, 'ayar_foto', { foto: FOTO });
   o.sayfalar.Soforler.d[2][o.g.BASLIKLAR.Soforler.indexOf('telefon')] = "'+90 500";
   assert.deepStrictEqual(apiCagir(o.g, 'GET', { action: 'sofor_listesi', token: 'tokY' }), {
     ok: true,
-    soforler: [{ ad: 'A', telefon: '555 11', foto: FOTO }, { ad: 'B', telefon: '+90 500', foto: '' }]
+    soforler: [{ ad: 'A', telefon: '555 11', foto: FOTO, not: '' }, { ad: 'B', telefon: '+90 500', foto: '', not: '' }]
   });
 });
 
 test('sofor_listesi ve sofor_kod_yenile sofor tokeniyle reddedilir', () => {
   const o = yonKur();
+  ['sofor_ekle', 'sofor_guncelle'].forEach((e) => assert.strictEqual(ayarGonder(o, e, { ad: 'Zed' }, 'tokA').hata, 'yetkisiz'));
   assert.strictEqual(apiCagir(o.g, 'GET', { action: 'sofor_listesi', token: 'tokA' }).hata, 'yetkisiz');
   assert.strictEqual(ayarGonder(o, 'sofor_kod_yenile', { ad: 'B' }, 'tokA').hata, 'yetkisiz');
   assert.strictEqual(o.hucre(2, 'kod'), '1357');
@@ -442,4 +443,61 @@ test('sofor_kod_yenile: kayda kod yazilmaz; olmayan ya da pasif sofor bulunamaz'
   ['Yok', 'Eski', ''].forEach((ad) => {
     assert.strictEqual(ayarGonder(o, 'sofor_kod_yenile', { ad }, 'tokY').hata, 'sofor_bulunamadi', ad);
   });
+});
+
+// ---- Yonetici: sofor ekle / guncelle / liste ----
+
+function yonetimKur(satirlar) {
+  const k = kur(satirlar);
+  vm.runInContext("var Session = { getScriptTimeZone: function () { return 'Europe/Istanbul'; } };", k.g);
+  const B = JSON.parse(JSON.stringify(k.g.BASLIKLAR));
+  k.sayfalar.Kayitlar = sahteSayfa('Kayitlar', [B.Kayitlar]);
+  return k;
+}
+const YON = { rol: 'yonetici', ad: 'Iso' };
+const duz = (x) => JSON.parse(JSON.stringify(x));
+
+test('soforEkleIsle_: yeni sofor satiri, 4 haneli kod, aktif; token yanita girmez', () => {
+  const { g, sayfalar } = yonetimKur([]);
+  const y = duz(g.soforEkleIsle_({ ad: 'Yeni Usta', telefon: '+90 555 111 22 33', not: 'Ehliyet: C', istemci_islem_id: 'a1' }, YON));
+  assert.strictEqual(y.ok, true);
+  assert.match(y.kod, /^\d{4}$/);
+  assert.deepStrictEqual(Object.keys(y).sort(), ['kod', 'ok']);
+  const B = duz(g.BASLIKLAR).Soforler;
+  const r = sayfalar.Soforler.d[1];
+  assert.strictEqual(r[B.indexOf('ad')], 'Yeni Usta');
+  assert.strictEqual(r[B.indexOf('aktif')], 'Evet');
+  assert.strictEqual(r[B.indexOf('not')], 'Ehliyet: C');
+  assert.ok(r[B.indexOf('token')].length >= 24);
+  assert.strictEqual(sayfalar.Kayitlar.d[1][duz(g.BASLIKLAR).Kayitlar.indexOf('eylem')], 'sofor_ekle');
+});
+
+test('soforEkleIsle_: gecersiz ad, ayni ad (buyuk/kucuk harf) ve kotu telefon reddedilir', () => {
+  const { g, sayfalar } = yonetimKur([{ ad: 'Hüsnü', aktif: 'Evet' }]);
+  const hata = (p) => duz(g.soforEkleIsle_(Object.assign({ ad: 'Ali', istemci_islem_id: 'x' }, p), YON)).hata;
+  assert.strictEqual(hata({ ad: '' }), 'ad_gecersiz');
+  assert.strictEqual(hata({ ad: '=1+1' }), 'ad_gecersiz');
+  assert.strictEqual(hata({ ad: 'hüsnü' }), 'ad_kullanimda');
+  assert.strictEqual(hata({ telefon: 'abc' }), 'telefon_gecersiz');
+  assert.strictEqual(hata({ not: 'x'.repeat(301) }), 'not_cok_uzun');
+  assert.strictEqual(sayfalar.Soforler.d.length, 2); // hicbiri yazilmadi
+});
+
+test('soforGuncelleIsle_: telefon ve not degisir, ad ve token degismez', () => {
+  const { g, sayfalar } = yonetimKur([{ ad: 'Hakkı', token: 'tok-hakki', telefon: '1', aktif: 'Evet' }]);
+  const y = duz(g.soforGuncelleIsle_({ ad: 'Hakkı', telefon: '0532 000 00 00', not: '=HYPERLINK("x")', istemci_islem_id: 'g1' }, YON));
+  assert.strictEqual(y.ok, true);
+  const B = duz(g.BASLIKLAR).Soforler;
+  const r = sayfalar.Soforler.d[1];
+  assert.strictEqual(r[B.indexOf('telefon')], '0532 000 00 00');
+  assert.strictEqual(r[B.indexOf('not')], "'=HYPERLINK(\"x\")"); // formul olmaz
+  assert.strictEqual(r[B.indexOf('token')], 'tok-hakki');
+  assert.strictEqual(duz(g.soforGuncelleIsle_({ ad: 'Yok', istemci_islem_id: 'g2' }, YON)).hata, 'sofor_bulunamadi');
+});
+
+test('eylemSoforListesi_: not yoneticiye gelir; sofor profilleri ve ayarlarim not icermez', () => {
+  const { g } = yonetimKur([{ ad: 'Hakkı', token: 'tok', not: 'gizli not', aktif: 'Evet' }]);
+  assert.strictEqual(duz(g.eylemSoforListesi_()).soforler[0].not, 'gizli not');
+  assert.ok(!JSON.stringify(g.eylemSoforProfilleri_()).includes('gizli not'));
+  assert.ok(!JSON.stringify(g.eylemAyarlarim_({ token: 'tok' })).includes('gizli not'));
 });

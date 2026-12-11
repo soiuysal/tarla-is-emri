@@ -81,14 +81,15 @@ function ayarKodIsle_(params, kimlik) {
 function eylemSoforListesi_() {
   var baslik = BASLIKLAR.Soforler;
   var adIdx = baslik.indexOf('ad'), telefonIdx = baslik.indexOf('telefon'),
-    aktifIdx = baslik.indexOf('aktif'), fotoIdx = baslik.indexOf('foto');
+    aktifIdx = baslik.indexOf('aktif'), fotoIdx = baslik.indexOf('foto'), notIdx = baslik.indexOf('not');
   var soforler = [];
   sayfaSatirlari_(sablonSheetGetir_(SEKME.SOFORLER), baslik.length).forEach(function (r) {
     if (r[aktifIdx] !== 'Evet') return;
     soforler.push({
       ad: r[adIdx],
       telefon: String(r[telefonIdx]).replace(/^'/, ''),
-      foto: fotoGecerli_(r[fotoIdx]) ? r[fotoIdx] : ''
+      foto: fotoGecerli_(r[fotoIdx]) ? r[fotoIdx] : '',
+      not: String(r[notIdx]).replace(/^'/, '')
     });
   });
   return { ok: true, soforler: soforler };
@@ -100,4 +101,73 @@ function soforKodYenileIsle_(params, kimlik) {
   if (!kod) return { ok: false, hata: 'sofor_bulunamadi' };
   kayitEkle_('', kimlik.ad, 'sofor_kod_yenile', '', '', params.ad, params.istemci_islem_id);
   return { ok: true, kod: kod };
+}
+
+// ---- Yonetici: sofor ekleme ve bilgi guncelleme ----
+// Ad kimliktir (is kayitlari, konum ve giris adla baglidir); sonradan
+// degistirilmez. `not` yalniz yoneticiye gider, sofor yanitlarina girmez.
+
+var SOFOR_AD_DESENI = /^[A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû][A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû .'-]{0,39}$/;
+var SOFOR_NOT_MAX = 300;
+
+// Ortak dogrulama: telefon ve not. Hata kodu ya da temiz degerler doner.
+function soforBilgiDogrula_(params) {
+  var telefon = params.telefon === undefined ? '' : params.telefon;
+  var not = params.not === undefined ? '' : params.not;
+  if (typeof telefon !== 'string' || typeof not !== 'string') return { hata: 'eksik_parametre' };
+  telefon = telefon.trim();
+  not = not.trim();
+  if (!TELEFON_DESENI.test(telefon)) return { hata: 'telefon_gecersiz' };
+  if (not.length > SOFOR_NOT_MAX) return { hata: 'not_cok_uzun' };
+  return { telefon: telefon, not: not };
+}
+
+// yaziEylemi_ kilidi altinda. Kod yalniz yoneticiye doner, kayda yazilmaz.
+function soforEkleIsle_(params, kimlik) {
+  var ad = typeof params.ad === 'string' ? params.ad.trim() : '';
+  if (!SOFOR_AD_DESENI.test(ad)) return { ok: false, hata: 'ad_gecersiz' };
+  var bilgi = soforBilgiDogrula_(params);
+  if (bilgi.hata) return { ok: false, hata: bilgi.hata };
+
+  var sheet = sablonSheetGetir_(SEKME.SOFORLER);
+  var baslik = BASLIKLAR.Soforler;
+  var adIdx = baslik.indexOf('ad');
+  var var_ = sayfaSatirlari_(sheet, baslik.length).some(function (r) {
+    return String(r[adIdx]).toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr');
+  });
+  if (var_) return { ok: false, hata: 'ad_kullanimda' };
+
+  var kod = rastgeleKod_();
+  var satir = new Array(baslik.length).fill('');
+  satir[adIdx] = ad;
+  satir[baslik.indexOf('telefon')] = duzMetin_(bilgi.telefon);
+  satir[baslik.indexOf('token')] = rastgeleToken_(32);
+  satir[baslik.indexOf('aktif')] = 'Evet';
+  satir[baslik.indexOf('link')] = ORTAK_SOFOR_LINKI;
+  satir[baslik.indexOf('not')] = duzMetin_(bilgi.not);
+  var satirNo = sheet.getLastRow() + 1;
+  sheet.getRange(satirNo, 1, 1, baslik.length).setNumberFormat('@').setValues([satir]);
+  koduYaz_(sheet, satirNo, kod);
+  kayitEkle_('', kimlik.ad, 'sofor_ekle', '', '', ad, params.istemci_islem_id);
+  return { ok: true, kod: kod };
+}
+
+// Telefon ve notu gunceller; ad degismez.
+function soforGuncelleIsle_(params, kimlik) {
+  var ad = typeof params.ad === 'string' ? params.ad.trim() : '';
+  var bilgi = soforBilgiDogrula_(params);
+  if (bilgi.hata) return { ok: false, hata: bilgi.hata };
+  var sheet = sablonSheetGetir_(SEKME.SOFORLER);
+  var baslik = BASLIKLAR.Soforler;
+  var adIdx = baslik.indexOf('ad'), aktifIdx = baslik.indexOf('aktif');
+  var veriler = sayfaSatirlari_(sheet, baslik.length);
+  for (var i = 0; i < veriler.length; i++) {
+    if (ad && veriler[i][adIdx] === ad && veriler[i][aktifIdx] === 'Evet') {
+      soforHucresiYaz_({ sheet: sheet, satirNo: i + 2 }, 'telefon', duzMetin_(bilgi.telefon));
+      soforHucresiYaz_({ sheet: sheet, satirNo: i + 2 }, 'not', duzMetin_(bilgi.not));
+      kayitEkle_('', kimlik.ad, 'sofor_guncelle', '', '', ad, params.istemci_islem_id);
+      return { ok: true };
+    }
+  }
+  return { ok: false, hata: 'sofor_bulunamadi' };
 }

@@ -43,8 +43,10 @@
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.
 
 ## Drivers screen (`yonetici-soforler.js`, lazy)
-- "Şoförler" button at the top right opens a full-screen list: photo, name, phone (tap to call), "Kodu yenile" with confirm.
-- The new code is shown once on the card for the owner to pass on; open driver sessions stay logged in. Adding or deactivating drivers is still done in the Sheet.
+- "Şoförler" button at the top right opens a full-screen list: photo, name, phone (tap to call), the owner's private note, "Bilgileri güncelle", "Kodu yenile" with confirm.
+- "+ Yeni ekip arkadaşı" opens a form (ad, telefon, not) → `sofor_ekle`; the new 4-digit code is shown once for the owner to pass on. "Bilgileri güncelle" opens the same form inside the card with the name locked (it is the key for jobs, locations and login) → `sofor_guncelle` (telefon, not).
+- The note (max 300 chars) is manager-only: it is returned only by `sofor_listesi` and never by driver endpoints (`sofor_profilleri`, `ayarlarim`); tests cover it. No money, ID numbers or IBAN here (hard rules 1, 2, 7): those would go to the finance module.
+- Open driver sessions stay logged in after a code renewal. Deactivating a driver is still done in the Sheet (`aktif` column).
 
 ## Machinery screen
 - "Makineler" button at the top right; see 12.2.

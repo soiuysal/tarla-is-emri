@@ -37,8 +37,10 @@
 | `konum` | POST | driver | See 7.3 |
 | `ayarlarim` | GET | driver | Own name, phone, photo; see 1.8 |
 | `ayar_telefon`, `ayar_foto`, `ayar_kod` | POST | driver | Own row only; see 1.8 |
-| `sofor_listesi` | GET | manager | Active drivers: name, phone, photo |
+| `sofor_listesi` | GET | manager | Active drivers: name, phone, photo, note |
 | `sofor_kod_yenile` | POST | manager | `ad` → `{ok, kod}`; see 1.8 |
+| `sofor_ekle` | POST | manager | `ad, telefon?, not?` → `{ok, kod}`; errors `ad_gecersiz`, `ad_kullanimda`, `telefon_gecersiz`, `not_cok_uzun` |
+| `sofor_guncelle` | POST | manager | `ad` (key, not changeable), `telefon?, not?` → `{ok}`; `sofor_bulunamadi` |
 | `ozet`, `gecmis` | GET | manager | See 4.8 |
 | `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` | POST | manager | See 3.3 |
 | `tarla_isleri` | GET | manager | Reuses `eylemDurum_` serializer |

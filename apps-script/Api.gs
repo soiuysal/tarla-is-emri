@@ -18,6 +18,8 @@ var EYLEM_ROLLER = {
   ayar_kod: ['sofor'],
   sofor_listesi: ['yonetici'],
   sofor_kod_yenile: ['yonetici'],
+  sofor_ekle: ['yonetici'],
+  sofor_guncelle: ['yonetici'],
   ozet: ['yonetici'],
   gecmis: ['yonetici'],
   tarla_ekle: ['yonetici'],
@@ -54,7 +56,7 @@ var EYLEM_YONTEM = {
   tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST', mahsul_yenile: 'POST',
   sofor_profilleri: 'GET', sofor_girisi: 'POST',
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
-  sofor_listesi: 'GET', sofor_kod_yenile: 'POST',
+  sofor_listesi: 'GET', sofor_kod_yenile: 'POST', sofor_ekle: 'POST', sofor_guncelle: 'POST',
   makine_listesi: 'GET', bakim_ozet: 'GET', makine_detay: 'GET', bakim_anlatim: 'GET', bakim_resim: 'GET',
   makine_kaydet: 'POST', makine_foto: 'POST', makine_ruhsat: 'POST', makine_kilavuz: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
   bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST'

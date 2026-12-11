@@ -10,7 +10,7 @@ const oku = (g) => fs.readFileSync(path.join(__dirname, '..', 'web', g), 'utf8')
 function oge(etiket) {
   const siniflar = new Set();
   const o = {
-    etiket, children: [], style: {}, dinleyiciler: {}, textContent: '', className: '', disabled: false,
+    etiket, children: [], style: {}, dinleyiciler: {}, textContent: '', className: '', disabled: false, value: '',
     classList: { add: (s) => siniflar.add(s), remove: (s) => siniflar.delete(s), contains: (s) => siniflar.has(s) },
     setAttribute() {},
     appendChild(c) { o.children.push(c); return c; },
@@ -24,7 +24,7 @@ function oge(etiket) {
 
 const hepsi = (o) => [o].concat(...o.children.map(hepsi));
 const bekle = () => new Promise((r) => setImmediate(r));
-const IKI = { ok: true, soforler: [{ ad: 'Ali', telefon: '+90 (500) 000', foto: '' }, { ad: 'Veli', telefon: '', foto: '' }] };
+const IKI = { ok: true, soforler: [{ ad: 'Ali', telefon: '+90 (500) 000', foto: '', not: 'Ehliyet C' }, { ad: 'Veli', telefon: '', foto: '', not: '' }] };
 
 function kur({ liste, yenile } = {}) {
   const ekran = oge('div');
@@ -92,7 +92,49 @@ test('liste yuklenemezse tekrar denenebilir; bossa ne yapilacagi yazar', async (
   assert.ok(o.metinler().some((m) => m.includes('Şoförler yüklenemedi')));
   o.dugmeler('Tekrar dene')[0].click();
   await bekle();
-  assert.ok(o.metinler().some((m) => m.includes('Kayıtlı şoför yok')));
+  assert.ok(o.metinler().some((m) => m.includes('Kayıtlı ekip arkadaşı yok')));
+});
+
+// Formdaki alanlar: sirayla ad, telefon, not.
+const alanlar = (o) => hepsi(o.ekran).filter((x) => x.etiket === 'input' || x.etiket === 'textarea');
+
+test('yeni ekip arkadasi: form acilir, sofor_ekle gonderilir, kod gosterilir', async () => {
+  const o = kur();
+  await o.ac();
+  o.dugmeler('+ Yeni ekip arkadaşı')[0].click();
+  const [ad, tel, not] = alanlar(o);
+  ad.value = 'Yeni Usta'; tel.value = '0555 1'; not.value = 'Not 1';
+  o.dugmeler('Ekle')[0].click();
+  await bekle();
+  await bekle();
+  assert.deepStrictEqual(o.gonderilen(), [{ eylem: 'sofor_ekle', istemci_islem_id: 'islem-1', ad: 'Yeni Usta', telefon: '0555 1', not: 'Not 1' }]);
+  assert.ok(o.metinler().some((m) => m.includes('Kodu: 4321')));
+});
+
+test('bilgileri guncelle: ad degismez, sofor_guncelle gonderilir; notu kartta gorunur', async () => {
+  const o = kur({ yenile: () => Promise.resolve({ ok: true }) });
+  await o.ac();
+  assert.ok(o.metinler().includes('Not: Ehliyet C'));
+  o.dugmeler('Bilgileri güncelle')[0].click();
+  const [ad, tel, not] = alanlar(o);
+  assert.strictEqual(ad.readOnly, true);
+  assert.strictEqual(not.value, 'Ehliyet C');
+  tel.value = '0532 9';
+  o.dugmeler('Kaydet')[0].click();
+  await bekle();
+  await bekle(); // kayıttan sonra liste yeniden yüklenir
+  assert.deepStrictEqual(o.gonderilen(), [{ eylem: 'sofor_guncelle', istemci_islem_id: 'islem-1', ad: 'Ali', telefon: '0532 9', not: 'Ehliyet C' }]);
+  assert.ok(o.metinler().includes('Bilgiler kaydedildi.'));
+});
+
+test('kayit hatasinda Turkce mesaj yazar ve dugme yeniden acilir', async () => {
+  const o = kur({ yenile: () => Promise.resolve({ ok: false, hata: 'ad_kullanimda' }) });
+  await o.ac();
+  o.dugmeler('+ Yeni ekip arkadaşı')[0].click();
+  o.dugmeler('Ekle')[0].click();
+  await bekle();
+  assert.ok(o.metinler().includes('Bu isimde bir ekip arkadaşı zaten var.'));
+  assert.strictEqual(o.dugmeler('Ekle')[0].disabled, false);
 });
 
 test('geri donunce ekran kapanir ve numaralar sayfada kalmaz', async () => {

@@ -34,7 +34,7 @@ var BASLIKLAR = {
     'sofor_notu', 'son_guncelleme', 'tarla_id', 'bitis_tarihi', 'su_lt_da',
     'hava_durumu', 'hava_sicaklik_c', 'hava_ruzgar_kmh', 'hava_ruzgar_yonu',
     'hava_hamle_kmh', 'hava_yagis_mm', 'hava_nem_yuzde', 'planli_makineler'],
-  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto'],
+  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto', 'not'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
   Ayarlar: ['anahtar', 'deger'],
