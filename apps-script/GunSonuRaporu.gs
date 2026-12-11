@@ -48,14 +48,13 @@ function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi, birimler) {
   };
 }
 
-// E-posta panosunun sayilari. "Bugun" yuzdesi alana, "sezon" is sayisina gore.
+// E-posta panosunun sayilari. "Bugun" yuzdesi alana gore. Sezon icin yuzde yok: butun isler girilmiyor.
 function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler) {
   var da = function (liste) { return liste.reduce(function (t, i) { return t + (Number(i.alan_da) || 0); }, 0); };
   var yuzde = function (a, b) { return b ? Math.round(a * 100 / b) : 0; };
   var bitenDa = da(tamamlanan);
   var gunlukDa = bitenDa + da(suren) + da(bekleyen);
-  var gecerli = isler.filter(function (i) { return i.durum !== 'İptal'; });
-  var biten = gecerli.filter(function (i) { return i.durum === 'Tamamlandı'; });
+  var sezonBiten = isler.filter(function (i) { return i.durum === 'Tamamlandı'; }).length;
 
   var soforler = {}, girdiler = {}, kalan = {};
   tamamlanan.forEach(function (i) {
@@ -80,7 +79,7 @@ function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler) {
     tamamlanan: tamamlanan, suren: suren,
     bitenDa: yuvarla1_(bitenDa), bekleyenSayi: bekleyen.length,
     bugun: { yuzde: yuzde(bitenDa, gunlukDa), biten: yuvarla1_(bitenDa), toplam: yuvarla1_(gunlukDa) },
-    sezon: { yuzde: yuzde(biten.length, gecerli.length), biten: biten.length, toplam: gecerli.length },
+    sezonBiten: sezonBiten,
     soforler: Object.keys(soforler).map(function (ad) {
       var s = soforler[ad];
       s.saatler.sort();
