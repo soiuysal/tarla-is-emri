@@ -54,8 +54,10 @@ function eylemMakineListesi_() {
         sofor_gorebilir: s.sofor_gorebilir, not: s.not
       };
     });
+  var anlatimli = anlatimliPlanlar_();
   var yaklasanlar = bakimDurumlariOku_().map(function (x) {
     return {
+      anlatim: !!anlatimli[x.plan_id],
       makine_id: x.makine_id, tur: x.tur, plan_id: x.plan_id, ad: x.ad, durum: x.durum,
       kalan_saat: x.kalan_saat, kalan_gun: x.kalan_gun, kalan_dekar: x.kalan_dekar,
       aralik_saat: x.aralik_saat, aralik_ay: x.aralik_ay, aralik_dekar: x.aralik_dekar, bitis: x.bitis
@@ -83,8 +85,10 @@ function eylemMakineDetay_(params) {
     };
   });
   okumalar.sort(function (a, b) { return a.zaman < b.zaman ? 1 : a.zaman > b.zaman ? -1 : 0; });
+  var anlatimli = anlatimliPlanlar_();
   var planlar = makineSatirlari_(SEKME.BAKIM_PLANLARI).filter(buMakine).map(function (p) {
     return {
+      anlatim: !!anlatimli[p.plan_id],
       plan_id: p.plan_id, bakim_adi: p.bakim_adi, aralik_saat: p.aralik_saat, aralik_dekar: p.aralik_dekar,
       aralik_ay: p.aralik_ay, ilk_saat: p.ilk_saat, kaynak: p.kaynak,
       onayli: p.onayli === 'Evet', aktif: p.aktif !== 'Hayır'
@@ -101,4 +105,59 @@ function eylemMakineDetay_(params) {
   var tumOkumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
   var tahmini = tahminiToplam_(sonOkuma_(tumOkumalar, params.makine_id), tahminiSaatler_(tumOkumalar)[params.makine_id]);
   return { ok: true, makine: makine, okumalar: okumalar, planlar: planlar, kayitlar: kayitlar, tahmini_saat: tahmini };
+}
+
+// ---- "Nasil yapilir?" anlatimlari (docs/features/12-machinery.md 12.6) ----
+
+function satirlaraBol_(metin) {
+  return String(metin || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function anlatimliPlanlar_() {
+  var sonuc = {};
+  makineSatirlari_(SEKME.BAKIM_ANLATIMLARI).forEach(function (a) {
+    if (a.plan_id) sonuc[a.plan_id] = true;
+  });
+  return sonuc;
+}
+
+// -> { satir, resimler: [{ id, baslik }] } | null
+function anlatimBul_(planId) {
+  var satir = planId && makineSatirlari_(SEKME.BAKIM_ANLATIMLARI).filter(function (a) { return a.plan_id === planId; })[0];
+  if (!satir) return null;
+  var resimler = satirlaraBol_(satir.resimler).map(function (s) {
+    var i = s.indexOf('|');
+    return { id: (i < 0 ? s : s.slice(0, i)).trim(), baslik: i < 0 ? '' : s.slice(i + 1).trim() };
+  });
+  return { satir: satir, resimler: resimler };
+}
+
+function eylemBakimAnlatim_(params) {
+  makineSekmeleriniGarantile_();
+  var a = anlatimBul_(params.plan_id);
+  if (!a) return { ok: false, hata: 'anlatim_yok' };
+  var plan = makineSatirlari_(SEKME.BAKIM_PLANLARI).filter(function (p) { return p.plan_id === params.plan_id; })[0];
+  return {
+    ok: true,
+    bakim_adi: plan ? plan.bakim_adi : '',
+    gerekenler: satirlaraBol_(a.satir.gerekenler),
+    adimlar: satirlaraBol_(a.satir.adimlar),
+    dikkat: satirlaraBol_(a.satir.dikkat),
+    sayfalar: a.satir.sayfalar,
+    resimler: a.resimler.map(function (r) { return r.baslik; })
+  };
+}
+
+// Dosya kimligi istemciden alinmaz: yalniz anlatimda yazili sira numarasi okunur.
+function eylemBakimResim_(params) {
+  makineSekmeleriniGarantile_();
+  var a = anlatimBul_(params.plan_id);
+  var resim = a && /^\d{1,2}$/.test(String(params.no)) && a.resimler[Number(params.no)];
+  if (!resim) return { ok: false, hata: 'resim_yok' };
+  try {
+    var blob = DriveApp.getFileById(resim.id).getBlob();
+    return { ok: true, veri: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
+  } catch (err) {
+    return { ok: false, hata: 'resim_yok' };
+  }
 }

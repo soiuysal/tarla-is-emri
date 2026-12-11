@@ -96,7 +96,7 @@ function kur({ ayarlar = [['yonetici_eposta', 'y@ornek.test'], ['eposta_bildirim
 test('liste yaklasanlari, ozet sayiyi verir; ikisi de yalniz yoneticiye', () => {
   const { g } = kur();
   const y = d(g.eylemMakineListesi_()).yaklasanlar;
-  assert.deepStrictEqual(y, [{ makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -10, kalan_gun: null, kalan_dekar: null,
+  assert.deepStrictEqual(y, [{ anlatim: false, makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -10, kalan_gun: null, kalan_dekar: null,
     aralik_saat: 250, aralik_ay: '', aralik_dekar: '', bitis: '' }]);
   assert.deepStrictEqual(d(g.eylemBakimOzet_()), { ok: true, sayi: 1 });
   assert.deepStrictEqual(d(g.EYLEM_ROLLER.bakim_ozet), ['yonetici']);

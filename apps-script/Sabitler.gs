@@ -17,6 +17,7 @@ var SEKME = {
   BAKIM_PLANLARI: 'Bakim_Planlari',
   BAKIM_KAYITLARI: 'Bakim_Kayitlari',
   IS_MAKINELERI: 'Is_Makineleri',
+  BAKIM_ANLATIMLARI: 'Bakim_Anlatimlari',
   IS_HIZLARI: 'Is_Hizlari'
 };
 
@@ -44,6 +45,8 @@ var BASLIKLAR = {
   Saat_Okumalari: ['okuma_id', 'zaman', 'makine_id', 'saat', 'giren', 'kaynak', 'gecersiz', 'kayit_id'],
   Bakim_Planlari: ['plan_id', 'makine_id', 'bakim_adi', 'aralik_saat', 'aralik_dekar', 'aralik_ay',
     'ilk_saat', 'kaynak', 'onayli', 'aktif'],
+  // Her satir bir bakim maddesinin anlatimi; resimler: satir basina 'dosyaId|baslik'.
+  Bakim_Anlatimlari: ['plan_id', 'gerekenler', 'adimlar', 'dikkat', 'sayfalar', 'resimler'],
   Bakim_Kayitlari: ['kayit_id', 'makine_id', 'tarih', 'saat', 'plan_idler', 'yapilanlar', 'yapan', 'giren',
     'not', 'gecersiz'],
   Is_Makineleri: ['is_id', 'sofor', 'traktor_id', 'ekipman_id', 'zaman'],
@@ -81,7 +84,7 @@ var IS_TURLERI_VARSAYILAN = [
 var SU_IS_TURU = 'İlaçlama';
 
 // ---- Makine parkuru ----
-var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI, SEKME.IS_MAKINELERI, SEKME.IS_HIZLARI];
+var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI, SEKME.IS_MAKINELERI, SEKME.IS_HIZLARI, SEKME.BAKIM_ANLATIMLARI];
 var MAKINE_TURLERI = ['Traktör', 'Römork', 'Ekipman'];
 var MAKINE_DURUMLARI = ['Çalışıyor', 'Arızalı', 'Serviste', 'Satıldı'];
 var SAYAC_TURLERI = ['saat', 'dekar', 'yok'];
