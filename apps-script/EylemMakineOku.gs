@@ -21,10 +21,16 @@ function sonOkuma_(okumalar, makineId) {
   return son;
 }
 
+// Son okuma + o gunden beri yapilan isin tahmini; is yoksa null.
+function tahminiToplam_(son, ek) {
+  return son && ek ? Math.round((son.saat + ek) * 10) / 10 : null;
+}
+
 function eylemMakineListesi_() {
   makineSekmeleriniGarantile_();
   var tz = Session.getScriptTimeZone();
   var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var tahmin = tahminiSaatler_(okumalar);
   var turler = EKIPMAN_TURU_ONERILERI.slice();
   var makineler = makineSatirlari_(SEKME.MAKINELER)
     .filter(function (m) { return m.makine_id; })
@@ -36,6 +42,7 @@ function eylemMakineListesi_() {
         marka: m.marka, model: m.model, durum: m.durum, sayac: m.sayac,
         son_saat: son ? son.saat : null,
         son_saat_tarihi: son ? tarihStrYap_(son.zaman, tz) : '',
+        tahmini_saat: tahminiToplam_(son, tahmin[m.makine_id]),
         aktif: m.aktif, foto: m.foto
       };
     });
@@ -91,5 +98,7 @@ function eylemMakineDetay_(params) {
     };
   });
   kayitlar.sort(function (a, b) { return a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : 0; });
-  return { ok: true, makine: makine, okumalar: okumalar, planlar: planlar, kayitlar: kayitlar };
+  var tumOkumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var tahmini = tahminiToplam_(sonOkuma_(tumOkumalar, params.makine_id), tahminiSaatler_(tumOkumalar)[params.makine_id]);
+  return { ok: true, makine: makine, okumalar: okumalar, planlar: planlar, kayitlar: kayitlar, tahmini_saat: tahmini };
 }

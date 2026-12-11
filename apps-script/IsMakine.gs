@@ -68,10 +68,45 @@ function isMakineIsle_(params, kimlik) {
   return { ok: true };
 }
 
-// ---- Saat sorusu (12.5) ----
+// ---- Tahmini saat ve saat sorusu (12.5) ----
 
-// Soforden saati istenecek traktorler. Son okuma saat_sor_gun gunluk (ya da hic
-// yok) ise; saatli bir bakim yaklasmissa yakin_sor_gun yeter. Durum her
+// -> function (is_turu, alt_tur) -> dekar/saat (bilinmiyorsa 0). Alt turu
+// tutan satir yoksa is turunun alt_tur'u bos satiri kullanilir.
+function isHizlari_() {
+  var anahtar = function (tur, alt) { return [tur, alt].map(function (x) { return String(x || '').trim().toLocaleLowerCase('tr'); }).join('|'); };
+  var tablo = {};
+  if (SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SEKME.IS_HIZLARI)) {
+    makineSatirlari_(SEKME.IS_HIZLARI).forEach(function (r) {
+      var hiz = Number(String(r.dekar_saat).replace(',', '.'));
+      if (r.is_turu && hiz > 0) tablo[anahtar(r.is_turu, r.alt_tur)] = hiz;
+    });
+  }
+  return function (tur, alt) { return tablo[anahtar(tur, alt)] || tablo[anahtar(tur, '')] || 0; };
+}
+
+// Her traktorun son okumasindan sonra tamamladigi islerin tahmini saati
+// (dekar / is hizi). Saklanmaz. -> makine_id -> saat
+function tahminiSaatler_(okumalar) {
+  var hiz = isHizlari_();
+  var tz = Session.getScriptTimeZone();
+  var sonlar = {}, sonuc = {};
+  dekarKayitlari_().forEach(function (x) {
+    if (sonlar[x.makine_id] === undefined) {
+      var son = sonOkuma_(okumalar, x.makine_id);
+      sonlar[x.makine_id] = son ? String(zamanStr_(son.zaman, tz)) : '';
+    }
+    var h = hiz(x.is_turu, x.alt_tur);
+    // Yalniz 'yyyy-MM-dd...' bicimi karsilastirilabilir.
+    if (!sonlar[x.makine_id] || !h || !/^\d{4}-/.test(x.zaman) || x.zaman <= sonlar[x.makine_id]) return;
+    sonuc[x.makine_id] = (sonuc[x.makine_id] || 0) + x.alan / h;
+  });
+  Object.keys(sonuc).forEach(function (id) { sonuc[id] = Math.round(sonuc[id] * 10) / 10; });
+  return sonuc;
+}
+
+// Soforden saati istenecek traktorler: hic okuma yoksa; tahmini saat_sor_saat
+// kadar calistiysa; saatli bir bakima tahmini yakin_sor_saat kaldiysa (en erken
+// yakin_sor_gun sonra); ya da son okuma saat_sor_gun gunluk olduysa. Durum her
 // yenilemede cagrilir: sekmelere yazmaz.
 // -> makine_id -> { son_saat, son_saat_tarihi, bakima_kalan_saat? }
 function saatSorulari_(makineler) {
@@ -80,22 +115,31 @@ function saatSorulari_(makineler) {
   var kitap = SpreadsheetApp.getActiveSpreadsheet();
   if (!traktorler.length || !kitap.getSheetByName(SEKME.SAAT_OKUMALARI)) return sonuc;
   var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
-  var esik = { saat: Number(ayarlar.yakin_esik_saat) || 30, gun: 14, belge: 30 };
+  var sorSaat = Number(ayarlar.saat_sor_saat) || 50;
+  var sorGun = Number(ayarlar.saat_sor_gun) || 60;
+  var yakinSaat = Number(ayarlar.yakin_sor_saat) || 20;
+  var yakinGun = Number(ayarlar.yakin_sor_gun) || 7;
   var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var tahmin = tahminiSaatler_(okumalar);
   var bugun = bugunTurkiye_();
-  var yakin = {}; // makine_id -> en yakin saatli bakima kalan saat
+  var yakin = {}; // makine_id -> en yakin saatli bakima tahmini kalan saat
   bakimDurumlari_({
     makineler: traktorler, okumalar: okumalar,
     planlar: makineSatirlari_(SEKME.BAKIM_PLANLARI), kayitlar: makineSatirlari_(SEKME.BAKIM_KAYITLARI)
-  }, bugun, esik).forEach(function (x) {
-    if (x.tur !== 'bakim' || x.kalan_saat === null || x.kalan_saat > Math.min(esik.saat, x.aralik_saat / 4)) return;
-    if (yakin[x.makine_id] === undefined || x.kalan_saat < yakin[x.makine_id]) yakin[x.makine_id] = x.kalan_saat;
+  }, bugun, { saat: yakinSaat, gun: 14, belge: 30 }).forEach(function (x) {
+    // Gresleme gibi kisa aralikli maddeler icin saat sorulmaz.
+    if (x.tur !== 'bakim' || x.kalan_saat === null || x.aralik_saat < 100) return;
+    var kalan = Math.round((x.kalan_saat - (tahmin[x.makine_id] || 0)) * 10) / 10;
+    if (kalan > yakinSaat) return;
+    if (yakin[x.makine_id] === undefined || kalan < yakin[x.makine_id]) yakin[x.makine_id] = kalan;
   });
   traktorler.forEach(function (m) {
     var son = sonOkuma_(okumalar, m.makine_id);
     var yakinda = yakin[m.makine_id] !== undefined;
-    var sinir = yakinda ? Number(ayarlar.yakin_sor_gun) || 2 : Number(ayarlar.saat_sor_gun) || 7;
-    if (son && gunNo_(bugun) - gunNo_(gunYap_(son.zaman)) < sinir) return;
+    if (son) {
+      var gun = gunNo_(bugun) - gunNo_(gunYap_(son.zaman));
+      if (!((tahmin[m.makine_id] || 0) >= sorSaat || gun >= sorGun || (yakinda && gun >= yakinGun))) return;
+    }
     var s = { son_saat: son ? son.saat : null, son_saat_tarihi: son ? gunYap_(son.zaman) : '' };
     if (yakinda) s.bakima_kalan_saat = yakin[m.makine_id];
     sonuc[m.makine_id] = s;
@@ -136,7 +180,8 @@ function isMakineKullanimi_() {
 
 // Tamamlanan islerde calisilan dekar: alan, o iste makine secen soforlere esit
 // bolunur ve her birinin traktorune ve ekipmanina yazilir. Saklanmaz; is geri
-// alininca kendiliginden duzelir. -> [{ makine_id, gun, alan }]
+// alininca kendiliginden duzelir.
+// -> [{ makine_id, gun, zaman, alan, is_turu, alt_tur }]
 function dekarKayitlari_() {
   var kullanim = isMakineKullanimi_();
   var baslik = BASLIKLAR.Is_Emirleri;
@@ -147,8 +192,11 @@ function dekarKayitlari_() {
     if (!satirlar || al(r, 'durum') !== 'Tamamlandı' || !al(r, 'tamamlanma_zamani')) return;
     var pay = (Number(al(r, 'alan_da')) || 0) / satirlar.length;
     var gun = gunYap_(al(r, 'tamamlanma_zamani'));
+    var zaman = String(zamanStr_(al(r, 'tamamlanma_zamani'), Session.getScriptTimeZone())).replace(' ', 'T');
     satirlar.forEach(function (s) {
-      [s.traktor_id, s.ekipman_id].forEach(function (id) { if (id) sonuc.push({ makine_id: id, gun: gun, alan: pay }); });
+      [s.traktor_id, s.ekipman_id].forEach(function (id) {
+        if (id) sonuc.push({ makine_id: id, gun: gun, zaman: zaman, alan: pay, is_turu: al(r, 'is_turu'), alt_tur: al(r, 'alt_tur') });
+      });
     });
   });
   return sonuc;

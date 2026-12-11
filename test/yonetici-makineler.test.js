@@ -358,3 +358,12 @@ test('muayene satiri: gecikme gorunur, yeni tarih formdan girilip gonderilir', a
   await t.tikla('Kaydet');
   assert.strictEqual(t.gonderilen[0].muayene_bitis, '2028-12-06');
 });
+
+test('tahmini saat listede ve kartta gorunur', async () => {
+  const liste = Object.assign({}, LISTE, { makineler: [Object.assign({}, LISTE.makineler[0], { tahmini_saat: 1018.4 })] });
+  const o = kur({ liste, detay: Object.assign({}, DETAY, { tahmini_saat: 1018.4 }) });
+  await o.ac();
+  assert.ok(o.metinler().includes('1.000 sa · tahmini ~1.018 sa'));
+  await o.tikla('Mavi');
+  assert.ok(o.metinler().includes('Yapılan işlere göre şu an tahmini ~1.018 sa.'));
+});

@@ -46,8 +46,11 @@
 - Driver responses carry only `planli_makineler` (ids), their own `makinem`, and `makineler[{makine_id, ad, tur}]`; all absent when no listed job uses machines.
 
 ## 12.5 Hour question to drivers (`saatSorulari_`, `saatGirIsle_`, `MakineSecim.saatIste`)
-- Asked right after **Tamamlandı**, about the tractor this driver used on that job. The job is already queued; the question never blocks it. Not asked at Başladım or Yarım kaldı.
-- The server decides (`saat_sor` on the machine in `durum`, computed for drivers only): active tractor with `sayac = saat` whose latest valid reading is `saat_sor_gun` (7) or more days old, or missing; `yakin_sor_gun` (2) when an hour-based plan item is within its threshold (12.3). Both are optional Ayarlar keys. The phone keeps the flag offline.
+- Asked right after **Tamamlandı**, about the tractor this driver used on that job. The job is already queued; the question never blocks it. Not asked at Başladım or Yarım kaldı (the driver only marks Tamamlandı when leaving the field).
+- Aim: ask rarely. Estimated hours since the latest reading = for each job completed after it with this tractor, dekar share / work speed (`tahminiSaatler_`). Never stored.
+- Work speeds: tab `Is_Hizlari` (`is_turu`, `alt_tur`, `dekar_saat`), edited in the Sheet; a row with empty `alt_tur` is the default for the job type. Values were copied once from the owner's planning spreadsheet. A job type without a speed adds nothing.
+- The server decides (`saat_sor` on the machine in `durum`, drivers only), for an active tractor with `sayac = saat`: no reading yet; or estimate ≥ `saat_sor_saat` (50); or an hour-based plan item with interval ≥ 100 h has estimated `yakin_sor_saat` (20) or less left and the reading is `yakin_sor_gun` (7) days old; or the reading is `saat_sor_gun` (60) days old (road and haulage work is not in the app). All four are optional Ayarlar keys. The phone keeps the flag offline.
+- The manager sees "tahmini ~N sa" in the machine list and card. Maintenance status (12.3) still uses real readings only.
 - A phone asks once per tractor per day, whether answered or "Şimdi değil" (`tarla_saat_soruldu` in local storage). Another driver's phone may still ask the same day until a reading arrives.
 - Screen: tractor name, last reading, hours left to service when near, numeric keyboard. A smaller number is refused; a jump over 24 h per day needs a second Kaydet (`emin`).
 - Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.

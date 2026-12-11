@@ -395,7 +395,9 @@ var YoneticiMakineler = (function () {
     if (model) ekle(bilgi, 'span', 'makine-oge-model', model);
     var alt = ekle(bilgi, 'span', 'makine-alt');
     durumRozeti(alt, m.durum);
-    if (m.sayac === 'saat') ekle(alt, 'span', '', MakineYardimci.saatStr(m.son_saat));
+    if (m.sayac === 'saat') {
+      ekle(alt, 'span', '', [MakineYardimci.saatStr(m.son_saat), MakineYardimci.tahminStr(m.tahmini_saat)].filter(Boolean).join(' · '));
+    }
   }
 
   // ---- Makine formu ----
@@ -526,6 +528,7 @@ var YoneticiMakineler = (function () {
   function saatBolumu(govde, y, tazele) {
     var b = bolum(govde, 'Saat geçmişi', 'Saat gir', function () { saatFormu(y.makine); });
     if (!y.okumalar.length) ekle(b, 'p', 'ayar-not', 'Henüz saat girilmemiş.');
+    if (y.tahmini_saat) ekle(b, 'p', 'ayar-not', 'Yapılan işlere göre şu an ' + MakineYardimci.tahminStr(y.tahmini_saat) + '.');
     y.okumalar.forEach(function (o) {
       var s = ekle(b, 'div', 'makine-satir' + (o.gecersiz ? ' gecersiz' : ''));
       ekle(s, 'span', '', Arayuz.tarihStr(o.zaman.slice(0, 10)) + ' · ' + MakineYardimci.saatStr(o.saat) + ' · ' + o.giren);

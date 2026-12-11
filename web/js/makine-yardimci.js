@@ -30,6 +30,11 @@ var MakineYardimci = (function () {
     return saat === null || saat === undefined || saat === '' ? 'Saat girilmemiş' : sayi(saat) + ' sa';
   }
 
+  // Son okumadan beri yapilan islerden hesaplanan saat (sunucu).
+  function tahminStr(saat) {
+    return saat ? 'tahmini ~' + sayi(Math.round(saat)) + ' sa' : '';
+  }
+
   function planAraligiStr(plan) {
     var parca = [];
     if (plan.aralik_saat) parca.push('her ' + sayi(plan.aralik_saat) + ' saatte');
@@ -84,7 +89,7 @@ var MakineYardimci = (function () {
   }
 
   return {
-    gruplar: gruplar, durumEtiketi: durumEtiketi, saatStr: saatStr,
+    gruplar: gruplar, durumEtiketi: durumEtiketi, saatStr: saatStr, tahminStr: tahminStr,
     planAraligiStr: planAraligiStr, kalanStr: kalanStr, kitapcikUrl: kitapcikUrl, hataMetni: hataMetni
   };
 })();

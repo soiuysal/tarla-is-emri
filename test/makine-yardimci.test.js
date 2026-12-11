@@ -41,3 +41,9 @@ test('kalanStr: dekar', () => {
   assert.strictEqual(Y.kalanStr({ tur: 'bakim', kalan_saat: null, kalan_gun: 3, kalan_dekar: -280 }), '280 dekar geçti · 3 gün kaldı');
   assert.strictEqual(Y.kalanStr({ tur: 'bakim', kalan_dekar: 0 }), 'dekarı doldu');
 });
+
+test('tahminStr: tam sayiya yuvarlanir, tahmin yoksa bos', () => {
+  assert.strictEqual(Y.tahminStr(1268.4), 'tahmini ~1.268 sa');
+  assert.strictEqual(Y.tahminStr(null), '');
+  assert.strictEqual(Y.tahminStr(undefined), '');
+});

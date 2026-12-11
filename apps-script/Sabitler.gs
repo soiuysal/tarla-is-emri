@@ -16,7 +16,8 @@ var SEKME = {
   SAAT_OKUMALARI: 'Saat_Okumalari',
   BAKIM_PLANLARI: 'Bakim_Planlari',
   BAKIM_KAYITLARI: 'Bakim_Kayitlari',
-  IS_MAKINELERI: 'Is_Makineleri'
+  IS_MAKINELERI: 'Is_Makineleri',
+  IS_HIZLARI: 'Is_Hizlari'
 };
 
 var BASLIKLAR = {
@@ -45,7 +46,8 @@ var BASLIKLAR = {
     'ilk_saat', 'kaynak', 'onayli', 'aktif'],
   Bakim_Kayitlari: ['kayit_id', 'makine_id', 'tarih', 'saat', 'plan_idler', 'yapilanlar', 'yapan', 'giren',
     'not', 'gecersiz'],
-  Is_Makineleri: ['is_id', 'sofor', 'traktor_id', 'ekipman_id', 'zaman']
+  Is_Makineleri: ['is_id', 'sofor', 'traktor_id', 'ekipman_id', 'zaman'],
+  Is_Hizlari: ['is_turu', 'alt_tur', 'dekar_saat']
 };
 
 // Is_Emirleri'nde Iso'nun elle doldurdugu kolonlar disinda kalan, sistemin
@@ -79,7 +81,7 @@ var IS_TURLERI_VARSAYILAN = [
 var SU_IS_TURU = 'İlaçlama';
 
 // ---- Makine parkuru ----
-var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI, SEKME.IS_MAKINELERI];
+var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI, SEKME.IS_MAKINELERI, SEKME.IS_HIZLARI];
 var MAKINE_TURLERI = ['Traktör', 'Römork', 'Ekipman'];
 var MAKINE_DURUMLARI = ['Çalışıyor', 'Arızalı', 'Serviste', 'Satıldı'];
 var SAYAC_TURLERI = ['saat', 'dekar', 'yok'];
