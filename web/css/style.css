@@ -970,7 +970,9 @@ main {
 .yf-cipler { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
 .yf-toplam { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--metin-ikincil); margin-top: 6px; }
 .yf-suzgec { display: flex; gap: 8px; }
-.yf-ust .yf-gun { margin: 0 0 8px; }
+.yf-aralik { display: flex; gap: 8px; max-width: 420px; margin-bottom: 8px; }
+.yf-aralik label { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--metin-ikincil); }
+.yf-aralik .tc-girdi { width: 100%; margin: 2px 0 0; }
 .yf-ust .yf-ozet-satir { width: calc(100% + 28px); margin: 0 -14px 8px; }
 .yf-suzgec > select { flex: 1; min-width: 0; margin: 0; }
 .yf-indir { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--marka); border-radius: 8px; background: var(--zemin); color: var(--marka); font-weight: 700; font-size: 14px; }

@@ -35,3 +35,18 @@ test('yalniz tarihli kaydi olan tarla "kayitli" sayilir (plan tek basina Sheet\'
   const kod = require('fs').readFileSync(require('path').join(__dirname, '..', 'MahsulYenile.gs'), 'utf8');
   assert.ok(kod.includes('tarla_mahsul_gecmisi.ekim_tarihi=not.is.null'));
 });
+
+test('Sheet\'e yazilan mahsul kilit birakilmadan ve pencere acilmadan islenir', () => {
+  const yazilan = [];
+  const g2 = require('./yukle.js').yukle(['Sabitler.gs', 'MahsulYenile.gs']);
+  const baslik = g2.BASLIKLAR.Tarlalar;
+  const satirVeri = baslik.map((k) => (k === 'tarla_id' ? 'T1' : k === 'mahsul' ? 'Kanola' : ''));
+  g2.veritabaniIstegi_ = (yol) => (yol.indexOf('rpc/') === 0 ? null : [{ tarla_id: 'T1', mahsul: 'Arpa', tarla_mahsul_gecmisi: [{ id: 1 }] }]);
+  g2.sablonSheetGetir_ = () => ({
+    getLastRow: () => 2,
+    getRange: () => ({ getValues: () => [satirVeri], setValue: (v) => yazilan.push(v) })
+  });
+  g2.SpreadsheetApp = { flush: () => yazilan.push('flush') };
+  assert.strictEqual(g2.mahsulSheetiYenile_([]), 1);
+  assert.deepStrictEqual(yazilan, ['Arpa', 'flush']);
+});
