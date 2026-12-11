@@ -53,7 +53,8 @@
 - Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.
 
 ## Known issues
-- Machines on jobs (12.4) and the hour question (12.5) not yet tried on a phone or against the real Sheet.
+- The hour question (12.5) has not yet been seen by a driver: until 2026-12-11 no job had a machine. That day all existing İlaçlama jobs were set to the MF tractor by editing the Sheet.
+- New jobs get no machine by default; one without a tractor never asks the hour.
 - Jobs created or edited in the Sheet cannot plan machines there; use the app.
 - Not yet tried by the owner against the real Sheet.
 - Photo and ruhsat upload are covered by tests with a fake Drive and image reader only; not yet tried in a browser or against the real Drive.
