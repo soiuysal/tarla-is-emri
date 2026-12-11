@@ -725,6 +725,10 @@ var Uygulama = (function () {
   function yoneticiMakinelerBagla() {
     var buton = document.getElementById('makineler-buton');
     buton.classList.remove('gizli');
+    // Yaklasan / zamani gelen bakim sayisi; alinamazsa dugme sayisiz kalir.
+    Api.get('bakim_ozet').then(function (y) {
+      if (y.ok && y.sayi) buton.setAttribute('data-sayi', y.sayi);
+    }).catch(function () {});
     buton.addEventListener('click', function () {
       betikYukle('js/makine-yardimci.js').then(function () { return betikYukle('js/yonetici-makineler.js'); }).then(function () {
         YoneticiMakineler.ac();

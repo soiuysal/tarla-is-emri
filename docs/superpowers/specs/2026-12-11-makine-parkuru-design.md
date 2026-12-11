@@ -128,6 +128,7 @@ Hard rule 4 says phone numbers never go to drivers. **Exception:** a service con
 - Finance UI: a "Makineler" tab in `finans.html`: value entries per machine, depreciation per season, cost per hour, maintenance spend from tagged purchase lines.
 
 ## Delivery order (each slice has its own acceptance check before the next)
+Change (owner, 2026-12-11): the manager's "Bakım" tab, badge and due e-mails from slice 3 are built before slice 2, without `Bakim_Gorevleri`; see 12.3.
 1. **Machine cards, services, logbook, plans (manager only).** Tabs + manager screen + whitelist-free (nothing to drivers yet). Accept: the owner enters the fleet and one service history.
 2. **Machines on jobs.** Planning picker, driver choice at start, `Is_Makineleri`, dekar counters. Accept: a job with 2 tractors and 2 implements, two drivers each choose, dekar split equally; a job without machines behaves exactly as before.
 3. **Hours, due rules, tasks, e-mail, driver Makineler screen** (hours, logbook, fault, call service). Accept: a tractor near 250 h gets asked every 2 days, otherwise weekly; Yaklaşıyor/Geldi mails arrive once; a driver logbook entry resets the counter; service phone shows only when marked; whitelist test passes.

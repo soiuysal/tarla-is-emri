@@ -47,7 +47,14 @@ function eylemMakineListesi_() {
         sofor_gorebilir: s.sofor_gorebilir, not: s.not
       };
     });
-  return { ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler };
+  var yaklasanlar = bakimDurumlariOku_().map(function (x) {
+    return {
+      makine_id: x.makine_id, tur: x.tur, plan_id: x.plan_id, ad: x.ad, durum: x.durum,
+      kalan_saat: x.kalan_saat, kalan_gun: x.kalan_gun,
+      aralik_saat: x.aralik_saat, aralik_ay: x.aralik_ay, bitis: x.bitis
+    };
+  });
+  return { ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler, yaklasanlar: yaklasanlar };
 }
 
 function eylemMakineDetay_(params) {

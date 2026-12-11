@@ -4,7 +4,7 @@
 
 **Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/yonetici-makineler.test.js`.
 
-**Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
+**Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
 ## 12.1 Data
 - The tabs are created on first use (`makineSekmeleriniGarantile_`). Column order: `BASLIKLAR`. **No price, value or amount column in any of them**; money belongs to finance only.
@@ -18,13 +18,21 @@
 - `kitapcik_dosya_id` is the Drive file id taken from a pasted share link; it lives only in the Sheet.
 
 ## 12.2 Manager screen
-- Profile photo (`makine_foto`): resized on the phone to 320 px and stored in `Makineler.foto` (≤40,000 characters, like driver photos); shown on the list and the card. `''` removes it.
+- Profile photo (`makine_foto`): resized on the phone to 320 px and stored in `Makineler.foto` (≤40,000 characters, like driver photos); shown as a round avatar beside each list row (first letter if none) and large on the card. `''` removes it.
 - Ruhsat (`makine_ruhsat`): photo (resized to 2000 px) or PDF (≤5 MB) saved to the Drive folder "Makine Ruhsatları" under `TARIM_KLASOR_ID`; `Makineler.ruhsat_dosya_id` holds the file id. Shown for Traktör and Römork. Removing or replacing only changes the link; old files stay in Drive. A ruhsat carries personal data: manager only, never cached, and the folder inherits the Tarım folder's sharing.
 - Saving a new machine opens its card, so photo and ruhsat can be added at once.
 - "Makineler" button left of "Şoförler"; full-screen, same container as the drivers screen. Nothing is cached on the device.
-- List grouped Traktörler / Römorklar / Ekipmanlar / Satılanlar; machine detail has Saat geçmişi, Bakım planı, Bakım defteri; separate Servisler list.
+- List grouped Traktörler / Römorklar / Ekipmanlar / Satılanlar; machine detail has Saat geçmişi, Bakım planı, Bakım defteri; Servisler as the third tab.
 - One `istemci_islem_id` per opened form, so a retry does not write twice. Manager writes are not queued offline (like other manager writes, 8.4).
 - `Servisler.sofor_gorebilir` is stored but not yet used. It is the agreed exception to "phones never go to drivers" (owner 2026-12-11) and takes effect with the driver Makineler screen; update hard rule 4 then.
+
+## 12.3 Upcoming maintenance (`BakimDurumu.gs`)
+- Covers approved, active plan items with an hour or month interval, plus insurance and warranty dates, for machines that are active and not sold. Dekar intervals are not computed until jobs record machines.
+- Hours left count from the latest valid logbook entry covering the item (its hours, else the reading of that day); never done: from the first reading, or to `ilk_saat` if the first reading was below it. Months count from that entry, else from the first reading. Nothing to count from → "Bilgi eksik".
+- State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired insurance stays; expired warranty drops.
+- UI: "Bakım" tab in the Makineler screen (opens first when something is due or near). Each row is a job to do: what, which machine, why it is listed, how often; groups Şimdi yapılmalı / Yakında / Daha sonra (collapsed) / Bilgi eksik. "Yapıldı, kaydet" opens the logbook form with that item ticked; sigorta rows open the machine form. A red count on the top button (`bakim_ozet`, once at app start, refreshed when the screen is used).
+- E-mail: `bakimUyarisiGonder`, daily at 07:00 after the owner runs the Sheet menu "Gunluk bakim uyarisini kur" once. One mail with the newly approaching/due items to `yonetici_eposta` if `eposta_bildirimi` is Evet; sent keys in Script Property `BAKIM_BILDIRILEN`, so each item mails once per state and service cycle.
+- Not built (later): booked service dates / task rows, driver hour questions and driver screen.
 
 ## Known issues
 - Not yet tried by the owner against the real Sheet.

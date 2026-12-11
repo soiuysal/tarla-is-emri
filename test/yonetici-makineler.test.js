@@ -12,7 +12,9 @@ function oge(etiket) {
   const o = {
     etiket, children: [], style: {}, dinleyiciler: {}, textContent: '', className: '', disabled: false, value: '', checked: false,
     classList: { add: (s) => siniflar.add(s), remove: (s) => siniflar.delete(s), contains: (s) => siniflar.has(s) },
-    setAttribute() {},
+    nitelikler: {},
+    setAttribute(k, v) { o.nitelikler[k] = String(v); },
+    removeAttribute(k) { delete o.nitelikler[k]; },
     appendChild(c) { o.children.push(c); return c; },
     addEventListener(t, f) { o.dinleyiciler[t] = f; },
     click() { if (!o.disabled && o.dinleyiciler.click) o.dinleyiciler.click(); },
@@ -43,6 +45,7 @@ const DETAY = {
 
 function kur({ liste = LISTE, detay = DETAY, post } = {}) {
   const ekran = oge('div');
+  const ustButon = oge('button');
   const onaylar = [];
   const gonderilen = [];
   let no = 0;
@@ -51,7 +54,7 @@ function kur({ liste = LISTE, detay = DETAY, post } = {}) {
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     Image: class { set src(v) { this.naturalWidth = 4000; this.naturalHeight = 3000; setImmediate(() => this.onload()); } },
     FileReader: class { readAsDataURL(d) { this.result = 'data:' + d.type + ';base64,UERG'; setImmediate(() => this.onload()); } },
-    document: { createElement: oge, getElementById: () => ekran },
+    document: { createElement: oge, getElementById: (id) => (id === 'makineler-buton' ? ustButon : ekran) },
     Arayuz: {
       onayAc: (mesaj, evet) => onaylar.push({ mesaj, evet }),
       toastGoster: () => {},
@@ -68,10 +71,10 @@ function kur({ liste = LISTE, detay = DETAY, post } = {}) {
   });
   ['js/makine-yardimci.js', 'js/yonetici-makineler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
   const metinler = () => hepsi(ekran).map((o) => o.textContent).filter(Boolean);
-  const dugme = (metin) => hepsi(ekran).find((o) => o.etiket === 'button' && o.textContent === metin);
+  const dugme = (metin) => hepsi(ekran).find((o) => o.etiket === 'button' && hepsi(o).some((x) => x.textContent === metin));
   const alan = (etiket) => hepsi(ekran).find((o) => o.etiket === 'label' && o.textContent === etiket).children[0];
   const tikla = async (metin) => { dugme(metin).click(); await bekle(); };
-  return { ctx, ekran, onaylar, gonderilen, metinler, dugme, alan, tikla, ac: async () => { ctx.YoneticiMakineler.ac(); await bekle(); } };
+  return { ctx, ekran, ustButon, onaylar, gonderilen, metinler, dugme, alan, tikla, ac: async () => { ctx.YoneticiMakineler.ac(); await bekle(); } };
 }
 
 test('liste gruplari ve bos durum', async () => {
@@ -247,4 +250,99 @@ test('ruhsat baglantisi gorunur; ekipmanda ruhsat bolumu yok', async () => {
   await ekipman.ac();
   await ekipman.tikla('Mavi');
   assert.ok(!ekipman.metinler().includes('Ruhsat'));
+});
+
+test('liste satiri: solda foto ya da bas harf, sagda bilgiler; satirin tamami dokunulur', async () => {
+  const foto = 'data:image/jpeg;base64,AAAA';
+  const liste = Object.assign({}, LISTE, { makineler: [
+    Object.assign({}, LISTE.makineler[0], { foto }),
+    Object.assign({}, LISTE.makineler[0], { makine_id: 'M002', ad: 'ince pulluk', tur: 'Ekipman', sayac: 'dekar', foto: '' })
+  ] });
+  const t = kur({ liste });
+  await t.ac();
+  const satirlar = hepsi(t.ekran).filter((o) => o.etiket === 'button' && o.className.includes('makine-oge'));
+  assert.strictEqual(satirlar.length, 2);
+  assert.strictEqual(satirlar[0].children[0].etiket, 'img');
+  assert.strictEqual(satirlar[0].children[0].src, foto);
+  assert.strictEqual(satirlar[1].children[0].textContent, 'İ');
+  assert.ok(hepsi(satirlar[0].children[1]).some((o) => o.textContent === '1.000 sa'));
+  satirlar[0].click();
+  await bekle();
+  assert.ok(t.dugme('Düzenle'));
+});
+
+const YAKLASAN = [
+  { makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -12, kalan_gun: null, aralik_saat: 250, aralik_ay: '', bitis: '' },
+  { makine_id: 'M001', tur: 'sigorta', plan_id: '', ad: 'Sigorta', durum: 'yaklasiyor', kalan_saat: null, kalan_gun: 18, bitis: '2026-12-29' },
+  { makine_id: 'M001', tur: 'bakim', plan_id: 'P0002', ad: 'Hidrolik', durum: 'sonra', kalan_saat: 150, kalan_gun: 90, aralik_saat: 500, aralik_ay: 12, bitis: '' },
+  { makine_id: 'M001', tur: 'bakim', plan_id: 'P0003', ad: 'Gres', durum: 'bilinmiyor', kalan_saat: null, kalan_gun: null, aralik_saat: '', aralik_ay: 3, bitis: '' }
+];
+const BAKIMLI = Object.assign({}, LISTE, { yaklasanlar: YAKLASAN });
+const PLANLI = Object.assign({}, DETAY, { planlar: [
+  { plan_id: 'P0001', bakim_adi: 'Motor yağı', aralik_saat: 250, onayli: true, aktif: true },
+  { plan_id: 'P0002', bakim_adi: 'Hidrolik', aralik_saat: 500, onayli: true, aktif: true }
+] });
+
+test('bakim sekmesi: her satir yapilacak is; basliklar, nedeni ve rozet', async () => {
+  const t = kur({ liste: BAKIMLI });
+  await t.ac();
+  ['Bakım (2)', 'Şimdi yapılmalı', 'Yakında', 'Bilgi eksik', 'Motor yağı', 'Mavi', '12 saat gecikti', 'Her 250 saatte',
+    'Sigorta yenilenecek', '18 gün kaldı (2026-12-29)', 'Bu bakımı en son ne zaman yaptırdın? Gir.'].forEach((m) => assert.ok(t.metinler().includes(m), m));
+  assert.strictEqual(t.ustButon.nitelikler['data-sayi'], '2');
+  // Daha sonrakiler kapali gelir.
+  assert.ok(!t.metinler().includes('Hidrolik'));
+  await t.tikla('Daha sonra (1) ▸');
+  assert.ok(t.metinler().includes('Hidrolik'));
+  assert.ok(t.metinler().includes('150 saat kaldı · 90 gün kaldı'));
+  await t.tikla('Motor yağı');
+  assert.ok(t.dugme('Düzenle'));
+  await t.tikla('← Geri');
+  assert.ok(t.metinler().includes('Şimdi yapılmalı'));
+});
+
+test('yapildi kaydet: bakim formu o madde isaretli acilir, kaydedince Bakim sekmesine doner', async () => {
+  const t = kur({ liste: BAKIMLI, detay: PLANLI });
+  await t.ac();
+  await t.tikla('Yapıldı, kaydet');
+  const kutular = hepsi(t.ekran).filter((o) => o.type === 'checkbox');
+  assert.deepStrictEqual(kutular.map((k) => k.checked), [true, false]);
+  await t.tikla('Kaydet');
+  assert.strictEqual(t.gonderilen[0].eylem, 'bakim_kaydi_ekle');
+  assert.deepStrictEqual(Array.from(t.gonderilen[0].plan_idler), ['P0001']);
+  assert.ok(t.metinler().includes('Şimdi yapılmalı'));
+});
+
+test('sigorta satirindan yeni tarih girilir', async () => {
+  const t = kur({ liste: BAKIMLI });
+  await t.ac();
+  await t.tikla('Yeni tarihi gir');
+  assert.ok(t.alan('Sigorta bitişi'));
+});
+
+test('sekmeler arasi gecis secimi hatirlar; acil yoksa makine listesi acilir', async () => {
+  const t = kur({ liste: BAKIMLI });
+  await t.ac();
+  await t.tikla('Makineler');
+  assert.ok(t.metinler().includes('Traktörler'));
+  await t.tikla('Mavi');
+  await t.tikla('← Geri');
+  assert.ok(t.metinler().includes('Traktörler'));
+
+  const sakin = kur({ liste: Object.assign({}, LISTE, { yaklasanlar: [] }) });
+  await sakin.ac();
+  assert.ok(sakin.metinler().includes('Traktörler'));
+  assert.ok(!('data-sayi' in sakin.ustButon.nitelikler));
+  await sakin.tikla('Bakım');
+  assert.ok(sakin.metinler().includes('Şimdi ya da yakında yapılacak bir şey yok.'));
+});
+
+test('servisler ucuncu sekme: bakim acikken de gorunur, formdan oraya donulur', async () => {
+  const t = kur({ liste: Object.assign({}, LISTE, { yaklasanlar: YAKLASAN }) });
+  await t.ac();
+  await t.tikla('Servisler');
+  assert.ok(t.metinler().includes('Usta A'));
+  assert.ok(t.dugme('Bakım (2)'));
+  await t.tikla('Servis ekle');
+  await t.tikla('← Geri');
+  assert.ok(t.metinler().includes('Usta A'));
 });

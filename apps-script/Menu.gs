@@ -7,6 +7,7 @@ function onOpen() {
     .addItem('Girdileri ice aktar / guncelle', 'girdileriIceAktar')
     .addItem('Is emirlerine tarla kodu yaz', 'isEmriKodlariniYazMenu')
     .addItem('Gunluk mahsul guncellemesini kur', 'gunlukMahsulKur')
+    .addItem('Gunluk bakim uyarisini kur', 'bakimUyarisiKur')
     .addSeparator()
     .addItem('Yeni sofor ekle', 'yeniSoforEkle')
     .addItem('Sofor kodunu yenile', 'soforKoduYenile')

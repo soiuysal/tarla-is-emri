@@ -6,6 +6,8 @@ var YoneticiMakineler = (function () {
   var ekran = null;
   var veri = null; // son makine_listesi yaniti
   var gorunum = 0; // ekran degistiyse gec gelen yanit yok sayilir
+  var sekme = ''; // 'bakim' | 'makine' | 'servis'; bos: acil varsa Bakim
+  var sonraAcik = false; // "Daha sonra" grubu
 
   // ---- Kucuk DOM yardimcilari ----
 
@@ -257,16 +259,126 @@ var YoneticiMakineler = (function () {
     var govde = sayfa('Makineler', kapat);
     yukle(govde, 'makine_listesi', undefined, 'Makineler yüklenemedi. İnternet bağlantını kontrol et.', function (yanit) {
       veri = yanit;
-      var ust = ekle(govde, 'div', 'buton-grup');
-      dugme(ust, 'buton-birincil', 'Makine ekle', function () { makineFormu(null); });
-      dugme(ust, 'buton-ikincil', 'Servisler', servislerAc);
-      var gruplar = MakineYardimci.gruplar(yanit.makineler);
-      if (!gruplar.length) ekle(govde, 'p', 'ayar-mesaj', 'Henüz makine yok. “Makine ekle” ile başla.');
-      gruplar.forEach(function (g) {
-        ekle(govde, 'h3', 'makine-grup', g.baslik);
-        g.makineler.forEach(function (m) { listeSatiri(govde, m); });
+      listeCiz(govde);
+    });
+  }
+
+  function acilSayisi() {
+    return (veri.yaklasanlar || []).filter(function (x) { return x.durum === 'geldi' || x.durum === 'yaklasiyor'; }).length;
+  }
+
+  // Ust cubuktaki kirmizi sayi.
+  function rozet(sayi) {
+    var buton = document.getElementById('makineler-buton');
+    if (!buton) return;
+    if (sayi) buton.setAttribute('data-sayi', sayi);
+    else buton.removeAttribute('data-sayi');
+  }
+
+  function listeCiz(govde) {
+    govde.innerHTML = '';
+    var acil = acilSayisi();
+    rozet(acil);
+    var secili = sekme || (acil ? 'bakim' : 'makine');
+    var sekmeler = ekle(govde, 'div', 'buton-grup makine-sekmeler');
+    [['bakim', acil ? 'Bakım (' + acil + ')' : 'Bakım'], ['makine', 'Makineler'], ['servis', 'Servisler']].forEach(function (x) {
+      dugme(sekmeler, x[0] === secili ? 'buton-birincil' : 'buton-ikincil', x[1], function () {
+        sekme = x[0];
+        listeCiz(govde);
       });
     });
+    if (secili === 'bakim') bakimCiz(govde);
+    else if (secili === 'servis') servisCiz(govde);
+    else makineCiz(govde);
+  }
+
+  function makineCiz(govde) {
+    dugme(govde, 'buton-birincil', 'Makine ekle', function () { makineFormu(null); });
+    var gruplar = MakineYardimci.gruplar(veri.makineler);
+    if (!gruplar.length) ekle(govde, 'p', 'ayar-mesaj', 'Henüz makine yok. “Makine ekle” ile başla.');
+    gruplar.forEach(function (g) {
+      ekle(govde, 'h3', 'makine-grup', g.baslik);
+      g.makineler.forEach(function (m) { listeSatiri(govde, m); });
+    });
+  }
+
+  // ---- Bakim sekmesi: her satir yapilacak bir is ----
+
+  var ROZET_SINIFI = { geldi: 'renk-yapilacak', yaklasiyor: 'renk-devam', sonra: 'renk-soluk', bilinmiyor: 'renk-soluk' };
+
+  function bakimCiz(govde) {
+    var isler = veri.yaklasanlar || [];
+    var grup = function (durum) { return isler.filter(function (x) { return x.durum === durum; }); };
+    if (!acilSayisi()) ekle(govde, 'p', 'ayar-mesaj', 'Şimdi ya da yakında yapılacak bir şey yok.');
+    var ciz = function (baslik, liste) {
+      if (!liste.length) return;
+      if (baslik) ekle(govde, 'h3', 'makine-grup', baslik);
+      liste.forEach(function (x) { isSatiri(govde, x); });
+    };
+    ciz('Şimdi yapılmalı', grup('geldi'));
+    ciz('Yakında', grup('yaklasiyor'));
+    var sonra = grup('sonra');
+    if (sonra.length) {
+      dugme(govde, 'buton-ikincil', 'Daha sonra (' + sonra.length + ') ' + (sonraAcik ? '▾' : '▸'), function () {
+        sonraAcik = !sonraAcik;
+        listeCiz(govde);
+      });
+      if (sonraAcik) ciz('', sonra);
+    }
+    ciz('Bilgi eksik', grup('bilinmiyor'));
+    ekle(govde, 'p', 'ayar-not', 'Burada bakım planındaki işler ile sigorta ve garanti tarihleri görünür.');
+  }
+
+  function isBasligi(x) {
+    if (x.tur === 'sigorta') return 'Sigorta yenilenecek';
+    if (x.tur === 'garanti') return x.durum === 'sonra' ? 'Garanti' : 'Garanti bitiyor';
+    return x.ad;
+  }
+
+  function isSatiri(govde, x) {
+    var m = veri.makineler.filter(function (y) { return y.makine_id === x.makine_id; })[0];
+    if (!m) return;
+    var kart = ekle(govde, 'section', 'ayar-bolum makine-is');
+    var bilgi = satirIskeleti(kart, m);
+    ekle(bilgi, 'span', 'makine-oge-ad', isBasligi(x));
+    ekle(bilgi, 'span', 'makine-oge-model', m.ad);
+    var neden = MakineYardimci.kalanStr(x);
+    if (x.bitis) neden += ' (' + Arayuz.tarihStr(x.bitis) + ')';
+    if (x.durum === 'bilinmiyor') ekle(bilgi, 'span', 'makine-oge-model', neden);
+    else ekle(ekle(bilgi, 'span', 'makine-alt'), 'span', 'durum-etiket ' + ROZET_SINIFI[x.durum], neden);
+    var aralik = x.tur === 'bakim' ? MakineYardimci.planAraligiStr(x) : '';
+    if (aralik) ekle(bilgi, 'span', 'makine-oge-model', aralik);
+    var oncelikli = x.durum === 'geldi' ? 'buton-birincil' : 'buton-ikincil';
+    if (x.tur === 'bakim') {
+      dugme(kart, oncelikli, x.durum === 'bilinmiyor' ? 'Son bakımı gir' : 'Yapıldı, kaydet', function () { bakimKaydet(x); });
+    } else if (x.tur === 'sigorta') {
+      dugme(kart, oncelikli, 'Yeni tarihi gir', function () { sigortaTarihi(x.makine_id); });
+    }
+  }
+
+  function kartiGetir(makineId, tamam) {
+    sekme = 'bakim';
+    var govde = sayfa('Makine', listeAc);
+    yukle(govde, 'makine_detay', { makine_id: makineId }, 'Makine yüklenemedi. İnternet bağlantını kontrol et.', tamam);
+  }
+
+  // Bakim formu o madde isaretli acilir; kaydedince listeye donulur.
+  function bakimKaydet(x) {
+    kartiGetir(x.makine_id, function (y) { bakimFormu(y, x.plan_id, listeAc); });
+  }
+
+  function sigortaTarihi(makineId) {
+    kartiGetir(makineId, function (y) { makineFormu(y.makine); });
+  }
+
+  // Dokunulunca makinenin kartini acan satir; solda fotograf, sagda bilgi alani.
+  function satirIskeleti(govde, m) {
+    var satirDugmesi = ekle(govde, 'button', 'makine-oge');
+    satirDugmesi.type = 'button';
+    satirDugmesi.addEventListener('click', function () { detayAc(m.makine_id); });
+    if (m.foto) gorselEkle(satirDugmesi, 'makine-avatar', m.foto);
+    else ekle(satirDugmesi, 'span', 'makine-avatar', String(m.ad).charAt(0).toLocaleUpperCase('tr'));
+    return ekle(satirDugmesi, 'span', 'makine-oge-bilgi');
   }
 
   function durumRozeti(kap, durum) {
@@ -274,13 +386,13 @@ var YoneticiMakineler = (function () {
     ekle(kap, 'span', 'durum-etiket ' + e.sinif, e.metin);
   }
 
+  // Rehber gibi sik liste: solda profil fotografi (yoksa bas harf), sagda bilgiler.
   function listeSatiri(govde, m) {
-    var kart = ekle(govde, 'section', 'ayar-bolum');
-    if (m.foto) gorselEkle(kart, 'makine-kucuk-foto', m.foto);
-    dugme(kart, 'buton-ikincil makine-ad', m.ad, function () { detayAc(m.makine_id); });
-    var alt = ekle(kart, 'div', 'makine-alt');
+    var bilgi = satirIskeleti(govde, m);
+    ekle(bilgi, 'span', 'makine-oge-ad', m.ad);
     var model = [m.marka, m.model].filter(Boolean).join(' ') || m.ekipman_turu;
-    if (model) ekle(alt, 'span', '', model);
+    if (model) ekle(bilgi, 'span', 'makine-oge-model', model);
+    var alt = ekle(bilgi, 'span', 'makine-alt');
     durumRozeti(alt, m.durum);
     if (m.sayac === 'saat') ekle(alt, 'span', '', MakineYardimci.saatStr(m.son_saat));
   }
@@ -459,8 +571,8 @@ var YoneticiMakineler = (function () {
 
   // ---- Saat, plan ve bakim formlari ----
 
-  function altForm(baslik, makine) {
-    var geri = function () { detayAc(makine.makine_id); };
+  function altForm(baslik, makine, donus) {
+    var geri = donus || function () { detayAc(makine.makine_id); };
     var govde = sayfa(baslik, geri);
     ekle(govde, 'p', 'ayar-not', makine.ad);
     return { f: ekle(govde, 'section', 'ayar-bolum'), geri: geri };
@@ -500,15 +612,16 @@ var YoneticiMakineler = (function () {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   }
 
-  function bakimFormu(y) {
+  function bakimFormu(y, seciliPlan, donus) {
     var m = y.makine;
-    var a = altForm('Bakım gir', m);
+    var a = altForm('Bakım gir', m, donus);
     var tarih = alan(a.f, 'Tarih', 'date', bugun());
     var saat = m.sayac === 'saat' ? alan(a.f, 'Motor saati', 'sayi', '') : null;
     var kutular = y.planlar.filter(function (p) { return p.onayli && p.aktif; }).map(function (p) {
       var l = ekle(a.f, 'label', 'makine-kutu');
       var k = ekle(l, 'input');
       k.type = 'checkbox';
+      k.checked = p.plan_id === seciliPlan;
       ekle(l, 'span', '', p.bakim_adi);
       return { kutu: k, id: p.plan_id };
     });
@@ -532,22 +645,23 @@ var YoneticiMakineler = (function () {
     tel.href = 'tel:' + telefon.replace(/[^0-9+]/g, '');
   }
 
-  function servislerAc() {
-    var govde = sayfa('Servisler', listeAc);
-    yukle(govde, 'makine_listesi', undefined, 'Servisler yüklenemedi. İnternet bağlantını kontrol et.', function (yanit) {
-      veri = yanit;
-      dugme(govde, 'buton-birincil', 'Servis ekle', function () { servisFormu(null); });
-      if (!yanit.servisler.length) ekle(govde, 'p', 'ayar-mesaj', 'Henüz servis yok. Bayi servisini ya da ustayı ekle.');
-      yanit.servisler.forEach(function (s) {
-        var kart = ekle(govde, 'section', 'ayar-bolum');
-        ekle(kart, 'h3', '', s.ad);
-        ekle(kart, 'p', 'ayar-not', s.tur);
-        telefonBaglantisi(kart, s.telefon);
-        satir(kart, 'Not', s.not);
-        ekle(kart, 'p', 'ayar-not', s.sofor_gorebilir === 'Evet' ? 'Şoförler görebilir' : 'Yalnız sen');
-        dugme(kart, 'buton-ikincil', 'Düzenle', function () { servisFormu(s); });
-      });
+  function servisCiz(govde) {
+    dugme(govde, 'buton-birincil', 'Servis ekle', function () { servisFormu(null); });
+    if (!veri.servisler.length) ekle(govde, 'p', 'ayar-mesaj', 'Henüz servis yok. Bayi servisini ya da ustayı ekle.');
+    veri.servisler.forEach(function (s) {
+      var kart = ekle(govde, 'section', 'ayar-bolum');
+      ekle(kart, 'h3', '', s.ad);
+      ekle(kart, 'p', 'ayar-not', s.tur);
+      telefonBaglantisi(kart, s.telefon);
+      satir(kart, 'Not', s.not);
+      ekle(kart, 'p', 'ayar-not', s.sofor_gorebilir === 'Evet' ? 'Şoförler görebilir' : 'Yalnız sen');
+      dugme(kart, 'buton-ikincil', 'Düzenle', function () { servisFormu(s); });
     });
+  }
+
+  function servislerAc() {
+    sekme = 'servis';
+    listeAc();
   }
 
   function servisFormu(s) {
@@ -574,9 +688,11 @@ var YoneticiMakineler = (function () {
   }
 
   function ac() {
+    sekme = '';
+    sonraAcik = false;
     ekran = document.getElementById('sofor-ayarlar-ekran');
     listeAc();
   }
 
-  return { ac: ac };
+  return { rozet: rozet, ac: ac };
 })();

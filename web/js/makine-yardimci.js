@@ -44,6 +44,18 @@ var MakineYardimci = (function () {
     return id ? 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view' : '';
   }
 
+  // Bakim satirinda neden listede oldugu: kalan ya da geciken saat / gun.
+  function kalanStr(x) {
+    var parca = [];
+    if (x.kalan_saat !== null && x.kalan_saat !== undefined) {
+      parca.push(x.kalan_saat > 0 ? sayi(x.kalan_saat) + ' saat kaldı' : x.kalan_saat < 0 ? sayi(-x.kalan_saat) + ' saat gecikti' : 'saati doldu');
+    }
+    if (x.kalan_gun !== null && x.kalan_gun !== undefined) {
+      parca.push(x.kalan_gun > 0 ? x.kalan_gun + ' gün kaldı' : x.kalan_gun < 0 ? -x.kalan_gun + ' gün gecikti' : 'bugün');
+    }
+    return parca.join(' · ') || (x.tur === 'bakim' ? 'Bu bakımı en son ne zaman yaptırdın? Gir.' : '');
+  }
+
   var HATALAR = {
     ad_gerekli: 'Adını yaz.',
     ad_mevcut: 'Bu adla bir kayıt zaten var.',
@@ -70,7 +82,7 @@ var MakineYardimci = (function () {
 
   return {
     gruplar: gruplar, durumEtiketi: durumEtiketi, saatStr: saatStr,
-    planAraligiStr: planAraligiStr, kitapcikUrl: kitapcikUrl, hataMetni: hataMetni
+    planAraligiStr: planAraligiStr, kalanStr: kalanStr, kitapcikUrl: kitapcikUrl, hataMetni: hataMetni
   };
 })();
 

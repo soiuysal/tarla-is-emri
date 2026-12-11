@@ -29,6 +29,7 @@ var EYLEM_ROLLER = {
   is_guncelle: ['yonetici'],
   is_isaretle: ['yonetici'],
   makine_listesi: ['yonetici'],
+  bakim_ozet: ['yonetici'],
   makine_detay: ['yonetici'],
   makine_kaydet: ['yonetici'],
   makine_foto: ['yonetici'],
@@ -49,7 +50,7 @@ var EYLEM_YONTEM = {
   sofor_profilleri: 'GET', sofor_girisi: 'POST',
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
   sofor_listesi: 'GET', sofor_kod_yenile: 'POST',
-  makine_listesi: 'GET', makine_detay: 'GET',
+  makine_listesi: 'GET', bakim_ozet: 'GET', makine_detay: 'GET',
   makine_kaydet: 'POST', makine_foto: 'POST', makine_ruhsat: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
   bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST'
 };
@@ -98,6 +99,7 @@ function istekIsle_(e, yontem) {
       case 'ayarlarim': sonuc = eylemAyarlarim_(params); break;
       case 'sofor_listesi': sonuc = eylemSoforListesi_(); break;
       case 'makine_listesi': sonuc = eylemMakineListesi_(); break;
+      case 'bakim_ozet': sonuc = eylemBakimOzet_(); break;
       case 'makine_detay': sonuc = eylemMakineDetay_(params); break;
       default: sonuc = yaziEylemi_(action, params, kimlik);
     }
