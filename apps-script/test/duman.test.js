@@ -632,3 +632,17 @@ test('havaUrl_: son 80 gun normal adres, daha eskisi arsiv adresi', () => {
   assert.ok(g.havaUrl_('2026-09-21', simdi).startsWith('https://api.open-meteo.com/'));
   assert.ok(g.havaUrl_('2026-09-20', simdi).startsWith('https://historical-forecast-api.open-meteo.com/'));
 });
+
+test('beyaz liste: makineli iste sofora yalniz makine kimligi, adi ve turu gider', () => {
+  const { g, B, sayfalar, sekme } = kur();
+  sayfalar.Is_Emirleri.d[1][B.Is_Emirleri.indexOf('planli_makineler')] = 'M001';
+  sekme('Makineler', [{ makine_id: 'M001', ad: 'Mavi', tur: 'Traktör', durum: 'Çalışıyor', marka: 'GIZLI', model: 'GIZLI', seri_no: 'GIZLI', plaka: 'GIZLI', ic_not: 'GIZLI', kitapcik_id: 'GIZLI', ruhsat_dosya_id: 'GIZLI', sigorta_bitis: 'GIZLI' }]);
+  sekme('Is_Makineleri', [{ is_id: 'IE-0001', sofor: 'Hakki', traktor_id: 'M001' }, { is_id: 'IE-0001', sofor: 'Baska', traktor_id: 'M001' }]);
+  const durum = JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01' }, { rol: 'sofor', ad: 'Hakki' })));
+  anahtarlar(durum, IZINLI.durumYaniti.concat('makineler'), 'durum yaniti');
+  const is = durum.is_emirleri.filter((i) => i.is_id === 'IE-0001')[0];
+  anahtarlar(is, IZINLI.isEmri.concat('planli_makineler', 'makinem'), 'makineli is');
+  anahtarlar(is.makinem, ['traktor_id', 'ekipman_id'], 'secim');
+  anahtarlar(durum.makineler[0], ['makine_id', 'ad', 'tur'], 'makine');
+  assert.ok(!JSON.stringify(durum).includes('GIZLI'));
+});

@@ -17,6 +17,7 @@
 - `tarlalar` is re-downloaded only when its `surum` hash changes.
 
 ## 8.3 Outbox queue (`kuyruk.js`)
+- The machine chosen for a job rides in the same queued action; the machine names are cached with `durum` (12.4).
 - Every driver POST is first written to the localStorage queue with `istemci_islem_id` and `istemci_zamani`; the UI updates optimistically right away.
 - Each entry stores the token at the time of the action and is sent with it, even if another driver has logged in since.
 - Retries every 15 s and on the `online` event.

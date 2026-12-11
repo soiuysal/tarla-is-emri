@@ -50,6 +50,9 @@ var MakineYardimci = (function () {
     if (x.kalan_saat !== null && x.kalan_saat !== undefined) {
       parca.push(x.kalan_saat > 0 ? sayi(x.kalan_saat) + ' saat kaldı' : x.kalan_saat < 0 ? sayi(-x.kalan_saat) + ' saat gecikti' : 'saati doldu');
     }
+    if (x.kalan_dekar !== null && x.kalan_dekar !== undefined) {
+      parca.push(x.kalan_dekar > 0 ? sayi(x.kalan_dekar) + ' dekar kaldı' : x.kalan_dekar < 0 ? sayi(-x.kalan_dekar) + ' dekar geçti' : 'dekarı doldu');
+    }
     if (x.kalan_gun !== null && x.kalan_gun !== undefined) {
       parca.push(x.kalan_gun > 0 ? x.kalan_gun + ' gün kaldı' : x.kalan_gun < 0 ? -x.kalan_gun + ' gün gecikti' : 'bugün');
     }

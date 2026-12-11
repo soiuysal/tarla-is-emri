@@ -35,3 +35,9 @@ test('kitapcikUrl ve hataMetni', () => {
   assert.strictEqual(Y.hataMetni('ad_mevcut'), 'Bu adla bir kayıt zaten var.');
   assert.strictEqual(Y.hataMetni('sunucu_hatasi'), 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.');
 });
+
+test('kalanStr: dekar', () => {
+  assert.strictEqual(Y.kalanStr({ tur: 'bakim', kalan_saat: null, kalan_gun: null, kalan_dekar: 20 }), '20 dekar kaldı');
+  assert.strictEqual(Y.kalanStr({ tur: 'bakim', kalan_saat: null, kalan_gun: 3, kalan_dekar: -280 }), '280 dekar geçti · 3 gün kaldı');
+  assert.strictEqual(Y.kalanStr({ tur: 'bakim', kalan_dekar: 0 }), 'dekarı doldu');
+});

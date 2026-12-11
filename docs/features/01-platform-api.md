@@ -31,6 +31,7 @@
 | `tarlalar` | GET | both | Active fields + `surum` content hash; client re-downloads only when it changes |
 | `durum` | GET | both | Visible work orders, other drivers' locations, server time, settings. Manager: `tumu=1`, date range |
 | `basla`, `yarim`, `tamamla`, `not_ekle` | POST | driver | See 4.3 |
+| `is_makine` | POST | driver | Change the tractor / implement used on a job (12.4) |
 | `geri_al` | POST | both | See 4.4 |
 | `konum` | POST | driver | See 7.3 |
 | `ayarlarim` | GET | driver | Own name, phone, photo; see 1.8 |
@@ -56,6 +57,7 @@
 Never return a Sheet row as-is. Build each response from these fields only. `apps-script/test/duman.test.js` ("beyaz liste") compares the exact keys of the driver `tarlalar`, `durum`, `sofor_profilleri` and `ayarlarim` responses; adding a field means editing `IZINLI` there, as a deliberate privacy decision.
 - **Field (tarla):** `tarla_id, ad, koy, mahsul, alan_da, merkez, yol_tarifi_url, geometri`. Built in `EylemTarlalar.gs` `tarlaBeyazListele_`.
 - **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu, su_lt_da`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
+- **Machines on jobs** (12.4): work order `planli_makineler[]` (ids), driver's own `makinem{traktor_id, ekipman_id}`, and top-level `makineler[{makine_id, ad, tur}]`; only when a listed job uses machines. Manager gets `makine_kullanimi[{sofor, traktor_id, ekipman_id}]` instead of `makinem`, and `makineler[{makine_id, ad, tur, durum}]` in `is_secenekleri`.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
 - **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).

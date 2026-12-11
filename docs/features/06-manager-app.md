@@ -37,6 +37,8 @@
 - "Başladı / Tamamlandı işaretle" on a job or checked group members (`is_isaretle`, see 4.5); "İşareti geri al" on manager-entered steps. Buttons appear only when the server returns `tamamlama_kaynagi`, so an older backend shows nothing broken.
 - Design history: `docs/superpowers/specs/2026-12-09-faaliyet-arsivi-design.md`.
 
+- Machines on jobs: picker in create / edit, optional choice when marking, and who used what in the job detail (12.4).
+
 ## 6.5 Measurement (`olcum.js`)
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.
 

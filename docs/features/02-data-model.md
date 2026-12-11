@@ -19,12 +19,13 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - **Tarlalar:** `tarla_id` (`T001`…, assigned once, never changes); `ad` (unique display name); `alan_da` (worked area, owner may correct it); `yol_tarifi_url` (owner may replace it with an entry point); `geometri` (GeoJSON geometry as a JSON string); `aktif` (Hayır = hidden on maps); `ic_not` (manager only); `kaynak` (see 2.3); `kaynak_ad` (source name of a renamed field).
 - **Girdiler:** no price column; the owner may add rows.
 - **Is_Turleri:** defaults İlaçlama İL, Gübreleme GÜ, Toprak işleme Tİ, Ekim EK, Hasat HS; `girdi_gerekir` Evet/Hayır. Extendable.
-- **Is_Emirleri:** see 4.2. Last columns: `tarla_id`, `bitis_tarihi`, `su_lt_da` (added by `yeniSutunlariGarantile_` on the first write), then the seven `hava_*` columns holding the weather at completion (4.9). System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
+- **Is_Emirleri:** see 4.2. Last columns: `tarla_id`, `bitis_tarihi`, `su_lt_da` (added by `yeniSutunlariGarantile_` on the first write), then the seven `hava_*` columns holding the weather at completion (4.9), then `planli_makineler` (12.4). System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
 - **Soforler:** `ad, telefon, token, aktif, link, kod, foto`. `link` is the same shared link for everyone (no token in it). `kod` is the 4-digit login code, stored as text. `foto` is a small JPEG data URL uploaded by the driver (1.8); drivers also edit their own `telefon` and `kod`.
 - **Konumlar:** one row per driver, overwritten (see 7.3).
 - **Kayitlar:** append-only audit log, used by undo and history.
 - **Ayarlar** (key/value): `yonetici_eposta`, `gun_sonu_raporu`, `yenileme_saniye` (20), `konum_saniye` (60), `saat_dilimi` (Europe/Istanbul). The manager token is **not** here; it is the Script Property `YONETICI_TOKEN`.
 - **Makineler, Servisler, Saat_Okumalari, Bakim_Planlari, Bakim_Kayitlari:** machinery, created on first use; no money columns (see 12.1).
+- **Is_Makineleri:** which driver used which machine on a job (12.4).
 - New columns are appended at the end only. Code finds columns with `BASLIKLAR` + `indexOf`. A live tab narrower than `BASLIKLAR` is widened on the first API request (`sekmeGenislikleriniGarantile_`, 1.6).
 
 - **Timezone:** all times are the farm's (Europe/Istanbul), wherever the viewer is (owner 2026-12-11). The Sheet's own timezone must also be Europe/Istanbul (`ilkKurulum` sets it; it was Europe/Berlin until 2026-12-11 and existing instant cells were shifted then). Web code formats with `Arayuz.istanbulDamgasi` / `istanbulMs`, never device time.

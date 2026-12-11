@@ -1,8 +1,8 @@
 # 12. Machinery (makine parkuru)
 
-**Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. Manager only so far; nothing reaches drivers.
+**Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. Manager only, except that drivers see the names of machines on their jobs and record which one they used (12.4).
 
-**Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/yonetici-makineler.test.js`.
+**Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
 **Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
@@ -27,14 +27,26 @@
 - `Servisler.sofor_gorebilir` is stored but not yet used. It is the agreed exception to "phones never go to drivers" (owner 2026-12-11) and takes effect with the driver Makineler screen; update hard rule 4 then.
 
 ## 12.3 Upcoming maintenance (`BakimDurumu.gs`)
-- Covers approved, active plan items with an hour or month interval, plus insurance and warranty dates, for machines that are active and not sold. Dekar intervals are not computed until jobs record machines.
+- Covers approved, active plan items with an hour or month interval, plus dekar intervals (worked dekar, 12.4), insurance and warranty dates, for machines that are active and not sold.
 - Hours left count from the latest valid logbook entry covering the item (its hours, else the reading of that day); never done: from the first reading, or to `ilk_saat` if the first reading was below it. Months count from that entry, else from the first reading. Nothing to count from → "Bilgi eksik".
-- State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired insurance stays; expired warranty drops.
+- Dekar left = interval − dekar worked on days after the latest logbook entry covering the item (all recorded work if never done). With several intervals the most urgent one decides.
+- State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14), `yakin_esik_dekar` (50) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired insurance stays; expired warranty drops.
 - UI: "Bakım" tab in the Makineler screen (opens first when something is due or near). Each row is a job to do: what, which machine, why it is listed, how often; groups Şimdi yapılmalı / Yakında / Daha sonra (collapsed) / Bilgi eksik. "Yapıldı, kaydet" opens the logbook form with that item ticked; sigorta rows open the machine form. A red count on the top button (`bakim_ozet`, once at app start, refreshed when the screen is used).
 - E-mail: `bakimUyarisiGonder`, daily at 07:00 after the owner runs the Sheet menu "Gunluk bakim uyarisini kur" once. One mail with the newly approaching/due items to `yonetici_eposta` if `eposta_bildirimi` is Evet; sent keys in Script Property `BAKIM_BILDIRILEN`, so each item mails once per state and service cycle.
 - Not built (later): booked service dates / task rows, driver hour questions and driver screen.
 
+## 12.4 Machines on jobs (`IsMakine.gs`, `web/js/makine-secim.js`)
+- Planning: optional "Makineler" checkboxes in the create and edit forms (`Is_Emirleri.planli_makineler`, comma list of ids; active and not sold only; Arızalı / Serviste shown greyed). Bulk edit changes it only if the boxes were touched. Not available from the Sheet.
+- `Is_Makineleri` holds one row per job and driver (`traktor_id`, `ekipman_id`, `zaman`); a newer choice replaces it. Römork counts as ekipman.
+- Driver: a group (tractor / implement) with more than one planned machine is asked at Başladım, or at Yarım kaldı / Tamamlandı if this driver has no choice yet; "Listede yok" opens all machines of that group; Vazgeç cancels the action. A single planned machine is recorded without asking. "Değiştir" on the card sends `is_makine`. A job without planned machines behaves as before.
+- The choice travels in the queued action (`traktor_id`, `ekipman_id`), so it works offline. An invalid id is ignored and never blocks the job; it is also saved when someone else already completed the job.
+- Manager marking: optional Traktör / Ekipman lists, preselected when one is planned.
+- Dekar worked is computed on every read, never stored (`dekarKayitlari_`): each completed job's `alan_da`, split equally among the drivers who have a row for it, credited to their tractor and implement. Undoing a completion removes it.
+- Driver responses carry only `planli_makineler` (ids), their own `makinem`, and `makineler[{makine_id, ad, tur}]`; all absent when no listed job uses machines.
+
 ## Known issues
+- Machines on jobs (12.4) not yet tried on a phone or against the real Sheet.
+- Jobs created or edited in the Sheet cannot plan machines there; use the app.
 - Not yet tried by the owner against the real Sheet.
 - Photo and ruhsat upload are covered by tests with a fake Drive and image reader only; not yet tried in a browser or against the real Drive.
 

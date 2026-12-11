@@ -36,6 +36,7 @@
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
 - `su_lt_da` (water per da): optional in `is_olustur` / `is_guncelle`; number ≥ 0, comma or dot (`suDegeri_`), else `su_gecersiz`. Written only on rows whose `is_turu` is `SU_IS_TURU` (İlaçlama, `Sabitler.gs`); ignored for other types. Blank = not recorded. Not shown on the map card.
+- `planli_makineler` (ids): optional in `is_olustur` / `is_guncelle`; unknown or sold → `makine_gecersiz`. `basla` / `yarim` / `tamamla` / `is_isaretle` may carry `traktor_id`, `ekipman_id` (12.4).
 - `is_guncelle` / `is_iptal`: take one or many ids (`is_idler`) and affect **only jobs still in Yapılacak**. `is_guncelle` validates every row before writing any and writes only the fields that were sent.
 - Jobs created together share the `is_olustur` `islem_id` in `Kayitlar` (`isGruplari_`); `durum` with `tumu=1` returns it as `grup_id`.
 - Editing from the field detail affects only that field's job.
