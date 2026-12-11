@@ -53,7 +53,7 @@
 - No per-job e-mail (owner 2026-12-11). One summary to `yonetici_eposta` around 20:00 Europe/Istanbul; install once with Operasyon > "Gun sonu raporunu kur".
 - Sent only if a job was completed, or a still-open Başlandı / Yarım kaldı job had a status action, since the previous report. Quiet days send nothing.
 - Window comes from `Kayitlar.zaman` (server time) and Script Property `GUN_SONU_SON_RAPOR`, so a completion synced late appears in the next report. Date cells in `Kayitlar.zaman` are formatted with the Sheet timezone (see 2.2). Undone actions are dropped because current job status is checked. Manager marks count.
-- HTML dashboard (`GunSonuSablon.gs`, plain text fallback): headline, four numbers, today's % by da and all-jobs % by count (İptal excluded), map, weather, drivers, completed jobs with completion weather, planned girdi totals, remaining work.
+- HTML dashboard (`GunSonuSablon.gs`, plain text fallback): headline, four numbers, today's % by da, season count of completed jobs (no season %: not every job is entered in the app), map, weather, drivers, completed jobs with completion weather, planned girdi totals, remaining work.
 - Map (`GunSonuGorsel.gs`): static hybrid image from the Apps Script `Maps` service, inline `cid:harita`; field boundaries go to Google. Colour per field: in progress > completed > waiting. Points are thinned to keep the URL short.
 - Weather: Open-Meteo daily, today and tomorrow, fixed Evreşe point. A map or weather error drops only that section.
 - Operasyon > "Ornek gun sonu raporu gonder": sample from the last 30 days, marker untouched.

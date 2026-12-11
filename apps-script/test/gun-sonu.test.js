@@ -89,7 +89,10 @@ test('pano verisi: yuzdeler, sofor ozeti, girdi toplami, kalan is turleri', () =
   ], [kayit(), kayit({ is_id: 'IE-2' })], ONCEKI, SIMDI, { Ilac: 'L' });
   const v = duz(r.veri);
   assert.deepStrictEqual(v.bugun, { yuzde: 40, biten: 40, toplam: 100 });
-  assert.deepStrictEqual(v.sezon, { yuzde: 67, biten: 2, toplam: 3 });
+  assert.strictEqual(v.sezonBiten, 2);
+  const html = g.gunSonuHtml_(r.veri, null, false);
+  assert.match(html, /Sezonda tamamlanan: 2 iş/);
+  assert.doesNotMatch(html, /Sezon toplamı/);
   assert.deepStrictEqual(v.soforler, [{ ad: 'Hakkı', sayi: 2, da: 40, ilk: '09:10', son: '14:32' }]);
   assert.deepStrictEqual(v.girdiler, [{ ad: 'Ilac', miktar: 17.5, birim: 'L' }]);
   assert.deepStrictEqual(v.kalan, [{ is_turu: 'Ekim', sayi: 1, da: 60 }]);

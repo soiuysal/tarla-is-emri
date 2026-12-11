@@ -44,7 +44,7 @@ function gunSonuHtml_(veri, hava, haritaVar) {
     kutu('Biten iş', veri.tamamlanan.length) + kutu('Biten alan', s(veri.bitenDa) + ' da') +
     kutu('Süren', veri.suren.length) + kutu('Bekleyen', veri.bekleyenSayi) + '</tr></table>' +
     cubuk('Bugünkü işler (alana göre)', veri.bugun, 'da') +
-    cubuk('Sezon toplamı (iş sayısı)', veri.sezon, 'iş');
+    '<div style="margin-top:10px">Sezonda tamamlanan: ' + veri.sezonBiten + ' iş</div>';
 
   if (haritaVar) {
     h += baslik('Harita') + '<img src="cid:harita" width="600" alt="Tarla haritası" style="width:100%;height:auto;border-radius:8px">' +
