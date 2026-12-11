@@ -187,7 +187,7 @@ var MakineSecim = (function () {
     document.getElementById('saat-modal-arkaplan').classList.add('gizli');
   }
 
-  // Is eylemi gonderildikten sonra cagrilir; isi hicbir zaman engellemez.
+  // Is tamamlandiktan sonra cagrilir; isi hicbir zaman engellemez.
   // gonder({ makine_id, saat, emin }) cevap verilirse cagrilir.
   function saatIste(is, makineler, bugun, gonder) {
     var sorulanlar = sorulanlariOku();

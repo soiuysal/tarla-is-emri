@@ -46,15 +46,14 @@
 - Driver responses carry only `planli_makineler` (ids), their own `makinem`, and `makineler[{makine_id, ad, tur}]`; all absent when no listed job uses machines.
 
 ## 12.5 Hour question to drivers (`saatSorulari_`, `saatGirIsle_`, `MakineSecim.saatIste`)
-- Asked while work is going on: right after **Başladım**, **Yarım kaldı** or **Tamamlandı**, about the tractor this driver used on that job (`saatSor` in `app.js`). The action is already queued; the question never blocks it. Jobs without a tractor are never asked.
+- Asked right after **Tamamlandı**, about the tractor this driver used on that job. The job is already queued; the question never blocks it. Not asked at Başladım or Yarım kaldı.
 - The server decides (`saat_sor` on the machine in `durum`, computed for drivers only): active tractor with `sayac = saat` whose latest valid reading is `saat_sor_gun` (7) or more days old, or missing; `yakin_sor_gun` (2) when an hour-based plan item is within its threshold (12.3). Both are optional Ayarlar keys. The phone keeps the flag offline.
 - A phone asks once per tractor per day, whether answered or "Şimdi değil" (`tarla_saat_soruldu` in local storage). Another driver's phone may still ask the same day until a reading arrives.
 - Screen: tractor name, last reading, hours left to service when near, numeric keyboard. A smaller number is refused; a jump over 24 h per day needs a second Kaydet (`emin`).
 - Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.
 
 ## Known issues
-- The hour question (12.5) has not yet been seen by a driver: until 2026-12-11 no job had a machine. That day all existing İlaçlama jobs were set to the MF tractor by editing the Sheet.
-- New jobs get no machine by default; one without a tractor never asks the hour.
+- Machines on jobs (12.4) and the hour question (12.5) not yet tried on a phone or against the real Sheet.
 - Jobs created or edited in the Sheet cannot plan machines there; use the app.
 - Not yet tried by the owner against the real Sheet.
 - Photo and ruhsat upload are covered by tests with a fake Drive and image reader only; not yet tried in a browser or against the real Drive.

@@ -286,14 +286,6 @@ var Uygulama = (function () {
     });
   }
 
-  // Is eylemi kuyruga girdikten sonra: gerekiyorsa traktor saati sorulur (12.5).
-  function saatSor(is) {
-    MakineSecim.saatIste(is, hal.makineler, Arayuz.bugunIstanbul(), function (cevap) {
-      Kuyruk.ekle('saat_gir', cevap);
-      Arayuz.toastGoster('Saat kaydedildi.', 'bilgi');
-    });
-  }
-
   function eylemBasla(isId) {
     makineIle(isId, function (secim) { baslaUygula(isId, secim); });
   }
@@ -308,7 +300,6 @@ var Uygulama = (function () {
       guncelleEkrani();
     }
     Kuyruk.ekle('basla', Object.assign({ is_id: isId }, secim));
-    saatSor(is);
   }
 
   function eylemYarimAc(isId) {
@@ -326,7 +317,6 @@ var Uygulama = (function () {
       guncelleEkrani();
     }
     Kuyruk.ekle('yarim', Object.assign({ is_id: isId, yuzde: yuzde, not: not || '' }, secim));
-    saatSor(is);
   }
 
   function eylemTamamla(isId) {
@@ -350,7 +340,11 @@ var Uygulama = (function () {
       guncelleEkrani();
     }
     Kuyruk.ekle('tamamla', Object.assign({ is_id: isId }, secim));
-    saatSor(is);
+    // Is gonderildikten sonra: gerekiyorsa traktor saati sorulur (12.5).
+    MakineSecim.saatIste(is, hal.makineler, Arayuz.bugunIstanbul(), function (cevap) {
+      Kuyruk.ekle('saat_gir', cevap);
+      Arayuz.toastGoster('Saat kaydedildi.', 'bilgi');
+    });
   }
 
   function eylemGeriAl(isId) {
