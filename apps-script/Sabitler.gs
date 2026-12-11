@@ -58,7 +58,7 @@ var GIRIS_GUNLUK_SINIR = 20; // isim basina gunde yanlis kod
 
 var AYARLAR_VARSAYILAN = {
   yonetici_eposta: 'iuysal473@gmail.com',
-  eposta_bildirimi: 'Evet',
+  gun_sonu_raporu: 'Evet',
   yenileme_saniye: '20',
   konum_saniye: '60',
   saat_dilimi: 'Europe/Istanbul'

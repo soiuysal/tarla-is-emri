@@ -52,4 +52,4 @@
 - Manager writes call `Api.post` directly and are lost if offline (only `yoneticiEylemGeriAl` uses the queue).
 - `islem_id` formats are ad hoc (`'iptal-'+id+Date.now()`, `tarlaId+'-mahsul-'+Date.now()`) instead of UUIDs.
 - `sayi` exists in `tarla-detay.js` and `yonetici-secim.js` with different behaviour.
-- E-mail notification has no toggle in the UI (see 4.7). The owner has not yet tested filters/summary/history on real Sheet data.
+- The end-of-day report has no toggle in the UI (see 4.7). The owner has not yet tested filters/summary/history on real Sheet data.

@@ -48,9 +48,12 @@
 - Hidden from drivers: future dates and İptal.
 - Manager: same by default, plus date filters and `tumu=1` (whole season).
 
-## 4.7 E-mail notification
-- After `tamamla`, if `Ayarlar.eposta_bildirimi = Evet`, `MailApp` sends a short mail to `yonetici_eposta`: "Ahmet — Alasdere — İlaçlama tamamlandı (14:32)".
-- No UI toggle yet; the owner edits `Ayarlar`.
+## 4.7 End-of-day report (`GunSonuRaporu.gs`)
+- No per-job e-mail (owner 2026-12-11). One summary to `yonetici_eposta` around 20:00 Europe/Istanbul; install once with Operasyon > "Gun sonu raporunu kur".
+- Sent only if a job was completed, or a still-open Başlandı / Yarım kaldı job had a status action, since the previous report. Quiet days send nothing.
+- Window comes from `Kayitlar.zaman` (server time) and Script Property `GUN_SONU_SON_RAPOR`, so a completion synced late appears in the next report. Undone actions are dropped because current job status is checked. Manager marks count.
+- Content: completed, all jobs in progress, count and da of due Yapılacak jobs.
+- `Ayarlar.gun_sonu_raporu` = `Hayır` turns it off. A failed send does not move the marker.
 
 ## 4.8 History & summary (manager)
 - `gecmis`: full `Kayitlar` history of one job, shown on the manager job card.

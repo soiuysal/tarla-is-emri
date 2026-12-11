@@ -12,6 +12,7 @@ function onOpen() {
     .addItem('Sofor kodunu yenile', 'soforKoduYenile')
     .addItem('Yonetici tokenini goster / uret', 'yoneticiTokeniGosterVeyaUret')
     .addItem('Bugunun ozeti', 'bugununOzeti')
+    .addItem('Gun sonu raporunu kur', 'gunSonuRaporuKur')
     .addSeparator()
     .addItem('Finans yedegini simdi al', 'finansYedegiAl_')
     .addItem('Haftalik finans yedegini kur', 'haftalikYedekKur_')
