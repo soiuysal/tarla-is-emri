@@ -4,7 +4,7 @@ var GUN_SONU_ISARET_ = 'GUN_SONU_SON_RAPOR';
 var AY_ADLARI_ = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 // Tum zamanlar 'yyyy-MM-ddTHH:mm:ss' metni (Istanbul). Raporlanacak hareket yoksa null.
-function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi) {
+function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi, birimler) {
   var hareketli = {};
   kayitlar.forEach(function (k) {
     if (k.zaman > onceki && k.zaman <= simdi && DURUM_EYLEMLERI.indexOf(k.eylem) > -1) hareketli[k.is_id] = true;
@@ -42,18 +42,93 @@ function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi) {
 
   var ozet = tamamlanan.length ? tamamlanan.length + ' iş tamamlandı' : surenHareketli.length + ' iş sürüyor';
   var tarih = Number(bugun.slice(8, 10)) + ' ' + AY_ADLARI_[Number(bugun.slice(5, 7)) - 1];
-  return { konu: 'Gün sonu: ' + ozet + ' (' + tarih + ')', govde: satirlar.join('\n') };
+  return {
+    konu: 'Gün sonu: ' + ozet + ' (' + tarih + ')', govde: satirlar.join('\n'),
+    veri: gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler || {})
+  };
+}
+
+// E-posta panosunun sayilari. "Bugun" yuzdesi alana, "sezon" is sayisina gore.
+function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler) {
+  var da = function (liste) { return liste.reduce(function (t, i) { return t + (Number(i.alan_da) || 0); }, 0); };
+  var yuzde = function (a, b) { return b ? Math.round(a * 100 / b) : 0; };
+  var bitenDa = da(tamamlanan);
+  var gunlukDa = bitenDa + da(suren) + da(bekleyen);
+  var gecerli = isler.filter(function (i) { return i.durum !== 'İptal'; });
+  var biten = gecerli.filter(function (i) { return i.durum === 'Tamamlandı'; });
+
+  var soforler = {}, girdiler = {}, kalan = {};
+  tamamlanan.forEach(function (i) {
+    var ad = i.tamamlayan || '?';
+    var s = soforler[ad] || (soforler[ad] = { ad: ad, sayi: 0, da: 0, saatler: [] });
+    s.sayi++;
+    s.da += Number(i.alan_da) || 0;
+    if (i.tamamlanma) s.saatler.push(i.tamamlanma);
+    [1, 2, 3].forEach(function (n) {
+      var girdi = i['girdi_' + n], doz = Number(i['doz_' + n]);
+      if (girdi && doz) girdiler[girdi] = (girdiler[girdi] || 0) + doz * (Number(i.alan_da) || 0);
+    });
+  });
+  bekleyen.forEach(function (i) {
+    var k = kalan[i.is_turu] || (kalan[i.is_turu] = { is_turu: i.is_turu, sayi: 0, da: 0 });
+    k.sayi++;
+    k.da += Number(i.alan_da) || 0;
+  });
+
+  return {
+    tarih: bugun,
+    tamamlanan: tamamlanan, suren: suren,
+    bitenDa: yuvarla1_(bitenDa), bekleyenSayi: bekleyen.length,
+    bugun: { yuzde: yuzde(bitenDa, gunlukDa), biten: yuvarla1_(bitenDa), toplam: yuvarla1_(gunlukDa) },
+    sezon: { yuzde: yuzde(biten.length, gecerli.length), biten: biten.length, toplam: gecerli.length },
+    soforler: Object.keys(soforler).map(function (ad) {
+      var s = soforler[ad];
+      s.saatler.sort();
+      return { ad: ad, sayi: s.sayi, da: yuvarla1_(s.da),
+        ilk: (s.saatler[0] || '').slice(11, 16), son: (s.saatler[s.saatler.length - 1] || '').slice(11, 16) };
+    }),
+    girdiler: Object.keys(girdiler).map(function (ad) {
+      return { ad: ad, miktar: yuvarla1_(girdiler[ad]), birim: birimler[ad] || '' };
+    }),
+    kalan: Object.keys(kalan).map(function (t) { kalan[t].da = yuvarla1_(kalan[t].da); return kalan[t]; })
+  };
 }
 
 // Zamanlayicinin calistirdigi fonksiyon.
 function gunSonuRaporuGonder() {
+  var ozellikler = PropertiesService.getScriptProperties();
+  var simdi = gunSonuMetin_(new Date());
+  var onceki = ozellikler.getProperty(GUN_SONU_ISARET_) || simdi.slice(0, 10) + 'T00:00:00';
+  var v = gunSonuVeriOku_();
+  if (v.ayarlar.gun_sonu_raporu !== 'Hayır' && v.ayarlar.yonetici_eposta) {
+    var rapor = gunSonuRaporuOlustur_(v.isler, v.kayitlar, onceki, simdi, v.birimler);
+    // Gonderim hata verirse isaret ilerlemez; ayni isler yarinki rapora girer.
+    if (rapor) gunSonuMailGonder_(v, rapor, rapor.konu);
+  }
+  ozellikler.setProperty(GUN_SONU_ISARET_, simdi);
+}
+
+// Menuden: son 30 gunun hareketiyle ornek mail. Isarete dokunmaz.
+function gunSonuOrnekGonder() {
+  var simdi = gunSonuMetin_(new Date());
+  var onceki = gunSonuMetin_(new Date(new Date().getTime() - 30 * 86400000));
+  var v = gunSonuVeriOku_();
+  var rapor = gunSonuRaporuOlustur_(v.isler, v.kayitlar, onceki, simdi, v.birimler);
+  if (rapor && v.ayarlar.yonetici_eposta) gunSonuMailGonder_(v, rapor, 'ÖRNEK - ' + rapor.konu);
+  SpreadsheetApp.getUi().alert(rapor ? 'Ornek rapor e-postana gonderildi.' : 'Son 30 gunde is hareketi yok, ornek olusturulamadi.');
+}
+
+function gunSonuMetin_(v, bicim) {
+  return v instanceof Date
+    ? Utilities.formatDate(v, Session.getScriptTimeZone(), bicim || "yyyy-MM-dd'T'HH:mm:ss")
+    : String(v || '');
+}
+
+// Kilit yalniz okuma suresince tutulur; harita ve hava beklerken soforler yazabilir.
+function gunSonuVeriOku_() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var tz = Session.getScriptTimeZone();
-    var metin = function (v, bicim) {
-      return v instanceof Date ? Utilities.formatDate(v, tz, bicim || "yyyy-MM-dd'T'HH:mm:ss") : String(v || '');
-    };
     var oku = function (sekme, baslik) {
       return sayfaSatirlari_(sablonSheetGetir_(sekme), baslik.length).map(function (r) {
         var o = {};
@@ -61,30 +136,51 @@ function gunSonuRaporuGonder() {
         return o;
       });
     };
-    var ozellikler = PropertiesService.getScriptProperties();
-    var simdi = metin(new Date());
-    var onceki = ozellikler.getProperty(GUN_SONU_ISARET_) || simdi.slice(0, 10) + 'T00:00:00';
-    var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
-
-    if (ayarlar.gun_sonu_raporu !== 'Hayır' && ayarlar.yonetici_eposta) {
-      var isler = oku(SEKME.IS_EMIRLERI, BASLIKLAR.Is_Emirleri).map(function (i) {
+    var birimler = {};
+    oku(SEKME.GIRDILER, BASLIKLAR.Girdiler).forEach(function (g) { birimler[g.girdi_adi] = g.birim; });
+    return {
+      ayarlar: ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR)),
+      birimler: birimler,
+      tarlalar: oku(SEKME.TARLALAR, BASLIKLAR.Tarlalar),
+      isler: oku(SEKME.IS_EMIRLERI, BASLIKLAR.Is_Emirleri).map(function (i) {
         i.durum = i.durum || 'Yapılacak';
-        i.tamamlanma = metin(i.tamamlanma_zamani);
-        i.planlanan = metin(i.planlanan_tarih, 'yyyy-MM-dd');
+        i.tamamlanma = gunSonuMetin_(i.tamamlanma_zamani);
+        i.planlanan = gunSonuMetin_(i.planlanan_tarih, 'yyyy-MM-dd');
         return i;
-      });
-      var kayitlar = oku(SEKME.KAYITLAR, BASLIKLAR.Kayitlar).map(function (k) {
-        k.zaman = metin(k.zaman);
+      }),
+      kayitlar: oku(SEKME.KAYITLAR, BASLIKLAR.Kayitlar).map(function (k) {
+        k.zaman = gunSonuMetin_(k.zaman);
         return k;
-      });
-      var rapor = gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi);
-      // Gonderim hata verirse isaret ilerlemez; ayni isler yarinki rapora girer.
-      if (rapor) MailApp.sendEmail(ayarlar.yonetici_eposta, rapor.konu, rapor.govde);
-    }
-    ozellikler.setProperty(GUN_SONU_ISARET_, simdi);
+      })
+    };
   } finally {
     lock.releaseLock();
   }
+}
+
+// Harita ya da hava alinamazsa yalniz o bolum duser, mail yine gider.
+function gunSonuMailGonder_(v, rapor, konu) {
+  var harita = null, hava = null;
+  try {
+    var isaretli = rapor.veri.tamamlanan.map(function (i) { return { tarla_id: i.tarla_id, hal: 'biten' }; })
+      .concat(rapor.veri.suren.map(function (i) { return { tarla_id: i.tarla_id, hal: 'suren' }; }))
+      .concat(v.isler.filter(function (i) { return i.durum === 'Yapılacak' && i.planlanan && i.planlanan <= rapor.veri.tarih; })
+        .map(function (i) { return { tarla_id: i.tarla_id, hal: 'bekleyen' }; }));
+    harita = gunSonuHarita_(gunSonuHaritaNoktalari_(isaretli, v.tarlalar));
+  } catch (err) {
+    console.error('harita: ' + err.message);
+  }
+  try {
+    hava = gunSonuHava_(rapor.veri.tarih);
+  } catch (err) {
+    console.error('hava: ' + err.message);
+  }
+  var mail = {
+    to: v.ayarlar.yonetici_eposta, subject: konu, body: rapor.govde,
+    htmlBody: gunSonuHtml_(rapor.veri, hava, !!harita)
+  };
+  if (harita) mail.inlineImages = { harita: harita };
+  MailApp.sendEmail(mail);
 }
 
 // Menuden bir kez calistirilir.

@@ -55,6 +55,8 @@ function gonderimOrtami(mailHatasi) {
   const simdi = new Date().toISOString().slice(0, 19);
   o.sekme('Is_Emirleri', [{ is_id: 'IE-1', tarla: 'Dere', is_turu: 'İlaçlama', durum: 'Tamamlandı', tamamlayan: 'Hakkı' }]);
   o.sekme('Kayitlar', [{ zaman: simdi, is_id: 'IE-1', eylem: 'tamamla' }]);
+  o.sekme('Tarlalar', []);
+  o.sekme('Girdiler', []);
   o.sekme('Ayarlar', [{ anahtar: 'yonetici_eposta', deger: 'y@ornek.test' }]);
   return Object.assign({ ozellik, giden }, o);
 }
@@ -63,12 +65,74 @@ test('gonderim: mail gider ve isaret ilerler', () => {
   const o = gonderimOrtami(false);
   o.g.gunSonuRaporuGonder();
   assert.strictEqual(o.giden.length, 1);
-  assert.strictEqual(o.giden[0][0], 'y@ornek.test');
+  assert.strictEqual(o.giden[0][0].to, 'y@ornek.test');
+  assert.ok(o.giden[0][0].htmlBody.includes('Gün sonu raporu'));
   assert.ok(o.ozellik.GUN_SONU_SON_RAPOR);
 });
 
 test('gonderim: mail hatasinda isaret ilerlemez', () => {
   const o = gonderimOrtami(true);
   assert.throws(() => o.g.gunSonuRaporuGonder(), /kota/);
+  assert.strictEqual(o.ozellik.GUN_SONU_SON_RAPOR, undefined);
+});
+
+const duz = (x) => JSON.parse(JSON.stringify(x));
+
+test('pano verisi: yuzdeler, sofor ozeti, girdi toplami, kalan is turleri', () => {
+  const g = ortamKur().g;
+  const r = g.gunSonuRaporuOlustur_([
+    is({ girdi_1: 'Ilac', doz_1: 0.25, alan_da: 30 }),
+    is({ is_id: 'IE-2', tamamlanma: '2026-12-11T09:10:00', girdi_1: 'Ilac', doz_1: 1, alan_da: 10 }),
+    is({ is_id: 'IE-3', durum: 'Yapılacak', is_turu: 'Ekim', alan_da: 60 }),
+    is({ is_id: 'IE-4', durum: 'İptal' })
+  ], [kayit(), kayit({ is_id: 'IE-2' })], ONCEKI, SIMDI, { Ilac: 'L' });
+  const v = duz(r.veri);
+  assert.deepStrictEqual(v.bugun, { yuzde: 40, biten: 40, toplam: 100 });
+  assert.deepStrictEqual(v.sezon, { yuzde: 67, biten: 2, toplam: 3 });
+  assert.deepStrictEqual(v.soforler, [{ ad: 'Hakkı', sayi: 2, da: 40, ilk: '09:10', son: '14:32' }]);
+  assert.deepStrictEqual(v.girdiler, [{ ad: 'Ilac', miktar: 17.5, birim: 'L' }]);
+  assert.deepStrictEqual(v.kalan, [{ is_turu: 'Ekim', sayi: 1, da: 60 }]);
+});
+
+test('html: adlar kacirilir; harita ve hava yoksa bolumleri de yok', () => {
+  const g = ortamKur().g;
+  const r = g.gunSonuRaporuOlustur_([is({ tarla: '<b>Dere' })], [kayit()], ONCEKI, SIMDI, {});
+  const html = g.gunSonuHtml_(r.veri, null, false);
+  assert.ok(html.includes('&lt;b&gt;Dere'));
+  assert.ok(!html.includes('<b>Dere'));
+  assert.ok(!html.includes('cid:harita'));
+  assert.ok(!html.includes('Hava (Evreşe)'));
+  const tam = g.gunSonuHtml_(r.veri, [{ ad: 'Bugün', durum: 'Açık', enAz: 6, enCok: 13, ruzgar: 14, yon: 'KD', yagis: 0 }], true);
+  assert.ok(tam.includes('cid:harita'));
+  assert.ok(tam.includes('Hava (Evreşe)'));
+});
+
+test('harita noktalari: sinirsiz tarla atlanir, suren isi olan tarla sari, nokta sayisi sinirli', () => {
+  const g = ortamKur().g;
+  const halka = Array.from({ length: 400 }, (_, n) => [26 + n / 10000, 40 + n / 10000]);
+  const n = duz(g.gunSonuHaritaNoktalari_(
+    [{ tarla_id: 'T1', hal: 'biten' }, { tarla_id: 'T1', hal: 'suren' }, { tarla_id: 'T2', hal: 'bekleyen' }],
+    [{ tarla_id: 'T1', geometri: JSON.stringify({ type: 'Polygon', coordinates: [halka] }), merkez_enlem: 40, merkez_boylam: 26 },
+      { tarla_id: 'T2', geometri: '', merkez_enlem: '', merkez_boylam: '' }]));
+  assert.strictEqual(n.length, 1);
+  assert.strictEqual(n[0].hal, 'suren');
+  assert.ok(n[0].halkalar[0].length <= 25);
+  assert.deepStrictEqual(n[0].halkalar[0][0], [40, 26]);
+});
+
+test('harita ve hava hata verse de mail gider', () => {
+  const o = gonderimOrtami(false);
+  o.g.Maps = undefined;
+  o.g.UrlFetchApp = { fetch: () => { throw new Error('ag'); } };
+  o.g.gunSonuRaporuGonder();
+  assert.strictEqual(o.giden.length, 1);
+});
+
+test('ornek gonderim isareti degistirmez', () => {
+  const o = gonderimOrtami(false);
+  o.g.SpreadsheetApp.getUi = () => ({ alert() {} });
+  o.g.gunSonuOrnekGonder();
+  assert.strictEqual(o.giden.length, 1);
+  assert.ok(o.giden[0][0].subject.startsWith('ÖRNEK'));
   assert.strictEqual(o.ozellik.GUN_SONU_SON_RAPOR, undefined);
 });
