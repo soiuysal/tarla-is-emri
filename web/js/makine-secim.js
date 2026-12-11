@@ -24,13 +24,15 @@ var MakineSecim = (function () {
   // Ise baslarken sorulacaklar: yalniz birden fazla planli makinesi olan grup.
   function sorulacak(planli, makineler) {
     return GRUPLAR.map(function (g) { return grup(g, planli, makineler); })
-      .filter(function (g) { return g.secenekler.length > 1; });
+      .filter(function (g) { return g.secenekler.length > 1; })
+      .map(function (g) { g.zorunlu = true; return g; });
   }
 
   // "Degistir": iki grup da; planli yoksa hepsi secenek olur.
   function degistirme(planli, makineler) {
     return GRUPLAR.map(function (g) {
       var s = grup(g, planli, makineler);
+      s.zorunlu = s.secenekler.length > 0;
       if (!s.secenekler.length) s.secenekler = s.tumu;
       return s;
     }).filter(function (g) { return g.tumu.length; });
@@ -43,6 +45,12 @@ var MakineSecim = (function () {
       if (s.secenekler.length === 1) secim[g.alan] = s.secenekler[0].makine_id;
     });
     return secim;
+  }
+
+  // Zorunlu gruplar secili ve en az bir secim var.
+  function devamOlur(gruplar, secim) {
+    return gruplar.some(function (g) { return secim[g.alan]; }) &&
+      gruplar.every(function (g) { return !g.zorunlu || secim[g.alan]; });
   }
 
   // Sofor ise basliyor: kayitli secimi varsa bir sey sorulmaz.
@@ -122,7 +130,7 @@ var MakineSecim = (function () {
         }).join('') + (!acik && g.tumu.length > g.secenekler.length
           ? '<button type="button" class="makine-diger" data-alan="' + g.alan + '">Listede yok</button>' : '') + '</div>';
       }).join('');
-      devam.disabled = !gruplar.every(function (g) { return secim[g.alan]; });
+      devam.disabled = !devamOlur(gruplar, secim);
       kutu.querySelectorAll('button').forEach(function (b) {
         b.onclick = function () {
           var alan = b.getAttribute('data-alan');
@@ -142,7 +150,7 @@ var MakineSecim = (function () {
   }
 
   return {
-    sorulacak: sorulacak, degistirme: degistirme, kendiliginden: kendiliginden, baslarken: baslarken, adlar: adlar, etiket: etiket,
+    sorulacak: sorulacak, degistirme: degistirme, kendiliginden: kendiliginden, baslarken: baslarken, devamOlur: devamOlur, adlar: adlar, etiket: etiket,
     planKutulari: planKutulari, planliOku: planliOku, secimKutulari: secimKutulari, sor: sor
   };
 })();

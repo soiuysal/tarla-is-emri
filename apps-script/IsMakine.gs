@@ -40,7 +40,8 @@ function isMakineYaz_(isId, sofor, params, planliHucre, zaman) {
   if (!planli.length && !params.traktor_id && !params.ekipman_id) return;
   var makineler = secilebilirMakineler_();
   if (!makineler.length) return;
-  makineSekmeleriniGarantile_();
+  // Her dokunusta basliklari yeniden yazmamak icin yalniz sekme yokken.
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SEKME.IS_MAKINELERI)) makineSekmeleriniGarantile_();
   var eski = makineSatirlari_(SEKME.IS_MAKINELERI).filter(function (r) { return r.is_id === isId && r.sofor === sofor; })[0];
   var sec = function (alan, traktorMu) {
     if (params[alan] && makineUygun_(makineler, params[alan], traktorMu)) return params[alan];

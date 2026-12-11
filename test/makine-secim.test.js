@@ -54,3 +54,13 @@ test('baslarken: secim kayitliysa sorulmaz; yoksa tek olanlar hazir, coklu olan 
   const h = S.baslarken({ planli_makineler: ['M1', 'M2', 'M3'] }, M);
   assert.deepStrictEqual([h.secim, h.gruplar.map((g) => g.alan)], [{ ekipman_id: 'M3' }, ['traktor_id']]);
 });
+
+test('degistir: plani olmayan grup zorunlu degildir', () => {
+  const s = S.degistirme(['M1', 'M2'], M);
+  assert.deepStrictEqual(s.map((g) => !!g.zorunlu), [true, false]);
+  assert.strictEqual(S.devamOlur(s, { traktor_id: 'M1' }), true);
+  assert.strictEqual(S.devamOlur(s, { ekipman_id: 'M3' }), false);
+  assert.strictEqual(S.devamOlur(S.degistirme([], M), {}), false);
+  assert.strictEqual(S.devamOlur(S.degistirme([], M), { ekipman_id: 'M3' }), true);
+  assert.deepStrictEqual(S.sorulacak(['M1', 'M2'], M).map((g) => !!g.zorunlu), [true]);
+});

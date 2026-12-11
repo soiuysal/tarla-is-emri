@@ -47,6 +47,7 @@ function yeniSutunlariGarantile_() {
   sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI), BASLIKLAR.Is_Emirleri, 'bitis_tarihi');
   sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI), BASLIKLAR.Is_Emirleri, 'su_lt_da');
   havaBasliklariniGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI));
+  sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI), BASLIKLAR.Is_Emirleri, 'planli_makineler');
 }
 
 function sayfaSatirlari_(sheet, genislik) {

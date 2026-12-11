@@ -129,3 +129,11 @@ test('dekar: tamamlanan isin alani soforlere esit bolunur, geri alinca duser', (
   assert.strictEqual(o.yaz('geri_al', { is_id: 'IE-0001' }, Y).ok, true);
   assert.strictEqual(kalan(), 100);
 });
+
+test('yeni sutunun basligi ilk yazmada eklenir', () => {
+  const o = kur();
+  const sutun = o.B.Is_Emirleri.indexOf('planli_makineler');
+  o.sayfalar.Is_Emirleri.d[0][sutun] = '';
+  o.yaz('is_guncelle', { is_id: 'IE-0002', planli_makineler: ['M002'] }, Y);
+  assert.strictEqual(o.sayfalar.Is_Emirleri.d[0][sutun], 'planli_makineler');
+});

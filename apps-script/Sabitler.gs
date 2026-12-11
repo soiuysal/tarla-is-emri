@@ -52,7 +52,8 @@ var BASLIKLAR = {
 // yazdigi "gri + uyari korumali" kolonlar (bolum 6.4).
 var IS_EMIRLERI_SISTEM_KOLONLARI = ['is_id', 'alan_da', 'toplam_ozet', 'ilerleme_yuzde',
   'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu', 'son_guncelleme', 'tarla_id',
-  'hava_durumu', 'hava_sicaklik_c', 'hava_ruzgar_kmh', 'hava_ruzgar_yonu', 'hava_hamle_kmh', 'hava_yagis_mm', 'hava_nem_yuzde'];
+  'hava_durumu', 'hava_sicaklik_c', 'hava_ruzgar_kmh', 'hava_ruzgar_yonu', 'hava_hamle_kmh', 'hava_yagis_mm', 'hava_nem_yuzde',
+  'planli_makineler'];
 
 var GIRIS_MAX_DENEME = 5;
 var GIRIS_KILIT_SANIYE = 60;
