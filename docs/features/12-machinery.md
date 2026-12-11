@@ -14,6 +14,7 @@
 - Hours: "1250,5" is accepted, "1.250" rejected. A reading below the latest valid one is refused; more than 24 h per elapsed day needs `emin: true` (`saatKontrol_`).
 - A logbook entry adds a reading (`kaynak: bakim`, dated on the entry's date, linked by `kayit_id`) only if its hours exceed the latest reading and its date is not older; otherwise the hours stay on the entry. The jump check applies here too. Voiding the entry voids its reading.
 - Free-text cells are set to plain-text format before writing (`MAKINE_METIN_KOLONLARI`), so serial numbers and part codes are not turned into numbers or dates.
+- `muayene_bitis` is the date the vehicle inspection (muayene) is valid until; the form offers it for Traktör and Römork. After an inspection the manager enters the new date.
 - Plan rows with `onayli = Hayır` (proposed from a manual) wait for approval and cannot be ticked in the logbook.
 - `kitapcik_dosya_id` is the Drive file id taken from a pasted share link; it lives only in the Sheet.
 
@@ -27,11 +28,11 @@
 - `Servisler.sofor_gorebilir` is stored but not yet used. It is the agreed exception to "phones never go to drivers" (owner 2026-12-11) and takes effect with the driver Makineler screen; update hard rule 4 then.
 
 ## 12.3 Upcoming maintenance (`BakimDurumu.gs`)
-- Covers approved, active plan items with an hour or month interval, plus dekar intervals (worked dekar, 12.4), insurance and warranty dates, for machines that are active and not sold.
+- Covers approved, active plan items with an hour or month interval, plus dekar intervals (worked dekar, 12.4), inspection (muayene), insurance and warranty dates, for machines that are active and not sold.
 - Hours left count from the latest valid logbook entry covering the item (its hours, else the reading of that day); never done: from the first reading, or to `ilk_saat` if the first reading was below it. Months count from that entry, else from the first reading. Nothing to count from → "Bilgi eksik".
 - Dekar left = interval − dekar worked on days after the latest logbook entry covering the item (all recorded work if never done). With several intervals the most urgent one decides.
-- State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14), `yakin_esik_dekar` (50) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired insurance stays; expired warranty drops.
-- UI: "Bakım" tab in the Makineler screen (opens first when something is due or near). Each row is a job to do: what, which machine, why it is listed, how often; groups Şimdi yapılmalı / Yakında / Daha sonra (collapsed) / Bilgi eksik. "Yapıldı, kaydet" opens the logbook form with that item ticked; sigorta rows open the machine form. A red count on the top button (`bakim_ozet`, once at app start, refreshed when the screen is used).
+- State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14), `yakin_esik_dekar` (50) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired inspection and insurance stay; expired warranty drops. Inspection uses the `belge_hatirlatma_gun` threshold.
+- UI: "Bakım" tab in the Makineler screen (opens first when something is due or near). Each row is a job to do: what, which machine, why it is listed, how often; groups Şimdi yapılmalı / Yakında / Daha sonra (collapsed) / Bilgi eksik. "Yapıldı, kaydet" opens the logbook form with that item ticked; muayene and sigorta rows open the machine form. A red count on the top button (`bakim_ozet`, once at app start, refreshed when the screen is used).
 - E-mail: `bakimUyarisiGonder`, daily at 07:00 after the owner runs the Sheet menu "Gunluk bakim uyarisini kur" once. One mail with the newly approaching/due items to `yonetici_eposta` if `eposta_bildirimi` is Evet; sent keys in Script Property `BAKIM_BILDIRILEN`, so each item mails once per state and service cycle.
 - Not built (later): booked service dates / task rows and the driver screen.
 

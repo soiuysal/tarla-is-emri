@@ -326,10 +326,11 @@ var YoneticiMakineler = (function () {
       if (sonraAcik) ciz('', sonra);
     }
     ciz('Bilgi eksik', grup('bilinmiyor'));
-    ekle(govde, 'p', 'ayar-not', 'Burada bakım planındaki işler ile sigorta ve garanti tarihleri görünür.');
+    ekle(govde, 'p', 'ayar-not', 'Burada bakım planındaki işler ile muayene, sigorta ve garanti tarihleri görünür.');
   }
 
   function isBasligi(x) {
+    if (x.tur === 'muayene') return 'Muayene yaptırılacak';
     if (x.tur === 'sigorta') return 'Sigorta yenilenecek';
     if (x.tur === 'garanti') return x.durum === 'sonra' ? 'Garanti' : 'Garanti bitiyor';
     return x.ad;
@@ -351,8 +352,8 @@ var YoneticiMakineler = (function () {
     var oncelikli = x.durum === 'geldi' ? 'buton-birincil' : 'buton-ikincil';
     if (x.tur === 'bakim') {
       dugme(kart, oncelikli, x.durum === 'bilinmiyor' ? 'Son bakımı gir' : 'Yapıldı, kaydet', function () { bakimKaydet(x); });
-    } else if (x.tur === 'sigorta') {
-      dugme(kart, oncelikli, 'Yeni tarihi gir', function () { sigortaTarihi(x.makine_id); });
+    } else if (x.tur === 'sigorta' || x.tur === 'muayene') {
+      dugme(kart, oncelikli, 'Yeni tarihi gir', function () { tarihGir(x.makine_id); });
     }
   }
 
@@ -367,7 +368,7 @@ var YoneticiMakineler = (function () {
     kartiGetir(x.makine_id, function (y) { bakimFormu(y, x.plan_id, listeAc); });
   }
 
-  function sigortaTarihi(makineId) {
+  function tarihGir(makineId) {
     kartiGetir(makineId, function (y) { makineFormu(y.makine); });
   }
 
@@ -428,6 +429,7 @@ var YoneticiMakineler = (function () {
       return [s.servis_id, s.ad];
     })), v.servis_id || '');
     var parca = alan(f, 'Yedek parça kodları', 'textarea', v.parca_kodlari);
+    var muayene = alan(f, 'Muayene geçerlilik tarihi', 'date', v.muayene_bitis);
     var sigorta = alan(f, 'Sigorta bitişi', 'date', v.sigorta_bitis);
     var garanti = alan(f, 'Garanti bitişi', 'date', v.garanti_bitis);
     var kitapcik = alan(f, 'Kitapçık (Drive bağlantısı)', 'text', v.kitapcik_dosya_id);
@@ -435,6 +437,7 @@ var YoneticiMakineler = (function () {
 
     function turuUygula() {
       ekipmanTuru.etiketi.classList[tur.value === 'Ekipman' ? 'remove' : 'add']('gizli');
+      muayene.etiketi.classList[tur.value === 'Ekipman' ? 'add' : 'remove']('gizli');
       if (ilkSaat) ilkSaat.etiketi.classList[sayac.value === 'saat' ? 'remove' : 'add']('gizli');
     }
     tur.addEventListener('change', function () {
@@ -449,7 +452,7 @@ var YoneticiMakineler = (function () {
         ad: ad.value, tur: tur.value, ekipman_turu: ekipmanTuru.value, sayac: sayac.value,
         marka: marka.value, model: model.value, model_yili: modelYili.value, satin_alma_yili: alimYili.value,
         seri_no: seriNo.value, plaka: plaka.value, durum: durum.value, servis_id: servis.value,
-        parca_kodlari: parca.value, sigorta_bitis: sigorta.value, garanti_bitis: garanti.value,
+        parca_kodlari: parca.value, muayene_bitis: tur.value === 'Ekipman' ? '' : muayene.value, sigorta_bitis: sigorta.value, garanti_bitis: garanti.value,
         kitapcik: kitapcik.value, ic_not: not.value
       };
       if (m) p.makine_id = m.makine_id;
@@ -501,6 +504,7 @@ var YoneticiMakineler = (function () {
       telefonBaglantisi(kart, servis.telefon);
     }
     satir(kart, 'Yedek parça', m.parca_kodlari);
+    if (m.muayene_bitis) satir(kart, 'Muayene geçerlilik tarihi', Arayuz.tarihStr(m.muayene_bitis));
     if (m.sigorta_bitis) satir(kart, 'Sigorta bitişi', Arayuz.tarihStr(m.sigorta_bitis));
     if (m.garanti_bitis) satir(kart, 'Garanti bitişi', Arayuz.tarihStr(m.garanti_bitis));
     satir(kart, 'Not', m.ic_not);

@@ -346,3 +346,15 @@ test('servisler ucuncu sekme: bakim acikken de gorunur, formdan oraya donulur', 
   await t.tikla('← Geri');
   assert.ok(t.metinler().includes('Usta A'));
 });
+
+test('muayene satiri: gecikme gorunur, yeni tarih formdan girilip gonderilir', async () => {
+  const t = kur({ liste: Object.assign({}, LISTE, { yaklasanlar: [
+    { makine_id: 'M001', tur: 'muayene', plan_id: '', ad: 'Muayene', durum: 'geldi', kalan_saat: null, kalan_gun: -5, bitis: '2026-12-06' }
+  ] }) });
+  await t.ac();
+  assert.ok(t.metinler().includes('Muayene yaptırılacak'));
+  await t.tikla('Yeni tarihi gir');
+  t.alan('Muayene geçerlilik tarihi').value = '2028-12-06';
+  await t.tikla('Kaydet');
+  assert.strictEqual(t.gonderilen[0].muayene_bitis, '2028-12-06');
+});

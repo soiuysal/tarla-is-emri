@@ -38,7 +38,7 @@ var BASLIKLAR = {
   // Makine parkuru (docs/features/12-machinery.md). Hicbirinde fiyat, deger ya da tutar yok.
   Makineler: ['makine_id', 'ad', 'tur', 'ekipman_turu', 'marka', 'model', 'model_yili', 'satin_alma_yili',
     'seri_no', 'plaka', 'sayac', 'durum', 'servis_id', 'parca_kodlari', 'sigorta_bitis', 'garanti_bitis',
-    'kitapcik_dosya_id', 'ic_not', 'aktif', 'foto', 'ruhsat_dosya_id'],
+    'kitapcik_dosya_id', 'ic_not', 'aktif', 'foto', 'ruhsat_dosya_id', 'muayene_bitis'],
   Servisler: ['servis_id', 'ad', 'tur', 'telefon', 'sofor_gorebilir', 'not'],
   Saat_Okumalari: ['okuma_id', 'zaman', 'makine_id', 'saat', 'giren', 'kaynak', 'gecersiz', 'kayit_id'],
   Bakim_Planlari: ['plan_id', 'makine_id', 'bakim_adi', 'aralik_saat', 'aralik_dekar', 'aralik_ay',

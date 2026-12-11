@@ -88,7 +88,7 @@ function makineDogrula_(params, mevcut, servisIdler, buYil) {
     if (yil && (!/^\d{4}$/.test(yil) || Number(yil) < 1950 || Number(yil) > buYil + 1)) return hata('yil_gecersiz');
     h[yillar[j]] = yil ? Number(yil) : '';
   }
-  var tarihler = ['sigorta_bitis', 'garanti_bitis'];
+  var tarihler = ['sigorta_bitis', 'garanti_bitis', 'muayene_bitis'];
   for (var k = 0; k < tarihler.length; k++) {
     var tarih = metin_(params[tarihler[k]]);
     if (tarih && !gecerliGun_(tarih)) return hata('tarih_gecersiz');

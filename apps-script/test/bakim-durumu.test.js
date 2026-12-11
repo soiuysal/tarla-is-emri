@@ -151,3 +151,11 @@ test('dekar araligi: son bakimdan sonra calisilan dekar duser', () => {
   const sonra = tek({ planlar: p, dekar, kayitlar: [kayit('2026-04-01', '')] });
   assert.deepStrictEqual([sonra.durum, sonra.kalan_dekar], ['yaklasiyor', 20]);
 });
+
+test('muayene: yaklasinca gorunur, gecmisse listede kalir', () => {
+  const m = (gun) => [Object.assign({}, T, { muayene_bitis: gun })];
+  assert.deepStrictEqual(hesapla({ makineler: m('2026-07-03') }).map((x) => [x.tur, x.ad, x.durum, x.kalan_gun, x.bitis]),
+    [['muayene', 'Muayene', 'yaklasiyor', 18, '2026-07-03']]);
+  assert.strictEqual(tek({ makineler: m('2024-09-24') }).durum, 'geldi');
+  assert.strictEqual(tek({ makineler: m('2027-06-15') }).durum, 'sonra');
+});
