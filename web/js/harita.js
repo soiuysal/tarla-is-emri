@@ -77,6 +77,15 @@ function _escHtml(s) {
   });
 }
 
+// Konumun yasi (dakika). Sunucu zamani Istanbul saatiyle, dilim eki olmadan
+// yollar; Turkiye yil boyu +03:00. Eklenmezse Munih'teki cihaz 2 saat sasar.
+function konumDakika(zaman, simdiMs) {
+  var s = String(zaman || '');
+  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(s)) s += '+03:00';
+  var dakika = Math.round((simdiMs - Date.parse(s)) / 60000);
+  return dakika > 0 ? dakika : 0;
+}
+
 function _haritaOlustur() {
   var map, katmanGrubu, konumKatmanGrubu, benimKatmanGrubu;
   var tiklaGeriCagir = null;
@@ -106,7 +115,7 @@ function _haritaOlustur() {
   }
 
   // Soforlerin son konumlarini isim + "x dk once" etiketiyle gosterir
-  // (sadece Yonetici haritasi kullanir; CLAUDE.md bolum 9). 15 dakikadan
+  // (butun haritalar kullanir; docs 7.4). 15 dakikadan
   // eski konumlar gri gosterilir; sunucu zaten 2 saatten eskileri hic
   // gondermez.
   function konumlariGuncelle(konumlar) {
@@ -114,8 +123,7 @@ function _haritaOlustur() {
     konumKatmanGrubu.clearLayers();
     (konumlar || []).forEach(function (k) {
       if (k.enlem == null || k.boylam == null || k.enlem === '' || k.boylam === '') return;
-      var dakika = Math.round((Date.now() - Date.parse(k.zaman)) / 60000);
-      if (isNaN(dakika)) dakika = 0;
+      var dakika = konumDakika(k.zaman, Date.now());
       var eski = dakika > 15;
       var etiket = Arayuz.gecenSureStr(dakika);
       var html = '<div class="sofor-konum-nokta' + (eski ? ' eski' : '') + '"></div>' +

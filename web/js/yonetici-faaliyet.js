@@ -80,7 +80,7 @@ var YoneticiFaaliyet = (function () {
     return !!(window.matchMedia && window.matchMedia(GENIS_EKRAN).matches);
   }
 
-  // opts: { kap, tarla(id), tarlalar(), gecmisHtml(isId, cb), detayAc(tarla), duzenle(isler, adlar), isaretle(isler, adlar, hedef), toast, degisti() }
+  // opts: { kap, tarla(id), tarlalar(), konumlar(), gecmisHtml(isId, cb), detayAc(tarla), duzenle(isler, adlar), isaretle(isler, adlar, hedef), toast, degisti() }
   function baglan(opts) {
     // haric: acik grupta isareti kaldirilan isler. odak: haritada vurgulanan
     // tarlalar { tarlaIdler, etiket }. sigdir: bir sonraki cizimde harita
@@ -114,6 +114,7 @@ var YoneticiFaaliyet = (function () {
       };
       harita = _haritaOlustur();
       harita.baslat(haritaId);
+      harita.konumlariGuncelle(opts.konumlar());
       vurguKatman = L.layerGroup().addTo(harita.harita());
       // Ust bolum yukseklik degistirince ya da gizli harita acilinca Leaflet
       // kendi boyutunu bilmez; kutu boyutu her degistiginde tazelenir.
@@ -628,7 +629,11 @@ var YoneticiFaaliyet = (function () {
       });
     }
 
-    return { yukle: yukle, boyutGuncelle: boyutGuncelle };
+    function konumlariGuncelle(konumlar) {
+      if (harita) harita.konumlariGuncelle(konumlar);
+    }
+
+    return { yukle: yukle, boyutGuncelle: boyutGuncelle, konumlariGuncelle: konumlariGuncelle };
   }
 
   return { baglan: baglan, GRUPLAR: GRUPLAR, filtrele: filtrele, odakBul: odakBul };

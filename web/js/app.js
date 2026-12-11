@@ -478,6 +478,7 @@ var Uygulama = (function () {
     if (hal.secim && hal.secim.acikMi()) hal.secim.ciz();
     else HaritaYonetici.ciz(hal.tarlalar, islerTarlaGore(hal.yoneticiIsEmirleri), yoneticiTarlaTiklandi);
     HaritaYonetici.konumlariGuncelle(hal.konumlar);
+    if (hal.faaliyet) hal.faaliyet.konumlariGuncelle(hal.konumlar);
     yoneticiHaritayiBirKezOrtala();
 
     if (hal.yoneticiAciKartTarlaId) yoneticiTarlaTiklandi(hal.yoneticiAciKartTarlaId);
@@ -728,6 +729,7 @@ var Uygulama = (function () {
               kap: document.getElementById('yonetici-faaliyetler'),
               tarla: function (id) { return hal.tarlalarMap[id]; },
               tarlalar: function () { return hal.tarlalar; },
+              konumlar: function () { return hal.konumlar; },
               gecmisHtml: function (isId, cb) {
                 yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
               },
