@@ -34,7 +34,7 @@
 - Weather saved with each completed job (2026-12-09), see `docs/features/04-work-orders.md` 4.9. Not yet deployed or tested with a real completion.
 
 ## Planned features (specs not yet implemented)
-- Machinery (spec `2026-12-11-makine-parkuru-design.md`): slice 1 (cards, services, hours, plans, logbook; manager only) is built and works for the owner, see 12; upcoming-maintenance tab, badge and daily e-mail (pulled forward from slice 3) built. Slice 2 (machines on jobs, dekar counters) and the hour question from slice 3 published 2026-12-11 (server @36); owner confirmed on 2026-12-11 that machine choice and the hour question work. Next: rest of 3 (driver Makineler screen: faults, logbook, call service), 4 manuals to plans, 5 economic depreciation in finance.
+- Machinery (spec `2026-12-11-makine-parkuru-design.md`): slice 1 (cards, services, hours, plans, logbook; manager only) is built and works for the owner, see 12; upcoming-maintenance tab, badge and daily e-mail (pulled forward from slice 3) built. Slice 2 (machines on jobs, dekar counters) and the hour question from slice 3 published 2026-12-11 (server @36); owner confirmed machine choice on 2026-12-11; the hour question had not fired (no job had a machine). Existing İlaçlama jobs were then set to the MF tractor, and the question now also follows Başladım and Yarım kaldı (not yet published). Next: rest of 3 (driver Makineler screen: faults, logbook, call service), 4 manuals to plans, 5 economic depreciation in finance.
 - Finance Planlama tab (plan vs actual).
 - Automate copying next year's crop plan into the Sheet before September sowing (3.5).
 
