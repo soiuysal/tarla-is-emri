@@ -341,3 +341,34 @@ test('foto ve ruhsat yalniz yoneticiye acik', () => {
     assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
   });
 });
+
+test('kilavuz: birden fazla dosya Drive klasorune yazilir, kartta listelenir, kaldirilir', () => {
+  const { g, sayfalar } = kur({ Makineler: [TRAKTOR] });
+  const drive = sahteDrive(g);
+  const pdf = 'data:application/pdf;base64,JVBERg==';
+  const liste = () => d(g.eylemMakineDetay_({ makine_id: 'M001' }).kilavuzlar);
+  assert.strictEqual(yaz(g, 'makine_kilavuz', { makine_id: 'M001', dosya: pdf, dosya_adi: 'Bakim kitabi.pdf' }).ok, true);
+  assert.strictEqual(yaz(g, 'makine_kilavuz', { makine_id: 'M001', dosya: 'data:image/jpeg;base64,AAAA', dosya_adi: '=sayfa' }).ok, true);
+  assert.deepStrictEqual(drive.klasorler.map((k) => k.ad), ['Makine Kılavuzları']);
+  assert.strictEqual(drive.dosyalar[0].ad, 'Kilavuz M001 Mavi - Bakim kitabi.pdf');
+  assert.deepStrictEqual(liste().map((k) => [k.belge_id, k.dosya_id]), [['B0001', 'dosya-1'], ['B0002', 'dosya-2']]);
+  assert.strictEqual(liste()[0].ad, 'Bakim kitabi');
+  assert.strictEqual(sayfalar.Makine_Belgeleri.d[2][2], "'=sayfa");
+  assert.strictEqual(liste()[1].ad, '=sayfa');
+  assert.ok(!JSON.stringify(sayfalar.Kayitlar.d).includes('JVBERg'));
+  assert.strictEqual(yaz(g, 'makine_kilavuz', { makine_id: 'M001', belge_id: 'B0001' }).ok, true);
+  assert.deepStrictEqual(liste().map((k) => k.belge_id), ['B0002']);
+  assert.strictEqual(yaz(g, 'makine_kilavuz', { makine_id: 'M001', belge_id: 'B0009' }).hata, 'belge_bulunamadi');
+});
+
+test('kilavuz: baska tur, cok buyuk dosya ve olmayan makine reddedilir; yalniz yonetici', () => {
+  const { g } = kur({ Makineler: [TRAKTOR] });
+  const drive = sahteDrive(g);
+  const ekle = (p) => yaz(g, 'makine_kilavuz', Object.assign({ makine_id: 'M001', dosya_adi: 'a.pdf' }, p)).hata;
+  assert.strictEqual(ekle({ dosya: 'data:text/html;base64,AAAA' }), 'dosya_gecersiz');
+  assert.strictEqual(ekle({ dosya: 'data:application/pdf;base64,' + 'A'.repeat(28000000) }), 'dosya_buyuk');
+  assert.strictEqual(ekle({ makine_id: 'M009', dosya: 'data:application/pdf;base64,AAAA' }), 'makine_bulunamadi');
+  assert.strictEqual(drive.dosyalar.length, 0);
+  assert.deepStrictEqual(d(g.EYLEM_ROLLER.makine_kilavuz), ['yonetici']);
+  assert.strictEqual(g.EYLEM_YONTEM.makine_kilavuz, 'POST');
+});

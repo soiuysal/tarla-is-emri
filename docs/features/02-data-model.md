@@ -26,6 +26,7 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - **Ayarlar** (key/value): `yonetici_eposta`, `gun_sonu_raporu`, `yenileme_saniye` (20), `konum_saniye` (60), `saat_dilimi` (Europe/Istanbul). The manager token is **not** here; it is the Script Property `YONETICI_TOKEN`.
 - **Makineler, Servisler, Saat_Okumalari, Bakim_Planlari, Bakim_Kayitlari:** machinery, created on first use; no money columns (see 12.1).
 - **Is_Makineleri:** which driver used which machine on a job (12.4).
+- **Makine_Belgeleri:** uploaded manuals per machine (12.2).
 - **Is_Hizlari:** `is_turu`, `alt_tur`, `dekar_saat`, work speeds for the tractor hour estimate (12.5). Edited by hand.
 - New columns are appended at the end only. Code finds columns with `BASLIKLAR` + `indexOf`. A live tab narrower than `BASLIKLAR` is widened on the first API request (`sekmeGenislikleriniGarantile_`, 1.6).
 

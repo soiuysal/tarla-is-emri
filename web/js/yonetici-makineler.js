@@ -135,12 +135,13 @@ var YoneticiMakineler = (function () {
     });
   }
 
-  // ---- Fotograf ve ruhsat ----
+  // ---- Fotograf, ruhsat ve kilavuz ----
 
   var FOTO_KENAR = 320;
   var FOTO_MAX_UZUNLUK = 40000; // sunucudaki sinirla ayni
   var RUHSAT_KENAR = 2000; // yazilar okunsun
   var PDF_MAX_BAYT = 5000000;
+  var KILAVUZ_MAX_BAYT = 20000000;
 
   // En-boy orani korunur; uzunluk siniri varsa kalite dusurulur.
   function gorselKucult(dosya, enKenar, enUzunluk) {
@@ -173,9 +174,9 @@ var YoneticiMakineler = (function () {
     });
   }
 
-  function ruhsatOku(dosya) {
+  function ruhsatOku(dosya, enBayt, buyukHata) {
     if (dosya.type !== 'application/pdf') return gorselKucult(dosya, RUHSAT_KENAR);
-    if (dosya.size > PDF_MAX_BAYT) return Promise.reject(new Error('dosya_buyuk'));
+    if (dosya.size > (enBayt || PDF_MAX_BAYT)) return Promise.reject(new Error(buyukHata || 'dosya_buyuk'));
     return new Promise(function (coz, reddet) {
       var okuyucu = new FileReader();
       okuyucu.onload = function () { coz(okuyucu.result); };
@@ -185,7 +186,7 @@ var YoneticiMakineler = (function () {
   }
 
   // Dosya sectiren dugme: secilen dosya hazirlanip hemen yuklenir.
-  function yuklemeDugmesi(kap, metin, kabul, eylem, alanAdi, makineId, hazirla, tamam) {
+  function yuklemeDugmesi(kap, metin, kabul, eylem, alanAdi, makineId, hazirla, tamam, adAlani) {
     var benim = gorunum;
     var girdi = ekle(kap, 'input', 'gizli');
     girdi.type = 'file';
@@ -201,6 +202,7 @@ var YoneticiMakineler = (function () {
       hazirla(dosya).then(function (veriAdresi) {
         var params = { makine_id: makineId, istemci_islem_id: Kuyruk.uuid() };
         params[alanAdi] = veriAdresi;
+        if (adAlani) params[adAlani] = dosya.name;
         return Api.post(eylem, params);
       }).then(function (yanit) {
         if (!yanit.ok) throw new Error(yanit.hata);
@@ -246,11 +248,27 @@ var YoneticiMakineler = (function () {
     if (m.ruhsat_dosya_id) baglanti(b, 'Ruhsatı aç', MakineYardimci.kitapcikUrl(m.ruhsat_dosya_id));
     else ekle(b, 'p', 'ayar-not', 'Ruhsatın fotoğrafını ya da PDF’ini ekle.');
     yuklemeDugmesi(b, m.ruhsat_dosya_id ? 'Ruhsatı değiştir' : 'Ruhsat ekle', 'image/*,application/pdf',
-      'makine_ruhsat', 'dosya', m.makine_id, ruhsatOku, tazele);
+      'makine_ruhsat', 'dosya', m.makine_id, function (dosya) { return ruhsatOku(dosya); }, tazele);
     if (m.ruhsat_dosya_id) {
       kaldirDugmesi(b, 'Ruhsatı kaldır', 'Ruhsat bu makineden kaldırılsın mı? Dosya Drive’da kalır.',
         'makine_ruhsat', { makine_id: m.makine_id, dosya: '' }, tazele);
     }
+  }
+
+  function kilavuzBolumu(govde, y, tazele) {
+    var m = y.makine;
+    var liste = y.kilavuzlar || [];
+    var b = bolum(govde, 'Kılavuzlar');
+    if (m.kitapcik_dosya_id) baglanti(b, 'Kitapçığı aç', MakineYardimci.kitapcikUrl(m.kitapcik_dosya_id));
+    else if (!liste.length) ekle(b, 'p', 'ayar-not', 'Kullanım ve bakım kılavuzunu PDF olarak ekle.');
+    liste.forEach(function (k) {
+      var s = ekle(b, 'div', 'makine-satir');
+      baglanti(s, k.ad, MakineYardimci.kitapcikUrl(k.dosya_id));
+      kaldirDugmesi(s, 'Kaldır', 'Bu kılavuz makineden kaldırılsın mı? Dosya Drive’da kalır.',
+        'makine_kilavuz', { makine_id: m.makine_id, belge_id: k.belge_id }, tazele);
+    });
+    yuklemeDugmesi(b, 'Kılavuz ekle', 'application/pdf,image/*', 'makine_kilavuz', 'dosya', m.makine_id,
+      function (dosya) { return ruhsatOku(dosya, KILAVUZ_MAX_BAYT, 'kilavuz_buyuk'); }, tazele, 'dosya_adi');
   }
 
   // ---- Liste ----
@@ -510,10 +528,10 @@ var YoneticiMakineler = (function () {
     if (m.sigorta_bitis) satir(kart, 'Sigorta bitişi', Arayuz.tarihStr(m.sigorta_bitis));
     if (m.garanti_bitis) satir(kart, 'Garanti bitişi', Arayuz.tarihStr(m.garanti_bitis));
     satir(kart, 'Not', m.ic_not);
-    if (m.kitapcik_dosya_id) baglanti(kart, 'Kitapçığı aç', MakineYardimci.kitapcikUrl(m.kitapcik_dosya_id));
     dugme(kart, 'buton-ikincil', 'Düzenle', function () { makineFormu(m); });
 
     ruhsatBolumu(govde, m, tazele);
+    kilavuzBolumu(govde, y, tazele);
     if (m.sayac === 'saat') saatBolumu(govde, y, tazele);
     planBolumu(govde, y, tazele);
     defterBolumu(govde, y, tazele);
