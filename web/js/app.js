@@ -79,28 +79,18 @@ var Uygulama = (function () {
     return liste;
   }
 
-  function p2(n) { return String(n).padStart(2, '0'); }
-
   function yerelZamanDamgasi() {
-    var d = new Date();
-    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) +
-      'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+    return Arayuz.istanbulDamgasi(Date.now());
   }
 
   function saatStrFromMs(ms) {
-    var d = new Date(ms);
-    return p2(d.getHours()) + ':' + p2(d.getMinutes());
+    return Arayuz.istanbulDamgasi(ms).slice(11, 16);
   }
 
-  // Not: Date.now() her zaman gercek UTC zamani dondurur; Date.parse ise
-  // "yyyy-MM-ddTHH:mm:ss" (saat dilimi belirtilmeyen) sunucu zaman damgasini
-  // cihazin kendi saat dilimine gore yorumlar. Soforun telefonu Turkiye'de
-  // ve saat dilimi otomatikse (beklenen durum) bu dogru sonuc verir. Yanlis
-  // ayarli bir cihazda sadece "Geri al" butonunun gorunurlugu etkilenir;
-  // sunucu 30 dakika kuralini kendisi de ayrica denetler (bolum 7.2).
+  // "Geri al" yalnizca gorunurluk icin; sunucu 30 dakika kuralini ayrica denetler.
   function geriAlMumkunMu(is) {
     if (is.durum !== 'Tamamlandı' || is.tamamlayan !== hal.kullaniciAdi) return false;
-    var tamamlanma = Date.parse(is.tamamlanma_zamani);
+    var tamamlanma = Arayuz.istanbulMs(is.tamamlanma_zamani);
     if (isNaN(tamamlanma)) return false;
     return (Date.now() - tamamlanma) / 60000 <= 30;
   }

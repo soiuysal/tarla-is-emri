@@ -72,3 +72,11 @@ test('onayAc: Onayla yalniz onay, kapatma yalniz iptal cagirir', () => {
   assert.deepStrictEqual([onay, iptal], [1, 1]);
   delete global.document;
 });
+
+// Cihaz nerede olursa olsun (Munih) saatler ciftligin saatidir.
+test('istanbulDamgasi / istanbulMs: cihazin saat diliminden bagimsiz', () => {
+  const ms = Date.UTC(2026, 11, 10, 13, 27, 15);
+  assert.strictEqual(Arayuz.istanbulDamgasi(ms), '2026-12-10T16:27:15');
+  assert.strictEqual(Arayuz.istanbulMs('2026-12-10T16:27:15'), ms);
+  assert.ok(isNaN(Arayuz.istanbulMs('')));
+});

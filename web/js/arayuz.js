@@ -54,6 +54,16 @@ var Arayuz = (function () {
     return Math.floor(dakika / (24 * 60)) + ' gün önce';
   }
 
+  // Ciftlik saati (Turkiye yil boyu +03:00). Sunucu zamanlari dilim eki
+  // olmadan bu saatle gelir; cihazin saat dilimi hic kullanilmaz.
+  function istanbulDamgasi(ms) {
+    return new Date(ms + 3 * 3600000).toISOString().slice(0, 19);
+  }
+
+  function istanbulMs(damga) {
+    return damga ? Date.parse(damga + '+03:00') : NaN;
+  }
+
   function bugunIstanbul(simdi) {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(simdi || new Date());
   }
@@ -752,7 +762,9 @@ var Arayuz = (function () {
     sezonYili: sezonYili,
     ekimTarihiKontrol: ekimTarihiKontrol,
     tarihStr: tarihStr,
-    gecenSureStr: gecenSureStr
+    gecenSureStr: gecenSureStr,
+    istanbulDamgasi: istanbulDamgasi,
+    istanbulMs: istanbulMs
   };
 })();
 

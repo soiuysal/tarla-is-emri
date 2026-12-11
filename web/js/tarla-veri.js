@@ -57,7 +57,7 @@ var TarlaVeri = (function () {
     var kira = eskiAlan !== alan
       ? db.from('kira_tarlalari').select('id, kira_alani_da, kira_sozlesmeleri(bitis)').eq('tarla_id', satir.id).then(al).then(function (satirlar) {
         // Gecmis sezonlarin sozlesmeleri eski alaniyla kalir.
-        var bugun = new Date().toISOString().slice(0, 10);
+        var bugun = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); // Turkiye gunu
         return Promise.all(satirlar.filter(function (k) {
           var bitis = k.kira_sozlesmeleri && k.kira_sozlesmeleri.bitis;
           return Number(k.kira_alani_da) === eskiAlan && (!bitis || bitis >= bugun);
@@ -141,7 +141,7 @@ var TarlaVeri = (function () {
   // Bu sezonun kira sozlesmesi (finans Kira ekraninda da gorunur).
   function kiraEkle(tarla, muhatapId, tutar) {
     return yazarak(tarla, function (db, id) {
-      var bugun = new Date().toISOString().slice(0, 10);
+      var bugun = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); // Turkiye gunu
       return db.rpc('sezon_garanti', { p_tarih: bugun }).then(al).then(function (sezonId) {
         return db.from('sezonlar').select('baslangic, bitis').eq('id', sezonId).single().then(al).then(function (sezon) {
           return db.from('kira_sozlesmeleri').insert({
