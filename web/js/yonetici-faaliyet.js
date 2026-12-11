@@ -166,8 +166,11 @@ var YoneticiFaaliyet = (function () {
       }
     }
 
+    var sonCekim = 0;
+
     function yukle() {
       iskelet();
+      sonCekim = Date.now();
       if (!durum.isler) ciz();
       return Api.get('durum', { tumu: '1' }).then(function (y) {
         if (!y.ok) throw new Error(y.hata);
@@ -182,8 +185,11 @@ var YoneticiFaaliyet = (function () {
     }
 
     // Sunucu yoklamasinda: veri degistiyse yeniden cizer, degismediyse dokunmaz.
-    function tazele() {
+    // minSn: bu kadar saniyeden once cekildiyse sunucuya gidilmez.
+    function tazele(minSn) {
       if (!durum.isler) return;
+      if (minSn && Date.now() - sonCekim < minSn * 1000) return;
+      sonCekim = Date.now();
       Api.get('durum', { tumu: '1' }).then(function (y) {
         if (!y.ok || JSON.stringify(y.is_emirleri) === JSON.stringify(durum.isler)) return;
         durum.isler = y.is_emirleri;

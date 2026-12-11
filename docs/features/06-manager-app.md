@@ -51,6 +51,11 @@
 ## Machinery screen
 - "Makineler" button at the top right; see 12.2.
 
+## Speed (tab switching)
+- Measured (2026-12-11, Munich): every Apps Script call takes ≥4 s (`durum` 4.3 s, `durum(tumu)` 5–7 s); parallel calls do not slow each other.
+- So we avoid calls: `faaliyetKur` (app.js) builds the İşler screen and fetches its data in the background as soon as fields load; tab taps open it instantly and call `tazele(15)` (skipped if data is <15 s old). The 20 s poll refreshes it at most every 30 s.
+- Edits still call `yukle()` (always fetches). Idea not done yet: a server-side change stamp so `durum` can answer "unchanged" without reading the Sheet.
+
 ## Timing panel (diagnostics)
 - Adding `&olc=1` to the URL shows a small bottom-left panel with the duration of each `Api.get` call (`api.js`, `olcKaydet`). Off by default, no data stored.
 - Use it to find which request makes tab switches slow (`durum(tumu)` is the İşler tab fetch).
