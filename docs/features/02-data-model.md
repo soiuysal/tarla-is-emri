@@ -27,6 +27,8 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - **Makineler, Servisler, Saat_Okumalari, Bakim_Planlari, Bakim_Kayitlari:** machinery, created on first use; no money columns (see 12.1).
 - New columns are appended at the end only. Code finds columns with `BASLIKLAR` + `indexOf`. A live tab narrower than `BASLIKLAR` is widened on the first API request (`sekmeGenislikleriniGarantile_`, 1.6).
 
+- **Timezone:** all times are the farm's (Europe/Istanbul), wherever the viewer is (owner 2026-12-11). The Sheet's own timezone must also be Europe/Istanbul (`ilkKurulum` sets it; it was Europe/Berlin until 2026-12-11 and existing instant cells were shifted then). Web code formats with `Arayuz.istanbulDamgasi` / `istanbulMs`, never device time.
+
 ## 2.3 Field import (`IceAktarTarlalar.gs`)
 - Re-running the import keeps existing `tarla_id`s and never overwrites a hand-corrected `alan_da` or `yol_tarifi_url`.
 - Dedupe: if the same (name, village, ada, parsel) appears more than once, keep the row that has a crop, skip the others and report them. This turned the expected 109 fields into **108** (≈1,127 da); `Kavak Erikli Trala-2` was an xFarm duplicate.
