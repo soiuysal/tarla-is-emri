@@ -30,6 +30,7 @@
 - Per open job: type + sub-type, planned date; inputs "Enforcer 0,28 L/da → toplam 3,5 L" (one line each in a mix); plan note; status ("Ahmet başladı 10:15", "%50 yarım kaldı — Mehmet").
 - Buttons: **Başladım**, **Yarım kaldı** (25/50/75 + note), **Tamamlandı** (confirm dialog), **Geri al** for 30 min after completion.
 - Jobs with planned machines show them; when more than one tractor or implement is planned a sheet asks which one first, and the card shows the choice with **Değiştir** (12.4).
+- After **Tamamlandı** the app may ask the tractor's hours ("Kaydet" / "Şimdi değil"); it never blocks the job (12.5).
 - **Yol tarifi** opens `yol_tarifi_url` in a new tab (Google Maps app on phones).
 
 - Display formats (`arayuz.js`): doses are not rounded (`dozStr`, up to 3 decimals), dates read "9 Ara" (`tarihStr`), last-seen reads "5 dk / 9 sa / 2 gün önce" (`gecenSureStr`). Error messages are plain Turkish, never an error code. Tests: `test/arayuz-bicim.test.js`.

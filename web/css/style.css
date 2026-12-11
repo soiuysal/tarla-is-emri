@@ -1312,5 +1312,7 @@ main {
 .makine-secenekler button.secili { background: var(--sari); border-color: var(--sari); color: var(--uyari-yazi); }
 .makine-secenekler .makine-diger { font-weight: 400; color: var(--metin-ikincil); border-style: dashed; }
 #makine-modal-icerik { max-height: 60vh; overflow-y: auto; }
+#saat-girdi { width: 100%; box-sizing: border-box; min-height: 56px; font-size: 24px; font-weight: 700; text-align: center; }
+#saat-uyari { margin: 8px 0; min-height: 20px; color: var(--kirmizi); font-weight: 700; }
 .is-makine { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 4px; }
 .is-makine button { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--kenarlik); background: var(--zemin); color: var(--metin); }

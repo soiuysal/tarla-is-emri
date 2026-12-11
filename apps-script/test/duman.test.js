@@ -645,4 +645,13 @@ test('beyaz liste: makineli iste sofora yalniz makine kimligi, adi ve turu gider
   anahtarlar(is.makinem, ['traktor_id', 'ekipman_id'], 'secim');
   anahtarlar(durum.makineler[0], ['makine_id', 'ad', 'tur'], 'makine');
   assert.ok(!JSON.stringify(durum).includes('GIZLI'));
+
+  // Saat sorulacak traktorde (12.5) yalniz soru icin gereken alanlar eklenir.
+  sayfalar.Makineler.d[1][B.Makineler.indexOf('sayac')] = 'saat';
+  sekme('Saat_Okumalari', []);
+  sekme('Bakim_Planlari', []);
+  sekme('Bakim_Kayitlari', []);
+  const sorulu = JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01' }, { rol: 'sofor', ad: 'Hakki' })));
+  anahtarlar(sorulu.makineler[0], ['makine_id', 'ad', 'tur', 'saat_sor', 'son_saat', 'son_saat_tarihi'], 'sorulan makine');
+  assert.ok(!JSON.stringify(sorulu).includes('GIZLI'));
 });

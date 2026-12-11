@@ -11,6 +11,11 @@ var Arayuz = (function () {
 
   var HATA_METNI = {
     makine_gecersiz: 'Makine listede yok, sayfayı yenile.',
+    makine_bulunamadi: 'Makine listede yok, sayfayı yenile.',
+    saat_gecersiz: 'Traktör saati kaydedilmedi: sayı geçersiz.',
+    saat_kucuk: 'Traktör saati kaydedilmedi: son okumadan küçük.',
+    saat_sicrama: 'Traktör saati kaydedilmedi: son okumadan çok büyük.',
+    sayac_yok: 'Bu makinede saat sayacı yok.',
     yetkisiz: 'Bu işlem için yetkin yok ya da bağlantının süresi doldu.',
     is_bulunamadi: 'Bu iş artık bulunamıyor. Liste güncellendi mi kontrol et.',
     gecersiz_yuzde: 'Yüzde değeri geçersiz.',

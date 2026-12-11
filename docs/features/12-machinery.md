@@ -1,6 +1,6 @@
 # 12. Machinery (makine parkuru)
 
-**Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. Manager only, except that drivers see the names of machines on their jobs and record which one they used (12.4).
+**Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. Manager only, except that drivers see the names of machines on their jobs, record which one they used (12.4) and answer an occasional tractor-hour question (12.5).
 
 **Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
@@ -33,7 +33,7 @@
 - State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14), `yakin_esik_dekar` (50) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired insurance stays; expired warranty drops.
 - UI: "Bakım" tab in the Makineler screen (opens first when something is due or near). Each row is a job to do: what, which machine, why it is listed, how often; groups Şimdi yapılmalı / Yakında / Daha sonra (collapsed) / Bilgi eksik. "Yapıldı, kaydet" opens the logbook form with that item ticked; sigorta rows open the machine form. A red count on the top button (`bakim_ozet`, once at app start, refreshed when the screen is used).
 - E-mail: `bakimUyarisiGonder`, daily at 07:00 after the owner runs the Sheet menu "Gunluk bakim uyarisini kur" once. One mail with the newly approaching/due items to `yonetici_eposta` if `eposta_bildirimi` is Evet; sent keys in Script Property `BAKIM_BILDIRILEN`, so each item mails once per state and service cycle.
-- Not built (later): booked service dates / task rows, driver hour questions and driver screen.
+- Not built (later): booked service dates / task rows and the driver screen.
 
 ## 12.4 Machines on jobs (`IsMakine.gs`, `web/js/makine-secim.js`)
 - Planning: optional "Makineler" checkboxes in the create and edit forms (`Is_Emirleri.planli_makineler`, comma list of ids; active and not sold only; Arızalı / Serviste shown greyed). Bulk edit changes it only if the boxes were touched. Not available from the Sheet.
@@ -44,8 +44,15 @@
 - Dekar worked is computed on every read, never stored (`dekarKayitlari_`): each completed job's `alan_da`, split equally among the drivers who have a row for it, credited to their tractor and implement. Undoing a completion removes it.
 - Driver responses carry only `planli_makineler` (ids), their own `makinem`, and `makineler[{makine_id, ad, tur}]`; all absent when no listed job uses machines.
 
+## 12.5 Hour question to drivers (`saatSorulari_`, `saatGirIsle_`, `MakineSecim.saatIste`)
+- Asked right after **Tamamlandı**, about the tractor this driver used on that job. The job is already queued; the question never blocks it. Not asked at Başladım or Yarım kaldı.
+- The server decides (`saat_sor` on the machine in `durum`, computed for drivers only): active tractor with `sayac = saat` whose latest valid reading is `saat_sor_gun` (7) or more days old, or missing; `yakin_sor_gun` (2) when an hour-based plan item is within its threshold (12.3). Both are optional Ayarlar keys. The phone keeps the flag offline.
+- A phone asks once per tractor per day, whether answered or "Şimdi değil" (`tarla_saat_soruldu` in local storage). Another driver's phone may still ask the same day until a reading arrives.
+- Screen: tractor name, last reading, hours left to service when near, numeric keyboard. A smaller number is refused; a jump over 24 h per day needs a second Kaydet (`emin`).
+- Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.
+
 ## Known issues
-- Machines on jobs (12.4) not yet tried on a phone or against the real Sheet.
+- Machines on jobs (12.4) and the hour question (12.5) not yet tried on a phone or against the real Sheet.
 - Jobs created or edited in the Sheet cannot plan machines there; use the app.
 - Not yet tried by the owner against the real Sheet.
 - Photo and ruhsat upload are covered by tests with a fake Drive and image reader only; not yet tried in a browser or against the real Drive.

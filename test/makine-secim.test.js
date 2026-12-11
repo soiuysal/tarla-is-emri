@@ -64,3 +64,26 @@ test('degistir: plani olmayan grup zorunlu degildir', () => {
   assert.strictEqual(S.devamOlur(S.degistirme([], M), { ekipman_id: 'M3' }), true);
   assert.deepStrictEqual(S.sorulacak(['M1', 'M2'], M).map((g) => !!g.zorunlu), [true]);
 });
+
+const SORULU = [{ makine_id: 'M1', ad: 'Mavi', tur: 'Traktör', saat_sor: true, son_saat: 100, son_saat_tarihi: '2026-12-01' }, M[1]];
+
+test('saatSorusu: isteki traktor soruluyorsa ve bu telefonda bugun sorulmadiysa', () => {
+  const is = { makinem: { traktor_id: 'M1' } };
+  assert.strictEqual(S.saatSorusu(is, SORULU, {}, '2026-12-11').makine_id, 'M1');
+  assert.strictEqual(S.saatSorusu(is, SORULU, { M1: '2026-12-10' }, '2026-12-11').makine_id, 'M1');
+  assert.strictEqual(S.saatSorusu(is, SORULU, { M1: '2026-12-11' }, '2026-12-11'), null);
+  assert.strictEqual(S.saatSorusu({ makinem: { traktor_id: 'M2' } }, SORULU, {}, '2026-12-11'), null);
+  assert.strictEqual(S.saatSorusu({}, SORULU, {}, '2026-12-11'), null);
+  assert.strictEqual(S.saatSorusu(null, undefined, {}, '2026-12-11'), null);
+});
+
+test('saatKontrol: rakam, son okumadan kucuk olmama, olagan disi sicrama', () => {
+  const k = (metin, m = SORULU[0]) => S.saatKontrol(metin, m, '2026-12-03');
+  assert.deepStrictEqual(k(' 112,5 '), { deger: '112,5' });
+  assert.deepStrictEqual(k(''), { hata: 'saat_gecersiz' });
+  assert.deepStrictEqual(k('12a'), { hata: 'saat_gecersiz' });
+  assert.deepStrictEqual(k('99'), { hata: 'saat_kucuk' });
+  assert.deepStrictEqual(k('148'), { deger: '148' }); // 2 gunde 48 saat
+  assert.deepStrictEqual(k('149'), { deger: '149', hata: 'saat_sicrama' });
+  assert.deepStrictEqual(k('5000', { makine_id: 'M1', son_saat: null, son_saat_tarihi: '' }), { deger: '5000' });
+});

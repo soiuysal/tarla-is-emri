@@ -10,6 +10,7 @@ var EYLEM_ROLLER = {
   geri_al: ['sofor', 'yonetici'],
   not_ekle: ['sofor'],
   is_makine: ['sofor'],
+  saat_gir: ['sofor'],
   konum: ['sofor'],
   ayarlarim: ['sofor'],
   ayar_telefon: ['sofor'],
@@ -46,7 +47,7 @@ var EYLEM_ROLLER = {
 var EYLEM_YONTEM = {
   tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET', is_secenekleri: 'GET',
   is_olustur: 'POST', is_iptal: 'POST', is_guncelle: 'POST', is_isaretle: 'POST',
-  basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', is_makine: 'POST', konum: 'POST',
+  basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', is_makine: 'POST', saat_gir: 'POST', konum: 'POST',
   tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST', mahsul_yenile: 'POST',
   sofor_profilleri: 'GET', sofor_girisi: 'POST',
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',

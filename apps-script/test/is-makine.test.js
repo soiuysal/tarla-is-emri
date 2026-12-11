@@ -86,7 +86,8 @@ test('yonetici isaretlerken: secilen ya da tek planli makine sofor adina yazilir
 });
 
 test('yanitlar: sofor yalniz kendi secimini ve makine adlarini gorur', () => {
-  const o = kur();
+  // Saatleri bugun girilmis: saat sorusu alanlari bu yanitta yok.
+  const o = kur({ ek: { Saat_Okumalari: [okuma('M001', 1, 0), okuma('M002', 1, 0)] } });
   o.yaz('basla', { is_id: 'IE-0001', traktor_id: 'M001', ekipman_id: 'M003' }, A);
   o.yaz('basla', { is_id: 'IE-0001', traktor_id: 'M002' }, B_);
   const s = o.durum(A);
@@ -136,4 +137,52 @@ test('yeni sutunun basligi ilk yazmada eklenir', () => {
   o.sayfalar.Is_Emirleri.d[0][sutun] = '';
   o.yaz('is_guncelle', { is_id: 'IE-0002', planli_makineler: ['M002'] }, Y);
   assert.strictEqual(o.sayfalar.Is_Emirleri.d[0][sutun], 'planli_makineler');
+});
+
+// ---- Saat sorusu (12.5) ----
+// Metin olarak: test ortaminin Date nesnesi sahte ortamda Date sayilmaz.
+const gunOnce = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10) + 'T12:00:00';
+const okuma = (id, saat, gun) => ({ okuma_id: 'O' + (10000 + gun), zaman: gunOnce(gun), makine_id: id, saat, giren: 'Y', kaynak: 'elle' });
+const saatKur = (okumalar, planlar = []) => kur({ ek: { Saat_Okumalari: okumalar, Bakim_Planlari: planlar } });
+const sorulan = (o, id = 'M001') => o.durum(A).makineler.filter((m) => m.makine_id === id)[0];
+
+test('saat sorusu: son okuma 7 gunluk ya da hic yoksa sorulur, 6 gunlukse sorulmaz', () => {
+  assert.strictEqual(sorulan(saatKur([okuma('M001', 100, 6)])).saat_sor, undefined);
+  const m = sorulan(saatKur([okuma('M001', 100, 7)]));
+  assert.strictEqual(m.saat_sor, true);
+  assert.strictEqual(m.son_saat, 100);
+  assert.strictEqual(m.son_saat_tarihi.length, 10);
+  assert.strictEqual(m.bakima_kalan_saat, undefined);
+  const hic = sorulan(saatKur([]));
+  assert.deepStrictEqual([hic.saat_sor, hic.son_saat], [true, null]);
+});
+
+test('saat sorusu: bakim yaklasinca 2 gunde bir sorulur ve kalan saat gider', () => {
+  const plan = { plan_id: 'P0001', makine_id: 'M001', bakim_adi: '250 saat', aralik_saat: 250, onayli: 'Evet', aktif: 'Evet' };
+  const okumalar = (gun) => [okuma('M001', 100, 30), okuma('M001', 330, gun)];
+  assert.strictEqual(sorulan(saatKur(okumalar(1), [plan])).saat_sor, undefined);
+  const m = sorulan(saatKur(okumalar(2), [plan]));
+  assert.strictEqual(m.saat_sor, true);
+  assert.strictEqual(m.bakima_kalan_saat, 20);
+});
+
+test('saat sorusu yalniz saat sayacli traktore ve yalniz sofore gider', () => {
+  const o = saatKur([]);
+  assert.strictEqual(sorulan(o, 'M003').saat_sor, undefined);
+  assert.ok(o.durum(Y).makineler.every((m) => !('saat_sor' in m)));
+});
+
+test('sofor saat girer: okuma yazilir, soru kapanir, kucuk ve olagan disi sayi reddedilir', () => {
+  const o = saatKur([okuma('M001', 100, 8)]);
+  assert.strictEqual(o.yaz('saat_gir', { makine_id: 'M001', saat: '90' }, A).hata, 'saat_kucuk');
+  assert.strictEqual(o.yaz('saat_gir', { makine_id: 'M001', saat: '900' }, A).hata, 'saat_sicrama');
+  assert.strictEqual(o.yaz('saat_gir', { makine_id: 'M003', saat: '5' }, A).hata, 'sayac_yok');
+  assert.strictEqual(o.yaz('saat_gir', { makine_id: 'M005', saat: '5' }, A).hata, 'makine_bulunamadi');
+  assert.strictEqual(o.yaz('saat_gir', { makine_id: 'M001', saat: '112,5' }, A).ok, true);
+  const satir = o.sayfalar.Saat_Okumalari.d[2];
+  const al = (ad) => satir[o.B.Saat_Okumalari.indexOf(ad)];
+  assert.deepStrictEqual([al('makine_id'), al('saat'), al('giren'), al('kaynak')], ['M001', 112.5, 'Ali', 'soru']);
+  assert.strictEqual(sorulan(o).saat_sor, undefined);
+  assert.strictEqual(o.g.EYLEM_YONTEM.saat_gir, 'POST');
+  assert.deepStrictEqual(d(o.g.EYLEM_ROLLER.saat_gir), ['sofor']);
 });

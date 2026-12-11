@@ -149,7 +149,84 @@ var MakineSecim = (function () {
     document.getElementById('makine-modal-arkaplan').classList.remove('gizli');
   }
 
+  // ---- Saat sorusu (12.5) ----
+
+  var SORULDU_ANAHTARI = 'tarla_saat_soruldu'; // { makine_id: gun }, bu telefonda
+
+  // Isteki traktorun saati sorulacak mi? Karari sunucu verir (saat_sor);
+  // telefon yalniz ayni gun ikinci kez sormaz.
+  function saatSorusu(is, makineler, sorulanlar, bugun) {
+    var id = is && is.makinem && is.makinem.traktor_id;
+    var m = (makineler || []).filter(function (x) { return x.makine_id === id; })[0];
+    return m && m.saat_sor && sorulanlar[id] !== bugun ? m : null;
+  }
+
+  // -> { deger } | { hata } | { deger, hata: 'saat_sicrama' } (onaylanabilir)
+  function saatKontrol(metin, m, bugun) {
+    var deger = String(metin || '').trim();
+    if (!/^\d{1,6}([.,]\d)?$/.test(deger)) return { hata: 'saat_gecersiz' };
+    var sayi = Number(deger.replace(',', '.'));
+    if (m.son_saat === null || m.son_saat === undefined) return { deger: deger };
+    if (sayi < m.son_saat) return { hata: 'saat_kucuk' };
+    var gun = Math.max(1, (Date.parse(bugun) - Date.parse(m.son_saat_tarihi)) / 86400000);
+    return sayi - m.son_saat > 24 * gun ? { deger: deger, hata: 'saat_sicrama' } : { deger: deger };
+  }
+
+  var SAAT_HATALARI = {
+    saat_gecersiz: 'Saati rakamla yaz (ör. 1250 ya da 1250,5).',
+    saat_kucuk: 'Bu sayı son okumadan küçük. Göstergeye tekrar bak.',
+    saat_sicrama: 'Son okumadan çok büyük. Doğruysa tekrar Kaydet\'e bas.'
+  };
+
+  function sorulanlariOku() {
+    try { return JSON.parse(localStorage.getItem(SORULDU_ANAHTARI)) || {}; } catch (err) { return {}; }
+  }
+
+  function saatKapat() {
+    document.getElementById('saat-modal').classList.add('gizli');
+    document.getElementById('saat-modal-arkaplan').classList.add('gizli');
+  }
+
+  // Is tamamlandiktan sonra cagrilir; isi hicbir zaman engellemez.
+  // gonder({ makine_id, saat, emin }) cevap verilirse cagrilir.
+  function saatIste(is, makineler, bugun, gonder) {
+    var sorulanlar = sorulanlariOku();
+    var m = saatSorusu(is, makineler, sorulanlar, bugun);
+    if (!m) return;
+    sorulanlar[m.makine_id] = bugun;
+    try { localStorage.setItem(SORULDU_ANAHTARI, JSON.stringify(sorulanlar)); } catch (err) { /* yoksay */ }
+
+    var girdi = document.getElementById('saat-girdi');
+    var uyari = document.getElementById('saat-uyari');
+    var onaylanan = null; // sicrama uyarisi gosterilen sayi
+    document.getElementById('saat-baslik').textContent = m.ad + ': traktörün saati kaç?';
+    document.getElementById('saat-bilgi').textContent = [
+      m.son_saat === null || m.son_saat === undefined ? '' : 'Son okuma: ' + String(m.son_saat).replace('.', ',') + ' saat',
+      m.bakima_kalan_saat === undefined ? '' : m.bakima_kalan_saat > 0
+        ? 'Bakıma yaklaşık ' + String(m.bakima_kalan_saat).replace('.', ',') + ' saat kaldı' : 'Bakım zamanı geçti'
+    ].filter(Boolean).join(' · ');
+    girdi.value = '';
+    uyari.textContent = '';
+    girdi.oninput = function () { uyari.textContent = ''; onaylanan = null; };
+    document.getElementById('saat-kaydet').onclick = function () {
+      var k = saatKontrol(girdi.value, m, bugun);
+      var emin = k.hata === 'saat_sicrama' && onaylanan === k.deger;
+      if (k.hata && !emin) {
+        uyari.textContent = SAAT_HATALARI[k.hata];
+        onaylanan = k.hata === 'saat_sicrama' ? k.deger : null;
+        return;
+      }
+      saatKapat();
+      gonder({ makine_id: m.makine_id, saat: k.deger, emin: emin });
+    };
+    document.getElementById('saat-sonra').onclick = saatKapat;
+    document.getElementById('saat-modal-arkaplan').onclick = saatKapat;
+    document.getElementById('saat-modal').classList.remove('gizli');
+    document.getElementById('saat-modal-arkaplan').classList.remove('gizli');
+  }
+
   return {
+    saatSorusu: saatSorusu, saatKontrol: saatKontrol, saatIste: saatIste,
     sorulacak: sorulacak, degistirme: degistirme, kendiliginden: kendiliginden, baslarken: baslarken, devamOlur: devamOlur, adlar: adlar, etiket: etiket,
     planKutulari: planKutulari, planliOku: planliOku, secimKutulari: secimKutulari, sor: sor
   };

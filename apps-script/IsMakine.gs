@@ -68,6 +68,61 @@ function isMakineIsle_(params, kimlik) {
   return { ok: true };
 }
 
+// ---- Saat sorusu (12.5) ----
+
+// Soforden saati istenecek traktorler. Son okuma saat_sor_gun gunluk (ya da hic
+// yok) ise; saatli bir bakim yaklasmissa yakin_sor_gun yeter. Durum her
+// yenilemede cagrilir: sekmelere yazmaz.
+// -> makine_id -> { son_saat, son_saat_tarihi, bakima_kalan_saat? }
+function saatSorulari_(makineler) {
+  var sonuc = {};
+  var traktorler = makineler.filter(function (m) { return m.tur === 'Traktör' && m.sayac === 'saat'; });
+  var kitap = SpreadsheetApp.getActiveSpreadsheet();
+  if (!traktorler.length || !kitap.getSheetByName(SEKME.SAAT_OKUMALARI)) return sonuc;
+  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  var esik = { saat: Number(ayarlar.yakin_esik_saat) || 30, gun: 14, belge: 30 };
+  var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var bugun = bugunTurkiye_();
+  var yakin = {}; // makine_id -> en yakin saatli bakima kalan saat
+  bakimDurumlari_({
+    makineler: traktorler, okumalar: okumalar,
+    planlar: makineSatirlari_(SEKME.BAKIM_PLANLARI), kayitlar: makineSatirlari_(SEKME.BAKIM_KAYITLARI)
+  }, bugun, esik).forEach(function (x) {
+    if (x.tur !== 'bakim' || x.kalan_saat === null || x.kalan_saat > Math.min(esik.saat, x.aralik_saat / 4)) return;
+    if (yakin[x.makine_id] === undefined || x.kalan_saat < yakin[x.makine_id]) yakin[x.makine_id] = x.kalan_saat;
+  });
+  traktorler.forEach(function (m) {
+    var son = sonOkuma_(okumalar, m.makine_id);
+    var yakinda = yakin[m.makine_id] !== undefined;
+    var sinir = yakinda ? Number(ayarlar.yakin_sor_gun) || 2 : Number(ayarlar.saat_sor_gun) || 7;
+    if (son && gunNo_(bugun) - gunNo_(gunYap_(son.zaman)) < sinir) return;
+    var s = { son_saat: son ? son.saat : null, son_saat_tarihi: son ? gunYap_(son.zaman) : '' };
+    if (yakinda) s.bakima_kalan_saat = yakin[m.makine_id];
+    sonuc[m.makine_id] = s;
+  });
+  return sonuc;
+}
+
+// Soforun cevabi. Cevrimdisi kuyruktan gelen okuma dokunulan ani tasir, ama son
+// okumadan geriye dusmez. yaziEylemi_ kilidi altinda.
+function saatGirIsle_(params, kimlik) {
+  var makine = kimlikleBul_(secilebilirMakineler_(), 'makine_id', params.makine_id);
+  if (!makine) return { ok: false, hata: 'makine_bulunamadi' };
+  if (makine.sayac !== 'saat') return { ok: false, hata: 'sayac_yok' };
+  var s = saatDegeri_(params.saat);
+  if (!s.ok) return s;
+  makineSekmeleriniGarantile_();
+  var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var son = sonOkuma_(okumalar, makine.makine_id);
+  var zaman = olayZamani_(params);
+  if (son && zaman.getTime() < son.zaman.getTime()) zaman = son.zaman;
+  var kontrol = saatKontrol_(s.deger, son, zaman, params.emin === true);
+  if (!kontrol.ok) return kontrol;
+  saatOkumasiEkle_(okumalar, makine.makine_id, s.deger, kimlik.ad, 'soru', zaman);
+  kayitEkle_(makine.makine_id, kimlik.ad, 'saat_gir', '', '', String(s.deger), params.istemci_islem_id);
+  return { ok: true };
+}
+
 // is_id -> [{ sofor, traktor_id, ekipman_id }]
 function isMakineKullanimi_() {
   var sonuc = {};

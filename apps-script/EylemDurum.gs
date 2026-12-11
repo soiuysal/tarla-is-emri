@@ -138,7 +138,19 @@ function eylemDurum_(params, kimlik) {
   };
   if (makineGerekli) {
     // Sofor yalniz secilebilir makineleri alir; yonetici gecmis icin hepsini.
-    sonuc.makineler = (kimlik.rol === 'yonetici' ? makineSatirlari_(SEKME.MAKINELER) : secilebilirMakineler_()).map(function (m) { return { makine_id: m.makine_id, ad: m.ad, tur: m.tur }; });
+    var liste = kimlik.rol === 'yonetici' ? makineSatirlari_(SEKME.MAKINELER) : secilebilirMakineler_();
+    var sorular = kimlik.rol === 'sofor' ? saatSorulari_(liste) : {};
+    sonuc.makineler = liste.map(function (m) {
+      var o = { makine_id: m.makine_id, ad: m.ad, tur: m.tur };
+      var s = sorular[m.makine_id];
+      if (s) {
+        o.saat_sor = true;
+        o.son_saat = s.son_saat;
+        o.son_saat_tarihi = s.son_saat_tarihi;
+        if (s.bakima_kalan_saat !== undefined) o.bakima_kalan_saat = s.bakima_kalan_saat;
+      }
+      return o;
+    });
   }
   // Operasyon Sheet linki sadece yoneticiye gonderilir; repoda hic yer
   // almaz, sadece kimlik dogrulanmis API yanitinda doner (CLAUDE.md
