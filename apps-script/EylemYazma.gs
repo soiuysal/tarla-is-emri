@@ -53,6 +53,7 @@ function kilitliEylem_(eylem, params, kimlik, islemId) {
     case 'is_iptal': return isIptalIsle_(params, kimlik);
     case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
     case 'is_isaretle': return isIsaretleIsle_(params, kimlik);
+    case 'is_makine': return isMakineIsle_(params, kimlik);
     case 'makine_kaydet': return makineKaydetIsle_(params, kimlik);
     case 'makine_foto': return makineFotoIsle_(params, kimlik);
     case 'makine_ruhsat': return makineRuhsatIsle_(params, kimlik);
@@ -127,6 +128,7 @@ function baslaIsle_(params, kimlik) {
   if (!bulunan) return { ok: false, hata: 'is_bulunamadi' };
   var baslik = bulunan.baslik, row = bulunan.veri, sheet = bulunan.sheet, satirNo = bulunan.satirNo;
   var oncekiDurum = row[baslik.indexOf('durum')] || 'Yapılacak';
+  isMakineYaz_(params.is_id, kimlik.ad, params, row[baslik.indexOf('planli_makineler')], olayZamani_(params));
   if (oncekiDurum === 'Tamamlandı') return zatenTamamYaniti_(baslik, row);
 
   var baslayanlarStr = String(row[baslik.indexOf('baslayanlar')] || '');
@@ -152,6 +154,7 @@ function yarimIsle_(params, kimlik) {
 
   var yuzde = Number(params.yuzde);
   if ([25, 50, 75].indexOf(yuzde) === -1) return { ok: false, hata: 'gecersiz_yuzde' };
+  isMakineYaz_(params.is_id, kimlik.ad, params, row[baslik.indexOf('planli_makineler')], olayZamani_(params));
   if (oncekiDurum === 'Tamamlandı') return zatenTamamYaniti_(baslik, row);
 
   sheet.getRange(satirNo, baslik.indexOf('durum') + 1).setValue('Yarım kaldı');
@@ -169,6 +172,7 @@ function tamamlaIsle_(params, kimlik) {
   var baslik = bulunan.baslik, row = bulunan.veri, sheet = bulunan.sheet, satirNo = bulunan.satirNo;
   var oncekiDurum = row[baslik.indexOf('durum')] || 'Yapılacak';
 
+  isMakineYaz_(params.is_id, kimlik.ad, params, row[baslik.indexOf('planli_makineler')], olayZamani_(params));
   if (oncekiDurum === 'Tamamlandı') return zatenTamamYaniti_(baslik, row);
 
   var eskiYuzde = row[baslik.indexOf('ilerleme_yuzde')];

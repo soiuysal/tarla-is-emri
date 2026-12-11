@@ -31,6 +31,11 @@ function isGuncelleDogrula_(params, girdiAdlari) {
     if (!su.ok) return { ok: false, hata: 'su_gecersiz' };
     d.su = su.deger;
   }
+  if (var_('planli_makineler')) {
+    var planli = planliMakineDogrula_(params.planli_makineler);
+    if (!planli.ok) return planli;
+    d.makineler = planli.metin;
+  }
   if (var_('girdiler')) {
     var girdiler = Array.isArray(params.girdiler) ? params.girdiler : null;
     if (!girdiler || girdiler.length > 3) return { ok: false, hata: 'girdi_fazla' };
@@ -65,6 +70,7 @@ function isEmriHucreleri_(baslik, satir, d, mevcutBas, mevcutBit, mahsul, bilgil
   }
   if (d.altTur !== undefined) h.alt_tur = duzMetin_(d.altTur);
   if (d.not !== undefined) h.plan_notu = duzMetin_(d.not);
+  if (d.makineler !== undefined) h.planli_makineler = d.makineler;
   if (d.su !== undefined && satir[baslik.indexOf('is_turu')] === SU_IS_TURU) h.su_lt_da = d.su;
   if (d.girdiler !== undefined) {
     var eskiDoz = {};
@@ -158,7 +164,8 @@ function isGuncelleIsle_(params, kimlik) {
 
   var degisen = [['tarih', dogru.degisiklik.tarih !== undefined || dogru.degisiklik.bitis !== undefined],
     ['alt tür', dogru.degisiklik.altTur !== undefined], ['girdi', dogru.degisiklik.girdiler !== undefined],
-    ['not', dogru.degisiklik.not !== undefined], ['su', dogru.degisiklik.su !== undefined]].filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }).join(', ');
+    ['not', dogru.degisiklik.not !== undefined], ['su', dogru.degisiklik.su !== undefined],
+    ['makine', dogru.degisiklik.makineler !== undefined]].filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }).join(', ');
 
   // Yalniz degisen hucreler yazilir; satirdaki formuller korunur.
   yazilacak.forEach(function (y) {

@@ -1300,3 +1300,17 @@ main {
 
 /* Iki satirlik harita atfinin ustunde kalsin. */
 #yonetici-lejant { bottom: 40px; }
+
+/* Islerde makine secimi (12.4) */
+.secim-makineler { margin: 12px 0; }
+.secim-makine-grup { margin-top: 8px; }
+.secim-makine { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.secim-makine input { width: 22px; height: 22px; flex: none; }
+.secim-soluk { color: var(--metin-ikincil); }
+.makine-secenekler { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.makine-secenekler button { min-height: 56px; border-radius: 10px; border: 1.5px solid var(--kenarlik); background: var(--zemin); color: var(--metin); font-size: 16px; font-weight: 700; }
+.makine-secenekler button.secili { background: var(--sari); border-color: var(--sari); color: var(--uyari-yazi); }
+.makine-secenekler .makine-diger { font-weight: 400; color: var(--metin-ikincil); border-style: dashed; }
+#makine-modal-icerik { max-height: 60vh; overflow-y: auto; }
+.is-makine { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 4px; }
+.is-makine button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--kenarlik); background: var(--zemin); color: var(--metin); }

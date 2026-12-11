@@ -172,6 +172,7 @@ var YoneticiFaaliyet = (function () {
       return Api.get('durum', { tumu: '1' }).then(function (y) {
         if (!y.ok) throw new Error(y.hata);
         durum.isler = y.is_emirleri;
+        durum.makineler = y.makineler || [];
         durum.hata = '';
         ciz();
       }).catch(function () {
@@ -186,6 +187,7 @@ var YoneticiFaaliyet = (function () {
       Api.get('durum', { tumu: '1' }).then(function (y) {
         if (!y.ok || JSON.stringify(y.is_emirleri) === JSON.stringify(durum.isler)) return;
         durum.isler = y.is_emirleri;
+        durum.makineler = y.makineler || [];
         yenidenCiz();
       }).catch(function () {});
     }
@@ -571,6 +573,7 @@ var YoneticiFaaliyet = (function () {
         return '<div>' + esc(g.ad) + (g.doz !== '' ? ' ' + Arayuz.dozStr(g.doz) + ' ' + esc(g.birim) + '/da → toplam ' + Arayuz.sayiStr(g.toplam) + ' ' + esc(g.birim) : ' (doz yok)') + '</div>';
       }).join('') +
         (i.su_lt_da !== '' && i.su_lt_da != null ? '<div>Su: ' + esc(Arayuz.dozStr(i.su_lt_da)) + ' lt/da</div>' : '') +
+        makineHtml(i) +
         (i.plan_notu ? '<div>Not: ' + esc(i.plan_notu) + '</div>' : '') +
         (i.sofor_notu ? '<div>Şoför notu: ' + esc(i.sofor_notu) + '</div>' : '') +
         zamanSatiri('Başlama', i.baslama_zamani, i.baslayanlar, i.baslama_kaynagi) +
@@ -584,6 +587,17 @@ var YoneticiFaaliyet = (function () {
         (i.durum === 'Yapılacak' ? '<button type="button" data-eylem="iptal" class="yf-iptal">İptal et</button>' : '') +
         '</div><div class="yf-gecmis"></div></div></li>';
       return html;
+    }
+
+    // Kim hangi makineyle calisti; henuz secim yoksa planlananlar.
+    function makineHtml(i) {
+      if ((i.makine_kullanimi || []).length) {
+        return i.makine_kullanimi.map(function (k) {
+          return '<div>Makine: ' + esc(MakineSecim.etiket(k, durum.makineler)) + ' · ' + esc(k.sofor) + '</div>';
+        }).join('');
+      }
+      var planli = (i.planli_makineler || []).length ? MakineSecim.adlar(i.planli_makineler, durum.makineler) : '';
+      return planli ? '<div>Planlanan makine: ' + esc(planli) + '</div>' : '';
     }
 
     // Acik iste isaretleme; yoneticinin girdigi son adimda geri alma.

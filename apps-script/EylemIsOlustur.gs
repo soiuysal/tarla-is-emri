@@ -138,6 +138,7 @@ function isEmriSatirlari_(baslik, dogru, secenekler, ilkNo, tarihDegeri, simdi, 
     yaz('tarla_id', t.id);
     yaz('bitis_tarihi', bitisDegeri || '');
     yaz('su_lt_da', dogru.isTuru === SU_IS_TURU ? dogru.su : '');
+    yaz('planli_makineler', dogru.planliMakineler || '');
     return satir;
   });
 }
@@ -160,7 +161,10 @@ function isSecenekleriOku_() {
 function eylemIsSecenekleri_() {
   var s = isSecenekleriOku_();
   // soforler: yalniz adlar (yoneticinin sofor adina isaretlemesi icin).
-  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler, soforler: aktifSoforAdlari_() };
+  var makineler = secilebilirMakineler_().map(function (m) {
+    return { makine_id: m.makine_id, ad: m.ad, tur: m.tur, durum: m.durum };
+  });
+  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler, soforler: aktifSoforAdlari_(), makineler: makineler };
 }
 
 // yaziEylemi_ kilidi altinda cagrilir.
@@ -172,6 +176,9 @@ function isOlusturIsle_(params, kimlik) {
   var dogru = isOlusturDogrula_(params, tBaslik,
     sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), tBaslik.length), secenekler);
   if (!dogru.ok) return { ok: false, hata: dogru.hata };
+  var planli = planliMakineDogrula_(params.planli_makineler);
+  if (!planli.ok) return planli;
+  dogru.planliMakineler = planli.metin;
 
   var sheet = sablonSheetGetir_(SEKME.IS_EMIRLERI);
   var baslik = BASLIKLAR.Is_Emirleri;

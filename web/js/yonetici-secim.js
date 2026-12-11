@@ -5,7 +5,7 @@
 var YoneticiSecim = (function () {
   var HATALAR = {
     tarih_gecersiz: 'Tarihi kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.', is_turu_gecersiz: 'İş türü seç.', metin_uzun: 'Alt tür ya da not çok uzun.',
-    girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', su_gecersiz: 'Su miktarı sayı olmalı.', tarla_gerekli: 'Tarla seç.',
+    girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', makine_gecersiz: 'Makine listede yok, sayfayı yenile.', su_gecersiz: 'Su miktarı sayı olmalı.', tarla_gerekli: 'Tarla seç.',
     tarla_fazla: 'Tek seferde en çok 200 tarla.', tarla_bulunamadi: 'Seçilen tarlalardan biri bulunamadı, sayfayı yenile.',
     sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
   };
@@ -299,6 +299,7 @@ var YoneticiSecim = (function () {
         }).join('') + '</div>' +
         '<div class="td-izgara td-tek gizli" data-f="su-kutu"><label>Su (lt/da)<input type="text" inputmode="decimal" class="tc-girdi" data-f="su" placeholder="örn. 20"></label></div>' +
         '<div class="td-izgara td-tek"><label>Not (şoför görür)<input class="tc-girdi" data-f="not" maxlength="500"></label></div>' +
+        MakineSecim.planKutulari(secenekler.makineler, []) +
         '<div class="secim-onizleme" data-f="onizleme"></div>' +
         '<button type="button" class="tc-birincil" data-f="olustur">' + secili.length + ' iş emri oluştur</button>';
 
@@ -355,6 +356,7 @@ var YoneticiSecim = (function () {
           alt_tur: govde.querySelector('[data-f="alt"]').value.trim(),
           girdiler: girdiler(),
           plan_notu: govde.querySelector('[data-f="not"]').value.trim(),
+          planli_makineler: MakineSecim.planliOku(govde),
           istemci_islem_id: id
         };
         var su = govde.querySelector('[data-f="su"]').value.trim();

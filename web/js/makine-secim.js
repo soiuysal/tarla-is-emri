@@ -1,0 +1,150 @@
+// Islerde makine secimi (docs/features/12-machinery.md 12.4): saf yardimcilar
+// ve soforun secim penceresi. Sofor ekraninda da yuklenir; yalniz makine
+// kimligi, adi, turu (yoneticide durumu) kullanilir.
+
+var MakineSecim = (function () {
+  var GRUPLAR = [
+    { alan: 'traktor_id', soru: 'Hangi traktör?', baslik: 'Traktörler', tekil: 'Traktör', uygun: function (m) { return m.tur === 'Traktör'; } },
+    { alan: 'ekipman_id', soru: 'Hangi ekipman?', baslik: 'Ekipmanlar', tekil: 'Ekipman', uygun: function (m) { return m.tur !== 'Traktör'; } }
+  ];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // Bir grubun tum makineleri ve plandakiler.
+  function grup(g, planli, makineler) {
+    var tumu = (makineler || []).filter(g.uygun);
+    return { alan: g.alan, soru: g.soru, tumu: tumu,
+      secenekler: tumu.filter(function (m) { return (planli || []).indexOf(m.makine_id) !== -1; }) };
+  }
+
+  // Ise baslarken sorulacaklar: yalniz birden fazla planli makinesi olan grup.
+  function sorulacak(planli, makineler) {
+    return GRUPLAR.map(function (g) { return grup(g, planli, makineler); })
+      .filter(function (g) { return g.secenekler.length > 1; });
+  }
+
+  // "Degistir": iki grup da; planli yoksa hepsi secenek olur.
+  function degistirme(planli, makineler) {
+    return GRUPLAR.map(function (g) {
+      var s = grup(g, planli, makineler);
+      if (!s.secenekler.length) s.secenekler = s.tumu;
+      return s;
+    }).filter(function (g) { return g.tumu.length; });
+  }
+
+  function kendiliginden(planli, makineler) {
+    var secim = {};
+    GRUPLAR.forEach(function (g) {
+      var s = grup(g, planli, makineler);
+      if (s.secenekler.length === 1) secim[g.alan] = s.secenekler[0].makine_id;
+    });
+    return secim;
+  }
+
+  // Sofor ise basliyor: kayitli secimi varsa bir sey sorulmaz.
+  function baslarken(is, makineler) {
+    if (!is || is.makinem) return { gruplar: [], secim: {} };
+    return { gruplar: sorulacak(is.planli_makineler, makineler), secim: kendiliginden(is.planli_makineler, makineler) };
+  }
+
+  function adlar(idler, makineler, ayirac) {
+    return (idler || []).map(function (id) {
+      var m = (makineler || []).filter(function (x) { return x.makine_id === id; })[0];
+      return m ? m.ad : '';
+    }).filter(Boolean).join(ayirac || ', ');
+  }
+
+  function etiket(secim, makineler) {
+    return secim ? adlar([secim.traktor_id, secim.ekipman_id], makineler, ' + ') : '';
+  }
+
+  // Yonetici plan formu: gruplu onay kutulari.
+  function planKutulari(makineler, secili) {
+    var govde = GRUPLAR.map(function (g) {
+      var liste = (makineler || []).filter(g.uygun);
+      if (!liste.length) return '';
+      return '<div class="secim-makine-grup"><div class="td-alt">' + g.baslik + '</div>' + liste.map(function (m) {
+        var sorunlu = m.durum && m.durum !== 'Çalışıyor';
+        return '<label class="secim-makine' + (sorunlu ? ' secim-soluk' : '') + '"><input type="checkbox" data-planli value="' + esc(m.makine_id) + '"' +
+          ((secili || []).indexOf(m.makine_id) !== -1 ? ' checked' : '') + '><span>' + esc(m.ad) + (sorunlu ? ' · ' + esc(m.durum) : '') + '</span></label>';
+      }).join('') + '</div>';
+    }).join('');
+    return govde ? '<div class="secim-makineler"><strong>Makineler (isteğe bağlı)</strong>' + govde + '</div>' : '';
+  }
+
+  function planliOku(kapsayici) {
+    return Array.prototype.filter.call(kapsayici.querySelectorAll('input[data-planli]'), function (k) { return k.checked; })
+      .map(function (k) { return k.value; });
+  }
+
+  // Yonetici "isaretle" formu: istege bagli traktor ve ekipman listeleri.
+  function secimKutulari(makineler, planli) {
+    var secili = kendiliginden(planli, makineler);
+    var kutular = GRUPLAR.map(function (g) {
+      var liste = (makineler || []).filter(g.uygun);
+      if (!liste.length) return '';
+      return '<label>' + g.tekil + ' (isteğe bağlı)<select class="tc-girdi" data-makine="' + g.alan + '"><option value="">Yok</option>' +
+        liste.map(function (m) {
+          return '<option value="' + esc(m.makine_id) + '"' + (secili[g.alan] === m.makine_id ? ' selected' : '') + '>' + esc(m.ad) + '</option>';
+        }).join('') + '</select></label>';
+    }).join('');
+    return kutular ? '<div class="td-izgara">' + kutular + '</div>' : '';
+  }
+
+  // ---- Sofor secim penceresi ----
+
+  function kapat() {
+    document.getElementById('makine-modal').classList.add('gizli');
+    document.getElementById('makine-modal-arkaplan').classList.add('gizli');
+  }
+
+  // gruplar: sorulacak() / degistirme() ciktisi. secili: { alan: id }.
+  // tamam({ alan: id }) her grupta bir secim yapilinca "Devam" ile cagrilir.
+  function sor(gruplar, secili, tamam) {
+    var secim = {};
+    var hepsi = {};
+    gruplar.forEach(function (g) { if (secili && secili[g.alan]) secim[g.alan] = secili[g.alan]; });
+    var kutu = document.getElementById('makine-modal-icerik');
+    var devam = document.getElementById('makine-onayla');
+
+    function ciz() {
+      kutu.innerHTML = gruplar.map(function (g) {
+        // "Listede yok" o grubun butun makinelerini acar.
+        var secilenDisarida = secim[g.alan] && !g.secenekler.some(function (m) { return m.makine_id === secim[g.alan]; });
+        var acik = hepsi[g.alan] || secilenDisarida;
+        return '<h3>' + g.soru + '</h3><div class="makine-secenekler">' + (acik ? g.tumu : g.secenekler).map(function (m) {
+          return '<button type="button" data-alan="' + g.alan + '" data-id="' + esc(m.makine_id) + '"' +
+            (secim[g.alan] === m.makine_id ? ' class="secili" aria-pressed="true"' : '') + '>' + esc(m.ad) + '</button>';
+        }).join('') + (!acik && g.tumu.length > g.secenekler.length
+          ? '<button type="button" class="makine-diger" data-alan="' + g.alan + '">Listede yok</button>' : '') + '</div>';
+      }).join('');
+      devam.disabled = !gruplar.every(function (g) { return secim[g.alan]; });
+      kutu.querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () {
+          var alan = b.getAttribute('data-alan');
+          if (b.getAttribute('data-id')) secim[alan] = b.getAttribute('data-id');
+          else hepsi[alan] = true;
+          ciz();
+        };
+      });
+    }
+
+    devam.onclick = function () { kapat(); tamam(secim); };
+    document.getElementById('makine-vazgec').onclick = kapat;
+    document.getElementById('makine-modal-arkaplan').onclick = kapat;
+    ciz();
+    document.getElementById('makine-modal').classList.remove('gizli');
+    document.getElementById('makine-modal-arkaplan').classList.remove('gizli');
+  }
+
+  return {
+    sorulacak: sorulacak, degistirme: degistirme, kendiliginden: kendiliginden, baslarken: baslarken, adlar: adlar, etiket: etiket,
+    planKutulari: planKutulari, planliOku: planliOku, secimKutulari: secimKutulari, sor: sor
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = MakineSecim;

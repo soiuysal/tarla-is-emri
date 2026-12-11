@@ -86,6 +86,7 @@ function isIsaretleIsle_(params, kimlik) {
       yaz('tamamlanma_zamani', y.zaman);
     }
     yaz('son_guncelleme', new Date());
+    isMakineYaz_(y.isId, d.sofor, params, al(y.veri, 'planli_makineler'), y.zaman);
     kayitEkle_(y.isId, d.sofor, d.durum === 'Başlandı' ? 'yonetici_basla' : 'yonetici_tamamla',
       y.onceki, d.durum, eskiYuzde, params.istemci_islem_id);
   });

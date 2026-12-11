@@ -34,24 +34,28 @@ var IsIsaretle = (function () {
     form().querySelector('[data-f="geri"]').addEventListener('click', kapat);
     Api.get('is_secenekleri').then(function (y) {
       if (!y.ok) throw new Error(y.hata);
-      alanlar(opts, y.soforler || [], baslik);
+      alanlar(opts, y.soforler || [], baslik, y.makineler || []);
     }).catch(function () {
       var g = form().querySelector('[data-f="govde"]');
       if (g) g.textContent = 'Şoför listesi alınamadı, internetini kontrol et.';
     });
   }
 
-  function alanlar(opts, soforler, baslik) {
+  function alanlar(opts, soforler, baslik, makineler) {
     var govde = form().querySelector('[data-f="govde"]');
     if (!govde) return;
     if (!soforler.length) { govde.textContent = 'Aktif şoför yok. Önce Soforler sekmesine şoför ekle.'; return; }
     var bugun = bugunStr();
+    // Birden fazla iste yalniz hepsinde ayni olan plan on secim sayilir.
+    var planlar = opts.isler.map(function (i) { return (i.planli_makineler || []).slice().sort().join(); });
+    var ortakPlan = planlar.every(function (p) { return p === planlar[0]; }) && planlar[0] ? planlar[0].split(',') : [];
     govde.classList.remove('td-bos');
     govde.innerHTML = '<div class="td-izgara td-tek"><label>Şoför<select class="tc-girdi" data-f="sofor">' +
       (soforler.length > 1 ? '<option value="">Seç</option>' : '') +
       soforler.map(function (ad) { return '<option>' + esc(ad) + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="td-izgara"><label>Tarih<input type="date" class="tc-girdi" data-f="tarih" max="' + bugun + '" value="' + bugun + '"></label>' +
       '<label>Saat (isteğe bağlı)<input type="time" class="tc-girdi" data-f="saat"></label></div>' +
+      MakineSecim.secimKutulari(makineler, ortakPlan) +
       '<p class="td-alt">Saat boşsa öğlen 12:00 yazılır. Kayıtta "yönetici girdi" olarak görünür.</p>' +
       '<button type="button" class="buton buton-birincil yf-kaydet" data-f="kaydet">' + baslik + '</button>';
 
@@ -63,7 +67,10 @@ var IsIsaretle = (function () {
       if (!deger('sofor')) { opts.toast('Şoförü seç.', 'hata'); return; }
       if (!deger('tarih')) { opts.toast('Tarihi seç.', 'hata'); return; }
       buton.disabled = true;
+      var secim = {};
+      govde.querySelectorAll('[data-makine]').forEach(function (k) { if (k.value) secim[k.getAttribute('data-makine')] = k.value; });
       Api.post('is_isaretle', {
+        traktor_id: secim.traktor_id || '', ekipman_id: secim.ekipman_id || '',
         is_idler: opts.isler.map(function (i) { return i.is_id; }),
         durum: opts.hedef, sofor: deger('sofor'), tarih: deger('tarih'), saat: deger('saat').slice(0, 5),
         istemci_islem_id: islemId

@@ -6,6 +6,7 @@ var Uygulama = (function () {
     tarlalar: [],
     tarlalarMap: {},
     isEmirleri: [],
+    makineler: [],
     isEmirleriOnceki: null,
     kullaniciAdi: null,
     aktifFiltre: 'tumu',
@@ -252,12 +253,14 @@ var Uygulama = (function () {
       tarla: tarla,
       isler: isler,
       mesafeMetni: (function () { var m = tarlaMesafesi(tarla); return m != null ? Konum.mesafeMetni(m) : ''; })(),
+      makineler: hal.makineler,
       geriAlMumkunMu: geriAlMumkunMu,
       eylemler: {
         basla: eylemBasla,
         yarimAc: eylemYarimAc,
         tamamla: eylemTamamla,
-        geriAl: eylemGeriAl
+        geriAl: eylemGeriAl,
+        makineDegistir: eylemMakineDegistir
       }
     });
   }
@@ -269,7 +272,35 @@ var Uygulama = (function () {
 
   // ---- Is eylemleri (iyimser guncelleme + kuyruk) ----
 
+  // Makine planlanmis iste, gerekiyorsa once "hangi traktor / ekipman" sorulur.
+  // devam(secim) kuyruga girecek traktor_id / ekipman_id alanlarini alir.
+  function makineIle(isId, devam) {
+    var h = MakineSecim.baslarken(bulIs(isId), hal.makineler);
+    function bitir(secim) {
+      var is = bulIs(isId);
+      if (is && Object.keys(secim).length) is.makinem = Object.assign({}, secim);
+      devam(secim);
+    }
+    if (!h.gruplar.length) bitir(h.secim);
+    else MakineSecim.sor(h.gruplar, {}, function (secilen) { bitir(Object.assign({}, h.secim, secilen)); });
+  }
+
+  function eylemMakineDegistir(isId) {
+    var is = bulIs(isId);
+    if (!is) return;
+    MakineSecim.sor(MakineSecim.degistirme(is.planli_makineler, hal.makineler), is.makinem, function (secim) {
+      var guncel = bulIs(isId) || is;
+      guncel.makinem = Object.assign({}, guncel.makinem, secim);
+      guncelleEkrani();
+      Kuyruk.ekle('is_makine', Object.assign({ is_id: isId }, secim));
+    });
+  }
+
   function eylemBasla(isId) {
+    makineIle(isId, function (secim) { baslaUygula(isId, secim); });
+  }
+
+  function baslaUygula(isId, secim) {
     var is = bulIs(isId);
     if (is) {
       is.durum = 'Başlandı';
@@ -278,39 +309,47 @@ var Uygulama = (function () {
       is.baslayanlar = isimler.join(', ');
       guncelleEkrani();
     }
-    Kuyruk.ekle('basla', { is_id: isId });
+    Kuyruk.ekle('basla', Object.assign({ is_id: isId }, secim));
   }
 
   function eylemYarimAc(isId) {
     Arayuz.yarimModalAc(function (yuzde, not) {
-      var is = bulIs(isId);
-      if (is) {
-        is.durum = 'Yarım kaldı';
-        is.ilerleme_yuzde = yuzde;
-        if (not) is.sofor_notu = not;
-        guncelleEkrani();
-      }
-      Kuyruk.ekle('yarim', { is_id: isId, yuzde: yuzde, not: not || '' });
+      makineIle(isId, function (secim) { yarimUygula(isId, yuzde, not, secim); });
     });
+  }
+
+  function yarimUygula(isId, yuzde, not, secim) {
+    var is = bulIs(isId);
+    if (is) {
+      is.durum = 'Yarım kaldı';
+      is.ilerleme_yuzde = yuzde;
+      if (not) is.sofor_notu = not;
+      guncelleEkrani();
+    }
+    Kuyruk.ekle('yarim', Object.assign({ is_id: isId, yuzde: yuzde, not: not || '' }, secim));
   }
 
   function eylemTamamla(isId) {
     Arayuz.onayAc('Bu işi tamamlandı olarak işaretlemek istiyor musun?', function () {
-      var is = bulIs(isId);
-      if (is) {
-        // Geri al optimistik guncellemesinde kullanilmak uzere, tamamlanmadan
-        // onceki durumu is nesnesinin uzerinde saklariz (sunucudaki deger
-        // kolonunun istemci tarafindaki karsiligi).
-        is._oncekiDurum = is.durum;
-        is._oncekiYuzde = is.ilerleme_yuzde;
-        is.durum = 'Tamamlandı';
-        is.ilerleme_yuzde = 100;
-        is.tamamlayan = hal.kullaniciAdi;
-        is.tamamlanma_zamani = yerelZamanDamgasi();
-        guncelleEkrani();
-      }
-      Kuyruk.ekle('tamamla', { is_id: isId });
+      makineIle(isId, function (secim) { tamamlaUygula(isId, secim); });
     });
+  }
+
+  function tamamlaUygula(isId, secim) {
+    var is = bulIs(isId);
+    if (is) {
+      // Geri al optimistik guncellemesinde kullanilmak uzere, tamamlanmadan
+      // onceki durumu is nesnesinin uzerinde saklariz (sunucudaki deger
+      // kolonunun istemci tarafindaki karsiligi).
+      is._oncekiDurum = is.durum;
+      is._oncekiYuzde = is.ilerleme_yuzde;
+      is.durum = 'Tamamlandı';
+      is.ilerleme_yuzde = 100;
+      is.tamamlayan = hal.kullaniciAdi;
+      is.tamamlanma_zamani = yerelZamanDamgasi();
+      guncelleEkrani();
+    }
+    Kuyruk.ekle('tamamla', Object.assign({ is_id: isId }, secim));
   }
 
   function eylemGeriAl(isId) {
@@ -399,6 +438,7 @@ var Uygulama = (function () {
       Arayuz.cevrimdisiBannerAyarla(true);
       digerSoforDegisikliginiBildir(yanit.is_emirleri);
       hal.isEmirleri = yanit.is_emirleri;
+      hal.makineler = yanit.makineler || [];
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(yanit.is_emirleri);
       hal.kullaniciAdi = yanit.kullanici_adi;
       SoforAyarlar.ustGuncelle(hal.kullaniciAdi);
@@ -455,6 +495,7 @@ var Uygulama = (function () {
     hal.yoneticiAciKartTarlaId = tarlaId;
     var isler = islerTarlaGore(hal.yoneticiIsEmirleri)[tarlaId] || [];
     Arayuz.yoneticiKartGoster({
+      makineler: hal.yoneticiMakineler,
       tarla: tarla,
       isler: isler,
       eylemler: {
@@ -562,6 +603,7 @@ var Uygulama = (function () {
         return;
       }
       hal.yoneticiIsEmirleri = yanit.is_emirleri;
+      hal.yoneticiMakineler = yanit.makineler || [];
       hal.konumlar = yanit.konumlar || [];
       hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
       Arayuz.sheetLinkAyarla(yanit.sheet_url || null);
@@ -849,6 +891,7 @@ var Uygulama = (function () {
     }
     if (onbellekDurum) {
       hal.isEmirleri = onbellekDurum.veri.is_emirleri;
+      hal.makineler = onbellekDurum.veri.makineler || [];
       hal.isEmirleriOnceki = onizlemeHaritasiOlustur(onbellekDurum.veri.is_emirleri);
       hal.kullaniciAdi = onbellekDurum.veri.kullanici_adi;
       SoforAyarlar.ustGuncelle(hal.kullaniciAdi);

@@ -26,6 +26,7 @@ var ONBELLEK_DOSYALARI = [
   'js/olcum.js',
   'js/tarla-ciz.js',
   'js/harita.js',
+  'js/makine-secim.js',
   'js/arayuz.js',
   'js/sofor-giris.js',
   'js/sofor-ayarlar.js',

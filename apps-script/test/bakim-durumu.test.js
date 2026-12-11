@@ -52,11 +52,11 @@ test('hesaplanamayan madde bilgi eksik olarak gorunur', () => {
   assert.strictEqual(tek({ planlar: [plan({ aralik_ay: 12 })] }).durum, 'bilinmiyor');
 });
 
-test('gecersiz, onaysiz, pasif, satilmis ve yalniz dekarli olanlar sayilmaz', () => {
+test('gecersiz, onaysiz, pasif ve satilmis olanlar sayilmaz', () => {
   const okumalar = [okuma('2026-01-01', 1000), okuma('2026-06-01', 9000, { gecersiz: 'Evet' })];
   assert.strictEqual(tek({ planlar: [plan({ aralik_saat: 250 })], okumalar }).kalan_saat, 250);
   assert.strictEqual(tek({ planlar: [plan({ aralik_saat: 250 })], okumalar, kayitlar: [kayit('2026-05-01', 900, { gecersiz: 'Evet' })] }).kalan_saat, 250);
-  [plan({ aralik_saat: 250, onayli: 'Hayır' }), plan({ aralik_saat: 250, aktif: 'Hayır' }), plan({ aralik_dekar: 500 })].forEach((p) =>
+  [plan({ aralik_saat: 250, onayli: 'Hayır' }), plan({ aralik_saat: 250, aktif: 'Hayır' })].forEach((p) =>
     assert.deepStrictEqual(hesapla({ planlar: [p], okumalar }), []));
   assert.deepStrictEqual(hesapla({ makineler: [Object.assign({}, T, { durum: 'Satıldı', sigorta_bitis: '2026-06-20' })], planlar: [plan({ aralik_saat: 250 })], okumalar }), []);
 });
@@ -96,8 +96,8 @@ function kur({ ayarlar = [['yonetici_eposta', 'y@ornek.test'], ['eposta_bildirim
 test('liste yaklasanlari, ozet sayiyi verir; ikisi de yalniz yoneticiye', () => {
   const { g } = kur();
   const y = d(g.eylemMakineListesi_()).yaklasanlar;
-  assert.deepStrictEqual(y, [{ makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -10, kalan_gun: null,
-    aralik_saat: 250, aralik_ay: '', bitis: '' }]);
+  assert.deepStrictEqual(y, [{ makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -10, kalan_gun: null, kalan_dekar: null,
+    aralik_saat: 250, aralik_ay: '', aralik_dekar: '', bitis: '' }]);
   assert.deepStrictEqual(d(g.eylemBakimOzet_()), { ok: true, sayi: 1 });
   assert.deepStrictEqual(d(g.EYLEM_ROLLER.bakim_ozet), ['yonetici']);
   assert.strictEqual(g.EYLEM_YONTEM.bakim_ozet, 'GET');
@@ -142,4 +142,12 @@ test('sigorta satiri bitis tarihini tasir', () => {
   o.sekme('Makineler', [Object.assign({}, T, { sigorta_bitis: '2020-01-01' })]);
   const s = d(o.g.eylemMakineListesi_()).yaklasanlar.filter((x) => x.tur === 'sigorta')[0];
   assert.strictEqual(s.bitis, '2020-01-01');
+});
+
+test('dekar araligi: son bakimdan sonra calisilan dekar duser', () => {
+  const p = [plan({ aralik_dekar: 400 })];
+  const dekar = [{ makine_id: 'M001', gun: '2026-03-01', alan: 300 }, { makine_id: 'M001', gun: '2026-05-10', alan: 380 }, { makine_id: 'M002', gun: '2026-05-10', alan: 999 }];
+  assert.deepStrictEqual([tek({ planlar: p, dekar }).durum, tek({ planlar: p, dekar }).kalan_dekar], ['geldi', -280]);
+  const sonra = tek({ planlar: p, dekar, kayitlar: [kayit('2026-04-01', '')] });
+  assert.deepStrictEqual([sonra.durum, sonra.kalan_dekar], ['yaklasiyor', 20]);
 });

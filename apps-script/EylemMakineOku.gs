@@ -50,8 +50,8 @@ function eylemMakineListesi_() {
   var yaklasanlar = bakimDurumlariOku_().map(function (x) {
     return {
       makine_id: x.makine_id, tur: x.tur, plan_id: x.plan_id, ad: x.ad, durum: x.durum,
-      kalan_saat: x.kalan_saat, kalan_gun: x.kalan_gun,
-      aralik_saat: x.aralik_saat, aralik_ay: x.aralik_ay, bitis: x.bitis
+      kalan_saat: x.kalan_saat, kalan_gun: x.kalan_gun, kalan_dekar: x.kalan_dekar,
+      aralik_saat: x.aralik_saat, aralik_ay: x.aralik_ay, aralik_dekar: x.aralik_dekar, bitis: x.bitis
     };
   });
   return { ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler, yaklasanlar: yaklasanlar };

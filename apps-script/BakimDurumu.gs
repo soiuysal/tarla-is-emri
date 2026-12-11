@@ -26,7 +26,7 @@ function saatliDurum_(kalan, esik) {
 
 var DURUM_SIRASI_ = ['geldi', 'yaklasiyor', 'sonra', 'bilinmiyor'];
 
-function planDurumu_(plan, okumalar, kayitlar, bugun, esik) {
+function planDurumu_(plan, okumalar, kayitlar, bugun, esik, dekar) {
   var saatAraligi = Number(plan.aralik_saat) || 0;
   var ayAraligi = Number(plan.aralik_ay) || 0;
   var son = null; // bu maddeyi kapsayan en yeni bakim kaydi
@@ -58,8 +58,21 @@ function planDurumu_(plan, okumalar, kayitlar, bugun, esik) {
   var temelGun = son ? son.tarih : ilk ? ilk.gun : '';
   if (ayAraligi && temelGun) kalanGun = gunNo_(ayEkle_(temelGun, ayAraligi)) - gunNo_(bugun);
 
+  var dekarAraligi = Number(plan.aralik_dekar) || 0;
+  var kalanDekar = null;
+  if (dekarAraligi) {
+    var calisilan = 0;
+    dekar.forEach(function (x) { if (!son || x.gun > son.tarih) calisilan += x.alan; });
+    kalanDekar = Math.round((dekarAraligi - calisilan) * 10) / 10;
+  }
+
   var durumlar = [];
   var oncelik = [];
+  if (kalanDekar !== null) {
+    var ed = Math.min(esik.dekar || 50, dekarAraligi / 4);
+    durumlar.push(saatliDurum_(kalanDekar, ed));
+    oncelik.push(kalanDekar / ed);
+  }
   if (kalanSaat !== null) {
     var es = Math.min(esik.saat, saatAraligi / 4);
     durumlar.push(saatliDurum_(kalanSaat, es));
@@ -73,14 +86,14 @@ function planDurumu_(plan, okumalar, kayitlar, bugun, esik) {
   durumlar.sort(function (a, b) { return DURUM_SIRASI_.indexOf(a) - DURUM_SIRASI_.indexOf(b); });
   return {
     durum: durumlar[0] || 'bilinmiyor', kalan_saat: kalanSaat, kalan_gun: kalanGun,
-    aralik_saat: saatAraligi, aralik_ay: ayAraligi,
+    aralik_saat: saatAraligi, aralik_ay: ayAraligi, kalan_dekar: kalanDekar, aralik_dekar: dekarAraligi,
     oncelik: oncelik.length ? Math.min.apply(null, oncelik) : 0,
     dongu: son ? son.kayit_id : 'ilk' // ayni bakim donemi icin tek e-posta
   };
 }
 
 // veri: { makineler, okumalar, planlar, kayitlar } (sekme satirlari).
-// esik: { saat, gun, belge }. Dekarli araliklar henuz hesaplanmaz.
+// veri.dekar: dekarKayitlari_ ciktisi. esik: { saat, gun, belge, dekar }.
 function bakimDurumlari_(veri, bugun, esik) {
   var sonuc = [];
   var ekle = function (m, tur, planId, ad, r) {
@@ -88,6 +101,7 @@ function bakimDurumlari_(veri, bugun, esik) {
       makine_id: m.makine_id, makine_ad: m.ad, tur: tur, plan_id: planId, ad: ad, durum: r.durum,
       kalan_saat: r.kalan_saat, kalan_gun: r.kalan_gun, oncelik: r.oncelik,
       aralik_saat: r.aralik_saat || '', aralik_ay: r.aralik_ay || '', bitis: r.bitis || '',
+      kalan_dekar: r.kalan_dekar === undefined ? null : r.kalan_dekar, aralik_dekar: r.aralik_dekar || '',
       anahtar: [tur, m.makine_id, planId, r.dongu, r.durum].join('|')
     });
   };
@@ -100,8 +114,9 @@ function bakimDurumlari_(veri, bugun, esik) {
 
     veri.planlar.forEach(function (p) {
       if (p.makine_id !== m.makine_id || p.onayli !== 'Evet' || p.aktif === 'Hayır') return;
-      if (!Number(p.aralik_saat) && !Number(p.aralik_ay)) return;
-      ekle(m, 'bakim', p.plan_id, p.bakim_adi, planDurumu_(p, okumalar, kayitlar, bugun, esik));
+      if (!Number(p.aralik_saat) && !Number(p.aralik_ay) && !Number(p.aralik_dekar)) return;
+      var dekar = (veri.dekar || []).filter(function (x) { return x.makine_id === m.makine_id; });
+      ekle(m, 'bakim', p.plan_id, p.bakim_adi, planDurumu_(p, okumalar, kayitlar, bugun, esik, dekar));
     });
 
     [['sigorta', 'Sigorta', m.sigorta_bitis], ['garanti', 'Garanti', m.garanti_bitis]].forEach(function (b) {
@@ -128,11 +143,13 @@ function bakimDurumlariOku_() {
     makineler: makineSatirlari_(SEKME.MAKINELER),
     okumalar: makineSatirlari_(SEKME.SAAT_OKUMALARI),
     planlar: makineSatirlari_(SEKME.BAKIM_PLANLARI),
-    kayitlar: makineSatirlari_(SEKME.BAKIM_KAYITLARI)
+    kayitlar: makineSatirlari_(SEKME.BAKIM_KAYITLARI),
+    dekar: dekarKayitlari_()
   }, bugunTurkiye_(), {
     saat: Number(ayarlar.yakin_esik_saat) || 30,
     gun: Number(ayarlar.yakin_esik_gun) || 14,
-    belge: Number(ayarlar.belge_hatirlatma_gun) || 30
+    belge: Number(ayarlar.belge_hatirlatma_gun) || 30,
+    dekar: Number(ayarlar.yakin_esik_dekar) || 50
   });
 }
 
@@ -148,6 +165,7 @@ function eylemBakimOzet_() {
 function kalanMetni_(x) {
   var parca = [];
   if (x.kalan_saat !== null) parca.push(x.kalan_saat > 0 ? x.kalan_saat + ' saat kaldı' : -x.kalan_saat + ' saat geçti');
+  if (x.kalan_dekar !== null) parca.push(x.kalan_dekar > 0 ? x.kalan_dekar + ' dekar kaldı' : -x.kalan_dekar + ' dekar geçti');
   if (x.kalan_gun !== null) parca.push(x.kalan_gun > 0 ? x.kalan_gun + ' gün kaldı' : -x.kalan_gun + ' gün geçti');
   return parca.join(', ');
 }

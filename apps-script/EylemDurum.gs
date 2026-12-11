@@ -40,6 +40,9 @@ function eylemDurum_(params, kimlik) {
   // Arsiv: baslama / tamamlama zamanini sofor mu girdi, yonetici mi.
   var kaynaklar = gruplar ? isKaynaklari_() : null;
 
+  var kullanim = isMakineKullanimi_();
+  var makineGerekli = false;
+
   var isEmirleri = [];
   veriler.forEach(function (row) {
     var durum = row[baslik.indexOf('durum')] || 'Yapılacak';
@@ -107,6 +110,19 @@ function eylemDurum_(params, kimlik) {
       isEmri.baslama_kaynagi = isEmri.baslama_zamani ? kaynak.baslama || '' : '';
       isEmri.tamamlama_kaynagi = isEmri.tamamlanma_zamani ? kaynak.tamamlama || '' : '';
     }
+    // Makine alanlari yalniz makineli islerde; sofor yalniz kendi secimini gorur.
+    var planli = planliListe_(row[baslik.indexOf('planli_makineler')]);
+    var kullanilan = kullanim[isEmri.is_id] || [];
+    if (planli.length || kullanilan.length) {
+      makineGerekli = true;
+      isEmri.planli_makineler = planli;
+      if (kimlik.rol === 'yonetici') {
+        isEmri.makine_kullanimi = kullanilan;
+      } else {
+        var benim = kullanilan.filter(function (k) { return k.sofor === kimlik.ad; })[0];
+        if (benim) isEmri.makinem = { traktor_id: benim.traktor_id, ekipman_id: benim.ekipman_id };
+      }
+    }
     isEmirleri.push(isEmri);
   });
 
@@ -120,6 +136,10 @@ function eylemDurum_(params, kimlik) {
     is_emirleri: isEmirleri,
     konumlar: konumlariGetir_(tz)
   };
+  if (makineGerekli) {
+    // Sofor yalniz secilebilir makineleri alir; yonetici gecmis icin hepsini.
+    sonuc.makineler = (kimlik.rol === 'yonetici' ? makineSatirlari_(SEKME.MAKINELER) : secilebilirMakineler_()).map(function (m) { return { makine_id: m.makine_id, ad: m.ad, tur: m.tur }; });
+  }
   // Operasyon Sheet linki sadece yoneticiye gonderilir; repoda hic yer
   // almaz, sadece kimlik dogrulanmis API yanitinda doner (CLAUDE.md
   // bolum 1, 9 ve 12).

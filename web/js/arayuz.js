@@ -10,6 +10,7 @@ var Arayuz = (function () {
   };
 
   var HATA_METNI = {
+    makine_gecersiz: 'Makine listede yok, sayfayı yenile.',
     yetkisiz: 'Bu işlem için yetkin yok ya da bağlantının süresi doldu.',
     is_bulunamadi: 'Bu iş artık bulunamıyor. Liste güncellendi mi kontrol et.',
     gecersiz_yuzde: 'Yüzde değeri geçersiz.',
@@ -373,6 +374,14 @@ var Arayuz = (function () {
     });
   }
 
+  // Soforun sectigi makine ("Degistir" ile) ya da henuz secmediyse planlananlar.
+  function makineSatiri(is, makineler) {
+    var secim = MakineSecim.etiket(is.makinem, makineler);
+    if (secim) return '<div class="is-makine"><span>' + esc(secim) + '</span><button type="button" data-eylem="makine">Değiştir</button></div>';
+    var planli = (is.planli_makineler || []).length ? MakineSecim.adlar(is.planli_makineler, makineler) : '';
+    return planli ? '<div class="is-makine"><span>Makine: ' + esc(planli) + '</span></div>' : '';
+  }
+
   // ---- Tarla karti ----
   function kartGoster(ctx) {
     var tarla = ctx.tarla, isler = ctx.isler, eylemler = ctx.eylemler;
@@ -399,6 +408,7 @@ var Arayuz = (function () {
             (g.toplam !== '' ? ' → toplam ' + sayiStr(g.toplam) + ' ' + esc(g.birim) : '') + '</div>';
         });
 
+        html += makineSatiri(i, ctx.makineler);
         if (i.plan_notu) html += '<div class="plan-notu">Not: ' + esc(i.plan_notu) + '</div>';
 
         var durumBilgisi = '';
@@ -433,6 +443,7 @@ var Arayuz = (function () {
         else if (eylem === 'yarim') eylemler.yarimAc(isId);
         else if (eylem === 'tamamla') eylemler.tamamla(isId);
         else if (eylem === 'geri_al') eylemler.geriAl(isId);
+        else if (eylem === 'makine') eylemler.makineDegistir(isId);
       });
     });
 
@@ -449,7 +460,7 @@ var Arayuz = (function () {
   // gecmis; CLAUDE.md bolum 9) ----
   var GECMIS_EYLEM_METNI = {
     basla: 'başlattı', yarim: 'yarım bildirdi', tamamla: 'tamamladı',
-    geri_al: 'geri aldı', not_ekle: 'not ekledi', is_olustur: 'işi oluşturdu', is_iptal: 'iptal etti', is_guncelle: 'işi güncelledi',
+    geri_al: 'geri aldı', not_ekle: 'not ekledi', is_makine: 'makine değiştirdi', is_olustur: 'işi oluşturdu', is_iptal: 'iptal etti', is_guncelle: 'işi güncelledi',
     yonetici_basla: 'başlattı (yönetici girdi)', yonetici_tamamla: 'tamamladı (yönetici girdi)'
   };
 
@@ -478,6 +489,10 @@ var Arayuz = (function () {
             (g.toplam !== '' ? ' → toplam ' + sayiStr(g.toplam) + ' ' + esc(g.birim) : '') + '</div>';
         });
 
+        (i.makine_kullanimi || []).forEach(function (k) {
+          html += '<div class="is-makine"><span>' + esc(k.sofor) + ': ' + esc(MakineSecim.etiket(k, ctx.makineler)) + '</span></div>';
+        });
+        if (!(i.makine_kullanimi || []).length) html += makineSatiri(i, ctx.makineler);
         if (i.plan_notu) html += '<div class="plan-notu">Not: ' + esc(i.plan_notu) + '</div>';
 
         var durumBilgisi = '';

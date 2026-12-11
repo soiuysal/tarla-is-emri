@@ -15,7 +15,8 @@ var SEKME = {
   SERVISLER: 'Servisler',
   SAAT_OKUMALARI: 'Saat_Okumalari',
   BAKIM_PLANLARI: 'Bakim_Planlari',
-  BAKIM_KAYITLARI: 'Bakim_Kayitlari'
+  BAKIM_KAYITLARI: 'Bakim_Kayitlari',
+  IS_MAKINELERI: 'Is_Makineleri'
 };
 
 var BASLIKLAR = {
@@ -29,7 +30,7 @@ var BASLIKLAR = {
     'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani',
     'sofor_notu', 'son_guncelleme', 'tarla_id', 'bitis_tarihi', 'su_lt_da',
     'hava_durumu', 'hava_sicaklik_c', 'hava_ruzgar_kmh', 'hava_ruzgar_yonu',
-    'hava_hamle_kmh', 'hava_yagis_mm', 'hava_nem_yuzde'],
+    'hava_hamle_kmh', 'hava_yagis_mm', 'hava_nem_yuzde', 'planli_makineler'],
   Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
@@ -43,7 +44,8 @@ var BASLIKLAR = {
   Bakim_Planlari: ['plan_id', 'makine_id', 'bakim_adi', 'aralik_saat', 'aralik_dekar', 'aralik_ay',
     'ilk_saat', 'kaynak', 'onayli', 'aktif'],
   Bakim_Kayitlari: ['kayit_id', 'makine_id', 'tarih', 'saat', 'plan_idler', 'yapilanlar', 'yapan', 'giren',
-    'not', 'gecersiz']
+    'not', 'gecersiz'],
+  Is_Makineleri: ['is_id', 'sofor', 'traktor_id', 'ekipman_id', 'zaman']
 };
 
 // Is_Emirleri'nde Iso'nun elle doldurdugu kolonlar disinda kalan, sistemin
@@ -76,7 +78,7 @@ var IS_TURLERI_VARSAYILAN = [
 var SU_IS_TURU = 'İlaçlama';
 
 // ---- Makine parkuru ----
-var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI];
+var MAKINE_SEKMELERI = [SEKME.MAKINELER, SEKME.SERVISLER, SEKME.SAAT_OKUMALARI, SEKME.BAKIM_PLANLARI, SEKME.BAKIM_KAYITLARI, SEKME.IS_MAKINELERI];
 var MAKINE_TURLERI = ['Traktör', 'Römork', 'Ekipman'];
 var MAKINE_DURUMLARI = ['Çalışıyor', 'Arızalı', 'Serviste', 'Satıldı'];
 var SAYAC_TURLERI = ['saat', 'dekar', 'yok'];

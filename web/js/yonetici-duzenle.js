@@ -5,7 +5,7 @@
 var IsDuzenle = (function () {
   var HATALAR = {
     tarih_gecersiz: 'Başlangıç tarihini kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.',
-    metin_uzun: 'Alt tür ya da not çok uzun.', girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', su_gecersiz: 'Su miktarı sayı olmalı.',
+    metin_uzun: 'Alt tür ya da not çok uzun.', girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', su_gecersiz: 'Su miktarı sayı olmalı.', makine_gecersiz: 'Makine listede yok, sayfayı yenile.',
     is_bulunamadi: 'İş bulunamadı, sayfayı yenile.', sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
   };
   var secenekler = null;
@@ -65,6 +65,8 @@ var IsDuzenle = (function () {
       var doz = ortak(isler, function (i) { return i.girdiler[n].doz; });
       return { ad: ad, doz: doz === null ? '' : String(doz), farkli: doz === null };
     });
+    var planli = ortak(isler, function (i) { return JSON.stringify((i.planli_makineler || []).slice().sort()); });
+    var makineKutulari = MakineSecim.planKutulari(secenek.makineler, planli === null ? [] : JSON.parse(planli));
     var AYNI = 'farklı, boşsa aynı kalır';
     // Dekara su yalniz hepsi ilaclama ise sorulur.
     var suGoster = isler.every(function (i) { return i.is_turu === 'İlaçlama'; });
@@ -99,6 +101,7 @@ var IsDuzenle = (function () {
       (suGoster ? '<div class="td-izgara td-tek"><label>Su (lt/da)<input type="text" inputmode="decimal" class="tc-girdi" data-f="su" value="' +
         esc(su || '') + '"' + (su === null ? ' placeholder="' + AYNI + '"' : ' placeholder="örn. 20"') + '></label></div>' : '') +
       metinAlani('not', 'Not (şoför görür)', not, 500) +
+      (makineKutulari && planli === null ? '<p class="td-alt">Makineler işlerde farklı. İşaretlemezsen aynı kalır.</p>' : '') + makineKutulari +
       '<button type="button" class="tc-birincil" data-f="kaydet">Değişiklikleri kaydet</button>';
 
     function girdiler() {
@@ -109,6 +112,7 @@ var IsDuzenle = (function () {
       });
       return sonuc;
     }
+    var ilkMakineler = JSON.stringify(MakineSecim.planliOku(govde));
     var kutu = govde.querySelector('[data-f="girdiler"]');
     var ilkGirdiler = kutu ? JSON.stringify(girdiler()) : '';
     var girdiAc = govde.querySelector('[data-f="girdi-ac"]');
@@ -133,6 +137,7 @@ var IsDuzenle = (function () {
         degistiyse('su_lt_da', deger('su'), su);
       }
       if (kutu && !kutu.classList.contains('gizli') && JSON.stringify(girdiler()) !== ilkGirdiler) d.girdiler = girdiler();
+      if (JSON.stringify(MakineSecim.planliOku(govde)) !== ilkMakineler) d.planli_makineler = MakineSecim.planliOku(govde);
       if (!Object.keys(d).length) { opts.toast('Değişiklik yok.', 'bilgi'); return; }
       if (coklu) Arayuz.onayAc(isler.length + ' iş güncellensin mi?', gonder);
       else gonder();
