@@ -68,18 +68,43 @@ var YoneticiMakineler = (function () {
     ekran.innerHTML = '';
   }
 
-  // Veriyi ceker; basarisizsa mesaj ve "Tekrar dene".
-  function yukle(govde, eylem, params, hataMesaji, ciz) {
+  // Okuma yanitlari bellekte tutulur: ekran bir daha acilinca son sonuc
+  // hemen gosterilir, yenisi arkada gelir (sunucu ~5 sn yanit veriyor,
+  // docs/features/06 "Speed"). Her yazma eylemi onbellegi temizler.
+  var onbellek = {};
+
+  function yaz(eylem, params) {
+    return Api.post(eylem, params).then(function (yanit) {
+      onbellek = {};
+      return yanit;
+    }, function (hata) {
+      onbellek = {};
+      throw hata;
+    });
+  }
+
+  // Veriyi ceker; basarisizsa mesaj ve "Tekrar dene". Onbellekte varsa once
+  // onu cizer; arkadan gelen yanit farkliysa yerinde yeniler.
+  function yukle(govde, eylem, params, hataMesaji, ciz, formMu) {
     var benim = gorunum;
+    var anahtar = eylem + '|' + JSON.stringify(params || {});
+    // Form acilirken eski sonuc gosterilmez: yazarken ekran degismesin.
+    var eski = formMu ? null : onbellek[anahtar];
     govde.innerHTML = '';
-    ekle(govde, 'p', 'ayar-mesaj', 'Yükleniyor…');
+    if (eski) ciz(eski.yanit);
+    else ekle(govde, 'p', 'ayar-mesaj', 'Yükleniyor…');
     Api.get(eylem, params).then(function (yanit) {
       if (benim !== gorunum) return;
       if (!yanit.ok) throw new Error('yanit');
+      var ham = JSON.stringify(yanit);
+      onbellek[anahtar] = { yanit: yanit, ham: ham };
+      if (eski && eski.ham === ham) return; // degismedi, ekrana dokunma
+      var konum = ekran.scrollTop;
       govde.innerHTML = '';
       ciz(yanit);
+      if (eski) ekran.scrollTop = konum;
     }).catch(function () {
-      if (benim !== gorunum) return;
+      if (benim !== gorunum || eski) return; // eski sonuc ekranda kalir
       govde.innerHTML = '';
       ekle(govde, 'p', 'ayar-mesaj', hataMesaji);
       dugme(govde, 'buton-ikincil', 'Tekrar dene', function () { yukle(govde, eylem, params, hataMesaji, ciz); });
@@ -98,7 +123,7 @@ var YoneticiMakineler = (function () {
       var params = Object.assign(topla(), { istemci_islem_id: islemId }, ek);
       buton.disabled = true;
       mesaj.textContent = 'Kaydediliyor…';
-      Api.post(eylem, params).then(function (yanit) {
+      yaz(eylem, params).then(function (yanit) {
         if (benim !== gorunum) return;
         buton.disabled = false;
         if (yanit.ok) {
@@ -126,7 +151,7 @@ var YoneticiMakineler = (function () {
   function tekIslem(buton, eylem, params, tamam) {
     var benim = gorunum;
     buton.disabled = true;
-    Api.post(eylem, Object.assign({ istemci_islem_id: Kuyruk.uuid() }, params)).then(function (yanit) {
+    yaz(eylem, Object.assign({ istemci_islem_id: Kuyruk.uuid() }, params)).then(function (yanit) {
       if (!yanit.ok) throw new Error('yanit');
       if (benim === gorunum) tamam();
     }).catch(function () {
@@ -203,7 +228,7 @@ var YoneticiMakineler = (function () {
         var params = { makine_id: makineId, istemci_islem_id: Kuyruk.uuid() };
         params[alanAdi] = veriAdresi;
         if (adAlani) params[adAlani] = dosya.name;
-        return Api.post(eylem, params);
+        return yaz(eylem, params);
       }).then(function (yanit) {
         if (!yanit.ok) throw new Error(yanit.hata);
         if (benim === gorunum) tamam();
@@ -416,7 +441,7 @@ var YoneticiMakineler = (function () {
   function kartiGetir(makineId, tamam) {
     sekme = 'bakim';
     var govde = sayfa('Makine', listeAc);
-    yukle(govde, 'makine_detay', { makine_id: makineId }, 'Makine yüklenemedi. İnternet bağlantını kontrol et.', tamam);
+    yukle(govde, 'makine_detay', { makine_id: makineId }, 'Makine yüklenemedi. İnternet bağlantını kontrol et.', tamam, true);
   }
 
   // Bakim formu o madde isaretli acilir; kaydedince listeye donulur.
@@ -538,6 +563,7 @@ var YoneticiMakineler = (function () {
     Api.get('makine_detay', { makine_id: makineId }).then(function (y) {
       if (benim !== gorunum) return;
       if (!y.ok) throw new Error('yanit');
+      onbellek['makine_detay|' + JSON.stringify({ makine_id: makineId })] = { yanit: y, ham: JSON.stringify(y) };
       var konum = ekran.scrollTop;
       govde.innerHTML = '';
       detayCiz(govde, y);
