@@ -119,7 +119,7 @@ function bakimDurumlari_(veri, bugun, esik) {
       ekle(m, 'bakim', p.plan_id, p.bakim_adi, planDurumu_(p, okumalar, kayitlar, bugun, esik, dekar));
     });
 
-    [['sigorta', 'Sigorta', m.sigorta_bitis], ['garanti', 'Garanti', m.garanti_bitis]].forEach(function (b) {
+    [['muayene', 'Muayene', m.muayene_bitis], ['sigorta', 'Sigorta', m.sigorta_bitis], ['garanti', 'Garanti', m.garanti_bitis]].forEach(function (b) {
       var gun = b[2] ? gunYap_(b[2]) : '';
       if (!gun) return;
       var kalan = gunNo_(gun) - gunNo_(bugun);

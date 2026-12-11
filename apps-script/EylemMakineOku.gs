@@ -66,6 +66,7 @@ function eylemMakineDetay_(params) {
   BASLIKLAR.Makineler.forEach(function (k) { makine[k] = bulunan[k]; });
   makine.sigorta_bitis = tarihStrYap_(bulunan.sigorta_bitis, tz);
   makine.garanti_bitis = tarihStrYap_(bulunan.garanti_bitis, tz);
+  makine.muayene_bitis = tarihStrYap_(bulunan.muayene_bitis, tz);
 
   var buMakine = function (r) { return r.makine_id === params.makine_id; };
   var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI).filter(buMakine).map(function (o) {

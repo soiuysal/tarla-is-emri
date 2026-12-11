@@ -56,6 +56,7 @@ test('makineDogrula_ varsayilanlar ve kurallar', () => {
   assert.strictEqual(hata({ model_yili: '1949' }), 'yil_gecersiz');
   assert.strictEqual(hata({ satin_alma_yili: '2028' }), 'yil_gecersiz');
   assert.strictEqual(hata({ sigorta_bitis: '2026-02-30' }), 'tarih_gecersiz');
+  assert.strictEqual(hata({ muayene_bitis: '2026-02-30' }), 'tarih_gecersiz');
   assert.strictEqual(hata({ servis_id: 'S009' }), 'servis_gecersiz');
   assert.strictEqual(hata({ kitapcik: 'x.pdf' }), 'kitapcik_gecersiz');
   assert.strictEqual(hata({ ic_not: 'x'.repeat(501) }), 'metin_uzun');
