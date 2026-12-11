@@ -64,6 +64,7 @@ function ortamKur() {
         getSheetByName: (ad) => sayfalar[ad],
         insertSheet: (ad) => (sayfalar[ad] = sahteSayfa(ad, [])),
         getUrl: () => 'url',
+        getSpreadsheetTimeZone: () => 'Europe/Istanbul',
         toast() {}
       })
     },

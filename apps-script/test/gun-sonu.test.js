@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const vm = require('vm');
 const { ortamKur } = require('./sahte-sheet');
 
 const SIMDI = '2026-12-11T20:00:00';
@@ -135,4 +136,20 @@ test('ornek gonderim isareti degistirmez', () => {
   assert.strictEqual(o.giden.length, 1);
   assert.ok(o.giden[0][0].subject.startsWith('ÖRNEK'));
   assert.strictEqual(o.ozellik.GUN_SONU_SON_RAPOR, undefined);
+});
+
+// Canli tablo Europe/Berlin, betik Europe/Istanbul: Kayitlar'a yazilan Istanbul saati
+// hucrede Berlin saati olarak tarihe cevrilir.
+test('Kayitlar saati tablonun saat dilimiyle okunur: 19:00 hareketi ayni aksam raporlanir', () => {
+  const o = gonderimOrtami(false);
+  const fark = { 'Europe/Berlin': 1, 'Europe/Istanbul': 3 };
+  o.g.Utilities.formatDate = (d, tz, bicim) => new Date(d.getTime() + fark[tz] * 3600000).toISOString().slice(0, bicim.length > 12 ? 19 : 10);
+  const asil = o.g.SpreadsheetApp.getActiveSpreadsheet;
+  o.g.SpreadsheetApp.getActiveSpreadsheet = () => Object.assign(asil(), { getSpreadsheetTimeZone: () => 'Europe/Berlin' });
+  // Bir saat onceki hareket (Istanbul saatiyle yazilip Berlin saati sanilmis).
+  const hucre = vm.runInContext('new Date(' + (Date.now() - 3600000 + 2 * 3600000) + ')', o.g);
+  o.sekme('Kayitlar', [{ zaman: hucre, is_id: 'IE-1', eylem: 'tamamla' }]);
+  o.ozellik.GUN_SONU_SON_RAPOR = new Date(Date.now() - 86400000 + 3 * 3600000).toISOString().slice(0, 19);
+  o.g.gunSonuRaporuGonder();
+  assert.strictEqual(o.giden.length, 1);
 });

@@ -149,7 +149,11 @@ function gunSonuVeriOku_() {
         return i;
       }),
       kayitlar: oku(SEKME.KAYITLAR, BASLIKLAR.Kayitlar).map(function (k) {
-        k.zaman = gunSonuMetin_(k.zaman);
+        // kayitEkle_ Istanbul saatini metin yazar; tablo onu kendi saat diliminde tarihe cevirir.
+        // Ayni dilimle geri okununca yazilan saat aynen cikar.
+        k.zaman = k.zaman instanceof Date
+          ? Utilities.formatDate(k.zaman, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), "yyyy-MM-dd'T'HH:mm:ss")
+          : String(k.zaman || '');
         return k;
       })
     };
