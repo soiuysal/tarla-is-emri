@@ -2,17 +2,16 @@
 
 **Purpose:** Same app opened with `?y=`. Live tracking, review, undo, bulk planning helpers. Primary planning still happens in the Sheet.
 
-**Files:** manager part of `web/js/app.js` (from about line 416: `yTarihStr`, `yonetici*`), manager functions in `arayuz.js` (`yoneticiTarihCipleriGuncelle`, `yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `harita.js` `HaritaYonetici`, `yonetici-secim.js`, `yonetici-faaliyet.js`, `yonetici-duzenle.js`, `olcum.js`, `tarla-detay.js`; style.css manager sections.
+**Files:** manager part of `web/js/app.js` (`yonetici*` functions), manager functions in `arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `harita.js` `HaritaYonetici`, `yonetici-secim.js`, `yonetici-faaliyet.js`, `yonetici-duzenle.js`, `olcum.js`, `tarla-detay.js`; style.css manager sections.
 
 **Loading:** manager scripts are **not** in `index.html`. `app.js` `betikYukle()` loads them on demand (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.
 
-## 6.1 Map, drivers, date filter
+## 6.1 Tarlalarım tab (map, drivers)
+- Owner, 2026-12-11: this tab shows what is planted, nothing about job status. Fields are coloured by crop with the legend (`#yonetici-lejant`); no date filter and no summary here.
 - Driver locations as named dots with last-seen time: "Ahmet · 2 dk önce". Older than 15 min: grey; older than 2 h: hidden.
-- Date filter: Bugün (default) / Yarın / Bu hafta / Tümü (whole season, completed green, cancelled excluded) / chosen date.
 
-## 6.2 Summary, history, Sheet link
-- Summary panel: total, to-do, in-progress, done; per-driver jobs done today; remaining da.
-- Job card adds the full `Kayitlar` history (`gecmis`). Weather at completion is not shown on the map card, only in job details (4.9).
+## 6.2 Field card, history, Sheet link
+- Tapping a field shows today's jobs (Istanbul day) with "Geri al" and the full `Kayitlar` history (`gecmis`). Weather at completion is not shown on this card, only in job details (4.9).
 - Button that opens the Sheet using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo).
 
 ## 6.3 Select mode (`yonetici-secim.js`)
@@ -25,7 +24,9 @@
 - Planned, in-progress, completed and cancelled jobs (`durum?tumu=1`); jobs opened together collapse into one row (`grup_id`).
 - A completed job's detail (and the field detail job list) shows "Tamamlanırken hava: …" when `hava` is present (4.9).
 - A not-yet-started job can be edited one by one or as a group (date, sub-type, inputs/doses, note; "Su (lt/da)" only when every selected job is İlaçlama, blank on a group keeps each job's value) via `IsDuzenle` → `is_guncelle`, or cancelled (`is_iptal`).
-- Map + list: the status chip and iş türü filter drive both. The map (own `_haritaOlustur()` instance) colours fields of listed jobs by status; other fields are drawn faint (no crop colour or badge); fields with only İptal jobs are grey (`harita.js` `_oncelikliRenkAdi`). It fits to the listed fields on first open and on filter change only, never on refresh.
+- Date filter: Tümü (default) / Bugün / Yarın / Bu hafta / Tarih seç (`tarihAraligi`, `tarihteMi`; Istanbul day). Choosing a date switches the status chip to "Hepsi" (all but İptal) and shows the summary line "Bugün: … da · tamamlanan %…" (tap: totals, per-driver done, remaining da). Batch actions on a group are available under Planlanan / Devam eden, not under Hepsi.
+- While this tab is open the `durum` poll also refreshes the list when something changed (`tazele`).
+- Map + list: the date, status chip and iş türü filter drive both. The map (own `_haritaOlustur()` instance) colours fields of listed jobs by status; other fields are drawn faint (no crop colour or badge); fields with only İptal jobs are grey (`harita.js` `_oncelikliRenkAdi`). It fits to the listed fields on first open and on filter change only, never on refresh.
 - Phone (<900 px): Harita | Liste switch under the filters, opens on Harita. Wide (≥900 px, `GENIS_EKRAN`): map left, 360 px list right, no switch.
 - List → map: each row and group header has a pin button ("Haritada göster") that outlines the field(s) in white, zooms there and (phone) switches to Harita with a bottom bar "tarla · iş türü · tarih" + "Listeye dön". Plain row/group tap still expands it and also outlines the field(s).
 - Map → list: tapping a coloured field opens its first job by list order (inside its group when the group has ≥2 jobs in the list; `odakBul`) and scrolls to it; faint fields do nothing. Pure helpers `filtrele`/`odakBul` are tested in `test/yonetici-faaliyet.test.js`.

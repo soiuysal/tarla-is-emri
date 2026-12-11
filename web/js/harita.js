@@ -24,7 +24,7 @@ var MAHSUL_BILGI = {
   'Yulaf': { renk: '#00897b', ikon: 'Y' },
   'Fiğ': { renk: '#ad1457', ikon: 'F' }
 };
-var MAHSUL_SIRA = ['Buğday', 'Ayçiçeği', 'Kanola'];
+var MAHSUL_SIRA = ['Buğday', 'Ayçiçeği', 'Kanola', 'Arpa', 'Yulaf', 'Fiğ'];
 // Urun acilir listelerinde sunulanlar (+ "Diğer").
 var MAHSUL_LISTESI = ['Buğday', 'Ayçiçeği', 'Kanola', 'Arpa', 'Yulaf', 'Fiğ'];
 

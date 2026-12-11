@@ -253,26 +253,6 @@ var Arayuz = (function () {
   }
 
   // ---- Yonetici ekrani: tarih filtresi cipleri ----
-  var YONETICI_TARIH_SECENEKLERI = [
-    { anahtar: 'bugun', etiket: 'Bugün' },
-    { anahtar: 'yarin', etiket: 'Yarın' },
-    { anahtar: 'hafta', etiket: 'Bu hafta' },
-    { anahtar: 'tumu', etiket: 'Tümü' },
-    { anahtar: 'sec', etiket: 'Tarih seç' }
-  ];
-
-  function yoneticiTarihCipleriGuncelle(aktifAnahtar, tiklandiginda) {
-    var konteyner = document.getElementById('yonetici-tarih-cipler');
-    if (!konteyner) return;
-    konteyner.innerHTML = '';
-    YONETICI_TARIH_SECENEKLERI.forEach(function (secenek) {
-      var cip = document.createElement('button');
-      cip.className = 'cip' + (aktifAnahtar === secenek.anahtar ? ' secili' : '');
-      cip.textContent = secenek.etiket;
-      cip.addEventListener('click', function () { tiklandiginda(secenek.anahtar); });
-      konteyner.appendChild(cip);
-    });
-  }
 
   // ---- Yonetici ekrani: filtrelenmis donemin ozeti (toplam/tamamlanan/
   // kalan donum, is sayilari, sofor basina bugun tamamlanan) ----
@@ -288,9 +268,7 @@ var Arayuz = (function () {
     return m;
   }
 
-  function yoneticiOzetGuncelle(isler, donemEtiketi) {
-    var satir = document.getElementById('yonetici-ozet-satir');
-    if (!satir) return;
+  function yoneticiOzetGuncelle(satir, isler, donemEtiketi) {
     var m = _yoneticiMetrikleriHesapla(isler);
 
     if (!isler.length) {
@@ -486,7 +464,7 @@ var Arayuz = (function () {
     html += '<button type="button" id="tarla-detay-ac" class="buton buton-birincil td-ac">Tarla detayı →</button>';
 
     if (!isler.length) {
-      html += '<p class="plan-notu">Bu tarlada seçili dönemde iş yok.</p>';
+      html += '<p class="plan-notu">Bu tarlada bugün iş yok.</p>';
     } else {
       isler.forEach(function (i) {
         html += '<div class="is-blok" data-is-id="' + esc(i.is_id) + '">';
@@ -729,7 +707,6 @@ var Arayuz = (function () {
     altCipleriGuncelle: altCipleriGuncelle,
     faaliyetOzetGuncelle: faaliyetOzetGuncelle,
     faaliyetOzetDetayKapat: faaliyetOzetDetayKapat,
-    yoneticiTarihCipleriGuncelle: yoneticiTarihCipleriGuncelle,
     yoneticiOzetGuncelle: yoneticiOzetGuncelle,
     sheetLinkAyarla: sheetLinkAyarla,
     yoneticiKartGoster: yoneticiKartGoster,

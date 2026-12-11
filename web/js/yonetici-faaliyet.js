@@ -6,7 +6,13 @@
 // modunda, ilk acilista yuklenir.
 
 var YoneticiFaaliyet = (function () {
+  var TARIHLER = [
+    { anahtar: 'tumu', etiket: 'Tümü' }, { anahtar: 'bugun', etiket: 'Bugün' }, { anahtar: 'yarin', etiket: 'Yarın' },
+    { anahtar: 'hafta', etiket: 'Bu hafta' }, { anahtar: 'sec', etiket: 'Tarih seç' }
+  ];
+
   var GRUPLAR = [
+    { anahtar: 'hepsi', etiket: 'Hepsi', durumlar: ['Yapılacak', 'Başlandı', 'Yarım kaldı', 'Tamamlandı'] },
     { anahtar: 'plan', etiket: 'Planlanan', durumlar: ['Yapılacak'] },
     { anahtar: 'devam', etiket: 'Devam eden', durumlar: ['Başlandı', 'Yarım kaldı'] },
     { anahtar: 'tamam', etiket: 'Tamamlanan', durumlar: ['Tamamlandı'] },
@@ -17,6 +23,35 @@ var YoneticiFaaliyet = (function () {
   var PIN_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
     '<path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
   var haritaSayac = 0;
+
+  function gunEkle(gun, n) {
+    var d = new Date(gun + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  // Secilen tarih suzgecinin ilk ve son gunu; 'tumu' icin null. "Bu hafta"
+  // Pazartesi'den Pazar'a.
+  function tarihAraligi(anahtar, bugun, secilen) {
+    function aralik(bas, son, etiket) { return { baslangic: bas, bitis: son, etiket: etiket }; }
+    if (anahtar === 'bugun') return aralik(bugun, bugun, 'Bugün');
+    if (anahtar === 'yarin') return aralik(gunEkle(bugun, 1), gunEkle(bugun, 1), 'Yarın');
+    if (anahtar === 'hafta') {
+      var pzt = gunEkle(bugun, -((new Date(bugun + 'T00:00:00Z').getUTCDay() + 6) % 7));
+      return aralik(pzt, gunEkle(pzt, 6), 'Bu hafta');
+    }
+    if (anahtar === 'sec') {
+      var g = secilen || bugun;
+      return aralik(g, g, tarihYaz(g));
+    }
+    return null;
+  }
+
+  // Aralikli is, araligin herhangi bir gunu secilince gorunur.
+  function tarihteMi(i, aralik) {
+    if (!aralik) return true;
+    return !!i.planlanan_tarih && i.planlanan_tarih <= aralik.bitis && (i.bitis_tarihi || i.planlanan_tarih) >= aralik.baslangic;
+  }
 
   // Is turu ('' = hepsi) ve durum grubuna gore suzer; sira korunur.
   function filtrele(isler, grupAnahtar, tur) {
@@ -87,7 +122,7 @@ var YoneticiFaaliyet = (function () {
     // listedeki tarlalara sigdirilir (ilk acilis ve suzgec degisince).
     var durum = {
       isler: null, grup: 'plan', tur: '', acikIs: null, acikGrup: null, haric: {}, hata: '',
-      gorunum: 'harita', sigdir: true, odak: null, sezon: null
+      gorunum: 'harita', sigdir: true, odak: null, sezon: null, tarih: 'tumu', gun: ''
     };
     var dom = null;
     var harita = null;
@@ -141,6 +176,16 @@ var YoneticiFaaliyet = (function () {
       });
     }
 
+    // Sunucu yoklamasinda: veri degistiyse yeniden cizer, degismediyse dokunmaz.
+    function tazele() {
+      if (!durum.isler) return;
+      Api.get('durum', { tumu: '1' }).then(function (y) {
+        if (!y.ok || JSON.stringify(y.is_emirleri) === JSON.stringify(durum.isler)) return;
+        durum.isler = y.is_emirleri;
+        yenidenCiz();
+      }).catch(function () {});
+    }
+
     function buSezon() {
       return ArsivYardimci.sezonYili({ planlanan_tarih: bugunStr() });
     }
@@ -151,8 +196,9 @@ var YoneticiFaaliyet = (function () {
 
     // Acik isler her zaman gorunur; biten ve iptal isler secilen sezondakiler.
     function ekrandakiler() {
+      var aralik = tarihAraligi(durum.tarih, bugunStr(), durum.gun);
       return durum.isler.filter(function (i) {
-        return (i.durum !== 'Tamamlandı' && i.durum !== 'İptal') || secilenSezonda(i);
+        return tarihteMi(i, aralik) && ((i.durum !== 'Tamamlandı' && i.durum !== 'İptal') || secilenSezonda(i));
       });
     }
 
@@ -238,7 +284,13 @@ var YoneticiFaaliyet = (function () {
       sonListe = liste;
       var alan = liste.reduce(function (s, i) { return s + (Number(i.alan_da) || 0); }, 0);
 
-      dom.ust.innerHTML = '<div class="yf-cipler">' + GRUPLAR.map(function (g) {
+      var aralik = tarihAraligi(durum.tarih, bugunStr(), durum.gun);
+      dom.ust.innerHTML = '<div class="yf-cipler">' + TARIHLER.map(function (t) {
+        return '<button type="button" class="cip' + (t.anahtar === durum.tarih ? ' secili' : '') + '" data-tarih="' + t.anahtar + '">' + t.etiket + '</button>';
+      }).join('') + '</div>' +
+        (durum.tarih === 'sec' ? '<input type="date" class="tc-girdi yf-gun" aria-label="Gün" value="' + esc(durum.gun || bugunStr()) + '">' : '') +
+        (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
+        '<div class="yf-cipler">' + GRUPLAR.map(function (g) {
         var n = filtrele(gorunen, g.anahtar, durum.tur).length;
         return '<button type="button" class="cip' + (g.anahtar === durum.grup ? ' secili' : '') + '" data-grup="' + g.anahtar + '">' + g.etiket + ' (' + n + ')</button>';
       }).join('') + '</div>' +
@@ -255,8 +307,13 @@ var YoneticiFaaliyet = (function () {
           return '<button type="button" class="sekme-buton' + (durum.gorunum === g ? ' aktif' : '') + '" data-gorunum="' + g + '">' +
             (g === 'harita' ? 'Harita' : 'Liste') + '</button>';
         }).join('') + '</nav>';
-      dom.liste.innerHTML = '<ul class="yf-liste">' + (liste.length ? kayitlarHtml(liste) : '<li class="yf-bos">' + (arsivde ? 'Bu sezonda iş yok.' : 'Bu grupta iş yok.') + '</li>') + '</ul>';
+      dom.liste.innerHTML = '<ul class="yf-liste">' + (liste.length ? kayitlarHtml(liste) : '<li class="yf-bos">' + (aralik ? 'Bu tarihte iş yok.' : arsivde ? 'Bu sezonda iş yok.' : 'Bu grupta iş yok.') + '</li>') + '</ul>';
       dom.govde.setAttribute('data-gorunum', durum.gorunum);
+      if (aralik) {
+        Arayuz.yoneticiOzetGuncelle(dom.ust.querySelector('.yf-ozet-satir'), gorunen.filter(function (i) {
+          return i.durum !== 'İptal' && (!durum.tur || i.is_turu === durum.tur);
+        }), aralik.etiket);
+      }
       haritaCiz(liste);
       bagla();
     }
@@ -429,7 +486,7 @@ var YoneticiFaaliyet = (function () {
       var alan = uyeler.reduce(function (s, i) { return s + (Number(i.alan_da) || 0); }, 0);
 
       var tumu = durum.isler.filter(function (i) { return i.grup_id === grupId; });
-      var dagilim = tumu.length === uyeler.length ? '' : GRUPLAR.map(function (g) {
+      var dagilim = tumu.length === uyeler.length ? '' : GRUPLAR.filter(function (g) { return g.anahtar !== 'hepsi'; }).map(function (g) {
         var n = tumu.filter(function (i) { return g.durumlar.indexOf(i.durum) > -1; }).length;
         return n ? n + ' ' + g.etiket.toLocaleLowerCase('tr') : '';
       }).filter(Boolean).join(', ');
@@ -530,6 +587,16 @@ var YoneticiFaaliyet = (function () {
     }
 
     function bagla() {
+      // Gun secilince o gunun butun isleri (yapilacak + biten) birlikte gorunur.
+      dom.ust.querySelectorAll('[data-tarih]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          durum.tarih = b.getAttribute('data-tarih');
+          if (durum.tarih !== 'tumu') durum.grup = 'hepsi';
+          suzgecDegisti();
+        });
+      });
+      var gunGirdi = dom.ust.querySelector('.yf-gun');
+      if (gunGirdi) gunGirdi.addEventListener('change', function () { durum.gun = gunGirdi.value; suzgecDegisti(); });
       dom.ust.querySelectorAll('[data-grup]').forEach(function (b) {
         b.addEventListener('click', function () { durum.grup = b.getAttribute('data-grup'); suzgecDegisti(); });
       });
@@ -633,10 +700,10 @@ var YoneticiFaaliyet = (function () {
       if (harita) harita.konumlariGuncelle(konumlar);
     }
 
-    return { yukle: yukle, boyutGuncelle: boyutGuncelle, konumlariGuncelle: konumlariGuncelle };
+    return { yukle: yukle, tazele: tazele, boyutGuncelle: boyutGuncelle, konumlariGuncelle: konumlariGuncelle };
   }
 
-  return { baglan: baglan, GRUPLAR: GRUPLAR, filtrele: filtrele, odakBul: odakBul };
+  return { baglan: baglan, GRUPLAR: GRUPLAR, filtrele: filtrele, odakBul: odakBul, tarihAraligi: tarihAraligi, tarihteMi: tarihteMi };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = YoneticiFaaliyet;

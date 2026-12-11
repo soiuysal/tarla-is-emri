@@ -519,24 +519,7 @@ main {
   flex-direction: column;
 }
 
-#yonetici-tarih-cipler {
-  display: flex;
-  gap: 8px;
-  padding: 10px 14px;
-  overflow-x: auto;
-  background: var(--zemin);
-  border-bottom: 1px solid var(--kenarlik);
-  -webkit-overflow-scrolling: touch;
-}
-
-#yonetici-tarih-sec {
-  margin: 0 14px 10px;
-  padding: 8px 10px;
-  border: 1.5px solid var(--kenarlik);
-  border-radius: 8px;
-  font-size: 15px;
-  min-height: 40px;
-}
+.yonetici-uyari { padding: 10px 14px; background: var(--zemin); font-size: 14px; font-weight: 600; }
 
 #yonetici-harita-alan {
   flex: 1;
@@ -987,6 +970,8 @@ main {
 .yf-cipler { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
 .yf-toplam { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--metin-ikincil); margin-top: 6px; }
 .yf-suzgec { display: flex; gap: 8px; }
+.yf-ust .yf-gun { margin: 0 0 8px; }
+.yf-ust .yf-ozet-satir { width: calc(100% + 28px); margin: 0 -14px 8px; }
 .yf-suzgec > select { flex: 1; min-width: 0; margin: 0; }
 .yf-indir { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--marka); border-radius: 8px; background: var(--zemin); color: var(--marka); font-weight: 700; font-size: 14px; }
 .yf-indir:active { background: var(--gri-acik); }
@@ -1302,3 +1287,6 @@ main {
 .makine-kutu input { width: 24px; height: 24px; flex: none; }
 .durum-etiket.renk-soluk { background: var(--gri-acik); color: var(--metin); }
 #sofor-ayarlar-ekran textarea.ayar-girdi { padding-top: 10px; min-height: 72px; font-family: inherit; }
+
+/* Iki satirlik harita atfinin ustunde kalsin. */
+#yonetici-lejant { bottom: 40px; }

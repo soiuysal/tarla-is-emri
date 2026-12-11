@@ -17,8 +17,6 @@ var Uygulama = (function () {
     tarlalarimOrtalandiMi: false,
     // Yonetici ekrani (CLAUDE.md bolum 9) kendi alanlarini kullanir, sofor
     // akisiyla karismaz.
-    yoneticiTarihAnahtari: 'bugun',
-    yoneticiSeciliTarih: null,
     yoneticiIsEmirleri: [],
     konumlar: [],
     yoneticiAciKartTarlaId: null,
@@ -431,33 +429,6 @@ var Uygulama = (function () {
 
   // ======== Yonetici ekrani (CLAUDE.md bolum 9) ========
 
-  function yTarihStr(d) {
-    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
-  }
-
-  // "Bu hafta" Pazartesi'den Pazar'a hesaplanir (TR takvim alfabesi).
-  function yoneticiTarihAraligi() {
-    var simdi = new Date();
-    if (hal.yoneticiTarihAnahtari === 'yarin') {
-      var yarin = new Date(simdi); yarin.setDate(yarin.getDate() + 1);
-      return { baslangic: yTarihStr(yarin), bitis: yTarihStr(yarin), etiket: 'Yarın' };
-    }
-    if (hal.yoneticiTarihAnahtari === 'hafta') {
-      var gun = simdi.getDay();
-      var pazartesiFark = gun === 0 ? -6 : 1 - gun;
-      var pazartesi = new Date(simdi); pazartesi.setDate(pazartesi.getDate() + pazartesiFark);
-      var pazar = new Date(pazartesi); pazar.setDate(pazar.getDate() + 6);
-      return { baslangic: yTarihStr(pazartesi), bitis: yTarihStr(pazar), etiket: 'Bu hafta' };
-    }
-    // Tum sezon: tarihe bakilmaz (iptaller haric), durum rengiyle gorunur.
-    if (hal.yoneticiTarihAnahtari === 'tumu') return { tumu: true, etiket: 'Tümü' };
-    if (hal.yoneticiTarihAnahtari === 'sec') {
-      var secili = hal.yoneticiSeciliTarih || yTarihStr(simdi);
-      return { baslangic: secili, bitis: secili, etiket: secili };
-    }
-    return { baslangic: yTarihStr(simdi), bitis: yTarihStr(simdi), etiket: 'Bugün' };
-  }
-
   function yoneticiHaritayiBirKezOrtala() {
     if (hal.yoneticiHaritaOrtalandiMi || !hal.tarlalar.length) return;
     hal.yoneticiHaritaOrtalandiMi = true;
@@ -465,18 +436,10 @@ var Uygulama = (function () {
   }
 
   function yoneticiEkraniGuncelle() {
-    var aralik = yoneticiTarihAraligi();
-    Arayuz.yoneticiTarihCipleriGuncelle(hal.yoneticiTarihAnahtari, function (anahtar) {
-      hal.yoneticiTarihAnahtari = anahtar;
-      document.getElementById('yonetici-tarih-sec').classList.toggle('gizli', anahtar !== 'sec');
-      yoneticiDurumuYukle(false);
-    });
-    document.getElementById('yonetici-tarih-sec').classList.toggle('gizli', hal.yoneticiTarihAnahtari !== 'sec');
-
-    Arayuz.yoneticiOzetGuncelle(hal.yoneticiIsEmirleri, aralik.etiket);
-
     if (hal.secim && hal.secim.acikMi()) hal.secim.ciz();
-    else HaritaYonetici.ciz(hal.tarlalar, islerTarlaGore(hal.yoneticiIsEmirleri), yoneticiTarlaTiklandi);
+    else HaritaYonetici.ciz(hal.tarlalar, {}, yoneticiTarlaTiklandi);
+    // Tarlalarim yalniz mahsulu gosterir; isler Isler sekmesindedir.
+    Arayuz.lejantGuncelle(hal.tarlalar, 'yonetici-lejant');
     HaritaYonetici.konumlariGuncelle(hal.konumlar);
     if (hal.faaliyet) hal.faaliyet.konumlariGuncelle(hal.konumlar);
     yoneticiHaritayiBirKezOrtala();
@@ -586,23 +549,25 @@ var Uygulama = (function () {
       yoneticiPlanlaDurumPoll();
       return;
     }
-    var aralik = yoneticiTarihAraligi();
-    var sorgu = aralik.tumu ? { tumu: '1' } : { baslangic: aralik.baslangic, bitis: aralik.bitis };
-    Api.get('durum', sorgu).then(function (yanit) {
+    // Bugunun isleri yalniz tarla kartinda gosterilir.
+    var bugun = Arayuz.bugunIstanbul();
+    var uyari = document.getElementById('yonetici-uyari');
+    Api.get('durum', { baslangic: bugun, bitis: bugun }).then(function (yanit) {
+      uyari.classList.toggle('gizli', !!yanit.ok);
       if (!yanit.ok) {
-        document.getElementById('yonetici-ozet-satir').textContent = yanit.hata === 'yetkisiz'
+        uyari.textContent = yanit.hata === 'yetkisiz'
           ? 'Yönetici bağlantısı geçersiz: linkteki ?y= kodunu kontrol et.'
           : 'Sunucudan veri alınamadı, birazdan tekrar denenecek.';
         yoneticiPlanlaDurumPoll();
         return;
       }
-      hal.yoneticiIsEmirleri = aralik.tumu
-        ? yanit.is_emirleri.filter(function (i) { return i.durum !== 'İptal'; })
-        : yanit.is_emirleri;
+      hal.yoneticiIsEmirleri = yanit.is_emirleri;
       hal.konumlar = yanit.konumlar || [];
       hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
       Arayuz.sheetLinkAyarla(yanit.sheet_url || null);
       yoneticiEkraniGuncelle();
+      // Isler sekmesi acikken liste de canli kalir.
+      if (hal.faaliyet && !document.getElementById('yonetici-faaliyetler').classList.contains('gizli')) hal.faaliyet.tazele();
       yoneticiPlanlaDurumPoll();
     }).catch(function () { yoneticiPlanlaDurumPoll(); });
   }
@@ -618,11 +583,6 @@ var Uygulama = (function () {
     if (kapatButon) kapatButon.addEventListener('click', yoneticiKartiKapat);
     document.getElementById('onay-modal-arkaplan').addEventListener('click', Arayuz.onayModalKapat);
     document.getElementById('faaliyet-ozet-detay-arkaplan').addEventListener('click', Arayuz.faaliyetOzetDetayKapat);
-
-    document.getElementById('yonetici-tarih-sec').addEventListener('change', function (e) {
-      hal.yoneticiSeciliTarih = e.target.value;
-      if (hal.yoneticiSeciliTarih) yoneticiDurumuYukle(false);
-    });
 
     Kuyruk.dinle(Arayuz.kuyrukSayaciGuncelle);
     Kuyruk.sonucDinle(function (kayit, yanit) {

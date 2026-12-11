@@ -47,3 +47,37 @@ test('odakBul: listede tek kalan grup uyesi grup sayilmaz', () => {
 test('odakBul: tarlada is yok', () => {
   assert.strictEqual(YF.odakBul([{ is_id: 'a', tarla_id: 'T1' }], 'T9'), null);
 });
+
+test('tarihAraligi: Bugün, Yarın, Bu hafta (Pazartesi–Pazar), seçilen gün; Tümü süzmez', () => {
+  const bugun = '2026-12-11'; // Cuma
+  const ara = (a, s) => { const r = YF.tarihAraligi(a, bugun, s); return r && [r.baslangic, r.bitis, r.etiket]; };
+  assert.deepStrictEqual(ara('bugun'), ['2026-12-11', '2026-12-11', 'Bugün']);
+  assert.deepStrictEqual(ara('yarin'), ['2026-12-12', '2026-12-12', 'Yarın']);
+  assert.deepStrictEqual(ara('hafta'), ['2026-12-07', '2026-12-13', 'Bu hafta']);
+  assert.deepStrictEqual(ara('sec', '2026-12-20'), ['2026-12-20', '2026-12-20', '20.12.2026']);
+  assert.deepStrictEqual(ara('sec', ''), ['2026-12-11', '2026-12-11', '11.12.2026']);
+  assert.strictEqual(ara('tumu'), null);
+});
+
+test('tarihteMi: aralikli is her gununde gorunur, tarihsiz is yalniz Tümü’nde', () => {
+  const r = YF.tarihAraligi('bugun', '2026-12-11');
+  assert.ok(YF.tarihteMi({ planlanan_tarih: '2026-12-09', bitis_tarihi: '2026-12-12' }, r));
+  assert.ok(!YF.tarihteMi({ planlanan_tarih: '2026-12-12' }, r));
+  assert.ok(!YF.tarihteMi({ planlanan_tarih: '' }, r));
+  assert.ok(YF.tarihteMi({ planlanan_tarih: '' }, null));
+});
+
+test('filtrele: Hepsi grubu iptal disindaki butun durumlar', () => {
+  assert.deepStrictEqual(idler(YF.filtrele(isler.concat({ is_id: '6', durum: 'İptal' }), 'hepsi', '')), ['1', '2', '3', '4', '5']);
+});
+
+test('yonetici Tarlalarım sekmesi: tarih suzgeci ve is rengi yok, mahsul lejanti var', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const oku = (f) => fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf8');
+  const html = oku('index.html'), app = oku('js/app.js');
+  assert.match(html, /data-y-sekme="harita">Tarlalarım</);
+  assert.ok(!html.includes('yonetici-tarih') && !html.includes('yonetici-ozet-satir'));
+  assert.ok(html.includes('id="yonetici-lejant"'));
+  assert.ok(app.includes('HaritaYonetici.ciz(hal.tarlalar, {}, yoneticiTarlaTiklandi)'));
+  assert.match(oku('js/harita.js'), /MAHSUL_SIRA = \[[^\]]*'Arpa'/);
+});
