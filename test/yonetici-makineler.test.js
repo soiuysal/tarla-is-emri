@@ -43,7 +43,7 @@ const DETAY = {
   kayitlar: []
 };
 
-function kur({ liste = LISTE, detay = DETAY, post } = {}) {
+function kur({ liste = LISTE, detay = DETAY, post, get } = {}) {
   const ekran = oge('div');
   const ustButon = oge('button');
   const onaylar = [];
@@ -62,7 +62,10 @@ function kur({ liste = LISTE, detay = DETAY, post } = {}) {
     },
     Kuyruk: { uuid: () => 'islem-' + (++no) },
     Api: {
-      get: (eylem) => Promise.resolve(eylem === 'makine_detay' ? detay : liste),
+      get: (eylem, params) => {
+        if (get && get[eylem]) return Promise.resolve(get[eylem](params));
+        return Promise.resolve(eylem === 'makine_detay' ? detay : liste);
+      },
       post: (eylem, params) => {
         gonderilen.push(Object.assign({ eylem }, params));
         return post ? post(eylem, params, gonderilen.length) : Promise.resolve({ ok: true });
@@ -366,6 +369,47 @@ test('tahmini saat listede ve kartta gorunur', async () => {
   assert.ok(o.metinler().includes('1.000 sa · tahmini ~1.018 sa'));
   await o.tikla('Mavi');
   assert.ok(o.metinler().includes('Yapılan işlere göre şu an tahmini ~1.018 sa.'));
+});
+
+const ANLATIM = {
+  ok: true, bakim_adi: 'Motor yağı', gerekenler: ['15W-40 yağ'], adimlar: ['Motoru ısıt', 'Tapayı sök'],
+  dikkat: ['Fazla doldurma'], sayfalar: 'Kitapçık PDF s. 87', resimler: ['Boşaltma tapası', 'Filtre']
+};
+const anlatimGet = {
+  bakim_anlatim: () => ANLATIM,
+  bakim_resim: (p) => (p.no === 0 ? { ok: true, veri: 'data:image/jpeg;base64,AAAA' } : { ok: false, hata: 'resim_yok' })
+};
+const ANLATIMLI_DETAY = Object.assign({}, DETAY, { planlar: [Object.assign({}, DETAY.planlar[0], { anlatim: true })] });
+
+test('nasil yapilir: kartta acilir, metin ve resimler gelir, yuklenemeyen resim yaziyi bozmaz', async () => {
+  const t = kur({ detay: ANLATIMLI_DETAY, get: anlatimGet });
+  await t.ac();
+  await t.tikla('Mavi');
+  await t.tikla('Nasıl yapılır?');
+  await bekle();
+  ['Motor yağı', 'Gerekenler', '15W-40 yağ', 'Adımlar', 'Motoru ısıt', 'Tapayı sök', 'Dikkat', 'Fazla doldurma',
+    'Boşaltma tapası', 'Resim yüklenemedi.', 'Kaynak: Kitapçık PDF s. 87'].forEach((m) => assert.ok(t.metinler().includes(m), m));
+  const resimler = hepsi(t.ekran).filter((o) => o.etiket === 'img');
+  assert.deepStrictEqual(resimler.map((r) => r.src), ['data:image/jpeg;base64,AAAA']);
+  await t.tikla('← Geri');
+  assert.ok(t.dugme('Maddeyi düzenle'));
+});
+
+test('anlatimi olmayan maddede dugme yok', async () => {
+  const t = kur();
+  await t.ac();
+  await t.tikla('Mavi');
+  assert.ok(!t.dugme('Nasıl yapılır?'));
+});
+
+test('nasil yapilir: bakim sekmesinden acilir ve oraya donulur', async () => {
+  const liste = Object.assign({}, LISTE, { yaklasanlar: [Object.assign({}, YAKLASAN[0], { anlatim: true })] });
+  const t = kur({ liste, get: anlatimGet });
+  await t.ac();
+  await t.tikla('Nasıl yapılır?');
+  assert.ok(t.metinler().includes('Adımlar'));
+  await t.tikla('← Geri');
+  assert.ok(t.metinler().includes('Şimdi yapılmalı'));
 });
 
 test('kilavuz: pdf adiyla gider, 20 MB ustu gonderilmez; her turde bolum var', async () => {

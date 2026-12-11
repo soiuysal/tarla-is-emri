@@ -1279,6 +1279,8 @@ main {
 .makine-govde .buton-grup { margin-top: 0; }
 .makine-sekmeler .buton { padding: 0 6px; font-size: 14px; white-space: nowrap; }
 .makine-grup { margin: 8px 0 0; font-size: 15px; }
+.makine-anlatim { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.45; }
+.makine-sekil { display: block; width: 100%; height: auto; border-radius: 8px; }
 .makine-foto { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; }
 .makine-oge { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--metin); font: inherit; text-align: left; cursor: pointer; }
 .makine-avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--marka-acik); color: var(--marka); font-size: 24px; font-weight: 700; }

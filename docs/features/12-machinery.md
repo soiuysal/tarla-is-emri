@@ -4,7 +4,7 @@
 
 **Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
-**Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
+**Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
 ## 12.1 Data
 - The tabs are created on first use (`makineSekmeleriniGarantile_`). Column order: `BASLIKLAR`. **No price, value or amount column in any of them**; money belongs to finance only.
@@ -57,7 +57,17 @@
 - Screen: tractor name, last reading, hours left to service when near, numeric keyboard. A smaller number is refused; a jump over 24 h per day needs a second Kaydet (`emin`).
 - Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.
 
+## 12.6 Manuals and "Nasıl yapılır?"
+- Manuals are never in the repo. The card upload (12.2) saves to "Makine Kılavuzları"; the MF 5400 plain-text copies with `=====PAGE n=====` markers, and the figures cut from the pages, are in the private folder "Makine Kitapçıkları" under the Tarım folder. The text copies are for a later "ask the manual" chat (not built; a paid service needs the owner's approval).
+- Plan rows proposed from a manual carry `kaynak` "Kitapçık PDF s. N" (PDF page, not the printed chapter page) and start with `onayli = Hayır`.
+- `Bakim_Anlatimlari`: one row per plan item: `plan_id`, `gerekenler`, `adimlar`, `dikkat` (one entry per line), `sayfalar`, `resimler` (one `driveFileId|caption` per line). Written in a work session; the owner may correct it in the Sheet. Only what a manual says; dealer work is marked "Servis işi".
+- `bakim_anlatim` and `bakim_resim` are manager only. The client asks for a picture by `plan_id` and position, never by file id, so no other Drive file can be read. Nothing is cached on the device.
+- UI: "Nasıl yapılır?" on plan items (machine card) and Bakım tab rows that have instructions (`anlatim`). A picture that fails to load leaves the text readable.
+- MF 5400 series: the service table is on operator manual PDF pages 78-79 (extracted text loses its dot marks; read the page image). The workshop manual has repair procedures, no service schedule.
+
 ## Known issues
+- "Nasıl yapılır?" not yet tried against the real Sheet and Drive.
+- Instructions exist only for the MF 5455 items; a new plan item has none.
 - The hour question (12.5) has not yet been seen by a driver: until 2026-12-11 no job had a machine. That day all existing İlaçlama jobs were set to the MF tractor by editing the Sheet.
 - New jobs get no machine by default; one without a tractor never asks the hour.
 - Jobs created or edited in the Sheet cannot plan machines there; use the app.
@@ -65,4 +75,5 @@
 - Photo and ruhsat upload are covered by tests with a fake Drive and image reader only; not yet tried in a browser or against the real Drive.
 
 ## Design history
+- `docs/superpowers/specs/2026-12-11-bakim-anlatimlari-design.md`, plan of the same name.
 - `docs/superpowers/specs/2026-12-11-makine-parkuru-design.md` (all five slices), plan `docs/superpowers/plans/2026-12-11-makine-parkuru-dilim-1.md`.

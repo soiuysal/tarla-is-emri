@@ -373,6 +373,44 @@ var YoneticiMakineler = (function () {
     } else if (x.tur === 'sigorta' || x.tur === 'muayene') {
       dugme(kart, oncelikli, 'Yeni tarihi gir', function () { tarihGir(x.makine_id); });
     }
+    if (x.anlatim) dugme(kart, 'buton-ikincil', 'Nasıl yapılır?', function () { anlatimAc(x.plan_id, listeAc); });
+  }
+
+  // ---- "Nasil yapilir?" ----
+
+  function anlatimAc(planId, donus) {
+    var govde = sayfa('Nasıl yapılır?', donus);
+    yukle(govde, 'bakim_anlatim', { plan_id: planId }, 'Anlatım yüklenemedi. İnternet bağlantını kontrol et.', function (y) {
+      ekle(govde, 'p', 'makine-oge-ad', y.bakim_adi);
+      var madde = function (baslik, satirlar, etiket) {
+        if (!satirlar.length) return;
+        var b = ekle(govde, 'section', 'ayar-bolum');
+        ekle(b, 'h3', 'makine-grup', baslik);
+        var liste = ekle(b, etiket, 'makine-anlatim');
+        satirlar.forEach(function (s) { ekle(liste, 'li', '', s); });
+      };
+      madde('Gerekenler', y.gerekenler, 'ul');
+      madde('Adımlar', y.adimlar, 'ol');
+      madde('Dikkat', y.dikkat, 'ul');
+      y.resimler.forEach(function (baslik, no) { sekilEkle(govde, planId, no, baslik); });
+      if (y.sayfalar) ekle(govde, 'p', 'ayar-not', 'Kaynak: ' + y.sayfalar);
+    });
+  }
+
+  // Resimler tek tek gelir; biri yuklenemezse yazilar okunmaya devam eder.
+  function sekilEkle(govde, planId, no, baslik) {
+    var kutu = ekle(govde, 'section', 'ayar-bolum');
+    ekle(kutu, 'p', '', baslik);
+    var durum = ekle(kutu, 'p', 'ayar-not', 'Resim yükleniyor…');
+    Api.get('bakim_resim', { plan_id: planId, no: no }).then(function (y) {
+      if (!y.ok) throw new Error('yanit');
+      durum.textContent = '';
+      var img = ekle(kutu, 'img', 'makine-sekil');
+      img.alt = baslik;
+      img.src = y.veri;
+    }).catch(function () {
+      durum.textContent = 'Resim yüklenemedi.';
+    });
   }
 
   function kartiGetir(makineId, tamam) {
@@ -584,6 +622,11 @@ var YoneticiMakineler = (function () {
         ekle(s, 'span', 'durum-etiket renk-devam', 'Onay bekliyor');
         var onay = dugme(s, 'buton-birincil', 'Onayla', function () {
           tekIslem(onay, 'bakim_plani_kaydet', { plan_id: p.plan_id, onayla: true }, tazele);
+        });
+      }
+      if (p.anlatim) {
+        dugme(s, 'buton-ikincil', 'Nasıl yapılır?', function () {
+          anlatimAc(p.plan_id, function () { detayAc(y.makine.makine_id); });
         });
       }
       dugme(s, 'buton-ikincil', 'Maddeyi düzenle', function () { planFormu(y.makine, p); });
