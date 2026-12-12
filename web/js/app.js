@@ -840,6 +840,12 @@ var Uygulama = (function () {
     document.getElementById('ust-sekme-bar').classList.add('gizli');
     document.getElementById('ozet-satir').textContent = 'Yönetici';
     HaritaYonetici.baslat('yonetici-harita');
+    // Ekran gecislerinde ve ust bar degisince harita alani buyuyup kuculur;
+    // her degisimde yeniden olculur, yoksa altta gri serit kalir.
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () { HaritaYonetici.boyutGuncelle(); })
+        .observe(document.getElementById('yonetici-harita'));
+    }
     yoneticiOlcumunuBagla();
     yoneticiTarlaCiziminiBagla();
     yoneticiSecimBagla();

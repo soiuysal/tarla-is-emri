@@ -125,6 +125,7 @@ var Kabuk = (function () {
       if (gecmis === 'push') history.pushState({ kabuk: k.kod }, '', yol(k.kod));
       else if (gecmis === 'replace') history.replaceState({ kabuk: k.kod }, '', yol(k.kod));
       $('ekran-baslik').textContent = k.kod === '' ? 'Fieldmate' : k.baslik;
+      $('ust-bar').classList.toggle('ana-ekranda', k.kod === ''); // ana ekranda tam logo
       menuCiz();
       return true;
     }, function () {

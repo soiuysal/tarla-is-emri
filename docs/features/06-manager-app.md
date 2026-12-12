@@ -8,7 +8,8 @@
 
 ## 6.0 Shell and menu (`kabuk.js`, `yonetici-menu.js`)
 - Owner, 2026-12-11: the map is the home screen; every other section opens from a side menu (☰, top left). Spec `docs/superpowers/specs/2026-12-11-uygulama-kabugu-design.md`.
-- Top bar in manager mode (`#ust-bar.kabuklu`): ☰, screen title ("Fieldmate" on home), weather, queue counter. No tab bar, no top-right buttons, no logo.
+- Top bar in manager mode (`#ust-bar.kabuklu`): ☰, then on home the full logo (`#ust-logo`, class `ana-ekranda`), on other screens the logo mark (`#ust-logo-isaret`, `icons/logo-mark.svg`) + screen title (owner, 2026-12-12: no "Fieldmate" word next to the mark); weather, queue counter. No tab bar, no top-right buttons.
+- The manager map re-measures itself on every size change (`ResizeObserver` in `yoneticiBaslat`), so returning from İşler leaves no grey strip.
 - Menu rows (`yonetici-menu.js`, lazy, listed in `YONETICI_KOPRULERI`): Ana ekran, İşler; "Ekip ve ekipman": Şoförler, Makineler (due-maintenance count from `bakim_ozet`, updated by the Makineler screen); "Para": Finans (`finans.html`); "Diğer": Hava tahmini (`hava.html`), Sheet'i aç (new tab, only when `sheet_url` is known). Header: "Fieldmate" + field count and total da.
 - Phone: drawer from the left, `min(80vw, 320px)`, backdrop; a row tap closes it and opens the screen. Opens only with ☰.
 - Routes: `#` home, `#isler`, `#soforler`, `#makineler`; the query (`?y=`) is kept. Reload or deep link opens home first, then the asked screen. Unknown hash → home.

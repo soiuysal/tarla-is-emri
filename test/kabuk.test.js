@@ -131,6 +131,9 @@ test('ana ekranin basligi Fieldmate, bilinmeyen adres ana ekranda kalir', async 
   await bekle();
   assert.strictEqual(k.Kabuk.mevcut(), '');
   assert.strictEqual(k.ogeler['ekran-baslik'].textContent, 'Fieldmate');
+  assert.ok(k.ogeler['ust-bar'].classList.contains('ana-ekranda'), 'ana ekranda tam logo');
+  await k.Kabuk.git('isler');
+  assert.ok(!k.ogeler['ust-bar'].classList.contains('ana-ekranda'), 'baska ekranda simge ve ad');
 });
 
 test('geri tusu: acik menuyu kapatir, ekran degismez', async () => {
