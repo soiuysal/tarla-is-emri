@@ -78,11 +78,12 @@ test('filtrele: Hepsi grubu iptal disindaki butun durumlar', () => {
   assert.deepStrictEqual(idler(YF.filtrele(isler.concat({ is_id: '6', durum: 'İptal' }), 'hepsi', '')), ['1', '2', '3', '4', '5']);
 });
 
-test('yonetici Tarlalarım sekmesi: tarih suzgeci ve is rengi yok, mahsul lejanti var', () => {
+test('yonetici ana ekran haritasi: tarih suzgeci ve is rengi yok, mahsul lejanti var', () => {
   const fs = require('node:fs'), path = require('node:path');
   const oku = (f) => fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf8');
   const html = oku('index.html'), app = oku('js/app.js');
-  assert.match(html, /data-y-sekme="harita">Tarlalarım</);
+  // Sekme cubugu kalkti: harita ana ekrandir, digerleri yan menuden acilir (spec 2026-12-11-uygulama-kabugu).
+  assert.ok(!html.includes('data-y-sekme') && html.includes('id="yonetici-harita"'));
   assert.ok(!html.includes('yonetici-tarih') && !html.includes('yonetici-ozet-satir'));
   assert.ok(html.includes('id="yonetici-lejant"'));
   assert.ok(app.includes('HaritaYonetici.ciz(hal.tarlalar, {}, yoneticiTarlaTiklandi)'));

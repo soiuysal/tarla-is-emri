@@ -19,11 +19,25 @@
 </head>
 <body>
 
+<!-- Kabuk (yan menu) ikonlari: 24x24, cizgi. -->
+<svg class="ikon-tanim" aria-hidden="true" width="0" height="0">
+  <symbol id="ik-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ik-kapat" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ik-harita" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="ik-isler" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ik-ekip" viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.3a3.5 3.5 0 010 6.4M18 14.4c2 .8 3.5 2.8 3.5 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ik-traktor" viewBox="0 0 24 24"><path d="M7 19a3 3 0 100-6 3 3 0 000 6zM18 19a2 2 0 100-4 2 2 0 000 4zM4 13V7h7l2 6h5l2 2M13 13V9h5v4M7 7V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ik-para" viewBox="0 0 24 24"><path d="M3 7h18v10H3zM12 15a3 3 0 100-6 3 3 0 000 6zM6 10v4M18 10v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="ik-hava" viewBox="0 0 24 24"><path d="M8 5V3M3.5 9.5H2M4.8 5.8L3.7 4.7M11.2 5.8l1.1-1.1M7 18h10a4 4 0 00.5-8 5 5 0 00-9.4 1.5A3.3 3.3 0 007 18zM5.3 12.2A4 4 0 0112 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ik-tablo" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M4 14h16M10 9v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
 <div id="cevrimdisi-banner" class="gizli"></div>
 <div id="hosgeldin-toast" class="toast gizli"></div>
 <div id="bildirim-toast" class="toast gizli"></div>
 
 <header id="ust-bar">
+  <button id="menu-buton" class="gizli" type="button" aria-label="Menüyü aç" aria-controls="kabuk-menu" aria-expanded="false"><svg class="ik" aria-hidden="true"><use href="#ik-menu"/></svg></button>
   <img id="ust-logo" src="icons/logo.svg" alt="Fieldmate">
   <div id="hava-widget">
     <button id="hava-rozeti" type="button">⏳</button>
@@ -32,11 +46,10 @@
     </div>
   </div>
   <button id="konum-buton" type="button" class="gizli" aria-pressed="false" aria-label="Konum kapalı"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#konum"/></svg>Kapalı</button>
+  <h1 id="ekran-baslik" class="gizli"></h1>
   <div id="ozet-satir">Yükleniyor…</div>
   <div id="kuyruk-sayac" class="gizli"></div>
   <div id="profil-alani">
-    <button id="makineler-buton" class="gizli" type="button">Makineler</button>
-    <button id="soforler-buton" class="gizli" type="button">Şoförler</button>
     <button id="profil-buton" class="gizli" type="button" aria-label="Profil menüsü"></button>
     <div id="profil-menu" class="gizli">
       <button id="profil-makineler" type="button">Makineler</button>
@@ -79,16 +92,11 @@
   </div>
 
   <div id="yonetici-gorunumu" class="gorunum gizli">
-    <nav id="yonetici-sekme-bar">
-      <button type="button" class="sekme-buton aktif" data-y-sekme="harita">Tarlalarım</button>
-      <button type="button" class="sekme-buton" data-y-sekme="faaliyetler">İşler</button>
-    </nav>
     <div id="yonetici-harita-sekmesi" class="yonetici-sekme">
       <div id="yonetici-uyari" class="yonetici-uyari gizli"></div>
       <div id="yonetici-harita-alan">
         <div id="yonetici-harita"></div>
         <div id="yonetici-lejant" class="mahsul-lejant"></div>
-        <a id="yonetici-sheet-link" class="sheet-link gizli" href="#" target="_blank" rel="noopener">Sheet'i aç ↗</a>
         <button id="tarla-ekle-buton" type="button" class="tarla-ekle-buton"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#arti"/></svg>Tarla ekle</button>
         <div id="tarla-ekle-menu" class="tarla-ekle-menu gizli">
           <button type="button" id="tarla-ekle-haritadan"><svg class="ik" aria-hidden="true"><use href="icons/ikonlar.svg#kalem"/></svg>Haritadan çiz</button>
@@ -103,7 +111,21 @@
     </div>
     <div id="yonetici-faaliyetler" class="yonetici-sekme gizli"></div>
   </div>
+
+  <div id="kabuk-ekran" class="gizli"></div>
 </main>
+
+<div id="kabuk-menu-arkaplan" class="gizli"></div>
+<nav id="kabuk-menu" class="gizli" aria-label="Menü">
+  <div class="kabuk-menu-bas">
+    <div>
+      <div id="kabuk-menu-ust">Fieldmate</div>
+      <div id="kabuk-menu-alt"></div>
+    </div>
+    <button id="kabuk-menu-kapat" type="button" aria-label="Menüyü kapat"><svg class="ik" aria-hidden="true"><use href="#ik-kapat"/></svg></button>
+  </div>
+  <ul id="kabuk-menu-liste"></ul>
+</nav>
 
 <div id="yonetici-form" class="tarla-detay gizli"></div>
 <div id="tarla-detay" class="tarla-detay gizli"></div>
@@ -208,6 +230,7 @@
 <script src="js/sofor-ayarlar.js"></script>
 <script src="js/makine-yardimci.js"></script>
 <script src="js/sofor-makineler.js"></script>
+<script src="js/kabuk.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

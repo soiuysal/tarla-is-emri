@@ -52,8 +52,9 @@ var Kabuk = (function () {
     });
   }
 
+  // Menu ikonlari index.html'deki satir ici <symbol id="ik-..."> tanimlarindan gelir.
   function ikon(ad) {
-    return ad && typeof Arayuz !== 'undefined' && Arayuz.ikonHtml ? Arayuz.ikonHtml(ad) : '';
+    return ad ? '<svg class="ik" aria-hidden="true"><use href="#ik-' + esc(ad) + '"/></svg>' : '';
   }
 
   function menuCiz() {
@@ -180,6 +181,8 @@ var Kabuk = (function () {
     bas = { kap: o.kap, toast: o.toast, katman: o.katman || null };
     istenen = rotaCoz(location.hash, [location.hash.replace(/^#/, '')]);
     $('menu-buton').classList.remove('gizli');
+    $('ekran-baslik').classList.remove('gizli');
+    $('ust-bar').classList.add('kabuklu');
     $('menu-buton').addEventListener('click', menuAc);
     $('kabuk-menu-arkaplan').addEventListener('click', menuKapat);
     $('kabuk-menu-kapat').addEventListener('click', menuKapat);
