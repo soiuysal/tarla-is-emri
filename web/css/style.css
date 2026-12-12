@@ -1335,6 +1335,8 @@ main {
 @media (prefers-reduced-motion: reduce) { #kabuk-menu { animation: none; } }
 .kabuk-menu-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 8px 12px 16px; border-bottom: 1px solid var(--kenarlik); }
 #kabuk-menu-ust { font-size: 18px; font-weight: 700; }
+#kabuk-menu-ust:empty { display: none; }
+#kabuk-menu-logo { display: block; height: 32px; width: auto; margin-bottom: 6px; }
 #kabuk-menu-alt { font-size: 14px; color: var(--metin-ikincil); margin-top: 2px; }
 #kabuk-menu-liste { list-style: none; margin: 0; padding: 6px 0 12px; }
 .kabuk-menu-grup { padding: 16px 16px 6px; font-size: 13px; font-weight: 700; color: var(--metin-ikincil); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -1349,26 +1351,32 @@ main {
 .kabuk-menu-satir[data-sayi]::after { position: static; margin-left: auto; }
 
 /* Yonetici harita dugmeleri (11.9): Olc sag ustte; Sec ve Tarla ekle sag altta,
-   basparmak erisiminde. Beyaz yuzey + yumusak golge; ana eylem marka renginde. */
+   basparmak erisiminde. Kucuk ve sade (sahip karari 2026-12-12: yari boyut);
+   gorunen yukseklik 32/36 px, dokunma alani ::before ile 48 px kalir. */
 #yonetici-harita-alan .tarla-ekle-buton,
 #yonetici-harita-alan .secim-buton,
 #yonetici-harita-alan .olcum-buton {
   top: auto; bottom: auto; right: 12px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 0 18px; border-radius: 14px;
-  font-size: 15px; font-weight: 700; letter-spacing: 0.01em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 12px; border-radius: 10px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.01em;
   border: 1px solid var(--kenarlik);
   background: var(--zemin); color: var(--marka);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.12);
   transition: transform 120ms ease, box-shadow 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
+#yonetici-harita-alan .tarla-ekle-buton::before,
+#yonetici-harita-alan .secim-buton::before,
+#yonetici-harita-alan .olcum-buton::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 48px; transform: translateY(-50%);
+}
 #yonetici-harita-alan .tarla-ekle-buton .ik,
 #yonetici-harita-alan .secim-buton .ik,
-#yonetici-harita-alan .olcum-buton .ik { margin-right: 0; width: 20px; height: 20px; }
+#yonetici-harita-alan .olcum-buton .ik { margin-right: 0; width: 16px; height: 16px; }
 #yonetici-harita-alan .tarla-ekle-buton:active,
 #yonetici-harita-alan .secim-buton:active,
-#yonetici-harita-alan .olcum-buton:active { transform: scale(0.96); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); }
+#yonetici-harita-alan .olcum-buton:active { transform: scale(0.96); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 @media (prefers-reduced-motion: reduce) {
   #yonetici-harita-alan .tarla-ekle-buton,
   #yonetici-harita-alan .secim-buton,
@@ -1377,12 +1385,13 @@ main {
 #yonetici-harita-alan .olcum-buton { top: 12px; }
 #yonetici-harita-alan .tarla-ekle-buton {
   bottom: calc(40px + env(safe-area-inset-bottom));
-  min-height: 56px; padding: 0 22px; border-radius: 16px; font-size: 16px;
+  min-height: 36px; padding: 0 14px; border-radius: 12px; font-size: 14px;
   border-color: transparent; background: var(--marka); color: var(--marka-yazi);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26), 0 1px 3px rgba(0, 0, 0, 0.16);
 }
-#yonetici-harita-alan .secim-buton { bottom: calc(40px + 56px + 12px + env(safe-area-inset-bottom)); }
+/* 16 px aralik: iki dugmenin 48 px dokunma alanlari ust uste binmez. */
+#yonetici-harita-alan .secim-buton { bottom: calc(40px + 36px + 16px + env(safe-area-inset-bottom)); }
 #yonetici-harita-alan .tarla-ekle-menu {
-  top: auto; right: 12px; bottom: calc(40px + 56px + 12px + env(safe-area-inset-bottom));
-  border-radius: 14px;
+  top: auto; right: 12px; bottom: calc(40px + 36px + 8px + env(safe-area-inset-bottom));
+  border-radius: 12px;
 }

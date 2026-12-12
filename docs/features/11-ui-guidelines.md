@@ -68,7 +68,7 @@
 
 ## 11.9 Map controls (manager map)
 - Owner, 2026-12-12: Ölç top right (rare tool); Seç and Tarla ekle bottom right, in thumb reach, Tarla ekle lowest as the main action. Leaflet zoom top left, crop legend bottom left.
-- Look: white surface, 1 px `--kenarlik` line, soft two-layer shadow, 14 px radius, 48 px tall, icon + word. The main action is `--marka` filled, 56 px tall, 16 px radius. Pressed state scales to 0.96 in 120 ms (off with reduced motion). Rules sit at the end of `style.css`, scoped to `#yonetici-harita-alan`.
+- Look: white surface, 1 px `--kenarlik` line, soft two-layer shadow, icon + word. Owner, 2026-12-12: half size, so the map stays free: 32 px tall, 13 px text, 10 px radius; the main action is `--marka` filled, 36 px tall, 14 px text. The touch area stays 48 px through an invisible `::before`; Seç sits 16 px above Tarla ekle so the two touch areas never overlap. Pressed state scales to 0.96 in 120 ms (off with reduced motion). Rules sit at the end of `style.css`, scoped to `#yonetici-harita-alan`.
 - The bottom stack sits 40 px above the map bottom (two-line attribution on phones) plus the safe area. The Tarla ekle menu opens above the button.
 - While Ölç, Seç or Tarla çiz is open its panel takes the screen edge and all three buttons hide; they return when it closes.
 

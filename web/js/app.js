@@ -837,7 +837,7 @@ var Uygulama = (function () {
 
   function yoneticiMenuBasligi() {
     var toplam = hal.tarlalar.reduce(function (t, x) { return t + (Number(x.alan_da) || 0); }, 0);
-    Kabuk.menuBasligiAyarla('Fieldmate', hal.tarlalar.length ? hal.tarlalar.length + ' tarla · ' + Arayuz.sayiStr(toplam) + ' da' : '');
+    Kabuk.menuBasligiAyarla('', hal.tarlalar.length ? hal.tarlalar.length + ' tarla · ' + Arayuz.sayiStr(toplam) + ' da' : '');
   }
 
   function yoneticiBaslat() {
