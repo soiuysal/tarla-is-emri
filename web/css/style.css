@@ -1306,6 +1306,8 @@ main {
 #ust-bar.kabuklu { justify-content: flex-start; flex-wrap: nowrap; padding-left: 4px; }
 #ust-bar.kabuklu #ust-logo, #ust-bar.kabuklu #ozet-satir { display: none; }
 #ust-bar.kabuklu #hava-widget { margin-left: auto; }
+#ust-bar.kabuklu #menu-buton { order: -2; }
+#ust-bar.kabuklu #ekran-baslik { order: -1; }
 #ekran-baslik { margin: 0; font-size: 18px; font-weight: 700; color: var(--ust-yazi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ikon-tanim { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* Haritanin kendi katmanlari (Leaflet 400-1000) yan menunun ustune cikmasin. */
