@@ -16,6 +16,46 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <link rel="stylesheet" href="css/tema.css">
 <link rel="stylesheet" href="css/style.css">
+<script>
+// Bekci: bir dosya inmezse ya da acilis yarida kalirsa bos ekran yerine sebep ve
+// "Yenile" gosterilir. Dis dosyalar inmeyebilecegi icin satir icinde durur.
+(function () {
+  var hatalar = [];
+  var yuklenemedi = false;
+  function dosya(y) { return String(y || '').split('?')[0].split('/').pop(); }
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'SCRIPT') { yuklenemedi = true; hatalar.push(dosya(e.target.src) + ' inmedi'); }
+    else if (e.message) hatalar.push(e.message + ' (' + dosya(e.filename) + ':' + e.lineno + ')');
+  }, true);
+  function yenile() {
+    var bitir = function () { location.reload(); };
+    if (!window.caches) { bitir(); return; }
+    caches.keys().then(function (a) { return Promise.all(a.map(function (k) { return caches.delete(k); })); }).then(bitir, bitir);
+  }
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var giris = document.getElementById('sofor-giris-ekran');
+      var bos = giris && !giris.classList.contains('gizli') && !giris.firstChild;
+      if (!bos && !yuklenemedi && typeof Uygulama !== 'undefined') return;
+      var kutu = document.createElement('div');
+      kutu.id = 'bekci';
+      kutu.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;padding:80px 24px;text-align:center;background:#fff;color:#111;font:18px/1.4 sans-serif';
+      var p = document.createElement('p');
+      p.textContent = 'Sayfa açılamadı.';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Yenile';
+      b.style.cssText = 'min-width:200px;min-height:56px;font-size:20px';
+      b.addEventListener('click', yenile);
+      var d = document.createElement('p');
+      d.style.cssText = 'font-size:13px;color:#555;word-break:break-word';
+      d.textContent = hatalar.slice(0, 4).join(' · ') || 'giriş ekranı boş';
+      kutu.appendChild(p); kutu.appendChild(b); kutu.appendChild(d);
+      document.body.appendChild(kutu);
+    }, 3000);
+  });
+})();
+</script>
 </head>
 <body>
 

@@ -16,6 +16,8 @@
 - Offline, the screen opens from this data with a banner: "Çevrimdışı — son güncelleme 10:42".
 - `tarlalar` is re-downloaded only when its `surum` hash changes.
 
+- Blank-screen guard (inline in `index.html`): if a script does not arrive, the app does not start or the login screen stays empty, it shows "Sayfa açılamadı", the reason and "Yenile" (clears the file cache, keeps stored data and the queue).
+
 ## 8.3 Outbox queue (`kuyruk.js`)
 - The machine chosen for a job rides in the same queued action; the machine names are cached with `durum` (12.4).
 - The driver's Makineler screen is cached (`sofor_makineler`, cleared on user switch); `saat_gir` and `bakim_kaydi_ekle` go through the queue (12.7).
