@@ -35,6 +35,7 @@
 
 ## Planned features (specs not yet implemented)
 - Machinery (spec `2026-12-11-makine-parkuru-design.md`): slice 1 (cards, services, hours, plans, logbook; manager only) is built and works for the owner, see 12; upcoming-maintenance tab, badge and daily e-mail (pulled forward from slice 3) built. Slice 2 (machines on jobs, dekar counters) and the hour question from slice 3 published 2026-12-11 (server @36); owner confirmed machine choice on 2026-12-11; the hour question had not fired (no job had a machine), existing İlaçlama jobs were then set to the MF tractor. Estimate-based hour asking (work speeds in `Is_Hizlari`, 12.5) published 2026-12-11 (server @38), not yet seen on a phone. Manual upload on machine cards published 2026-12-11 (server @39), not yet tried with a real file. Maintenance intervals for the MF 5455 and the Landini were loaded into `Bakim_Planlari` from the owner's spreadsheet; last-service hours still to be entered. Next: rest of 3 (driver Makineler screen: faults, logbook, call service), 4 manuals to plans (MF 5455 done 2026-12-11: manual-based items and illustrated "Nasıl yapılır?" pages, 12.6; published 2026-12-11, server @40, not yet seen on a phone; Landini needs its manual), 5 economic depreciation in finance.
+- Operational data to Supabase, to remove the 4–9 s waits (brainstorm only, not approved): `superpowers/specs/2026-12-12-supabase-gecis-notlari.md`.
 - Finance Planlama tab (plan vs actual).
 - Automate copying next year's crop plan into the Sheet before September sowing (3.5).
 
