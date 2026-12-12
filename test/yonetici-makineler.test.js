@@ -458,3 +458,25 @@ test('kartta yapilan islemden sonra sayfa sifirlanmaz: ayni sayfa, ayni kaydirma
   assert.strictEqual(t.ekran.scrollTop, 500);
   assert.strictEqual(t.metinler().filter((m) => m === 'Kılavuzlar').length, 1);
 });
+
+test('kabuk kutusunda: liste sayfasinda Geri yok, geri() alt sayfadan listeye doner', async () => {
+  const t = kur();
+  t.ctx.YoneticiMakineler.ac(t.ekran);
+  await bekle();
+  assert.ok(!t.dugme('← Geri'));
+  assert.ok(!hepsi(t.ekran).some((o) => o.etiket === 'h2'));
+  assert.strictEqual(t.ctx.YoneticiMakineler.geri(), false);
+  await t.tikla('Mavi');
+  assert.ok(t.dugme('← Geri'));
+  assert.strictEqual(t.ctx.YoneticiMakineler.geri(), true);
+  await bekle();
+  assert.ok(!t.dugme('← Geri'));
+  assert.ok(t.metinler().includes('Traktörler'));
+});
+
+test('kutusuz acilis eskisi gibi: liste sayfasinda Geri ve baslik var', async () => {
+  const t = kur();
+  await t.ac();
+  assert.ok(t.dugme('← Geri'));
+  assert.ok(t.metinler().includes('Makineler'));
+});

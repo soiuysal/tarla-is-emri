@@ -48,7 +48,7 @@ function kur({ liste, yenile } = {}) {
   const metinler = () => hepsi(ekran).map((o) => o.textContent).filter(Boolean);
   const dugmeler = (metin) => hepsi(ekran).filter((o) => o.etiket === 'button' && o.textContent === metin);
   return {
-    ekran, onaylar, metinler, dugmeler,
+    ctx, ekran, onaylar, metinler, dugmeler,
     gonderilen: () => JSON.parse(JSON.stringify(gonderilen)),
     ac: async () => { ctx.YoneticiSoforler.ac(); await bekle(); }
   };
@@ -148,4 +148,18 @@ test('geri donunce ekran kapanir ve numaralar sayfada kalmaz', async () => {
 test('yonetici ekrani sofor paketine girmez (gerektiginde yuklenir)', () => {
   assert.ok(!oku('index.html').includes('yonetici-soforler'));
   assert.ok(!oku('sw.js').includes('yonetici-soforler'));
+});
+
+test('kabuk kutusunda acilinca ust duzeyde Geri ve baslik yok; kutusuz acilis eskisi gibi', async () => {
+  const o = kur();
+  const kutu = oge('div');
+  o.ctx.YoneticiSoforler.ac(kutu);
+  await bekle();
+  const kutudakiler = hepsi(kutu);
+  assert.ok(!kutudakiler.some((x) => x.etiket === 'button' && x.textContent === '← Geri'));
+  assert.ok(!kutudakiler.some((x) => x.etiket === 'h2'));
+  assert.ok(kutudakiler.some((x) => x.etiket === 'button' && x.textContent === '+ Yeni ekip arkadaşı'));
+  assert.deepStrictEqual(o.dugmeler('← Geri'), []);
+  await o.ac();
+  assert.strictEqual(o.dugmeler('← Geri').length, 1);
 });

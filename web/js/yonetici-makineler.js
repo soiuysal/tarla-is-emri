@@ -52,14 +52,30 @@ var YoneticiMakineler = (function () {
     return s;
   }
 
+  // Uygulama kabugunda acildiysa (ac(kap)) liste sayfasinin geri dugmesi ve
+  // basligi kabuktadir; alt sayfalar kendi "← Geri"sini tutar.
+  var kabukta = false;
+  var suankiGeri = null;
+
   function sayfa(baslik, geri) {
     gorunum++;
+    suankiGeri = geri;
     ekran.innerHTML = '';
     ekran.classList.remove('gizli');
     ekran.scrollTop = 0;
-    dugme(ekran, 'buton-ikincil ayar-geri', '← Geri', geri);
-    ekle(ekran, 'h2', 'sofor-giris-baslik', baslik);
+    if (!(kabukta && geri === kapat)) {
+      dugme(ekran, 'buton-ikincil ayar-geri', '← Geri', geri);
+      ekle(ekran, 'h2', 'sofor-giris-baslik', baslik);
+    }
     return ekle(ekran, 'div', 'makine-govde');
+  }
+
+  // Telefonun geri tusu: alt sayfadaysa bir ust sayfaya doner (true);
+  // liste sayfasindaysa kabuga birakir (false).
+  function geri() {
+    if (!suankiGeri || suankiGeri === kapat) return false;
+    suankiGeri();
+    return true;
   }
 
   function kapat() {
@@ -797,12 +813,13 @@ var YoneticiMakineler = (function () {
     }, servislerAc);
   }
 
-  function ac() {
+  function ac(kap) {
     sekme = '';
     sonraAcik = false;
-    ekran = document.getElementById('sofor-ayarlar-ekran');
+    kabukta = !!kap;
+    ekran = kap || document.getElementById('sofor-ayarlar-ekran');
     listeAc();
   }
 
-  return { rozet: rozet, ac: ac };
+  return { rozet: rozet, ac: ac, geri: geri };
 })();

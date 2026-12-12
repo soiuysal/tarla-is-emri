@@ -120,15 +120,19 @@ var YoneticiSoforler = (function () {
     return b;
   }
 
-  function ac() {
-    var ekran = document.getElementById('sofor-ayarlar-ekran');
+  // kap verilirse ekran uygulama kabugunun kutusunda acilir: geri ve baslik
+  // kabuktadir (ust bar, menu, telefonun geri tusu). Verilmezse tam ekran katman.
+  function ac(kap) {
+    var ekran = kap || document.getElementById('sofor-ayarlar-ekran');
     ekran.innerHTML = '';
     ekran.classList.remove('gizli');
-    dugme(ekran, 'buton-ikincil ayar-geri', '← Geri', function () {
-      ekran.classList.add('gizli');
-      ekran.innerHTML = '';
-    });
-    ekran.appendChild(yeni('h2', 'sofor-giris-baslik', 'Şoförler'));
+    if (!kap) {
+      dugme(ekran, 'buton-ikincil ayar-geri', '← Geri', function () {
+        ekran.classList.add('gizli');
+        ekran.innerHTML = '';
+      });
+      ekran.appendChild(yeni('h2', 'sofor-giris-baslik', 'Şoförler'));
+    }
     var ekle = dugme(ekran, 'buton-birincil', '+ Yeni ekip arkadaşı', function () {
       ekle.classList.add('gizli');
       liste.insertBefore(form(null, yukle), liste.firstChild);
