@@ -87,3 +87,42 @@ test('saatKontrol: rakam, son okumadan kucuk olmama, olagan disi sicrama', () =>
   assert.deepStrictEqual(k('149'), { deger: '149', hata: 'saat_sicrama' });
   assert.deepStrictEqual(k('5000', { makine_id: 'M1', son_saat: null, son_saat_tarihi: '' }), { deger: '5000' });
 });
+
+// Sahte DOM ve depo: saat penceresinin kapanma ve "soruldu" kurallari.
+function saatOrtami() {
+  const ogeler = {};
+  const depo = {};
+  global.document = { getElementById: (id) => ogeler[id] || (ogeler[id] = { value: '', textContent: '', acik: false,
+    classList: { add() { ogeler[id].acik = false; }, remove() { ogeler[id].acik = true; } } }) };
+  global.localStorage = { getItem: (k) => depo[k] || null, setItem: (k, v) => { depo[k] = v; } };
+  const gonderilen = [];
+  const sor = () => S.saatIste({ makinem: { traktor_id: 'M1' } }, [{ makine_id: 'M1', ad: 'Mavi', saat_sor: true, son_saat: null }],
+    '2026-12-12', (c) => gonderilen.push(c));
+  return { og: (id) => global.document.getElementById(id), sor, gonderilen, soruldu: () => !!depo.tarla_saat_soruldu };
+}
+
+test('saat penceresi: disari dokunmak kapatmaz, cevapsiz kalirsa yeniden sorulur', () => {
+  const t = saatOrtami();
+  t.sor();
+  assert.strictEqual(t.og('saat-modal').acik, true);
+  assert.ok(!t.og('saat-modal-arkaplan').onclick);
+  assert.strictEqual(t.soruldu(), false);
+});
+
+test('saat penceresi: Kaydet ya da Simdi degil "soruldu" sayar; hatali girisde saymaz', () => {
+  const t = saatOrtami();
+  t.sor();
+  t.og('saat-girdi').value = '4.750';
+  t.og('saat-kaydet').onclick();
+  assert.strictEqual(t.soruldu(), false);
+  t.og('saat-girdi').value = '4750';
+  t.og('saat-kaydet').onclick();
+  assert.deepStrictEqual(t.gonderilen, [{ makine_id: 'M1', saat: '4750', emin: false }]);
+  assert.strictEqual(t.soruldu(), true);
+
+  const s = saatOrtami();
+  s.sor();
+  s.og('saat-sonra').onclick();
+  assert.strictEqual(s.soruldu(), true);
+  assert.strictEqual(s.og('saat-modal').acik, false);
+});

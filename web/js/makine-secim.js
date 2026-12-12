@@ -193,8 +193,12 @@ var MakineSecim = (function () {
     var sorulanlar = sorulanlariOku();
     var m = saatSorusu(is, makineler, sorulanlar, bugun);
     if (!m) return;
-    sorulanlar[m.makine_id] = bugun;
-    try { localStorage.setItem(SORULDU_ANAHTARI, JSON.stringify(sorulanlar)); } catch (err) { /* yoksay */ }
+    // Yalniz cevaplaninca: pencere cevapsiz kaybolursa sonraki iste yine sorulur.
+    function cevaplandi() {
+      sorulanlar[m.makine_id] = bugun;
+      try { localStorage.setItem(SORULDU_ANAHTARI, JSON.stringify(sorulanlar)); } catch (err) { /* yoksay */ }
+      saatKapat();
+    }
 
     var girdi = document.getElementById('saat-girdi');
     var uyari = document.getElementById('saat-uyari');
@@ -216,11 +220,10 @@ var MakineSecim = (function () {
         onaylanan = k.hata === 'saat_sicrama' ? k.deger : null;
         return;
       }
-      saatKapat();
+      cevaplandi();
       gonder({ makine_id: m.makine_id, saat: k.deger, emin: emin });
     };
-    document.getElementById('saat-sonra').onclick = saatKapat;
-    document.getElementById('saat-modal-arkaplan').onclick = saatKapat;
+    document.getElementById('saat-sonra').onclick = cevaplandi;
     document.getElementById('saat-modal').classList.remove('gizli');
     document.getElementById('saat-modal-arkaplan').classList.remove('gizli');
   }

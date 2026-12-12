@@ -53,7 +53,8 @@
 - Work speeds: tab `Is_Hizlari` (`is_turu`, `alt_tur`, `dekar_saat`), edited in the Sheet; a row with empty `alt_tur` is the default for the job type. Values were copied once from the owner's planning spreadsheet. A job type without a speed adds nothing.
 - The server decides (`saat_sor` on the machine in `durum`, drivers only), for an active tractor with `sayac = saat`: no reading yet; or estimate ≥ `saat_sor_saat` (50); or an hour-based plan item with interval ≥ 100 h has estimated `yakin_sor_saat` (20) or less left and the reading is `yakin_sor_gun` (7) days old; or the reading is `saat_sor_gun` (60) days old (road and haulage work is not in the app). All four are optional Ayarlar keys. The phone keeps the flag offline.
 - The manager sees "tahmini ~N sa" in the machine list and card. Maintenance status (12.3) still uses real readings only.
-- A phone asks once per tractor per day, whether answered or "Şimdi değil" (`tarla_saat_soruldu` in local storage). Another driver's phone may still ask the same day until a reading arrives.
+- A phone asks until answered, then once per tractor per day: Kaydet or "Şimdi değil" sets `tarla_saat_soruldu` in local storage. Another driver's phone may still ask the same day until a reading arrives.
+- The dialog opens at the **top** of the screen so the phone keyboard cannot cover Kaydet; tapping outside does not close it.
 - Screen: tractor name, last reading, hours left to service when near, numeric keyboard. A smaller number is refused; a jump over 24 h per day needs a second Kaydet (`emin`).
 - Answer: queued action `saat_gir` (driver) → reading with `kaynak: soru`, dated when tapped but never before the latest reading.
 
