@@ -411,6 +411,7 @@ var Uygulama = (function () {
   function cikisYap() {
     Konum.cikis();
     Depo.sil('durum');
+    Depo.sil('sofor_makineler');
     try { sessionStorage.removeItem('tarla_hosgeldin'); } catch (err) { /* yoksay */ }
     Oturum.cikisYap();
     location.reload();
@@ -866,6 +867,7 @@ var Uygulama = (function () {
         // Onceki kimlikten (sofor ya da yonetici) kalan onbellek gosterilmesin.
         Depo.sil('durum');
         Depo.sil('tarlalar');
+        Depo.sil('sofor_makineler');
         Oturum.girisYap(ad, token);
         document.getElementById('sofor-giris-ekran').classList.add('gizli');
         baslat();

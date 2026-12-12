@@ -64,10 +64,11 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
 - **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
-- **Machinery** (`makine_listesi`, `makine_detay`, `bakim_anlatim`, `bakim_resim` and the write actions, see 12): manager only; drivers get only what 12.4 and 12.5 list.
+- **Machinery** (`makine_listesi`, `makine_detay`, `bakim_anlatim`, `bakim_resim` and the write actions, see 12): manager only; drivers get only what 12.4, 12.5 and 12.7 list (`bakim_anlatim`, `bakim_resim` and `bakim_kaydi_ekle` are open to drivers).
+- **Driver machines** (`sofor_makineler`, drivers only): exact keys in 12.7; `apps-script/test/sofor-makine.test.js` is its whitelist test.
 - **Login** (token-free): `profiller[{ad, foto?}]`; `token` (only the caller's own, only after a correct code).
 - **Own settings** (`ayarlarim`): `ad, telefon, foto` of the caller's row only.
-- Never in any driver response: `ic_not`, `ada`, `parsel`, other people's phone numbers or tokens, codes, money, owner, share, tenure.
+- Never in any driver response: `ic_not`, `ada`, `parsel`, other people's phone numbers (except service contacts, 12.7) or tokens, codes, money, owner, share, tenure.
 
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.

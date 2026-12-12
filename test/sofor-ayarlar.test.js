@@ -47,7 +47,7 @@ test('avatar: yuklenen foto acilmazsa depodaki dosyaya, o da yoksa bas harfe dus
 
 function kur({ ayarlarim, yanit, onbellek, mod = 'sofor' } = {}) {
   const sabit = {};
-  ['ust-bar', 'profil-buton', 'profil-menu', 'profil-ayarlar', 'profil-cikis', 'sofor-ayarlar-ekran'].forEach((id) => {
+  ['ust-bar', 'profil-buton', 'profil-menu', 'profil-ayarlar', 'profil-makineler', 'profil-cikis', 'sofor-ayarlar-ekran'].forEach((id) => {
     sabit[id] = oge('div');
   });
   sabit['profil-buton'].classList.add('gizli');

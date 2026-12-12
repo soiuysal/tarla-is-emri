@@ -212,10 +212,10 @@ test('bakim kaydi onaysiz plan ve gecersiz sayma', () => {
   assert.strictEqual(yaz(g, 'bakim_kaydi_gecersiz', { kayit_id: 'B9' }).hata, 'kayit_bulunamadi');
 });
 
-test('bakim eylemleri yalniz yonetici ve POST', () => {
+test('bakim eylemleri POST; sofor yalniz kayit ekler', () => {
   const { g } = ortamKur();
   ['bakim_plani_kaydet', 'bakim_kaydi_ekle', 'bakim_kaydi_gecersiz'].forEach((e) => {
-    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
+    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), e === 'bakim_kaydi_ekle' ? ['sofor', 'yonetici'] : ['yonetici'], e);
     assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
   });
 });

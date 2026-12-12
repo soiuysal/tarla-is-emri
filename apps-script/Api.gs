@@ -11,6 +11,7 @@ var EYLEM_ROLLER = {
   not_ekle: ['sofor'],
   is_makine: ['sofor'],
   saat_gir: ['sofor'],
+  sofor_makineler: ['sofor'],
   konum: ['sofor'],
   ayarlarim: ['sofor'],
   ayar_telefon: ['sofor'],
@@ -35,8 +36,8 @@ var EYLEM_ROLLER = {
   makine_listesi: ['yonetici'],
   bakim_ozet: ['yonetici'],
   makine_detay: ['yonetici'],
-  bakim_anlatim: ['yonetici'],
-  bakim_resim: ['yonetici'],
+  bakim_anlatim: ['sofor', 'yonetici'],
+  bakim_resim: ['sofor', 'yonetici'],
   makine_kaydet: ['yonetici'],
   makine_foto: ['yonetici'],
   makine_ruhsat: ['yonetici'],
@@ -45,7 +46,7 @@ var EYLEM_ROLLER = {
   saat_ekle: ['yonetici'],
   saat_gecersiz: ['yonetici'],
   bakim_plani_kaydet: ['yonetici'],
-  bakim_kaydi_ekle: ['yonetici'],
+  bakim_kaydi_ekle: ['sofor', 'yonetici'],
   bakim_kaydi_gecersiz: ['yonetici']
 };
 
@@ -54,6 +55,7 @@ var EYLEM_YONTEM = {
   is_olustur: 'POST', is_iptal: 'POST', is_guncelle: 'POST', is_isaretle: 'POST',
   basla: 'POST', yarim: 'POST', tamamla: 'POST', geri_al: 'POST', not_ekle: 'POST', is_makine: 'POST', saat_gir: 'POST', konum: 'POST',
   tarla_ekle: 'POST', tarla_guncelle: 'POST', tarla_duzenle: 'POST', mahsul_yenile: 'POST',
+  sofor_makineler: 'GET',
   sofor_profilleri: 'GET', sofor_girisi: 'POST',
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
   sofor_listesi: 'GET', sofor_kod_yenile: 'POST', sofor_ekle: 'POST', sofor_guncelle: 'POST',
@@ -104,6 +106,7 @@ function istekIsle_(e, yontem) {
       case 'tarla_isleri': sonuc = eylemTarlaIsleri_(params, kimlik); break;
       case 'is_secenekleri': sonuc = eylemIsSecenekleri_(); break;
       case 'ayarlarim': sonuc = eylemAyarlarim_(params); break;
+      case 'sofor_makineler': sonuc = eylemSoforMakineler_(); break;
       case 'sofor_listesi': sonuc = eylemSoforListesi_(); break;
       case 'makine_listesi': sonuc = eylemMakineListesi_(); break;
       case 'bakim_ozet': sonuc = eylemBakimOzet_(); break;

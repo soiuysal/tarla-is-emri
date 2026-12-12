@@ -89,7 +89,7 @@ function uygulama(mod) {
 test('cikisYap: konum silme, kimlik birakilmadan ONCE yapilir ve kisiye ozel izler temizlenir', () => {
   const { U, olaylar } = uygulama('sofor');
   U.cikisYap();
-  assert.deepStrictEqual(olaylar, ['konum', 'depo:durum', 'oturumluk:tarla_hosgeldin', 'cikis', 'yenile']);
+  assert.deepStrictEqual(olaylar, ['konum', 'depo:durum', 'depo:sofor_makineler', 'oturumluk:tarla_hosgeldin', 'cikis', 'yenile']);
 });
 
 test('yetkisiz yanit soforu giris ekranina dondurur; yoneticiyi ve diger hatalari etkilemez', () => {

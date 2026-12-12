@@ -62,6 +62,10 @@ var SoforAyarlar = (function () {
       menu.classList.add('gizli');
       ac();
     });
+    el('profil-makineler').addEventListener('click', function () {
+      menu.classList.add('gizli');
+      SoforMakineler.ac();
+    });
     el('profil-cikis').addEventListener('click', function () { Uygulama.cikisYap(); });
     document.addEventListener('click', function (e) {
       if (!buton.contains(e.target) && !menu.contains(e.target)) menu.classList.add('gizli');

@@ -1,6 +1,6 @@
 # 12. Machinery (makine parkuru)
 
-**Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. Manager only, except that drivers see the names of machines on their jobs, record which one they used (12.4) and answer an occasional tractor-hour question (12.5).
+**Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. The manager owns the records. Drivers see machine names on their jobs and record which one they used (12.4), answer an occasional tractor-hour question (12.5), and have their own Makineler screen for hours and maintenance (12.7).
 
 **Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
@@ -27,7 +27,7 @@
 - "Makineler" button left of "Şoförler"; full-screen, same container as the drivers screen. Nothing is cached on the device.
 - List grouped Traktörler / Römorklar / Ekipmanlar / Satılanlar; machine detail has Saat geçmişi, Bakım planı, Bakım defteri; Servisler as the third tab.
 - One `istemci_islem_id` per opened form, so a retry does not write twice. Manager writes are not queued offline (like other manager writes, 8.4).
-- `Servisler.sofor_gorebilir` is stored but not yet used. It is the agreed exception to "phones never go to drivers" (owner 2026-12-11) and takes effect with the driver Makineler screen; update hard rule 4 then.
+- `Servisler.sofor_gorebilir` marks the contacts drivers may see (12.7), the agreed exception to "phones never go to drivers" (owner 2026-12-11).
 
 ## 12.3 Upcoming maintenance (`BakimDurumu.gs`)
 - Covers approved, active plan items with an hour or month interval, plus dekar intervals (worked dekar, 12.4), inspection (muayene), insurance and warranty dates, for machines that are active and not sold.
@@ -36,7 +36,7 @@
 - State: `geldi` at ≤0; `yaklasiyor` within `yakin_esik_saat` (30), `yakin_esik_gun` (14), `yakin_esik_dekar` (50) or `belge_hatirlatma_gun` (30), optional Ayarlar keys; for short intervals the threshold shrinks to a quarter of the interval. Expired inspection and insurance stay; expired warranty drops. Inspection uses the `belge_hatirlatma_gun` threshold.
 - UI: "Bakım" tab in the Makineler screen (opens first when something is due or near). Each row is a job to do: what, which machine, why it is listed, how often; groups Şimdi yapılmalı / Yakında / Daha sonra (collapsed) / Bilgi eksik. "Yapıldı, kaydet" opens the logbook form with that item ticked; muayene and sigorta rows open the machine form. A red count on the top button (`bakim_ozet`, once at app start, refreshed when the screen is used).
 - E-mail: `bakimUyarisiGonder`, daily at 07:00 after the owner runs the Sheet menu "Gunluk bakim uyarisini kur" once. One mail with the newly approaching/due items to `yonetici_eposta` if `eposta_bildirimi` is Evet; sent keys in Script Property `BAKIM_BILDIRILEN`, so each item mails once per state and service cycle.
-- Not built (later): booked service dates / task rows and the driver screen.
+- Not built (later): booked service dates / task rows and fault reports.
 
 ## 12.4 Machines on jobs (`IsMakine.gs`, `web/js/makine-secim.js`)
 - Planning: optional "Makineler" checkboxes in the create and edit forms (`Is_Emirleri.planli_makineler`, comma list of ids; active and not sold only; Arızalı / Serviste shown greyed). Bulk edit changes it only if the boxes were touched. Not available from the Sheet.
@@ -65,6 +65,15 @@
 - `bakim_anlatim` and `bakim_resim` are manager only. The client asks for a picture by `plan_id` and position, never by file id, so no other Drive file can be read. Nothing is cached on the device.
 - UI: "Nasıl yapılır?" on plan items (machine card) and Bakım tab rows that have instructions (`anlatim`). A picture that fails to load leaves the text readable.
 - MF 5400 series: the service table is on operator manual PDF pages 78-79 (extracted text loses its dot marks; read the page image). The workshop manual has repair procedures, no service schedule.
+
+## 12.7 Driver "Makineler" screen (`sofor-makineler.js`, `EylemSoforMakine.gs`)
+- Profile menu → Makineler. Drivers have the maintenance done, so they need the plan, the history and a way to record it (owner 2026-12-12).
+- One action `sofor_makineler`, built field by field: active unsold machines with name, type, make/model/year, serial, plate, status, meter, last reading, inspection and insurance dates, part codes, photo, what is due (no warranty rows), approved plan items and the last 10 valid logbook entries.
+- Never sent: `ic_not`, purchase year, ruhsat, manuals, logbook `not`, plan `kaynak`. `yapilanlar` and part codes **are** shown: no prices or amounts in them.
+- Service contact: only the machine's linked service and only if `sofor_gorebilir = Evet`; shown as a call button (exception to hard rule 4).
+- Drivers can add a reading (`saat_gir`) and a logbook entry (`bakim_kaydi_ekle`, counts at once, `giren` = driver; the manager can void it). No editing, voiding or machine changes.
+- The list is cached and both entries are queued, so they work offline; checks run on the phone first and a large jump needs a second Kaydet. "Nasıl yapılır?" needs a connection.
+- Not built: fault reports (arıza).
 
 ## Known issues
 - "Nasıl yapılır?" not yet tried against the real Sheet and Drive.

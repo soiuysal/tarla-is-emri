@@ -50,7 +50,7 @@
 - Spec: `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`.
 
 ## 5.7 Profile menu & settings (`sofor-ayarlar.js`)
-- Round photo/initial button at the top right of `#ust-bar`, drivers only: **Ayarlar**, **Kullanıcı değiştir**.
+- Round photo/initial button at the top right of `#ust-bar`, drivers only: **Makineler** (12.7), **Ayarlar**, **Kullanıcı değiştir**.
 - Settings is a full-screen section with ← Geri: photo (pick, or remove with confirm; cropped square and shrunk to 192 px on the phone), own phone number, change code (current + new twice).
 - Saves go straight to the API, not through the queue, so a code is never stored on the phone; offline it says to check the connection. The phone field stays disabled until loaded.
 - A photo added from `web/img/soforler/` cannot be removed from the app; uploading one overrides it.

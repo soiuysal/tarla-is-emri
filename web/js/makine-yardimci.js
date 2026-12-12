@@ -1,5 +1,5 @@
 // Makineler ekraninin saf yardimcilari (docs/features/12-machinery.md).
-// Yalniz yonetici modunda yuklenir.
+// Yonetici ve sofor makine ekranlari kullanir.
 
 var MakineYardimci = (function () {
   var GRUPLAR = [['Traktörler', 'Traktör'], ['Römorklar', 'Römork'], ['Ekipmanlar', 'Ekipman']];

@@ -64,10 +64,10 @@ test('detay ve bakim listesi anlatimi olan maddeyi isaretler', () => {
   assert.deepStrictEqual(isler.map((x) => [x.plan_id, x.anlatim]).sort(), [['P0001', true], ['P0002', false]]);
 });
 
-test('anlatim eylemleri yalniz yonetici ve GET', () => {
+test('anlatim eylemleri GET; sofor de okuyabilir', () => {
   const { g } = ortamKur();
   ['bakim_anlatim', 'bakim_resim'].forEach((e) => {
-    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
+    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['sofor', 'yonetici'], e);
     assert.strictEqual(g.EYLEM_YONTEM[e], 'GET', e);
   });
 });

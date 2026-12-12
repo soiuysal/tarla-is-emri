@@ -1214,7 +1214,7 @@ main {
 .sofor-listesi .ayar-bolum h3 { text-align: center; }
 
 /* Sofor ayarlari: tam ekran, giris ekraniyla ayni katman */
-#sofor-ayarlar-ekran {
+#sofor-ayarlar-ekran, #sofor-makineler-ekran {
   position: fixed;
   inset: 0;
   z-index: 1100;
@@ -1226,9 +1226,9 @@ main {
   overflow-y: auto;
   background: var(--govde-zemin);
 }
-#sofor-ayarlar-ekran > * { width: 100%; max-width: 440px; flex: none; }
-#sofor-ayarlar-ekran .sofor-giris-baslik { margin: 0; }
-#sofor-ayarlar-ekran .ayar-geri { width: auto; align-self: flex-start; }
+#sofor-ayarlar-ekran > *, #sofor-makineler-ekran > * { width: 100%; max-width: 440px; flex: none; }
+#sofor-ayarlar-ekran .sofor-giris-baslik, #sofor-makineler-ekran .sofor-giris-baslik { margin: 0; }
+#sofor-ayarlar-ekran .ayar-geri, #sofor-makineler-ekran .ayar-geri { width: auto; align-self: flex-start; }
 .ayar-bolum {
   display: flex;
   flex-direction: column;
@@ -1298,7 +1298,7 @@ main {
 .makine-kutu { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .makine-kutu input { width: 24px; height: 24px; flex: none; }
 .durum-etiket.renk-soluk { background: var(--gri-acik); color: var(--metin); }
-#sofor-ayarlar-ekran textarea.ayar-girdi { padding-top: 10px; min-height: 72px; font-family: inherit; }
+#sofor-ayarlar-ekran textarea.ayar-girdi, #sofor-makineler-ekran textarea.ayar-girdi { padding-top: 10px; min-height: 72px; font-family: inherit; }
 
 /* Iki satirlik harita atfinin ustunde kalsin. */
 #yonetici-lejant { bottom: 40px; }
@@ -1320,3 +1320,7 @@ main {
 #saat-uyari { margin: 8px 0; min-height: 20px; color: var(--kirmizi); font-weight: 700; }
 .is-makine { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 4px; }
 .is-makine button { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--kenarlik); background: var(--zemin); color: var(--metin); }
+
+/* Sofor makine karti: arama dugmesi bir baglanti */
+.makine-ara { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; min-height: 48px; }
+#sofor-makineler-ekran img.makine-sekil { max-width: 100%; }
