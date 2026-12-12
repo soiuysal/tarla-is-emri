@@ -10,7 +10,7 @@ const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const oku = (g) => readFileSync(join(KOK, g), 'utf8');
 
 // Yalniz yoneticide tembel yuklenen, veritabanina baglanmasi gereken dosyalar. Liste elle buyutulur.
-const YONETICI_KOPRULERI = ['web/js/tarla-veri.js', 'web/js/tarla-detay.js', 'web/js/yonetici-secim.js'];
+const YONETICI_KOPRULERI = ['web/js/tarla-veri.js', 'web/js/tarla-detay.js', 'web/js/yonetici-secim.js', 'web/js/yonetici-menu.js'];
 
 // Geri kalan her sey otomatik taranir: yeni bir dosya listeye eklenmeden de denetime girer.
 const SOFOR_DOSYALARI = ['web/sw.js',

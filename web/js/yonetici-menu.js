@@ -1,0 +1,19 @@
+// Yoneticinin yan menu satirlari (docs/features/06-manager-app.md "Shell and menu").
+// Yalniz yoneticide tembel yuklenir: index.html ve sw.js'te yoktur, boylece
+// Finans satiri soforun telefonuna hic inmez (finans/test/gizlilik.test.mjs).
+var YoneticiMenu = (function () {
+  function kaydet(bag) {
+    Kabuk.ekranEkle({ kod: '', baslik: 'Ana ekran', ikon: 'harita', sira: 0, kapKullan: false, ac: bag.ana.ac, kapat: bag.ana.kapat });
+    Kabuk.ekranEkle({ kod: 'isler', baslik: 'İşler', ikon: 'isler', sira: 10, kapKullan: false, ac: bag.isler.ac, kapat: bag.isler.kapat });
+    Kabuk.ekranEkle({ kod: 'soforler', baslik: 'Şoförler', ikon: 'ekip', grup: 'Ekip ve ekipman', sira: 20, ac: bag.soforler });
+    Kabuk.ekranEkle({ kod: 'makineler', baslik: 'Makineler', ikon: 'traktor', grup: 'Ekip ve ekipman', sira: 30, ac: bag.makineler.ac, geri: bag.makineler.geri });
+    Kabuk.ekranEkle({ kod: 'finans', baslik: 'Finans', ikon: 'para', grup: 'Para', sira: 40, href: 'finans.html' });
+    Kabuk.ekranEkle({ kod: 'hava', baslik: 'Hava tahmini', ikon: 'hava', grup: 'Diğer', sira: 50, href: 'hava.html' });
+    Kabuk.ekranEkle({
+      kod: 'sheet', baslik: "Sheet'i aç", ikon: 'tablo', grup: 'Diğer', sira: 60, yeniSekme: true,
+      href: bag.sheetUrl, gorunur: function () { return !!bag.sheetUrl(); }
+    });
+  }
+
+  return { kaydet: kaydet };
+})();
