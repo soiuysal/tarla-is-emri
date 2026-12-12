@@ -1347,3 +1347,42 @@ main {
 .kabuk-menu-satir:active { background: var(--govde-zemin); }
 .kabuk-menu-satir.secili { font-weight: 700; color: var(--marka); border-left-color: var(--marka); background: var(--govde-zemin); }
 .kabuk-menu-satir[data-sayi]::after { position: static; margin-left: auto; }
+
+/* Yonetici harita dugmeleri (11.9): Olc sag ustte; Sec ve Tarla ekle sag altta,
+   basparmak erisiminde. Beyaz yuzey + yumusak golge; ana eylem marka renginde. */
+#yonetici-harita-alan .tarla-ekle-buton,
+#yonetici-harita-alan .secim-buton,
+#yonetici-harita-alan .olcum-buton {
+  top: auto; bottom: auto; right: 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; border-radius: 14px;
+  font-size: 15px; font-weight: 700; letter-spacing: 0.01em;
+  border: 1px solid var(--kenarlik);
+  background: var(--zemin); color: var(--marka);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#yonetici-harita-alan .tarla-ekle-buton .ik,
+#yonetici-harita-alan .secim-buton .ik,
+#yonetici-harita-alan .olcum-buton .ik { margin-right: 0; width: 20px; height: 20px; }
+#yonetici-harita-alan .tarla-ekle-buton:active,
+#yonetici-harita-alan .secim-buton:active,
+#yonetici-harita-alan .olcum-buton:active { transform: scale(0.96); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); }
+@media (prefers-reduced-motion: reduce) {
+  #yonetici-harita-alan .tarla-ekle-buton,
+  #yonetici-harita-alan .secim-buton,
+  #yonetici-harita-alan .olcum-buton { transition: none; }
+}
+#yonetici-harita-alan .olcum-buton { top: 12px; }
+#yonetici-harita-alan .tarla-ekle-buton {
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  min-height: 56px; padding: 0 22px; border-radius: 16px; font-size: 16px;
+  border-color: transparent; background: var(--marka); color: var(--marka-yazi);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.16);
+}
+#yonetici-harita-alan .secim-buton { bottom: calc(40px + 56px + 12px + env(safe-area-inset-bottom)); }
+#yonetici-harita-alan .tarla-ekle-menu {
+  top: auto; right: 12px; bottom: calc(40px + 56px + 12px + env(safe-area-inset-bottom));
+  border-radius: 14px;
+}

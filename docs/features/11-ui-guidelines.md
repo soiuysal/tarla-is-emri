@@ -66,6 +66,12 @@
 - Menu icons are inline `<symbol id="ik-…">` in `index.html` (rendered as `<use href="#ik-…">`).
 - Drawer rules: never covers the whole screen, closes on row tap / backdrop / ✕ / back, no edge swipe (clashes with the iOS back swipe), no locked or "yakında" rows, current row bold with a left bar.
 
+## 11.9 Map controls (manager map)
+- Owner, 2026-12-12: Ölç top right (rare tool); Seç and Tarla ekle bottom right, in thumb reach, Tarla ekle lowest as the main action. Leaflet zoom top left, crop legend bottom left.
+- Look: white surface, 1 px `--kenarlik` line, soft two-layer shadow, 14 px radius, 48 px tall, icon + word. The main action is `--marka` filled, 56 px tall, 16 px radius. Pressed state scales to 0.96 in 120 ms (off with reduced motion). Rules sit at the end of `style.css`, scoped to `#yonetici-harita-alan`.
+- The bottom stack sits 40 px above the map bottom (two-line attribution on phones) plus the safe area. The Tarla ekle menu opens above the button.
+- While Ölç, Seç or Tarla çiz is open its panel takes the screen edge and all three buttons hide; they return when it closes.
+
 ## 11.7 External design skills
 - `tasteskill` (anti-slop skill, installed per machine) targets marketing sites. Borrow only: one system chosen for the subject, real consistent icons, concrete copy, calm interaction, equal edges.
 - Do not run its gate or apply its hero, photo, motion or effect rules here.

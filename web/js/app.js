@@ -648,7 +648,12 @@ var Uygulama = (function () {
         hal.olcumAcik = acik;
         document.getElementById('olcum-buton').classList.toggle('gizli', acik);
         document.getElementById('secim-buton').classList.toggle('gizli', acik);
-        if (acik) yoneticiKartiKapat();
+        // Olcum paneli altta; sag alttaki Tarla ekle onun altinda kalmasin.
+        document.getElementById('tarla-ekle-buton').classList.toggle('gizli', acik);
+        if (acik) {
+          document.getElementById('tarla-ekle-menu').classList.add('gizli');
+          yoneticiKartiKapat();
+        }
       }
     });
     document.getElementById('olcum-buton').addEventListener('click', function () { olcum.ac('mesafe'); });
