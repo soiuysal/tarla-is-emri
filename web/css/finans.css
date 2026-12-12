@@ -66,5 +66,5 @@ th.sag, td.sag { text-align:right; font-variant-numeric:tabular-nums; white-spac
 .baslik-satiri { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:16px 0 8px; } .baslik-satiri h2 { margin:0; }
 
 /* Ana uygulamaya donus (yan menuden gelinir) */
-.ana-donus { display:inline-flex; align-items:center; min-height:44px; color:inherit; font-weight:700; text-decoration:none; }
+.ana-donus { display:inline-flex; align-items:center; min-height:48px; color:inherit; font-weight:700; text-decoration:none; }
 .orta-kutu .ana-donus { margin-bottom:8px; }
