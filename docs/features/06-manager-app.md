@@ -12,7 +12,8 @@
 - Menu rows (`yonetici-menu.js`, lazy, listed in `YONETICI_KOPRULERI`): Ana ekran, İşler; "Ekip ve ekipman": Şoförler, Makineler (due-maintenance count from `bakim_ozet`, updated by the Makineler screen); "Para": Finans (`finans.html`); "Diğer": Hava tahmini (`hava.html`), Sheet'i aç (new tab, only when `sheet_url` is known). Header: "Fieldmate" + field count and total da.
 - Phone: drawer from the left, `min(80vw, 320px)`, backdrop; a row tap closes it and opens the screen. Opens only with ☰.
 - Routes: `#` home, `#isler`, `#soforler`, `#makineler`; the query (`?y=`) is kept. Reload or deep link opens home first, then the asked screen. Unknown hash → home.
-- Back button order: open menu → open card / field detail / manager form → a sub-page inside the screen (Makineler `geri()`) → previous screen.
+- Back button order: open menu → open confirm / manager form / field detail / field card → a sub-page inside the screen (Makineler `geri()`) → previous screen. While one of those overlays is open the shell keeps one guard history entry (`Kabuk.katmanDegisti`, fed by a `MutationObserver` in `app.js`), so back on the map closes the card instead of leaving the app; closing by tap removes the guard after 400 ms.
+- Known: if a card is still open when another screen is opened, its guard entry stays under the new screen, so one later back press changes nothing.
 - Leaving the map keeps Ölç, Seç and Tarla çiz as they were; coming back continues them. Only the field card closes.
 - A screen whose file fails to load shows "Ekran açılamadı. İnternet bağlantını kontrol et." and the current screen stays.
 - Şoförler and Makineler render into the shell (`ac(kap)`), without their top-level "← Geri" and title; sub-pages keep their own "← Geri".

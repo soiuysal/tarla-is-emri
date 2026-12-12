@@ -30,7 +30,7 @@ function kur(hash = '') {
   const pencereDinleyici = {};
   const toastlar = [];
   const ctx = vm.createContext({
-    console, Promise,
+    console, Promise, setTimeout, clearTimeout,
     document: {
       getElementById: (id) => { dokunulan.push(id); return (ogeler[id] = ogeler[id] || oge(id)); },
       createElement: () => oge('')
@@ -176,4 +176,76 @@ test('geri tusu: ekran kendi alt sayfasinda geri giderse ekran degismez', async 
   k.pencereDinleyici.popstate({ state: { kabuk: '' } });
   await bekle();
   assert.strictEqual(k.Kabuk.mevcut(), '');
+});
+
+test('acilamayan ekranin kutusu gizli kalir, onceki ekrani ortmez', async () => {
+  const k = kur();
+  baslat(k);
+  k.Kabuk.ekranEkle({ kod: '', baslik: 'Ana ekran', sira: 0, kapKullan: false, ac() {}, kapat() {} });
+  k.Kabuk.ekranEkle({ kod: 'soforler', baslik: 'Şoförler', sira: 20, ac() {}, kapat() {} });
+  k.Kabuk.ekranEkle({ kod: 'makineler', baslik: 'Makineler', sira: 30, ac: () => Promise.reject(new Error('yok')), kapat() {} });
+  await k.Kabuk.git('soforler');
+  await k.Kabuk.git('makineler');
+  const kutular = k.ogeler['kabuk-ekran'].children;
+  assert.strictEqual(kutular.length, 2);
+  assert.ok(!kutular[0].classList.contains('gizli'), 'Şoförler kutusu gorunur kalir');
+  assert.ok(kutular[1].classList.contains('gizli'), 'Makineler kutusu gizli');
+});
+
+function katmanliKur() {
+  const k = kur();
+  const katman = { acik: false };
+  k.Kabuk.baslat({
+    kap: k.ctx.document.getElementById('kabuk-ekran'), toast() {},
+    katman: { acikMi: () => katman.acik, kapat: () => { katman.acik = false; k.Kabuk.katmanDegisti(); } }
+  });
+  k.Kabuk.ekranEkle({ kod: '', baslik: 'Ana ekran', sira: 0, kapKullan: false, ac() {}, kapat() {} });
+  return { k, katman };
+}
+
+test('ana ekranda kart acilinca gecmise koruma kaydi eklenir; geri karti kapatir, uygulamadan cikmaz', async () => {
+  const { k, katman } = katmanliKur();
+  await bekle();
+  const once = k.gecmis.length;
+  katman.acik = true;
+  k.Kabuk.katmanDegisti();
+  assert.deepStrictEqual(duz(k.gecmis.slice(once).map((g) => g[0])), ['push']);
+  k.pencereDinleyici.popstate({ state: { kabuk: '' } });
+  await bekle();
+  assert.strictEqual(katman.acik, false);
+  assert.strictEqual(k.Kabuk.mevcut(), '');
+  assert.deepStrictEqual(duz(k.gecmis.slice(once).map((g) => g[0])), ['push'], 'fazladan kayit ya da geri yok');
+});
+
+test('kart dokunarak kapaninca koruma kaydi geri alinir ve o geri adimi yok sayilir', async () => {
+  const { k, katman } = katmanliKur();
+  await bekle();
+  const once = k.gecmis.length;
+  katman.acik = true;
+  k.Kabuk.katmanDegisti();
+  katman.acik = false;
+  k.Kabuk.katmanDegisti();
+  await new Promise((r) => setTimeout(r, 500));
+  assert.deepStrictEqual(duz(k.gecmis.slice(once).map((g) => g[0])), ['push', 'back']);
+  let acildi = false;
+  k.Kabuk.ekranEkle({ kod: 'isler', baslik: 'İşler', sira: 10, kapKullan: false, ac() { acildi = true; }, kapat() {} });
+  k.pencereDinleyici.popstate({ state: { kabuk: 'isler' } });
+  await bekle();
+  assert.strictEqual(acildi, false, 'bizim geri adimimiz ekran degistirmez');
+  assert.strictEqual(k.Kabuk.mevcut(), '');
+});
+
+test('acilamayan ekrandan sonraki geri adimi acik karti kapatmaz', async () => {
+  const { k, katman } = katmanliKur();
+  k.Kabuk.ekranEkle({ kod: 'soforler', baslik: 'Şoförler', sira: 20, ac: () => Promise.reject(new Error('yok')), kapat() {} });
+  await bekle();
+  katman.acik = true;
+  k.Kabuk.katmanDegisti();
+  k.Kabuk.menuAc();
+  k.ogeler['kabuk-menu-liste'].dinleyiciler.click({ target: { closest: () => ({ getAttribute: () => 'soforler' }) } });
+  await bekle();
+  assert.strictEqual(k.gecmis[k.gecmis.length - 1][0], 'back');
+  k.pencereDinleyici.popstate({ state: { kabuk: '' } });
+  await bekle();
+  assert.strictEqual(katman.acik, true);
 });

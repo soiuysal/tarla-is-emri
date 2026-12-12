@@ -780,6 +780,13 @@ var Uygulama = (function () {
       toast: Arayuz.toastGoster,
       katman: { acikMi: yoneticiKatmanAcikMi, kapat: yoneticiKatmaniKapat }
     });
+    // Kart, detay, form ya da onay acilip kapaninca kabuk geri tusu icin kayit tutar.
+    if (typeof MutationObserver !== 'undefined') {
+      var gozcu = new MutationObserver(function () { Kabuk.katmanDegisti(); });
+      YONETICI_KATMANLARI.forEach(function (id) {
+        gozcu.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] });
+      });
+    }
     betikYukle('js/yonetici-menu.js').then(function () {
       YoneticiMenu.kaydet({
         ana: { ac: yoneticiAnaAc, kapat: yoneticiAnaKapat },
@@ -806,14 +813,17 @@ var Uygulama = (function () {
     });
   }
 
-  // Telefonun geri tusu once acik tarla kartini, detayi ya da formu kapatir.
+  // Telefonun geri tusu once acik onayi, formu, detayi ya da tarla kartini kapatir.
+  var YONETICI_KATMANLARI = ['onay-modal', 'yonetici-form', 'tarla-detay', 'tarla-karti'];
+
   function yoneticiKatmanAcikMi() {
-    return ['tarla-karti', 'tarla-detay', 'yonetici-form'].some(function (id) {
+    return YONETICI_KATMANLARI.some(function (id) {
       return !document.getElementById(id).classList.contains('gizli');
     });
   }
 
   function yoneticiKatmaniKapat() {
+    if (!document.getElementById('onay-modal').classList.contains('gizli')) { Arayuz.onayModalKapat(); return; }
     var form = document.getElementById('yonetici-form');
     if (!form.classList.contains('gizli')) { form.classList.add('gizli'); form.innerHTML = ''; return; }
     if (!document.getElementById('tarla-detay').classList.contains('gizli') && typeof TarlaDetay !== 'undefined') { TarlaDetay.kapat(); return; }

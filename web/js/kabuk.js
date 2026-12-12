@@ -11,6 +11,11 @@ var Kabuk = (function () {
   var istekNo = 0;
   var kaplar = {};       // kod -> ekranin kendi kutusu (#kabuk-ekran icinde)
   var acilis = Promise.resolve(); // kayitla gelen acilislar sirayla (once ana ekran)
+  // Kart, detay ya da form acikken gecmise bir koruma kaydi eklenir: telefonun
+  // geri tusu once onu kapatir, uygulamadan cikmaz.
+  var koruma = false;
+  var korumaZamani = null;
+  var yoksay = 0;        // kendi history.back() cagrilarimizin popstate'leri
 
   var HATA_METNI = 'Ekran açılamadı. İnternet bağlantını kontrol et.';
 
@@ -91,7 +96,8 @@ var Kabuk = (function () {
     if (!kapKullanir(k)) return null;
     if (!kaplar[k.kod]) {
       var d = document.createElement('div');
-      d.className = 'kabuk-ekran-kutu';
+      d.classList.add('kabuk-ekran-kutu');
+      d.classList.add('gizli'); // acilis basarili olunca gorunur
       d.setAttribute('data-ekran', k.kod);
       bas.kap.appendChild(d);
       kaplar[k.kod] = d;
@@ -113,6 +119,9 @@ var Kabuk = (function () {
       Object.keys(kaplar).forEach(function (kod) { kaplar[kod].classList.toggle('gizli', kod !== k.kod); });
       bas.kap.classList.toggle('gizli', !kapKullanir(k));
       mevcut = k.kod;
+      // Eski ekranin karti kapandiysa koruma kaydi altta kalir; geri alinmaz,
+      // yoksa yeni ekranin kaydi silinirdi.
+      if (gecmis !== 'yok' && koruma) { koruma = false; clearTimeout(korumaZamani); }
       if (gecmis === 'push') history.pushState({ kabuk: k.kod }, '', yol(k.kod));
       else if (gecmis === 'replace') history.replaceState({ kabuk: k.kod }, '', yol(k.kod));
       $('ekran-baslik').textContent = k.kod === '' ? 'Fieldmate' : k.baslik;
@@ -151,10 +160,13 @@ var Kabuk = (function () {
     if (k.kod === mevcut) { menuKapat(); return; }
     // Menunun gecmis kaydi yeni ekranin kaydina donusur: geri tusu onceki ekrana doner.
     menuGoster(false);
-    sirala(function () { return ekraniAc(k, 'replace'); }).then(function (oldu) { if (!oldu) history.back(); });
+    sirala(function () { return ekraniAc(k, 'replace'); }).then(function (oldu) {
+      if (!oldu) { yoksay++; history.back(); }
+    });
   }
 
   function geriIsle(e) {
+    if (yoksay > 0) { yoksay--; return; }
     if (menuAcik) { menuGoster(false); return; }
     var katmanAcik = !!(bas.katman && bas.katman.acikMi());
     var ekran = mevcut === null ? null : bul(mevcut);
@@ -163,6 +175,13 @@ var Kabuk = (function () {
       katmanAcik: katmanAcik,
       ekranGeri: !katmanAcik && !!(ekran && ekran.geri && ekran.geri())
     });
+    if (karar === 'katman' && koruma) {
+      // Koruma kaydi zaten geri alindi; yalniz katman kapanir.
+      koruma = false;
+      clearTimeout(korumaZamani);
+      bas.katman.kapat();
+      return;
+    }
     if (karar === 'katman') bas.katman.kapat();
     if (karar === 'katman' || karar === 'ekranIci') {
       history.pushState({ kabuk: mevcut }, '', yol(mevcut));
@@ -206,6 +225,27 @@ var Kabuk = (function () {
     }
   }
 
+  // Uygulama bir katmanin (kart, detay, form, onay) acilip kapandigini bildirir.
+  function katmanDegisti() {
+    if (!bas || !bas.katman) return;
+    clearTimeout(korumaZamani);
+    if (bas.katman.acikMi()) {
+      if (!koruma) {
+        koruma = true;
+        history.pushState({ kabuk: mevcut, kabukKatman: true }, '', yol(mevcut));
+      }
+      return;
+    }
+    if (!koruma) return;
+    // Kart kapanip hemen detay acilabilir; kisa bekleyip hala kapaliysa kaydi geri al.
+    korumaZamani = setTimeout(function () {
+      if (!koruma || bas.katman.acikMi()) return;
+      koruma = false;
+      yoksay++;
+      history.back();
+    }, 400);
+  }
+
   function rozetAyarla(kod, sayi) {
     var k = bul(kod);
     if (!k) return;
@@ -221,7 +261,7 @@ var Kabuk = (function () {
   return {
     rotaCoz: rotaCoz, menuGruplari: menuGruplari, geriKarari: geriKarari,
     baslat: baslat, ekranEkle: ekranEkle, git: git, menuAc: menuAc, menuKapat: menuKapat,
-    rozetAyarla: rozetAyarla, menuBasligiAyarla: menuBasligiAyarla, menuyuYenile: menuCiz,
+    katmanDegisti: katmanDegisti, rozetAyarla: rozetAyarla, menuBasligiAyarla: menuBasligiAyarla, menuyuYenile: menuCiz,
     mevcut: function () { return mevcut; }
   };
 })();
