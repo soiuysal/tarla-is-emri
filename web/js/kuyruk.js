@@ -52,6 +52,17 @@ var Kuyruk = (function () {
 
   function sonucDinle(fn) { sonucDinleyicisi = fn; }
 
+  // Gecici sunucu yanitinda kayit kuyrukta kalir. Kilit mesgulse sunucu bir
+  // sey yazmamistir: hep yeniden denenir. Sunucu hatasi kalici da olabilir:
+  // kuyrugu sonsuza kadar tikamasin diye sinirli.
+  var HATA_DENEME_SINIRI = 8;
+
+  function tekrarDenenecek(kayit, yanit) {
+    if (!yanit || yanit.ok) return false;
+    if (yanit.hata === 'sunucu_yogun') return true;
+    return yanit.hata === 'sunucu_hatasi' && (kayit.deneme || 0) + 1 < HATA_DENEME_SINIRI;
+  }
+
   function gonder() {
     if (gonderiliyor) return;
     var liste = oku();
@@ -60,10 +71,18 @@ var Kuyruk = (function () {
 
     var ilk = liste[0];
     Api.post(ilk.eylem, ilk.params, ilk.token).then(function (yanit) {
-      // Sunucuya ulasildi: basarili olsun ya da is mantigi hatasi olsun
-      // (yetkisiz, is_bulunamadi vb.) kayit kuyruktan cikar; sadece agdaki
-      // (fetch reddi) bir hata kaydi kuyrukta birakir.
+      // Basari ve is mantigi hatasi (yetkisiz, is_bulunamadi vb.) kaydi
+      // kuyruktan cikarir; ag hatasi ve gecici sunucu yaniti birakir.
       var guncelListe = oku();
+      if (tekrarDenenecek(ilk, yanit)) {
+        var ilkKez = !ilk.deneme;
+        guncelListe[0].deneme = (ilk.deneme || 0) + 1;
+        yaz(guncelListe);
+        if (ilkKez && sonucDinleyicisi) sonucDinleyicisi(ilk, yanit);
+        gonderiliyor = false;
+        return; // 15 sn sonra ya da internet donunce yeniden denenir
+      }
+      if (yanit && yanit.hata === 'sunucu_hatasi') yanit = { ok: false, hata: 'gonderilemedi' };
       guncelListe.shift();
       yaz(guncelListe);
       if (sonucDinleyicisi) sonucDinleyicisi(ilk, yanit);

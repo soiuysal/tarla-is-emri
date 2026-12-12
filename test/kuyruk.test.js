@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function kur(baslangicTokeni) {
+function kur(baslangicTokeni, yanitlar = []) {
   const depolama = {};
   const gonderilenler = [];
   let guncelToken = baslangicTokeni;
@@ -19,7 +19,7 @@ function kur(baslangicTokeni) {
     },
     setInterval: () => {},
     Oturum: { token: () => guncelToken },
-    Api: { post: (eylem, params, token) => { gonderilenler.push({ eylem, params, token }); return Promise.resolve({ ok: true }); } }
+    Api: { post: (eylem, params, token) => { gonderilenler.push({ eylem, params, token }); return Promise.resolve(yanitlar.length ? yanitlar.shift() : { ok: true }); } }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'kuyruk.js'), 'utf8'), ctx, { filename: 'kuyruk.js' });
   return { ctx, gonderilenler, tokenDegistir: (t) => { guncelToken = t; } };
@@ -31,4 +31,39 @@ test('Kuyruk.ekle: islem, eklendigi andaki token ile gonderilir, sonradan oturum
   tokenDegistir('tokenB'); // ayni cihazda baska soforun girisi
   await ctx.Kuyruk.gonderHemen();
   assert.strictEqual(gonderilenler[0].token, 'tokenA');
+});
+
+const bekle = () => new Promise((r) => setImmediate(r));
+
+test('sunucu mesgulse kayit kuyrukta kalir ve ayni islem kimligiyle yeniden gonderilir', async () => {
+  const yogun = { ok: false, hata: 'sunucu_yogun' };
+  const { ctx, gonderilenler } = kur('t', [yogun, yogun]);
+  const bildirilen = [];
+  ctx.Kuyruk.sonucDinle((k, y) => bildirilen.push(y.ok ? 'ok' : y.hata));
+  ctx.Kuyruk.ekle('saat_gir', { saat: '100' });
+  await bekle();
+  assert.strictEqual(ctx.Kuyruk.sayisi(), 1);
+  ctx.Kuyruk.gonderHemen(); await bekle();
+  ctx.Kuyruk.gonderHemen(); await bekle();
+  assert.strictEqual(ctx.Kuyruk.sayisi(), 0);
+  assert.strictEqual(new Set(gonderilenler.map((g) => g.params.istemci_islem_id)).size, 1);
+  assert.deepStrictEqual(bildirilen, ['sunucu_yogun', 'ok']); // her denemede uyari cikmaz
+});
+
+test('sunucu hatasi sinirli kez denenir, sonra kayit dusurulup "gonderilemedi" denir', async () => {
+  const { ctx, gonderilenler } = kur('t', Array.from({ length: 20 }, () => ({ ok: false, hata: 'sunucu_hatasi' })));
+  const bildirilen = [];
+  ctx.Kuyruk.sonucDinle((k, y) => bildirilen.push(y.hata));
+  ctx.Kuyruk.ekle('tamamla', { is_id: 'IE-1' });
+  for (let i = 0; i < 12; i++) { await bekle(); ctx.Kuyruk.gonderHemen(); }
+  assert.strictEqual(ctx.Kuyruk.sayisi(), 0);
+  assert.strictEqual(gonderilenler.length, 8);
+  assert.deepStrictEqual(bildirilen, ['sunucu_hatasi', 'gonderilemedi']);
+});
+
+test('is mantigi hatasinda kayit hemen dusurulur', async () => {
+  const { ctx } = kur('t', [{ ok: false, hata: 'is_bulunamadi' }]);
+  ctx.Kuyruk.ekle('tamamla', { is_id: 'IE-9' });
+  await bekle();
+  assert.strictEqual(ctx.Kuyruk.sayisi(), 0);
 });

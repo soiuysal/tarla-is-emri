@@ -23,6 +23,7 @@ var Arayuz = (function () {
     kayit_bulunamadi: 'Geri alınacak bir işlem bulunamadı.',
     sure_gecti: 'Geri alma süresi (30 dakika) geçti.',
     sunucu_hatasi: 'Sunucuda bir hata oldu, tekrar deneniyor.',
+    gonderilemedi: 'Bir kayıt gönderilemedi. İnternet varken tekrar gir.',
     bilinmeyen_eylem: 'Beklenmeyen bir hata oldu.'
   };
 

@@ -23,7 +23,7 @@
 - Every driver POST is first written to the localStorage queue with `istemci_islem_id` and `istemci_zamani`; the UI updates optimistically right away.
 - Each entry stores the token at the time of the action and is sent with it, even if another driver has logged in since.
 - Retries every 15 s and on the `online` event.
-- An entry is dropped on **any** server response (including logical errors); only a network failure keeps it.
+- An entry is dropped on success or a logical error. It stays on a network failure, on `sunucu_yogun` (always) and on `sunucu_hatasi` (8 attempts, then dropped with `gonderilemedi`). The driver is told on the first failed attempt only.
 - Pending counter at the top: "Gönderilmeyi bekliyor: 2".
 - If the server answers "already completed" (`zatenTamam`), local state is replaced with the server's and the driver is told.
 - Server-side dedupe by `istemci_islem_id` makes retries safe (1.4).
