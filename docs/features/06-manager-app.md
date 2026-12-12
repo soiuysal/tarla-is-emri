@@ -6,13 +6,24 @@
 
 **Loading:** manager scripts are **not** in `index.html`. `app.js` `betikYukle()` loads them on demand (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.
 
+## 6.0 Shell and menu (`kabuk.js`, `yonetici-menu.js`)
+- Owner, 2026-12-11: the map is the home screen; every other section opens from a side menu (☰, top left). Spec `docs/superpowers/specs/2026-12-11-uygulama-kabugu-design.md`.
+- Top bar in manager mode (`#ust-bar.kabuklu`): ☰, screen title ("Fieldmate" on home), weather, queue counter. No tab bar, no top-right buttons, no logo.
+- Menu rows (`yonetici-menu.js`, lazy, listed in `YONETICI_KOPRULERI`): Ana ekran, İşler; "Ekip ve ekipman": Şoförler, Makineler (due-maintenance count from `bakim_ozet`, updated by the Makineler screen); "Para": Finans (`finans.html`); "Diğer": Hava tahmini (`hava.html`), Sheet'i aç (new tab, only when `sheet_url` is known). Header: "Fieldmate" + field count and total da.
+- Phone: drawer from the left, `min(80vw, 320px)`, backdrop; a row tap closes it and opens the screen. Opens only with ☰.
+- Routes: `#` home, `#isler`, `#soforler`, `#makineler`; the query (`?y=`) is kept. Reload or deep link opens home first, then the asked screen. Unknown hash → home.
+- Back button order: open menu → open card / field detail / manager form → a sub-page inside the screen (Makineler `geri()`) → previous screen.
+- Leaving the map keeps Ölç, Seç and Tarla çiz as they were; coming back continues them. Only the field card closes.
+- A screen whose file fails to load shows "Ekran açılamadı. İnternet bağlantını kontrol et." and the current screen stays.
+- Şoförler and Makineler render into the shell (`ac(kap)`), without their top-level "← Geri" and title; sub-pages keep their own "← Geri".
+
 ## 6.1 Tarlalarım tab (map, drivers)
 - Owner, 2026-12-11: this tab shows what is planted, nothing about job status. Fields are coloured by crop with the legend (`#yonetici-lejant`); no date filter and no summary here.
 - Driver locations as named dots with last-seen time: "Ahmet · 2 dk önce". Older than 15 min: grey; older than 2 h: hidden.
 
 ## 6.2 Field card, history, Sheet link
 - Tapping a field shows today's jobs (Istanbul day) with "Geri al" and the full `Kayitlar` history (`gecmis`). Weather at completion is not shown on this card, only in job details (4.9).
-- Button that opens the Sheet using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo).
+- "Sheet'i aç" is a menu row (6.0) using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo); the owner rarely uses it, so it is no longer on the map.
 
 ## 6.3 Select mode (`yonetici-secim.js`)
 - Pick fields on the map; see total area and crop split.
@@ -43,13 +54,13 @@
 - Manager-only map measuring tool (`yoneticiOlcumunuBagla`). CommonJS export at the end of the file lets `test/olcum.test.js` load it.
 
 ## Drivers screen (`yonetici-soforler.js`, lazy)
-- "Şoförler" button at the top right opens a full-screen list: photo, name, phone (tap to call), the owner's private note, "Bilgileri güncelle", "Kodu yenile" with confirm.
+- Menu row "Şoförler" (6.0) opens the list: photo, name, phone (tap to call), the owner's private note, "Bilgileri güncelle", "Kodu yenile" with confirm.
 - "+ Yeni ekip arkadaşı" opens a form (ad, telefon, not) → `sofor_ekle`; the new 4-digit code is shown once for the owner to pass on. "Bilgileri güncelle" opens the same form inside the card with the name locked (it is the key for jobs, locations and login) → `sofor_guncelle` (telefon, not).
 - The note (max 300 chars) is manager-only: it is returned only by `sofor_listesi` and never by driver endpoints (`sofor_profilleri`, `ayarlarim`); tests cover it. No money, ID numbers or IBAN here (hard rules 1, 2, 7): those would go to the finance module.
 - Open driver sessions stay logged in after a code renewal. Deactivating a driver is still done in the Sheet (`aktif` column).
 
 ## Machinery screen
-- "Makineler" button at the top right; see 12.2.
+- Menu row "Makineler" (6.0); see 12.2.
 
 ## Speed (tab switching)
 - Measured (2026-12-11, Munich): every Apps Script call takes ≥4 s (`durum` 4.3 s, `durum(tumu)` 5–7 s); parallel calls do not slow each other.

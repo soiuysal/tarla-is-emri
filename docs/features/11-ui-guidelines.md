@@ -27,7 +27,7 @@
 - Text `--metin` / `--metin-ikincil`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
 - Outside the theme on purpose: crop colours (`harita.js`), weather chart series (`hava.css`, `hava.js`), driver avatar colours (`sofor-giris.js`), finance pages (`finans.css`).
 - Radii: 8 px controls, 10 px cards, 20 px chips.
-- Overlay layers (z-index): map controls 450–470, bottom sheets 500/501, full-screen detail, driver login and driver settings 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
+- Overlay layers (z-index): map controls 450–470, side menu backdrop 480 and drawer 490 (`#yonetici-gorunumu` is `isolation: isolate` so Leaflet's own controls stay under it), bottom sheets 500/501, full-screen detail, driver login and driver settings 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
 
 ## 11.4 Components
 - Buttons: `.buton` + `.buton-birincil` (main), `.buton-ikincil` (cancel, neutral), `.buton-tehlike` (undo, cancel job, delete). Use these three; do not add button classes.
@@ -57,6 +57,14 @@
 - The main app has no `?mock=1`: preview with a temporary fetch stub and remove it before committing. Never point test clicks at the real API.
 - Precached file changed: bump `ONBELLEK_ADI` in `web/sw.js`.
 - Update this file and the feature doc in the same commit.
+
+## 11.8 Navigation shell
+- `web/js/kabuk.js` (driver-safe, precached) owns the ☰ button, the drawer, screen switching, hash routes and the back button. It contains no role text and does nothing until `Kabuk.baslat` is called (driver mode does not call it yet).
+- A new section is one `Kabuk.ekranEkle({kod, baslik, ikon, grup, sira, ac(kap), kapat, geri, href, gorunur, kapKullan})` call. Manager rows live only in `yonetici-menu.js` (lazy); a section that opens a separate page uses `href`.
+- `ac(kap)` may return a promise; the shell switches only after it resolves. `kap` is the section's own box inside `#kabuk-ekran`; sections with their own view (map, İşler) set `kapKullan: false`.
+- `geri()` (optional) handles the back button inside a section and returns true when it moved one step up.
+- Menu icons are inline `<symbol id="ik-…">` in `index.html` (rendered as `<use href="#ik-…">`).
+- Drawer rules: never covers the whole screen, closes on row tap / backdrop / ✕ / back, no edge swipe (clashes with the iOS back swipe), no locked or "yakında" rows, current row bold with a left bar.
 
 ## 11.7 External design skills
 - `tasteskill` (anti-slop skill, installed per machine) targets marketing sites. Borrow only: one system chosen for the subject, real consistent icons, concrete copy, calm interaction, equal edges.

@@ -45,7 +45,7 @@ const DETAY = {
 
 function kur({ liste = LISTE, detay = DETAY, post, get } = {}) {
   const ekran = oge('div');
-  const ustButon = oge('button');
+  const rozetler = []; // menudeki Makineler satirinin sayisi (Kabuk.rozetAyarla)
   const onaylar = [];
   const gonderilen = [];
   let no = 0;
@@ -54,7 +54,8 @@ function kur({ liste = LISTE, detay = DETAY, post, get } = {}) {
     URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     Image: class { set src(v) { this.naturalWidth = 4000; this.naturalHeight = 3000; setImmediate(() => this.onload()); } },
     FileReader: class { readAsDataURL(d) { this.result = 'data:' + d.type + ';base64,UERG'; setImmediate(() => this.onload()); } },
-    document: { createElement: oge, getElementById: (id) => (id === 'makineler-buton' ? ustButon : ekran) },
+    document: { createElement: oge, getElementById: () => ekran },
+    Kabuk: { rozetAyarla: (kod, sayi) => rozetler.push([kod, sayi]) },
     Arayuz: {
       onayAc: (mesaj, evet) => onaylar.push({ mesaj, evet }),
       toastGoster: () => {},
@@ -77,7 +78,8 @@ function kur({ liste = LISTE, detay = DETAY, post, get } = {}) {
   const dugme = (metin) => hepsi(ekran).find((o) => o.etiket === 'button' && hepsi(o).some((x) => x.textContent === metin));
   const alan = (etiket) => hepsi(ekran).find((o) => o.etiket === 'label' && o.textContent === etiket).children[0];
   const tikla = async (metin) => { dugme(metin).click(); await bekle(); };
-  return { ctx, ekran, ustButon, onaylar, gonderilen, metinler, dugme, alan, tikla, ac: async () => { ctx.YoneticiMakineler.ac(); await bekle(); } };
+  const sonRozet = () => (rozetler.length ? rozetler[rozetler.length - 1] : null);
+  return { ctx, ekran, sonRozet, onaylar, gonderilen, metinler, dugme, alan, tikla, ac: async () => { ctx.YoneticiMakineler.ac(); await bekle(); } };
 }
 
 test('liste gruplari ve bos durum', async () => {
@@ -291,7 +293,7 @@ test('bakim sekmesi: her satir yapilacak is; basliklar, nedeni ve rozet', async 
   await t.ac();
   ['Bakım (2)', 'Şimdi yapılmalı', 'Yakında', 'Bilgi eksik', 'Motor yağı', 'Mavi', '12 saat gecikti', 'Her 250 saatte',
     'Sigorta yenilenecek', '18 gün kaldı (2026-12-29)', 'Bu bakımı en son ne zaman yaptırdın? Gir.'].forEach((m) => assert.ok(t.metinler().includes(m), m));
-  assert.strictEqual(t.ustButon.nitelikler['data-sayi'], '2');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(t.sonRozet())), ['makineler', 2]);
   // Daha sonrakiler kapali gelir.
   assert.ok(!t.metinler().includes('Hidrolik'));
   await t.tikla('Daha sonra (1) ▸');
@@ -334,7 +336,7 @@ test('sekmeler arasi gecis secimi hatirlar; acil yoksa makine listesi acilir', a
   const sakin = kur({ liste: Object.assign({}, LISTE, { yaklasanlar: [] }) });
   await sakin.ac();
   assert.ok(sakin.metinler().includes('Traktörler'));
-  assert.ok(!('data-sayi' in sakin.ustButon.nitelikler));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(sakin.sonRozet())), ['makineler', 0]);
   await sakin.tikla('Bakım');
   assert.ok(sakin.metinler().includes('Şimdi ya da yakında yapılacak bir şey yok.'));
 });

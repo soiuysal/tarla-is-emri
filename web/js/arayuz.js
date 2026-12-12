@@ -319,16 +319,7 @@ var Arayuz = (function () {
     document.getElementById('faaliyet-ozet-detay-arkaplan').classList.remove('gizli');
   }
 
-  function sheetLinkAyarla(url) {
-    var a = document.getElementById('yonetici-sheet-link');
-    if (!a) return;
-    if (url) {
-      a.href = url;
-      a.classList.remove('gizli');
-    } else {
-      a.classList.add('gizli');
-    }
-  }
+
 
   // ---- Liste gorunumu ----
   var DURUM_ONCELIK = { 'Yapılacak': 0, 'Başlandı': 1, 'Yarım kaldı': 1, 'Tamamlandı': 2 };
@@ -739,7 +730,6 @@ var Arayuz = (function () {
     faaliyetOzetGuncelle: faaliyetOzetGuncelle,
     faaliyetOzetDetayKapat: faaliyetOzetDetayKapat,
     yoneticiOzetGuncelle: yoneticiOzetGuncelle,
-    sheetLinkAyarla: sheetLinkAyarla,
     yoneticiKartGoster: yoneticiKartGoster,
     listeyiGuncelle: listeyiGuncelle,
     kartGoster: kartGoster,

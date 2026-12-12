@@ -326,12 +326,9 @@ var YoneticiMakineler = (function () {
     return (veri.yaklasanlar || []).filter(function (x) { return x.durum === 'geldi' || x.durum === 'yaklasiyor'; }).length;
   }
 
-  // Ust cubuktaki kirmizi sayi.
+  // Yan menudeki Makineler satirinin kirmizi sayisi.
   function rozet(sayi) {
-    var buton = document.getElementById('makineler-buton');
-    if (!buton) return;
-    if (sayi) buton.setAttribute('data-sayi', sayi);
-    else buton.removeAttribute('data-sayi');
+    if (typeof Kabuk !== 'undefined' && Kabuk.rozetAyarla) Kabuk.rozetAyarla('makineler', sayi || 0);
   }
 
   function listeCiz(govde) {
