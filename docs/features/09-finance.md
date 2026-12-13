@@ -9,7 +9,7 @@
 ## 9.1 Isolation & privacy test
 - Finance data lives **only** in Supabase and never reaches the driver API, `index.html` or driver JS.
 - `finans/test/gizlilik.test.mjs` enforces:
-  1. "finans"/"supabase" do not appear in `web/sw.js`, any `web/*.html` except `finans.html`, or any `web/js/*.js`, except the manager bridges `tarla-veri.js`, `tarla-detay.js`, `yonetici-secim.js` (`YONETICI_KOPRULERI`), which must not be referenced by `index.html` or `sw.js`. New files are scanned automatically.
+  1. "finans"/"supabase" do not appear in `web/sw.js`, any `web/*.html` except `finans.html`, or any `web/js/*.js`, except the manager bridges `tarla-veri.js`, `tarla-detay.js`, `tarla-detay-urun.js`, `yonetici-secim.js`, `yonetici-menu.js` (`YONETICI_KOPRULERI`), which must not be referenced by `index.html` or `sw.js`. New files are scanned automatically.
   2. No `service_role` JWT in tracked or untracked files (`docs/` excluded).
   3. `finans/seed` tracks only its `.gitignore`.
   4. In `.gs` files `SUPABASE_SERVICE_KEY` appears only inside `getProperty(...)`.

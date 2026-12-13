@@ -4,7 +4,7 @@
 
 **Door:** `tarlalar`
 
-**Files:** `apps-script/tarlalar/Geometri.gs`, `tarlalar/TarlaKimlik.gs`, `tarlalar/TarlaKaynak.gs`, `tarlalar/EylemTarlalar.gs`, `tarlalar/EylemTarlaEkle.gs`, `tarlalar/EylemTarlaGuncelle.gs`, `tarlalar/EylemTarlaDuzenle.gs`, `isler/EylemTarlaIsleri.gs`; `web/js/tarlalar/tarla-ciz.js`, `tarlalar/tarla-veri.js`, `tarlalar/tarla-detay.js`; `web/css/tarlalar.css` (measure, draw) and `tarlalar-yonetici.css` (sections "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
+**Files:** `apps-script/tarlalar/Geometri.gs`, `tarlalar/TarlaKimlik.gs`, `tarlalar/TarlaKaynak.gs`, `tarlalar/EylemTarlalar.gs`, `tarlalar/EylemTarlaEkle.gs`, `tarlalar/EylemTarlaGuncelle.gs`, `tarlalar/EylemTarlaDuzenle.gs`, `isler/EylemTarlaIsleri.gs`; `web/js/tarlalar/tarla-ciz.js`, `tarlalar/tarla-veri.js`, `tarlalar/tarla-detay.js` (entry `TarlaDetay`, shared state `B`) with sections `tarla-detay-urun.js` (crop history/plan, tenure, cadastre), `tarla-detay-sinir.js` (map, boundary, name), `tarla-detay-kisiler.js` (contact, shareholders), `tarla-detay-isler.js` (jobs); parts load before the entry and `test/kapi-parcalari.test.js` checks every `B.x` is provided; `web/css/tarlalar.css` (measure, draw) and `tarlalar-yonetici.css` (sections "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
 
 **Depends on:** `Tarlalar` tab (2.2); Supabase tables `tarla_mahsul_gecmisi`, tarla detail and person tables (migrations 008, 012, 013, 014).
 

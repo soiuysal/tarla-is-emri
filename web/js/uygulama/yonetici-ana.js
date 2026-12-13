@@ -46,7 +46,9 @@ var YoneticiAna = (function () {
 
   function yoneticiDetayAc(tarla) {
     yoneticiKartiKapat();
-    betikYukle('js/tarlalar/tarla-veri.js').then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
+    Promise.all(['tarla-veri', 'tarla-detay-urun', 'tarla-detay-sinir', 'tarla-detay-kisiler', 'tarla-detay-isler'].map(function (ad) {
+      return betikYukle('js/tarlalar/' + ad + '.js');
+    })).then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
       TarlaDetay.ac(tarla, {
         toast: Arayuz.toastGoster,
         gecmisHtml: function (isId, cb) {

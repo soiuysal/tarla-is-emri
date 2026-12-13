@@ -20,12 +20,14 @@ test('ekim tarihi: bu sezonda bos kabul edilmez, sonraki sezonda plandir', () =>
 
 // Sonradan yuklenen betikler tarayicida calistirilinca hata vermemeli
 // (silinen bir yardimciya kalan basvuru ekrani hic actirmaz).
-for (const [dosya, ad] of [['tarlalar/tarla-detay.js', 'TarlaDetay'], ['isler/yonetici-secim.js', 'YoneticiSecim']]) {
+const TARLA_DETAY = ['tarlalar/tarla-detay-urun.js', 'tarlalar/tarla-detay-sinir.js', 'tarlalar/tarla-detay-kisiler.js',
+  'tarlalar/tarla-detay-isler.js', 'tarlalar/tarla-detay.js'];
+for (const [dosya, ad, onceki] of [['tarlalar/tarla-detay.js', 'TarlaDetay', TARLA_DETAY], ['isler/yonetici-secim.js', 'YoneticiSecim']]) {
   test(dosya + ' yuklenir', () => {
     const vm = require('node:vm');
-    const kod = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'js', dosya), 'utf8');
+    const oku = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'js', f), 'utf8');
     const baglam = vm.createContext({ Arayuz, window: {}, document: {} });
-    vm.runInContext(kod, baglam);
+    (onceki || [dosya]).forEach((f) => vm.runInContext(oku(f), baglam));
     assert.strictEqual(typeof baglam[ad], 'object');
   });
 }
