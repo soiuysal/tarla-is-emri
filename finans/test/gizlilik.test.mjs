@@ -39,6 +39,39 @@ test('yonetici koprusu dosyalar index.html ile ve service worker onbellegiyle so
   }
 });
 
+// Kapi mimarisi (docs/features/README.md "Privacy rings"): sofor paketi =
+// index.html'deki betikler. Kopruler yalniz yonetici dosyalarindan, acik
+// dosya yoluyla yuklenir; sofor paketi kopru yolunu ya da finans klasorunu anmaz.
+const SOFOR_PAKETI = ['web/index.html', 'web/sw.js',
+  ...[...oku('web/index.html').matchAll(/<script src="(js\/[^"]+)"/g)].map((m) => `web/${m[1]}`)];
+const yolSoz = (d) => d.replace('web/', '').replace(/\.js$/, ''); // js/tarlalar/tarla-veri
+
+test('sofor paketi kopru yolunu, finans klasorunu ve dinamik import anmaz', () => {
+  assert.ok(SOFOR_PAKETI.length >= 20, `yalniz ${SOFOR_PAKETI.length} sofor paketi dosyasi`);
+  for (const d of SOFOR_PAKETI) {
+    const icerik = oku(d);
+    for (const k of YONETICI_KOPRULERI) assert.ok(!icerik.includes(yolSoz(k)), `${d} kopruyu aniyor: ${k}`);
+    assert.ok(!icerik.includes('js/finans/'), `${d} finans klasorunu aniyor`);
+    assert.ok(!/\bimport\s*\(/.test(icerik), `${d} dinamik import kullaniyor`);
+  }
+});
+
+test('kopruleri yalniz sofor paketinde olmayan yonetici dosyalari yukler', () => {
+  const tumJs = readdirSync(join(KOK, 'web/js'), { recursive: true }).map((f) => `web/js/${f.split('\\').join('/')}`)
+    .filter((f) => f.endsWith('.js') && !f.startsWith('web/js/finans/'));
+  for (const k of YONETICI_KOPRULERI) {
+    const yukleyenler = tumJs.filter((f) => f !== k && oku(f).includes(yolSoz(k)));
+    assert.ok(yukleyenler.length >= 1, `${k} hicbir yerden yuklenmiyor (liste eskimis)`);
+    for (const f of yukleyenler) assert.ok(!SOFOR_PAKETI.includes(f), `${k} sofor paketindeki ${f} tarafindan yukleniyor`);
+  }
+});
+
+test('tembel yukleme yollari birlestirilerek kurulmaz (denetim yolu gorebilsin)', () => {
+  for (const d of SOFOR_DOSYALARI.concat(YONETICI_KOPRULERI).filter((f) => f.startsWith('web/js/'))) {
+    assert.ok(!/'(js|css)\/[a-z-]*\/?'\s*\+/.test(oku(d)), `${d} yukleme yolunu birlestirerek kuruyor`);
+  }
+});
+
 // Depodaki dosyalar: izlenenler + izlenmeyen ama ignore edilmeyenler (node_modules, .superpowers zaten ignore)
 function depoDosyalari() {
   const cikti = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: KOK, encoding: 'utf8' });

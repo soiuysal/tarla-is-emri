@@ -11,7 +11,7 @@
 - Same-origin files are fetched with `cache: 'no-cache'` (and precached with `reload`): GitHub Pages sends `max-age=600`, which for 10 min after a deploy mixed a new `index.html` with old scripts (2026-12-09: profile button missing). External files (map tiles) keep normal caching. Leaflet 1.9.4 is self-hosted in `web/vendor/leaflet/` and precached: a render-blocking stylesheet from unpkg left the page white on a slow mobile connection (2026-12-10). `test/sw.test.js`.
 - `ONBELLEK_DOSYALARI` precaches driver files only (no manager or finance files).
 - Skips `script.google.com` and any request with an `authorization` or `apikey` header.
-- Registered at root scope, which causes the finance cache gap in 9.7.
+- Registered at root scope: it also caches the finance page and code (no data) on the device that opens it, see 9.7. The credential and API skips are pinned by `test/sw.test.js`.
 
 ## 8.2 Local cache
 - Last successful `tarlalar` and `durum` responses are stored in localStorage (`Depo`, wrapped in try/catch).

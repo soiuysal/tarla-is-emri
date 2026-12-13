@@ -46,9 +46,10 @@ var YoneticiAna = (function () {
 
   function yoneticiDetayAc(tarla) {
     yoneticiKartiKapat();
-    Promise.all(['tarla-veri', 'tarla-detay-urun', 'tarla-detay-sinir', 'tarla-detay-kisiler', 'tarla-detay-isler'].map(function (ad) {
-      return betikYukle('js/tarlalar/' + ad + '.js');
-    })).then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
+    Promise.all([
+      'js/tarlalar/tarla-veri.js', 'js/tarlalar/tarla-detay-urun.js', 'js/tarlalar/tarla-detay-sinir.js',
+      'js/tarlalar/tarla-detay-kisiler.js', 'js/tarlalar/tarla-detay-isler.js'
+    ].map(betikYukle)).then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
       TarlaDetay.ac(tarla, {
         toast: Arayuz.toastGoster,
         gecmisHtml: function (isId, cb) {
@@ -278,14 +279,14 @@ var YoneticiAna = (function () {
     document.getElementById('yonetici-faaliyetler').classList.add('gizli');
   }
 
-  // Isler ekranini kurar ve ilk veriyi ceker; bir kez calisir. Sunucu yaniti
-  // yavas oldugundan (~5 sn) tarlalar gelir gelmez arka planda baslatilir,
-  // boylece sekmeye dokunulunca liste hazirdir (docs/features/06 "Hiz").
+  // Isler ekranini kurar ve ilk veriyi ceker (bir kez). Sunucu yavas (~5 sn): tarlalar
+  // gelir gelmez arka planda baslar, sekmeye dokununca liste hazirdir (06 "Hiz").
   function faaliyetKur() {
     if (hal.faaliyetKurulum) return hal.faaliyetKurulum;
-    hal.faaliyetKurulum = Promise.all(['arsiv-yardimci', 'yonetici-faaliyet-suzgec', 'yonetici-faaliyet-harita', 'yonetici-faaliyet-liste'].map(function (ad) {
-      return betikYukle('js/isler/' + ad + '.js');
-    })).then(function () { return betikYukle('js/isler/yonetici-faaliyet.js'); }).then(function () {
+    hal.faaliyetKurulum = Promise.all([
+      'js/isler/arsiv-yardimci.js', 'js/isler/yonetici-faaliyet-suzgec.js',
+      'js/isler/yonetici-faaliyet-harita.js', 'js/isler/yonetici-faaliyet-liste.js'
+    ].map(betikYukle)).then(function () { return betikYukle('js/isler/yonetici-faaliyet.js'); }).then(function () {
       hal.faaliyet = YoneticiFaaliyet.baglan({
         kap: document.getElementById('yonetici-faaliyetler'),
         tarla: function (id) { return hal.tarlalarMap[id]; },
@@ -332,9 +333,10 @@ var YoneticiAna = (function () {
         },
         makineler: {
           ac: function (kap) {
-            return Promise.all(['makine-yardimci', 'yonetici-makine-liste', 'yonetici-makine-detay', 'yonetici-makine-bakim'].map(function (ad) {
-              return betikYukle('js/makineler/' + ad + '.js');
-            })).then(function () { return betikYukle('js/makineler/yonetici-makineler.js'); })
+            return Promise.all([
+              'js/makineler/makine-yardimci.js', 'js/makineler/yonetici-makine-liste.js',
+              'js/makineler/yonetici-makine-detay.js', 'js/makineler/yonetici-makine-bakim.js'
+            ].map(betikYukle)).then(function () { return betikYukle('js/makineler/yonetici-makineler.js'); })
               .then(function () { YoneticiMakineler.ac(kap); });
           },
           geri: function () { return typeof YoneticiMakineler !== 'undefined' && YoneticiMakineler.geri(); }

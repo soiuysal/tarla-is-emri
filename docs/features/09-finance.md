@@ -13,6 +13,8 @@
   2. No `service_role` JWT in tracked or untracked files (`docs/` excluded).
   3. `finans/seed` tracks only its `.gitignore`.
   4. In `.gs` files `SUPABASE_SERVICE_KEY` appears only inside `getProperty(...)`.
+  5. The driver bundle (scripts in `index.html`, `sw.js`) never names a bridge path, `js/finans/` or a dynamic `import(`; bridges are loaded only by files outside the driver bundle; lazy load paths are literal, never concatenated (door "Privacy rings", `docs/features/README.md`).
+- `test/sw.test.js` pins the service worker rule: requests with an `authorization` or `apikey` header (all database calls) and `script.google.com` are never intercepted or cached.
 - `tarlalar.mahsul` is derived from `tarla_mahsul_gecmisi` by a trigger (migration 015, see 3.5); do not write it directly.
 
 ## 9.2 Schema & RLS
@@ -37,9 +39,9 @@
 - `cd finans && npm test`: PGlite applies `auth_stub.sql` + all migrations in order (`yardimci.mjs`), plus purchase-draft, formatting, rent/loan/sales calculations, UI consistency and the privacy scan.
 - The page opens with fake data only on `localhost` + `?mock=1` (`veri-mock.js`).
 
-## 9.7 Known security gap (accepted 2026-12-06)
-- Root-scoped `web/sw.js` also caches Supabase GET responses of `finans.html` unencrypted in Cache Storage on the manager's device; they can be served offline without a session.
-- Accepted as low risk for now (no real data yet). Fix options: skip cross-origin and `/finans` in `sw.js` (preferred), give finance its own SW under `web/finans/`, or a separate repo. Close it when the restricted employee screen / security setup is built.
+## 9.7 Cache exposure (updated 2026-12-13)
+- Closed 2026-12-08: database answers carry `apikey`/`authorization`, so `web/sw.js` never caches them (pinned by `test/sw.test.js`).
+- Remaining, accepted: the root-scoped service worker still caches the finance page, its code and the CDN library (no data, no secret; the anon key is public by design) on the device that opens `finans.html`, i.e. the manager's. A driver phone only gets them if someone opens the finance page on it. Stronger options if ever needed: a pass-through service worker of its own for the finance page (needs the page under its own folder and the Supabase redirect URL changed by the owner), or a separate site.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

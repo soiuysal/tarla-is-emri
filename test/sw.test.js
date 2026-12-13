@@ -13,7 +13,8 @@ function kur() {
   const dinleyiciler = {};
   const istekler = [];
   let eklenen = [];
-  const onbellek = { addAll: (liste) => { eklenen = liste; return Promise.resolve(); }, put: () => {} };
+  const yazilan = [];
+  const onbellek = { addAll: (liste) => { eklenen = liste; return Promise.resolve(); }, put: (istek) => { yazilan.push(istek.url); } };
   const ctx = vm.createContext({
     console,
     self: {
@@ -38,10 +39,13 @@ function kur() {
       dinleyiciler.install({ waitUntil: (p) => { bekle = p; } });
       await bekle;
     },
-    getir: async (url) => {
+    yazilan,
+    getir: async (url, basliklar = []) => {
       let yanit;
-      dinleyiciler.fetch({ request: { url, method: 'GET', headers: { has: () => false } }, respondWith: (p) => { yanit = p; } });
+      dinleyiciler.fetch({ request: { url, method: 'GET', headers: { has: (ad) => basliklar.includes(ad) } }, respondWith: (p) => { yanit = p; } });
       await yanit;
+      await new Promise((r) => setImmediate(r));
+      return yanit !== undefined;
     }
   };
 }
@@ -64,4 +68,27 @@ test('yeni surum kurulurken dosyalar tarayici onbelleginden alinmaz', async () =
   await o.kurulum();
   assert.ok(o.eklenen().length > 10);
   assert.ok(o.eklenen().every((i) => i.cache === 'reload'));
+});
+
+// Gizlilik (docs/features/09-finance.md 9.1, 9.7): kimlik baslikli istekler
+// (yonetici veritabani) ve sunucu API'si cihaz onbellegine hic yazilmaz.
+test('kimlik baslikli istekler onbellege yazilmaz ve araya girilmez', async () => {
+  for (const baslik of ['authorization', 'apikey']) {
+    const o = kur();
+    const araya = await o.getir('https://ornek.supabase.co/rest/v1/tablo?select=*', [baslik]);
+    assert.strictEqual(araya, false, baslik);
+    assert.deepStrictEqual(o.yazilan, [], baslik);
+  }
+});
+
+test('sunucu API istekleri onbellege yazilmaz', async () => {
+  const o = kur();
+  assert.strictEqual(await o.getir('https://script.google.com/macros/s/X/exec?action=durum'), false);
+  assert.deepStrictEqual(o.yazilan, []);
+});
+
+test('basliksiz dis kaynak (harita karosu) cevrimdisi icin onbellege yazilir', async () => {
+  const o = kur();
+  await o.getir('https://tile.openstreetmap.org/1/1/1.png');
+  assert.deepStrictEqual(o.yazilan, ['https://tile.openstreetmap.org/1/1/1.png']);
 });

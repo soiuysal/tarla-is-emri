@@ -50,7 +50,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 - Manager writes not queued offline (6, 8).
 - Very large pastes into `Is_Emirleri` may hit the 30 s `onEdit` limit, unmeasured (4).
 - Manager-only `tarla-ciz.js`/`olcum.js` are downloaded by drivers (6).
-- Finance responses cached by root SW (9.7, accepted).
+- Finance page and code (no data) cached by the root SW on the device that opens it (9.7, accepted); database answers are never cached since 2026-12-08.
 - Windy embed licence holds only for a non-commercial web page; re-check before packaging or commercialising (10).
 - Duplicated helpers: `esc` ×7, UUID ×4, haversine ×2, `bugunStr` ×3, `sayi` ×2 with different behaviour.
 - UI consistency: parallel button classes, weather/crop emoji, low filter chips, finance pages and app icons not yet themed, no mock mode (11).

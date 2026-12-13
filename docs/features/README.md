@@ -20,6 +20,7 @@ Every feature is a door: one place to enter, everything for that feature behind 
 - Files: target ≤300 lines, hard limit 400 (`test/boyut.test.js`). Split by screen or by job, not by size alone.
 - Business rules live in the backend; the frontend shows and collects. The backend works with no frontend at all.
 - Manager-only code and styles load on demand (`Uygulama.betikYukle` / `stilYukle`), never in `web/index.html` or the `web/sw.js` list.
+- Privacy rings (hard rules 1 and 7): (1) driver bundle = scripts in `web/index.html` + the `web/sw.js` list, never money, finance or manager-only code; (2) manager-only lazy files, loaded with literal paths (no string concatenation) from manager code only; (3) the `finans` door (`web/finans.html`, `web/js/finans/`), the only place that talks to the finance database, reached from ring 2 only through the bridges in `YONETICI_KOPRULERI`. Guards: `finans/test/gizlilik.test.mjs`, `test/paket-butunlugu.test.js`, `test/sw.test.js` (requests with credentials are never cached).
 - A door uses another door only through its global (`Api`, `Arayuz`, …) or its public backend functions; private helpers (`_` suffix) of `platform` and `veri` are shared, other doors' are not.
 
 ## Template
