@@ -25,7 +25,9 @@ function aynaKontrol() {
     }
   });
   var nabiz = supabaseServisRpc_('ayna_nabiz', { p_ciftlik_kod: CIFTLIK_KODU, p_kirli: aynaKirliSekmeler_() });
-  return { ok: !!(nabiz && nabiz.ok === true) };
+  var tamam = !!(nabiz && nabiz.ok === true);
+  if (tamam && !aynaKirliSekmeler_().length) o.deleteProperty('ayna_ag_hatasi_ms'); // devre kapanir
+  return { ok: tamam };
 }
 
 // Deger esitligi: anahtar sirasindan bagimsiz.

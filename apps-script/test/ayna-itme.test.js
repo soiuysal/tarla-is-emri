@@ -188,3 +188,48 @@ test('servis anahtari hicbir gunluge girmez', () => {
   const hepsi = JSON.stringify(o.sayfalar.Senkron_Durumu.d) + JSON.stringify(o.ozellik).replace(ANAHTAR, '');
   assert.ok(!hepsi.includes(ANAHTAR));
 });
+
+test('ilk basarisizlik cagriyi durdurur, kalanlar fetch edilmeden kirli', () => {
+  const o = kur();
+  o.sunucu.kod = 500;
+  const r = o.g.aynaIt_(['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  assert.strictEqual(r.ok, false);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r.basarisiz)), ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  assert.strictEqual(yazilar(o, 'ayna_yaz').length, 1);
+  ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'].forEach((s) => assert.strictEqual(o.ozellik['ayna_kirli_' + s], '1'));
+});
+
+test('devre: basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz kirli isaretler', () => {
+  const o = kur();
+  o.sunucu.kod = 500;
+  o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'd1' }, S);
+  assert.ok(o.ozellik.ayna_ag_hatasi_ms);
+  o.sunucu.kod = 200;
+  o.cagrilar.length = 0;
+  const sonuc = o.g.yaziEylemi_('basla', { is_id: 'IE-0001', istemci_islem_id: 'd2' }, S);
+  assert.strictEqual(sonuc.ok, true);
+  assert.strictEqual(o.cagrilar.length, 0);
+  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  // 5 dakika sonra yeniden denenir
+  o.ozellik.ayna_ag_hatasi_ms = String(Date.now() - 6 * 60000);
+  o.g.yaziEylemi_('yarim', { is_id: 'IE-0001', istemci_islem_id: 'd3' }, S);
+  assert.ok(yazilar(o, 'ayna_yaz').length > 0);
+});
+
+test('aynaKontrol devreyi yok sayar ve basariyla temizler', () => {
+  const o = kur();
+  o.ozellik.ayna_ag_hatasi_ms = String(Date.now());
+  o.ozellik.ayna_kirli_Is_Emirleri = '1';
+  o.g.aynaKontrol();
+  assert.ok(yazilar(o, 'ayna_yaz').some((c) => c.govde.p_sekme === 'Is_Emirleri'));
+  assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
+  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, undefined);
+});
+
+test('ayar_telefon hicbir sey itmez', () => {
+  const o = kur();
+  o.g.aynaEylemSonrasi_('ayar_telefon', { ok: true });
+  o.g.aynaEylemSonrasi_('ayar_foto', { ok: true });
+  o.g.aynaEylemSonrasi_('ayar_kod', { ok: true });
+  assert.strictEqual(o.cagrilar.length, 0);
+});

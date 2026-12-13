@@ -17,6 +17,7 @@
 - Hand edit: installable trigger `aynaDuzenlendi` pushes the edited tab (plus dependants, `AYNA_DUZENLEME_SEKMELERI`). Edits made by script do not fire it; the 5-minute check covers them.
 - Every 5 minutes: `aynaKontrol` hashes each tab payload (MD5) against Script Property `ayna_ozet_<tab>`, pushes changed or dirty tabs, pushes `Saat_Sorulari` when the Istanbul date changed, then always calls `ayna_nabiz` with the remaining dirty tabs. If this trigger stops, the copy goes stale and devices fall back to Apps Script.
 - Each push sends the whole tab with `p_okuma_ms` taken just before reading; an older snapshot arriving late is ignored by the database (`eski`).
+- Failure stops the call at the first failed tab (that tab and the rest are marked dirty without fetching) and stores `ayna_ag_hatasi_ms`. For 5 minutes `aynaEylemSonrasi_` makes no fetch and only marks its tabs dirty (circuit breaker); `aynaKontrol` ignores the breaker, heals, and clears it after a fully successful run.
 - Failure sets Script Property `ayna_kirli_<tab>` = 1; success clears it. `Soforler` is preceded by `kisiKimligiGarantile_` (takes the lock itself; never call it while holding it).
 
 ## 13.3 Drift detection and repair
@@ -26,5 +27,6 @@
 - Menu "Kopya": "Kopyayı kur" (`kopyayiKur`: installs the three triggers once, fills person ids, pushes everything) and "Kopyayı baştan kur" (`kopyayiBastanKur`: clears dirty flags, pushes everything).
 
 ## Known issues
+- The write-time push is synchronous inside the driver's request (one slow fetch at most per 5 minutes thanks to the breaker). `Konumlar` is pushed whole on every location ping.
 - The nightly compare is exact: if the database ever stores extra keys in `veri`, every row shows as different until the push format is aligned.
 - `Soforler` drift is not detected nightly.

@@ -2,6 +2,7 @@
 // yazmanin yanitini asla degistirmez; basarisiz sekme "kirli" isaretlenir ve
 // 5 dakikalik denetci yeniden dener.
 var CIFTLIK_KODU = 'pilot';
+var AYNA_DEVRE_MS = 5 * 60000; // basarisiz itmeden sonra yazma yolu bu sure Supabase'e gitmez
 
 var AYNA_IS_SEKMELERI = ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'];
 var AYNA_MAKINE_SEKMELERI = ['Makineler', 'Is_Makineleri', 'Saat_Sorulari'];
@@ -16,7 +17,7 @@ var AYNA_EYLEM_SEKMELERI = {
   makine_kaydet: AYNA_MAKINE_SEKMELERI, servis_kaydet: AYNA_MAKINE_SEKMELERI,
   bakim_plani_kaydet: AYNA_MAKINE_SEKMELERI, bakim_kaydi_ekle: AYNA_MAKINE_SEKMELERI,
   bakim_kaydi_gecersiz: AYNA_MAKINE_SEKMELERI,
-  ayar_telefon: ['Soforler'], ayar_foto: ['Soforler'], ayar_kod: ['Soforler'],
+  // ayar_telefon / ayar_foto / ayar_kod yok: kopyalanan Soforler sutunlarini (ad, aktif, kisi_id) degistirmezler.
   sofor_kod_yenile: ['Soforler'], sofor_ekle: ['Soforler'], sofor_guncelle: ['Soforler']
 };
 
@@ -59,19 +60,26 @@ function aynaGonder_(sekme, okunan) {
     return true;
   }
   o.setProperty('ayna_kirli_' + sekme, '1');
+  o.setProperty('ayna_ag_hatasi_ms', String(Date.now()));
   return false;
 }
 
+// Ilk basarisizlikta durur: o sekme ve kalanlar kirli isaretlenir, ag cagrisi yapilmaz.
 function aynaIt_(sekmeler) {
   var basarisiz = [];
-  sekmeler.forEach(function (sekme) {
+  var o = PropertiesService.getScriptProperties();
+  for (var i = 0; i < sekmeler.length; i++) {
     var tamam = false;
-    try { tamam = aynaGonder_(sekme, aynaOkuSekme_(sekme)); } catch (e) { tamam = false; }
+    try { tamam = aynaGonder_(sekmeler[i], aynaOkuSekme_(sekmeler[i])); } catch (e) { tamam = false; }
     if (!tamam) {
-      basarisiz.push(sekme);
-      try { PropertiesService.getScriptProperties().setProperty('ayna_kirli_' + sekme, '1'); } catch (e2) { /* yut */ }
+      basarisiz = sekmeler.slice(i);
+      try {
+        basarisiz.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); });
+        o.setProperty('ayna_ag_hatasi_ms', String(Date.now()));
+      } catch (e2) { /* yut */ }
+      break;
     }
-  });
+  }
   return { ok: basarisiz.length === 0, basarisiz: basarisiz };
 }
 
@@ -81,7 +89,14 @@ function aynaEylemSonrasi_(eylem, sonuc) {
     if (!sonuc || sonuc.ok !== true || sonuc.tekrar) return;
     if (!Object.prototype.hasOwnProperty.call(AYNA_EYLEM_SEKMELERI, eylem)) return;
     if (!supabaseAyarliMi_()) return;
-    aynaIt_(AYNA_EYLEM_SEKMELERI[eylem]);
+    var sekmeler = AYNA_EYLEM_SEKMELERI[eylem];
+    var o = PropertiesService.getScriptProperties();
+    var hata = Number(o.getProperty('ayna_ag_hatasi_ms')) || 0;
+    if (hata && Date.now() - hata < AYNA_DEVRE_MS) { // devre acik: ag yok, 5 dk'lik denetci onarir
+      sekmeler.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); });
+      return;
+    }
+    aynaIt_(sekmeler);
   } catch (e) { /* kopya yazmayi bozmaz */ }
 }
 
