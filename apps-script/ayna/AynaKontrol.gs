@@ -1,0 +1,136 @@
+// Kopya denetimi: 5 dakikalik denetci, gece karsilastirmasi, kurulum menusu (13-copy.md).
+var AYNA_TETIKLEYICILERI = ['aynaDuzenlendi', 'aynaKontrol', 'aynaGeceKarsilastir'];
+
+function aynaKirliSekmeler_() {
+  var o = PropertiesService.getScriptProperties();
+  return aynaTumSekmeler_().filter(function (s) { return o.getProperty('ayna_kirli_' + s) === '1'; });
+}
+
+function aynaKontrol() {
+  if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
+  var o = PropertiesService.getScriptProperties();
+  var bugun = aynaIstanbulGunu_();
+  var gunDegisti = o.getProperty('ayna_saat_gun') !== bugun;
+  aynaTumSekmeler_().forEach(function (sekme) {
+    try {
+      var okunan = aynaOkuSekme_(sekme);
+      var kirli = o.getProperty('ayna_kirli_' + sekme) === '1';
+      var degisti = aynaOzetYap_(okunan.satirlar) !== o.getProperty('ayna_ozet_' + sekme);
+      var gunlukSaat = sekme === 'Saat_Sorulari' && gunDegisti;
+      if (kirli || degisti || gunlukSaat) {
+        aynaGonder_(sekme, okunan);
+      }
+    } catch (e) {
+      o.setProperty('ayna_kirli_' + sekme, '1');
+    }
+  });
+  var nabiz = supabaseServisRpc_('ayna_nabiz', { p_ciftlik_kod: CIFTLIK_KODU, p_kirli: aynaKirliSekmeler_() });
+  return { ok: !!(nabiz && nabiz.ok === true) };
+}
+
+// Deger esitligi: anahtar sirasindan bagimsiz.
+function aynaKanonik_(x) {
+  if (Array.isArray(x)) return '[' + x.map(aynaKanonik_).join(',') + ']';
+  if (x && typeof x === 'object') {
+    return '{' + Object.keys(x).sort().map(function (k) { return JSON.stringify(k) + ':' + aynaKanonik_(x[k]); }).join(',') + '}';
+  }
+  return JSON.stringify(x === undefined ? null : x);
+}
+
+// Bir sekmenin yuku ile kopyadaki satirlari anahtar bazinda karsilastirir.
+function aynaFarklari_(yuk, kopya) {
+  var harita = {}, farkli = [];
+  kopya.forEach(function (s) { harita[s.anahtar] = aynaKanonik_(s.veri); });
+  var gorulen = {};
+  yuk.forEach(function (s) {
+    gorulen[s.anahtar] = true;
+    if (harita[s.anahtar] !== aynaKanonik_(s.veri)) farkli.push(s.anahtar);
+  });
+  Object.keys(harita).forEach(function (k) { if (!gorulen[k]) farkli.push(k); });
+  return farkli;
+}
+
+function aynaDurumSatiri_(sekme, sonuc, fark, ornek) {
+  var sheet = sablonSheetGetir_(SEKME.SENKRON_DURUMU);
+  if (sheet.getLastRow() === 0) sheet.appendRow(BASLIKLAR.Senkron_Durumu);
+  sheet.appendRow([Utilities.formatDate(new Date(), 'Europe/Istanbul', "yyyy-MM-dd'T'HH:mm:ss"), sekme, sonuc, fark, ornek || '']);
+}
+
+// Gece 03:30: kopya Sheet ile ayni mi? Fark varsa o sekme bastan itilir, yoneticiye tek e-posta (yalniz sayilar).
+// Soforler karsilastirilmaz: kisiler isletme.kisiler'de durur, ayna tablosu yoktur (ayna_oku reddeder).
+function aynaGeceKarsilastir() {
+  if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
+  var toplam = 0, farkliSekmeler = [];
+  aynaTumSekmeler_().forEach(function (sekme) {
+    if (sekme === 'Soforler') return;
+    try {
+      var okunan = aynaOkuSekme_(sekme);
+      var kopya = supabaseServisRpc_('ayna_oku', { p_ciftlik_kod: CIFTLIK_KODU, p_sekme: sekme });
+      if (!Array.isArray(kopya)) { aynaDurumSatiri_(sekme, 'hata', 0, ''); return; }
+      var farklar = aynaFarklari_(okunan.satirlar, kopya);
+      if (!farklar.length) { aynaDurumSatiri_(sekme, 'tamam', 0, ''); return; }
+      toplam += farklar.length;
+      farkliSekmeler.push(sekme);
+      aynaDurumSatiri_(sekme, 'fark', farklar.length, farklar[0]);
+      aynaIt_([sekme]);
+    } catch (e) {
+      try { aynaDurumSatiri_(sekme, 'hata', 0, ''); } catch (e2) { /* yut */ }
+    }
+  });
+  var ozet = supabaseServisRpc_('golge_ozet', { p_ciftlik_kod: CIFTLIK_KODU });
+  if (ozet && ozet.ok === true) aynaDurumSatiri_('golge_farklari', 'son_24_saat', ozet.son_24_saat, '');
+  if (toplam > 0) {
+    var eposta = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR)).yonetici_eposta;
+    if (eposta) {
+      MailApp.sendEmail(eposta, 'Kopya farkı bulundu ve onarıldı',
+        'Gece karşılaştırmasında ' + toplam + ' satır farkı bulundu (' + farkliSekmeler.join(', ') +
+        ') ve ilgili sekmeler yeniden gönderildi. Ayrıntı: Senkron_Durumu sekmesi.');
+    }
+  }
+  return { ok: true, fark: toplam };
+}
+
+// Her tetikleyici bir kez: once eskileri silinir.
+function aynaTetikleyicileriKur_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (AYNA_TETIKLEYICILERI.indexOf(t.getHandlerFunction()) > -1) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('aynaDuzenlendi').forSpreadsheet(SpreadsheetApp.getActiveSpreadsheet()).onEdit().create();
+  ScriptApp.newTrigger('aynaKontrol').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('aynaGeceKarsilastir').timeBased().inTimezone('Europe/Istanbul').atHour(3).nearMinute(30).everyDays(1).create();
+}
+
+function aynaTumunuIt_() {
+  var o = PropertiesService.getScriptProperties();
+  aynaTumSekmeler_().forEach(function (s) { o.deleteProperty('ayna_kirli_' + s); });
+  return aynaIt_(aynaTumSekmeler_());
+}
+
+function aynaBildir_(sonuc) {
+  SpreadsheetApp.getActiveSpreadsheet().toast(sonuc.ok ? 'Kopya gönderildi.' :
+    'Bazı sekmeler gönderilemedi (' + sonuc.basarisiz.join(', ') + '); 5 dakikada bir yeniden denenir.');
+}
+
+function aynaAyarKontrol_() {
+  if (supabaseAyarliMi_()) return true;
+  SpreadsheetApp.getActiveSpreadsheet().toast('Önce Script Properties içine Supabase adresi ve servis anahtarı girilmeli.');
+  return false;
+}
+
+// Menu: tetikleyicileri kurar, kisi kimliklerini yazar, her sekmeyi gonderir.
+function kopyayiKur() {
+  if (!aynaAyarKontrol_()) return { ok: false, hata: 'ayar_eksik' };
+  aynaTetikleyicileriKur_();
+  kisiKimligiGarantile_();
+  var sonuc = aynaTumunuIt_();
+  aynaBildir_(sonuc);
+  return sonuc;
+}
+
+// Menu: tetikleyicilere dokunmadan her sekmeyi bastan gonderir.
+function kopyayiBastanKur() {
+  if (!aynaAyarKontrol_()) return { ok: false, hata: 'ayar_eksik' };
+  var sonuc = aynaTumunuIt_();
+  aynaBildir_(sonuc);
+  return sonuc;
+}

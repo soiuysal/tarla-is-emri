@@ -27,6 +27,7 @@ function yaziEylemi_(eylem, params, kimlik) {
   }
   var onbellek = {};
   havaIsleri.forEach(function (isId) { tamamlamaHavasiKaydet_(isId, onbellek); });
+  aynaEylemSonrasi_(eylem, sonuc); // Supabase kopyasi; yanita dokunmaz, hatayi yutar
   return sonuc;
 }
 
