@@ -50,6 +50,7 @@ create table isletme.ayna_durumu (
   sekme text not null,
   son_itme timestamptz,
   satir_sayisi int,
+  son_okuma_ms bigint,
   kirli boolean not null default false,
   primary key (ciftlik_id, sekme)
 );
@@ -101,12 +102,14 @@ create or replace function isletme.kopya_guncel(p_ciftlik uuid) returns boolean
   $$;
 
 -- Sekmenin tum satirlarini degistirir. Donus {ok, satir_sayisi, degisti}. Soforler ayna degil, kisi + uyelik yazar.
-create or replace function api.ayna_yaz(p_ciftlik_kod text, p_sekme text, p_satirlar jsonb) returns jsonb
+-- p_okuma_ms: Apps Script'in sekmeyi okudugu an (ms); saklanandan eskiyse hicbir sey yazilmaz ({eski:true}).
+create or replace function api.ayna_yaz(p_ciftlik_kod text, p_sekme text, p_satirlar jsonb,
+                                        p_okuma_ms bigint default null) returns jsonb
   language plpgsql security definer set search_path = isletme, api, pg_temp
   as $$
   declare
     v_c uuid; v_tablo text; v_kapi text; v_sayi int;
-    v_degisti boolean := false; v_n int; v_anahtarlar text[];
+    v_degisti boolean := false; v_n int; v_anahtarlar text[]; v_son bigint; v_say int;
   begin
     select ciftlik_id into v_c from isletme.ciftlikler where kod = p_ciftlik_kod;
     if v_c is null then return jsonb_build_object('ok', false, 'hata', 'ciftlik_yok'); end if;
@@ -118,6 +121,15 @@ create or replace function api.ayna_yaz(p_ciftlik_kod text, p_sekme text, p_sati
       ('Ayarlar', 'ayna_ayarlar', 'ayarlar'), ('Soforler', null, 'ekip')
     ) as t (sekme, tablo, kapi) where t.sekme = p_sekme;
     if v_kapi is null then return jsonb_build_object('ok', false, 'hata', 'bilinmeyen_sekme'); end if;
+    -- Ayni ciftlik+sekme itmeleri sirayla islenir (cakisan itme ve kilitlenme olmasin).
+    perform pg_advisory_xact_lock(hashtext(v_c::text || p_sekme));
+    if p_okuma_ms is not null then
+      select d.son_okuma_ms, d.satir_sayisi into v_son, v_say
+        from isletme.ayna_durumu d where d.ciftlik_id = v_c and d.sekme = p_sekme;
+      if v_son is not null and p_okuma_ms < v_son then
+        return jsonb_build_object('ok', true, 'satir_sayisi', coalesce(v_say, 0), 'degisti', false, 'eski', true);
+      end if;
+    end if;
     if p_satirlar is null or jsonb_typeof(p_satirlar) <> 'array'
        or exists (select 1 from jsonb_array_elements(p_satirlar) e
                    where jsonb_typeof(e) <> 'object' or jsonb_typeof(e -> 'anahtar') is distinct from 'string'
@@ -164,9 +176,10 @@ create or replace function api.ayna_yaz(p_ciftlik_kod text, p_sekme text, p_sati
       v_degisti := v_degisti or v_n > 0;
     end if;
 
-    insert into isletme.ayna_durumu (ciftlik_id, sekme, son_itme, satir_sayisi, kirli)
-      values (v_c, p_sekme, now(), v_sayi, false)
-      on conflict (ciftlik_id, sekme) do update set son_itme = now(), satir_sayisi = v_sayi, kirli = false;
+    insert into isletme.ayna_durumu (ciftlik_id, sekme, son_itme, satir_sayisi, son_okuma_ms, kirli)
+      values (v_c, p_sekme, now(), v_sayi, p_okuma_ms, false)
+      on conflict (ciftlik_id, sekme) do update set son_itme = now(), satir_sayisi = v_sayi,
+        son_okuma_ms = coalesce(p_okuma_ms, isletme.ayna_durumu.son_okuma_ms), kirli = false;
     if v_degisti then
       insert into isletme.degisiklikler (ciftlik_id, kapi, no) values (v_c, v_kapi, 1)
         on conflict (ciftlik_id, kapi) do update set no = isletme.degisiklikler.no + 1;
@@ -247,7 +260,7 @@ create or replace function api.kisi_auth(p_ciftlik_kod text, p_kisi_id uuid, p_a
 revoke all on all functions in schema isletme from public, anon, authenticated;
 revoke all on all functions in schema api from public, anon, authenticated;
 grant usage on schema api, isletme to service_role;
-grant execute on function api.ayna_yaz(text, text, jsonb), api.ayna_nabiz(text, text[]), api.ayna_oku(text, text),
+grant execute on function api.ayna_yaz(text, text, jsonb, bigint), api.ayna_nabiz(text, text[]), api.ayna_oku(text, text),
   api.kisi_auth(text, uuid, uuid, text, text) to service_role;
 grant execute on function isletme.kopya_guncel(uuid) to authenticated;
 grant execute on function isletme.izin_kapsami(uuid, text, text), isletme.aktif_ciftlik(uuid) to authenticated;

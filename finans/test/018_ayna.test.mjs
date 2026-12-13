@@ -162,3 +162,22 @@ test('RLS: okuma izne bagli, sheet_url yalniz yetkide, yazma yok', async () => {
   await assert.rejects(kullaniciOlarak(db, SOFOR_AUTH, (d) => sor(d, 'select * from isletme.nabiz')), /permission denied/);
   await assert.rejects(kullaniciOlarak(db, null, (d) => sor(d, 'select * from isletme.ayna_tarlalar')), /permission denied/);
 });
+
+const yazMs = (sekme, satirlar, ms) =>
+  servis(async (d) => (await sor(d, 'select api.ayna_yaz($1, $2, $3::jsonb, $4) as r', ['pilot', sekme, JSON.stringify(satirlar), ms]))[0].r);
+
+test('eski goruntu yoksayilir', async () => {
+  await yazMs('Girdiler', [{ anahtar: 'Gubre', veri: { girdi_adi: 'Gubre', birim: 'kg', sira: 0 } }], 2000);
+  const n = await no('isler');
+  const r = await yazMs('Girdiler', [{ anahtar: 'Tohum', veri: { girdi_adi: 'Tohum', birim: 'kg', sira: 0 } }], 1000);
+  assert.deepEqual(r, { ok: true, satir_sayisi: 1, degisti: false, eski: true });
+  assert.deepEqual((await sor(db, 'select anahtar from isletme.ayna_girdiler')).map((x) => x.anahtar), ['Gubre']);
+  assert.equal(await no('isler'), n);
+});
+
+test('yeni goruntu uygulanir', async () => {
+  await yazMs('Makineler', [{ anahtar: 'M1', veri: { makine_id: 'M1', sira: 0 } }], 1000);
+  const r = await yazMs('Makineler', [{ anahtar: 'M2', veri: { makine_id: 'M2', sira: 0 } }], 2000);
+  assert.deepEqual(r, { ok: true, satir_sayisi: 1, degisti: true });
+  assert.deepEqual((await sor(db, 'select anahtar from isletme.ayna_makineler')).map((x) => x.anahtar), ['M2']);
+});
