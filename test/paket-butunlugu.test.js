@@ -94,6 +94,31 @@ test('yonetici-ana ve yonetici-arayuz sofor paketinde ve sw listesinde yok', () 
   assert.ok(!onbellekListesi().some((a) => a.includes('yonetici')));
 });
 
+// Tembel yonetici dosyalari, yukleyicilerdeki acik yollardan toplanir (yollar
+// birlestirilmez: finans/test/gizlilik.test.mjs). Ada bakilmaz: tarla-detay-kisiler
+// gibi "yonetici" gecmeyen dosyalar da sahip/kira gosterir (kural 1).
+const TEMBEL_YUKLEYICILER = ['js/uygulama/baslat.js', 'js/uygulama/yonetici-ana.js'];
+const IKI_TARAFLI = ['js/makineler/makine-yardimci.js']; // bilerek sofor paketinde, yoneticide de yuklenir
+function tembelDosyalar() {
+  const yollar = new Set();
+  for (const y of TEMBEL_YUKLEYICILER) {
+    for (const m of oku(y).matchAll(/'((?:js|css)\/[\w/-]+\.(?:js|css))'/g)) yollar.add(m[1]);
+  }
+  return [...yollar].filter((y) => !IKI_TARAFLI.includes(y));
+}
+
+test('tembel yuklenen her dosya sofor paketinde ve sw listesinde yok', () => {
+  const tembel = tembelDosyalar();
+  assert.ok(tembel.length >= 25, `yalniz ${tembel.length} tembel dosya bulundu`);
+  const paket = yerelAdresler(oku('index.html'));
+  const liste = onbellekListesi();
+  for (const y of tembel) {
+    assert.ok(fs.existsSync(path.join(WEB, y)), y + ' yok');
+    assert.ok(!paket.includes(y), y + ' index.html icinde');
+    assert.ok(!liste.includes(y), y + ' sw listesinde');
+  }
+});
+
 test('Arayuz parcalari bicim.js ve bilesenler.js sonrasinda yuklenir', () => {
   const betikler = yerelAdresler(oku('index.html')).filter((a) => a.endsWith('.js'));
   const bicim = betikler.indexOf('js/arayuz/bicim.js');
@@ -122,4 +147,34 @@ test('soforun da kullandigi kurallar index.html stillerinde (saat penceresi, dig
   for (const secici of ['.td-alt {', '.leaflet-div-icon.sofor-konum-isaret', '.sofor-konum-nokta', '.sofor-konum-etiket']) {
     assert.ok(soforStili.includes(secici), secici + ' tembel yonetici stilinde kalmis');
   }
+});
+
+// Tembel yonetici stillerindeki her sinif/kimlik, sofor paketinde (index.html +
+// betikleri) gecmemeli; gecerse sofor ekrani o kurali alamaz. Izinliler gozden
+// gecirildi (2026-12-13): ya index.html'deki gizli yonetici kabugu ya da
+// yalniz yonetici kabi icinde eslesen bilesik secici.
+const PAYLASILAN_ADLAR = new Set([
+  // index.html'deki yonetici kabugu (sofore gizli)
+  '#yonetici-gorunumu', '#yonetici-harita-alan', '#yonetici-harita', '#yonetici-faaliyetler', '#yonetici-form',
+  '.yonetici-uyari', '.yonetici-sekme', '.tarla-detay', '.secim-panel', '.secim-buton',
+  '.tarla-ekle-buton', '.tarla-ekle-menu', '.olcum-buton',
+  // bilesik secici (.td-yil.bu, .yf-grup.acik, .secim-panel select.tc-girdi ...) ya da yalniz yonetici formu
+  '.plan', '.acik', '.secili', '.bu', '.ik', '.tc-girdi', '.olcum-eylemler', '.td-izgara'
+]);
+test('tembel yonetici stillerindeki adlar sofor paketinde kullanilmaz', () => {
+  const html = oku('index.html');
+  const paket = [html, ...yerelAdresler(html).filter((a) => a.endsWith('.js')).map(oku)].join('\n');
+  const adlar = new Set();
+  for (const c of ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css']) {
+    for (const m of oku(c).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)) {
+      if (m[1].trim().startsWith('@')) continue;
+      for (const k of m[1].matchAll(/([.#])(-?[A-Za-z_][\w-]*)/g)) adlar.add(k[1] + k[2]);
+    }
+  }
+  assert.ok(adlar.size >= 80, `yalniz ${adlar.size} ad bulundu`);
+  const ortak = [...adlar].filter((a) => !PAYLASILAN_ADLAR.has(a) &&
+    new RegExp('(^|[^\\w-])' + a.slice(1) + '([^\\w-]|$)').test(paket));
+  assert.deepStrictEqual(ortak, []);
+  const eskimis = [...PAYLASILAN_ADLAR].filter((a) => !adlar.has(a));
+  assert.deepStrictEqual(eskimis, [], 'izin listesinde artik kullanilmayan ad');
 });

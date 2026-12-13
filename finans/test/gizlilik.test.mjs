@@ -113,7 +113,10 @@ test('finans/seed altinda izlenen dosya yalniz .gitignore', () => {
 
 test('apps-script icinde sabit gomulu Supabase anahtari yok (yalniz getProperty ile okunur)', () => {
   const dizin = join(KOK, 'apps-script');
-  const dosyalar = readdirSync(dizin).filter((f) => f.endsWith('.gs'));
+  // Kapi klasorleri dahil (test ve node_modules haric).
+  const dosyalar = readdirSync(dizin, { recursive: true }).map((f) => f.split('\\').join('/'))
+    .filter((f) => f.endsWith('.gs') && !/(^|\/)(test|node_modules)\//.test(f));
+  assert.ok(dosyalar.length >= 39, `yalniz ${dosyalar.length} .gs dosyasi tarandi`);
   for (const f of dosyalar) {
     const satirlar = readFileSync(join(dizin, f), 'utf8').split('\n');
     satirlar.forEach((s, i) => {
