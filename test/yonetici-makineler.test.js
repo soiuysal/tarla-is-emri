@@ -73,7 +73,8 @@ function kur({ liste = LISTE, detay = DETAY, post, get } = {}) {
       }
     }
   });
-  ['js/makineler/makine-yardimci.js', 'js/makineler/yonetici-makineler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
+  ['js/makineler/makine-yardimci.js', 'js/makineler/yonetici-makine-liste.js', 'js/makineler/yonetici-makine-detay.js',
+    'js/makineler/yonetici-makine-bakim.js', 'js/makineler/yonetici-makineler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
   const metinler = () => hepsi(ekran).map((o) => o.textContent).filter(Boolean);
   const dugme = (metin) => hepsi(ekran).find((o) => o.etiket === 'button' && hepsi(o).some((x) => x.textContent === metin));
   const alan = (etiket) => hepsi(ekran).find((o) => o.etiket === 'label' && o.textContent === etiket).children[0];

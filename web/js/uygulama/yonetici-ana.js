@@ -328,7 +328,9 @@ var YoneticiAna = (function () {
         },
         makineler: {
           ac: function (kap) {
-            return betikYukle('js/makineler/makine-yardimci.js').then(function () { return betikYukle('js/makineler/yonetici-makineler.js'); })
+            return Promise.all(['makine-yardimci', 'yonetici-makine-liste', 'yonetici-makine-detay', 'yonetici-makine-bakim'].map(function (ad) {
+              return betikYukle('js/makineler/' + ad + '.js');
+            })).then(function () { return betikYukle('js/makineler/yonetici-makineler.js'); })
               .then(function () { YoneticiMakineler.ac(kap); });
           },
           geri: function () { return typeof YoneticiMakineler !== 'undefined' && YoneticiMakineler.geri(); }

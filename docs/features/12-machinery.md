@@ -4,7 +4,7 @@
 
 **Door:** `makineler`
 
-**Files:** `apps-script/makineler/Makine.gs` (validation), `makineler/EylemMakineOku.gs`, `makineler/EylemMakineYaz.gs`, `veri/Sabitler.gs`; `web/js/makineler/yonetici-makineler.js`, `makineler/makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
+**Files:** `apps-script/makineler/Makine.gs` (validation), `makineler/EylemMakineOku.gs`, `makineler/EylemMakineYaz.gs`, `veri/Sabitler.gs`; `web/js/makineler/yonetici-makineler.js` (entry `YoneticiMakineler`: shared state object `B`, DOM helpers, page/load/save) with screen parts `yonetici-makine-liste.js` (tabs, rows, machine form, services), `yonetici-makine-detay.js` (card, photo/registration/manual uploads, hour/plan/logbook sections), `yonetici-makine-bakim.js` (Bakım tab, "Nasıl yapılır?", hour/plan/maintenance forms), and `makineler/makine-yardimci.js` (all lazy; parts load before the entry); CSS `web/css/makineler.css`. Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
 **Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
