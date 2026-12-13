@@ -212,7 +212,7 @@ test('devre: basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz kirli is
   assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
   // 5 dakika sonra yeniden denenir
   o.ozellik.ayna_ag_hatasi_ms = String(Date.now() - 6 * 60000);
-  o.g.yaziEylemi_('yarim', { is_id: 'IE-0001', istemci_islem_id: 'd3' }, S);
+  o.g.aynaEylemSonrasi_('yarim', { ok: true });
   assert.ok(yazilar(o, 'ayna_yaz').length > 0);
 });
 
