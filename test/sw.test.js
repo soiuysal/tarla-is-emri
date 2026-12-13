@@ -40,9 +40,9 @@ function kur() {
       await bekle;
     },
     yazilan,
-    getir: async (url, basliklar = []) => {
+    getir: async (url, basliklar = [], method = 'GET') => {
       let yanit;
-      dinleyiciler.fetch({ request: { url, method: 'GET', headers: { has: (ad) => basliklar.includes(ad) } }, respondWith: (p) => { yanit = p; } });
+      dinleyiciler.fetch({ request: { url, method, headers: { has: (ad) => basliklar.includes(ad) } }, respondWith: (p) => { yanit = p; } });
       await yanit;
       await new Promise((r) => setImmediate(r));
       return yanit !== undefined;
@@ -78,6 +78,16 @@ test('kimlik baslikli istekler onbellege yazilmaz ve araya girilmez', async () =
     const araya = await o.getir('https://ornek.supabase.co/rest/v1/tablo?select=*', [baslik]);
     assert.strictEqual(araya, false, baslik);
     assert.deepStrictEqual(o.yazilan, [], baslik);
+  }
+});
+
+// Okuma kopyasi (08 §8.5): rpc ve oturum yenileme POST ve apikey baslikli; hic araya girilmez.
+test('veritabani rpc ve oturum yenileme istekleri onbellege yazilmaz', async () => {
+  for (const url of ['https://ornek.supabase.co/rest/v1/rpc/durum', 'https://ornek.supabase.co/auth/v1/token?grant_type=refresh_token']) {
+    const o = kur();
+    assert.strictEqual(await o.getir(url, ['apikey', 'authorization'], 'POST'), false, url);
+    assert.strictEqual(await o.getir(url, ['apikey']), false, url);
+    assert.deepStrictEqual(o.yazilan, [], url);
   }
 });
 

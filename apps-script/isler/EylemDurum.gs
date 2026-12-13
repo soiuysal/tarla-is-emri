@@ -134,7 +134,9 @@ function eylemDurum_(params, kimlik) {
     yenileme_saniye: Number(ayarlar.yenileme_saniye) || 20,
     kullanici_adi: kimlik.ad,
     is_emirleri: isEmirleri,
-    konumlar: konumlariGetir_(tz)
+    konumlar: konumlariGetir_(tz),
+    // Okuma kaynagi anahtari (docs/features/08-offline-pwa.md 8.5); kopya da ayni kurali uygular.
+    okuma_kaynagi: ayarlar.okuma_kaynagi || 'sheet'
   };
   if (makineGerekli) {
     // Sofor yalniz secilebilir makineleri alir; yonetici gecmis icin hepsini.

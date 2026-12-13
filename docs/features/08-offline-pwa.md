@@ -4,13 +4,13 @@
 
 **Door:** `platform`
 
-**Files:** `web/sw.js`, `web/manifest.json`, `web/js/platform/kuyruk.js` (`Kuyruk`), `web/js/platform/depo.js` (`Depo`), SW registration in `uygulama/baslat.js`.
+**Files:** `web/sw.js`, `web/manifest.json`, `web/js/platform/kuyruk.js` (`Kuyruk`), `web/js/platform/depo.js` (`Depo`), `web/js/platform/api.js` (read routing), `web/js/platform/veritabani.js` (`Veritabani`, read-copy client), SW registration in `uygulama/baslat.js`.
 
 ## 8.1 Service worker (`sw.js`)
 - Network-first; cache name `ONBELLEK_ADI` (`tarla-is-emri-vNN`, see `sw.js`). **Bump it whenever a precached file changes**, or phones keep old code.
 - Same-origin files are fetched with `cache: 'no-cache'` (and precached with `reload`): GitHub Pages sends `max-age=600`, which for 10 min after a deploy mixed a new `index.html` with old scripts (2026-12-09: profile button missing). External files (map tiles) keep normal caching. Leaflet 1.9.4 is self-hosted in `web/vendor/leaflet/` and precached: a render-blocking stylesheet from unpkg left the page white on a slow mobile connection (2026-12-10). `test/sw.test.js`.
 - `ONBELLEK_DOSYALARI` precaches driver files only (no manager or finance files).
-- Skips `script.google.com` and any request with an `authorization` or `apikey` header.
+- Skips `script.google.com`, every non-GET request and any request with an `authorization` or `apikey` header (so read-copy RPCs and session refreshes are never cached).
 - Registered at root scope: it also caches the finance page and code (no data) on the device that opens it, see 9.7. The credential and API skips are pinned by `test/sw.test.js`.
 
 ## 8.2 Local cache
@@ -35,3 +35,15 @@
 ## 8.4 Known gaps
 - Manager writes (except undo) and location updates bypass the queue.
 - Two-phone sync test (completion visible on the other phone within 30 s) not yet done.
+
+## 8.5 Reads from the copy (`api.js`, `veritabani.js`)
+- Only `durum` and `tarlalar` can be read from the Supabase copy (13); every other read and every write stays on Apps Script. Callers (`sofor-ana.js`, `yonetici-ana.js`, `yonetici-faaliyet-suzgec.js`) do not know the source: same answer shape, a rejection only where Apps Script itself would reject.
+- Switch: Ayarlar `okuma_kaynagi`, carried by every `durum` answer (both sources) and stored on the device (`tarla_okuma_kaynagi`, default `sheet`; unknown values ignored). `tarlalar` follows the stored value.
+  - `sheet`: Apps Script only (today's path).
+  - `golge`: answer from Apps Script; in the background the same read goes to the copy and `Veritabani.farkYollari` sends only differing key paths (`is_emirleri[3].durum`, ≤20, never values; ignores `sunucu_zamani`, `surum`, `kopya_guncel`, `konumlar`) to `api.golge_fark`. Background errors are swallowed.
+  - `supabase`: first `api.degisiklik_no`; if the door numbers (`durum`: isler, konum, makineler, ayarlar, tarlalar, ekip; `tarlalar`: tarlalar) match and the in-memory entry (key = action + params + Istanbul date) is <300 s old, the cached answer (a fresh copy) is returned; else `api.durum` / `api.tarlalar`.
+- Fallback to Apps Script for that call: any copy error, HTTP ≠200, `ok` not true, `kopya_guncel === false`, no session, or a 6 s timeout. The screen never stays blank because of the copy.
+- Params: `tumu → p_tumu` (true), `baslangic → p_baslangic`, `bitis → p_bitis`; unset ones are omitted. Istanbul date is computed in `api.js` with `Intl.DateTimeFormat` (it loads before the `Arayuz` helpers).
+- Session: from `oturum_koprusu` (01 §1.9), stored in localStorage `tarla_vt_oturum` with a short hash of the login token (another login on the device never reuses it). Refreshed via `/auth/v1/token?grant_type=refresh_token` when <60 s remain; a failed refresh or an RPC 401 calls the bridge once per call, then falls back. After a failed bridge, no bridge for 5 min (Apps Script answers meanwhile). Cleared on logout and on a new login (`Oturum.cikisYap` / `girisYap`).
+- Privacy: `veritabani.js` calls only the four RPCs in `RPC_ADLARI` with `Content-Profile: api`; it is the only driver file allowed the word "supabase" or `/rest/v1/`, `/auth/v1/` (`finans/test/gizlilik.test.mjs`). Tests: `test/api-yonlendirme.test.js`, `test/veritabani.test.js`.
+- `?olc=1` labels: `durum[vt]` / `tarlalar[vt]` (copy read; `yedek` = fell back), `durum[golge]` (background comparison).

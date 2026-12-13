@@ -20,14 +20,57 @@ const SOFOR_DOSYALARI = ['web/sw.js',
     .filter((f) => f.endsWith('.js') && !f.startsWith('finans/')).map((f) => `web/js/${f}`)
 ].filter((f) => !YONETICI_KOPRULERI.includes(f));
 
+// Okuma kopyasi istemcisi (docs/features/08-offline-pwa.md 8.5): sofor paketinde, adresi
+// geregi "supabase" kelimesini icerir. YALNIZ o kelime taramasindan muaf; diger her
+// sofor paketi denetimi ona da uygulanir ve asagida ayrica dar bir denetimi var.
+const VERITABANI_ISTEMCISI = 'web/js/platform/veritabani.js';
+
 test('sofor dosyalarinda ve service worker onbelleginde finans/supabase gecmez', () => {
   assert.ok(SOFOR_DOSYALARI.includes('web/index.html'));
+  assert.ok(SOFOR_DOSYALARI.includes(VERITABANI_ISTEMCISI));
   assert.ok(SOFOR_DOSYALARI.length >= 15, `yalniz ${SOFOR_DOSYALARI.length} sofor dosyasi tarandi`);
   assert.ok(SOFOR_DOSYALARI.every((f) => !f.startsWith('web/js/finans/')));
   for (const d of SOFOR_DOSYALARI) {
     const icerik = oku(d).toLowerCase();
     assert.ok(!icerik.includes('finans'), `${d} icinde "finans" geciyor`);
+    if (d === VERITABANI_ISTEMCISI) continue; // yalniz "supabase" kelimesi muaf
     assert.ok(!icerik.includes('supabase'), `${d} icinde "supabase" geciyor`);
+  }
+});
+
+test('veritabani istemcisi yalniz api semasindaki dort okuma fonksiyonuna gider', () => {
+  const icerik = oku(VERITABANI_ISTEMCISI);
+  const kucuk = icerik.toLowerCase();
+  assert.ok(!kucuk.includes('finans'), 'finans geciyor');
+  assert.ok(!kucuk.includes('service_role'), 'service_role geciyor');
+  assert.ok(!icerik.includes('js/finans/'), 'finans klasorunu aniyor');
+  assert.deepStrictEqual(jwtRolleri(icerik), [], 'JWT anahtar var');
+  // Her /rest/v1/ cagrisi rpc/; tablo ya da baska yol yok.
+  const rest = [...icerik.matchAll(/\/rest\/v1\/([a-z]*\/?)/g)].map((m) => m[1]);
+  assert.ok(rest.length >= 1, '/rest/v1/ bulunamadi');
+  assert.ok(rest.every((r) => r === 'rpc/'), `rpc disi yol: ${rest}`);
+  // Sema basliklari yalniz 'api'.
+  const profiller = [...icerik.matchAll(/['"](?:Content|Accept)-Profile['"]\s*:\s*([^,}\n]+)/g)].map((m) => m[1].trim());
+  assert.ok(profiller.length >= 1, 'Content-Profile basligi yok');
+  assert.ok(profiller.every((p) => p === "'api'"), `api disi sema: ${profiller}`);
+  // rpc adlari listesi izinli dort fonksiyonun alt kumesi; liste disi ad reddedilir (test/veritabani.test.js).
+  const liste = icerik.match(/RPC_ADLARI\s*=\s*\[([^\]]*)\]/);
+  assert.ok(liste, 'RPC_ADLARI listesi yok');
+  const adlar = [...liste[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(adlar.length >= 1);
+  for (const a of adlar) assert.ok(['durum', 'tarlalar', 'degisiklik_no', 'golge_fark'].includes(a), `izinsiz rpc: ${a}`);
+  assert.match(icerik, /RPC_ADLARI\.indexOf\(ad\)\s*<\s*0/, 'rpc adi listeye karsi denetlenmiyor');
+  // Auth yalniz oturum yenileme.
+  const auth = [...icerik.matchAll(/\/auth\/v1\/[^'"]*/g)].map((m) => m[0]);
+  assert.deepStrictEqual(auth, ['/auth/v1/token?grant_type=refresh_token']);
+});
+
+test('baska hicbir sofor dosyasi /rest/v1/ ya da /auth/v1/ anmaz', () => {
+  for (const d of SOFOR_DOSYALARI) {
+    if (d === VERITABANI_ISTEMCISI) continue;
+    const icerik = oku(d);
+    assert.ok(!icerik.includes('/rest/v1/'), `${d} /rest/v1/ aniyor`);
+    assert.ok(!icerik.includes('/auth/v1/'), `${d} /auth/v1/ aniyor`);
   }
 });
 

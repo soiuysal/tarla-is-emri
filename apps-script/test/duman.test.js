@@ -422,7 +422,7 @@ test('is_olustur: satirlar kilit birakilmadan once Sheet\'e islenir', () => {
 const IZINLI = {
   tarlaYaniti: ['ok', 'surum', 'tarlalar'],
   tarla: ['tarla_id', 'ad', 'koy', 'mahsul', 'alan_da', 'merkez', 'yol_tarifi_url', 'geometri'],
-  durumYaniti: ['ok', 'sunucu_zamani', 'yenileme_saniye', 'kullanici_adi', 'is_emirleri', 'konumlar'],
+  durumYaniti: ['ok', 'sunucu_zamani', 'yenileme_saniye', 'kullanici_adi', 'is_emirleri', 'konumlar', 'okuma_kaynagi'],
   isEmri: ['is_id', 'tarla_id', 'planlanan_tarih', 'is_turu', 'kisaltma', 'alt_tur', 'alan_da', 'girdiler', 'plan_notu',
     'durum', 'ilerleme_yuzde', 'baslayanlar', 'baslama_zamani', 'tamamlayan', 'tamamlanma_zamani', 'sofor_notu', 'su_lt_da'],
   girdi: ['ad', 'doz', 'birim', 'toplam'],
@@ -453,6 +453,7 @@ test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler 
 
   anahtarlar(tarlalar, IZINLI.tarlaYaniti, 'tarlalar yaniti');
   anahtarlar(durum, IZINLI.durumYaniti, 'durum yaniti');
+  assert.strictEqual(durum.okuma_kaynagi, 'sheet'); // Ayarlar'da yoksa varsayilan
   assert.ok(tarlalar.tarlalar.length && durum.is_emirleri.length && durum.konumlar.length && profiller.profiller.length);
   tarlalar.tarlalar.forEach((t) => anahtarlar(t, IZINLI.tarla, 'tarla'));
   durum.is_emirleri.forEach((i) => anahtarlar(i, IZINLI.isEmri, 'is emri'));
@@ -467,6 +468,13 @@ test('beyaz liste: sofor yanitlarinda yalniz izinli alanlar var, gizli degerler 
   anahtarlar(ayarlarim, IZINLI.ayarlarim, 'ayarlarim');
   assert.strictEqual(ayarlarim.telefon, 'GIZLI-TEL');
   assert.ok(!/BASKA|GIZLI-(TOKEN|KOD|LINK)/.test(JSON.stringify(ayarlarim)));
+});
+
+test('durum: okuma_kaynagi Ayarlar degerini tasir (sofor ve yonetici)', () => {
+  const { g, sekme } = kur();
+  sekme('Ayarlar', [{ anahtar: 'okuma_kaynagi', deger: 'golge' }]);
+  assert.strictEqual(g.eylemDurum_({}, { rol: 'sofor', ad: 'Hakkı' }).okuma_kaynagi, 'golge');
+  assert.strictEqual(g.eylemDurum_({ tumu: '1' }, { rol: 'yonetici', ad: 'Y' }).okuma_kaynagi, 'golge');
 });
 
 test('dar canli sekme: ilk API istegi eksik sutunlari ekler, durum bozulmaz (yayin sonrasi menu adimi atlansa da)', () => {

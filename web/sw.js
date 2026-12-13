@@ -3,7 +3,7 @@
 // dosyadan gecmez; onlar normal agdan gider, cevrimdisi kuyruk app.js /
 // kuyruk.js tarafinda yonetilir.
 
-var ONBELLEK_ADI = 'tarla-is-emri-v60';
+var ONBELLEK_ADI = 'tarla-is-emri-v61';
 var ONBELLEK_DOSYALARI = [
   './',
   'index.html',
@@ -27,6 +27,7 @@ var ONBELLEK_DOSYALARI = [
   'js/platform/oturum.js',
   'js/platform/depo.js',
   'js/platform/api.js',
+  'js/platform/veritabani.js',
   'js/platform/kuyruk.js',
   'js/konum/konum.js',
   'js/tarlalar/olcum.js',
