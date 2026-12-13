@@ -38,7 +38,7 @@
 - Display formats (`arayuz/bicim.js`): doses are not rounded (`dozStr`, up to 3 decimals), dates read "9 Ara" (`tarihStr`), last-seen reads "5 dk / 9 sa / 2 gün önce" (`gecenSureStr`). Error messages are plain Turkish, never an error code. Tests: `test/arayuz-bicim.test.js`.
 
 ## 5.5 Extras
-- **Nearest open field** button (İşler map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `app.js` `enYakinGuncelle`).
+- **Nearest open field** button (İşler map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `sofor-ana.js` `enYakinGuncelle`).
 - Toast when another driver changes something: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).
 - First open per session: "Merhaba Ahmet". The location explanation (7.1) appears once per device, after the welcome.
 - Offline banner and pending counter: see 8.
