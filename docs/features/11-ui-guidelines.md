@@ -2,6 +2,8 @@
 
 **Purpose:** one place for how Fieldmate screens look, read and behave, so every new or touched screen matches. Read before any UI change.
 
+**Door:** `arayuz`
+
 **Files:** `web/css/style.css` (`:root` tokens), `web/js/arayuz.js` (shared UI helpers), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
 
 **Depends on:** 5 (driver app), 6 (manager app), 8 (PWA cache).

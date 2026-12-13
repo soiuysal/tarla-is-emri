@@ -2,6 +2,8 @@
 
 **Purpose:** Same app opened with `?y=`. Live tracking, review, undo, bulk planning helpers. Primary planning still happens in the Sheet.
 
+**Door:** `uygulama`
+
 **Files:** manager part of `web/js/app.js` (`yonetici*` functions), manager functions in `arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `harita.js` `HaritaYonetici`, `yonetici-secim.js`, `yonetici-faaliyet.js`, `yonetici-duzenle.js`, `olcum.js`, `tarla-detay.js`; style.css manager sections.
 
 **Loading:** manager scripts are **not** in `index.html`. `app.js` `betikYukle()` loads them on demand (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.

@@ -2,6 +2,8 @@
 
 **Purpose:** Where data lives, which source columns may be read, and how fields and inputs are imported without losing manual edits.
 
+**Door:** `veri`
+
 **Files:** `apps-script/Sabitler.gs` (`SEKME`, `BASLIKLAR`: authoritative tab and column order), `Kurulum.gs`, `Menu.gs`, `IceAktarTarlalar.gs`, `IceAktarGirdiler.gs`, `TarlaKaynak.gs`, `Ozet.gs`. Test: `apps-script/test/ice-aktar.test.js`.
 
 ## 2.1 Source: "2027 Mahsul Planı" (read-only)

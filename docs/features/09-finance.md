@@ -2,6 +2,8 @@
 
 **Purpose:** The owner's purchase/payment ledger, input price history, inventory, rent, loans, sales and crop cost. Completely separate from the driver app.
 
+**Door:** `finans`
+
 **Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), `web/css/finans.css`, `finans/supabase/migrations/001…013`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
 
 ## 9.1 Isolation & privacy test

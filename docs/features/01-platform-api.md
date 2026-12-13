@@ -2,6 +2,8 @@
 
 **Purpose:** Apps Script Web App bound to the "Tarım Operasyon" Sheet; the only backend for drivers and manager (finance excluded, see 9).
 
+**Door:** `platform`
+
 **Files:** `apps-script/Api.gs` (router), `Auth.gs`, `Yardimci.gs`, `Sabitler.gs`, `EylemYazma.gs` (write pipeline), `Eylem*.gs` (one file per action); client `web/js/config.js` (`API_URL` only), `oturum.js`, `api.js`.
 
 **Deployment:** Web App, "Execute as: Me", "Who has access: Anyone". Auth is by token, not Google login.

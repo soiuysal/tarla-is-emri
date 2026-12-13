@@ -2,6 +2,8 @@
 
 **Purpose:** Regional weather at a glance for planning spraying, sowing and harvest: a badge in the top bar for both roles, and a separate forecast page with cloud imagery and hourly charts.
 
+**Door:** `hava`
+
 **Files:** `web/js/hava-yardimci.js` (`HavaYardimci`: pure data, no DOM/network), `hava-getir.js` (`HavaGetir`: the only network call), `hava-widget.js` (`HavaWidget`: top-bar badge + menu), `web/hava.html` + `web/js/hava.js` (`HavaSayfa`: forecast page), `web/css/hava.css`, `#hava-widget` rules in `style.css`. Tests: `test/hava-yardimci.test.js`, `test/hava-getir.test.js`.
 
 **Depends on:** Open-Meteo (`api.open-meteo.com`, no key, CORS open), Windy embed (`embed.windy.com`, no key), Chart.js 4.6.3 from jsDelivr with SRI hash, `Depo` (localStorage). **No Apps Script API, token or Sheet involved.**

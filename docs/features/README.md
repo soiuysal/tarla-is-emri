@@ -14,11 +14,21 @@ One file per feature area, numbered `NN-name.md` (two digits, kebab-case English
 - Target ≤150 lines per file. If it grows past that, split into a new numbered file.
 - Write what must not break and why; skip what the code already makes obvious.
 
+## Doors
+Every feature is a door: one place to enter, everything for that feature behind it (design: `docs/superpowers/specs/2026-12-13-kapi-mimarisi-design.md`).
+- A new feature is a new door: backend `apps-script/<door>/` with its own `<door>Eylemleri_()` action table, frontend `web/js/<door>/`, styles `web/css/<door>.css`, a feature doc with **Door** and **Files**, a row in the root index.
+- Files: target ≤300 lines, hard limit 400 (`test/boyut.test.js`). Split by screen or by job, not by size alone.
+- Business rules live in the backend; the frontend shows and collects. The backend works with no frontend at all.
+- Manager-only code and styles load on demand (`Uygulama.betikYukle` / `stilYukle`), never in `web/index.html` or the `web/sw.js` list.
+- A door uses another door only through its global (`Api`, `Arayuz`, …) or its public backend functions; private helpers (`_` suffix) of `platform` and `veri` are shared, other doors' are not.
+
 ## Template
 ```
 # N. Feature name
 
 **Purpose:** one or two lines: what it does and for whom.
+
+**Door:** folder name, e.g. `makineler`.
 
 **Files:** backend, frontend, CSS sections, tests.
 

@@ -2,6 +2,8 @@
 
 **Purpose:** Fields have weak signal. The driver app must open and accept actions offline, then sync.
 
+**Door:** `platform`
+
 **Files:** `web/sw.js`, `web/manifest.json`, `web/js/kuyruk.js` (`Kuyruk`), `web/js/depo.js` (`Depo`), SW registration in `app.js`.
 
 ## 8.1 Service worker (`sw.js`)

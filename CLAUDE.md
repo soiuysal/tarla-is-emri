@@ -44,22 +44,22 @@ Bump `ONBELLEK_ADI` in `web/sw.js` whenever a precached file changes.
 - Tokens: crypto-random, ≥24 chars, never logged or shown in errors.
 
 ## Feature index
-Read the matching doc before changing a feature. Folder-level `CLAUDE.md` files in `apps-script/`, `web/`, `web/js/finans/`, `finans/` load automatically.
+Read the matching doc before changing a feature. Each feature is a door: its code lives in `apps-script/<door>/`, `web/js/<door>/`, `web/css/<door>*.css` (rules: `docs/features/README.md` "Doors"). Folder-level `CLAUDE.md` files in `apps-script/`, `web/`, `web/js/finans/`, `finans/` load automatically.
 
-| # | Doc | Read when touching |
-|---|---|---|
-| 1.x | `docs/features/01-platform-api.md` | API routing, auth/tokens, write pipeline, whitelist, deploy |
-| 2.x | `docs/features/02-data-model.md` | Sheet tabs/columns, Mahsul Planı import, inputs import, menu |
-| 3.x | `docs/features/03-fields.md` | Field geometry, rename, draw/edit, field detail, crop plan |
-| 4.x | `docs/features/04-work-orders.md` | Job lifecycle, onEdit, driver actions, undo, bulk create/edit, visibility, e-mail |
-| 5.x | `docs/features/05-driver-app.md` | Driver screens: tabs, maps, filters, field card, login |
-| 6.x | `docs/features/06-manager-app.md` | Manager map, filters, summary, Select mode, İşler tab |
-| 7.x | `docs/features/07-location.md` | Location consent, sending, storage, display |
-| 8.x | `docs/features/08-offline-pwa.md` | Service worker, local cache, outbox queue |
-| 9.x | `docs/features/09-finance.md` | Supabase schema/RLS, cost model, finance UI, backup |
-| 10.x | `docs/features/10-weather.md` | Top-bar weather badge, forecast page, Open-Meteo/Windy |
-| 11.x | `docs/features/11-ui-guidelines.md` | **Any UI change**: tokens, components, Turkish copy, formats, screen playbook |
-| 12.x | `docs/features/12-machinery.md` | Machines, hour readings, maintenance plans/logbook, service contacts |
+| # | Doc | Door | Read when touching |
+|---|---|---|---|
+| 1.x | `docs/features/01-platform-api.md` | `platform` | API routing, auth/tokens, write pipeline, whitelist, deploy |
+| 2.x | `docs/features/02-data-model.md` | `veri` | Sheet tabs/columns, Mahsul Planı import, inputs import, menu |
+| 3.x | `docs/features/03-fields.md` | `tarlalar` | Field geometry, rename, draw/edit, field detail, crop plan |
+| 4.x | `docs/features/04-work-orders.md` | `isler` | Job lifecycle, onEdit, driver actions, undo, bulk create/edit, visibility, e-mail |
+| 5.x | `docs/features/05-driver-app.md` | `uygulama`, `kullanicilar` | Driver screens: tabs, maps, filters, field card, login |
+| 6.x | `docs/features/06-manager-app.md` | `uygulama` | Manager map, filters, summary, Select mode, İşler tab |
+| 7.x | `docs/features/07-location.md` | `konum` | Location consent, sending, storage, display |
+| 8.x | `docs/features/08-offline-pwa.md` | `platform` | Service worker, local cache, outbox queue |
+| 9.x | `docs/features/09-finance.md` | `finans` | Supabase schema/RLS, cost model, finance UI, backup |
+| 10.x | `docs/features/10-weather.md` | `hava` | Top-bar weather badge, forecast page, Open-Meteo/Windy |
+| 11.x | `docs/features/11-ui-guidelines.md` | `arayuz` | **Any UI change**: tokens, components, Turkish copy, formats, screen playbook |
+| 12.x | `docs/features/12-machinery.md` | `makineler` | Machines, hour readings, maintenance plans/logbook, service contacts |
 
 ## Documentation rules (keep this structure)
 - Changing behaviour, a rule or an edge case → update the matching `docs/features/NN-*.md` in the **same commit** as the code.

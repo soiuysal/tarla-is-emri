@@ -2,6 +2,8 @@
 
 **Purpose:** The manager's record of tractors, trailers and implements: cards, hour readings, maintenance plans, logbook and service contacts. The manager owns the records. Drivers see machine names on their jobs and record which one they used (12.4), answer an occasional tractor-hour question (12.5), and have their own Makineler screen for hours and maintenance (12.7).
 
+**Door:** `makineler`
+
 **Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
 **Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).

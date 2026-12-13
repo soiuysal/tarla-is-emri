@@ -2,6 +2,8 @@
 
 **Purpose:** Field geometry, identity, manager-side drawing/editing, and the manager-only field detail stored in Supabase.
 
+**Door:** `tarlalar`
+
 **Files:** `apps-script/Geometri.gs`, `TarlaKimlik.gs`, `TarlaKaynak.gs`, `EylemTarlalar.gs`, `EylemTarlaEkle.gs`, `EylemTarlaGuncelle.gs`, `EylemTarlaDuzenle.gs`, `EylemTarlaIsleri.gs`; `web/js/tarla-ciz.js`, `tarla-veri.js`, `tarla-detay.js`; `web/css/style.css` sections "Yeni tarla cizme" and "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
 
 **Depends on:** `Tarlalar` tab (2.2); Supabase tables `tarla_mahsul_gecmisi`, tarla detail and person tables (migrations 008, 012, 013, 014).

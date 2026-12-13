@@ -2,6 +2,8 @@
 
 **Purpose:** Shared job pool. Jobs are **not assigned to people**: every driver sees the same open list and they split the work in the field, sometimes on the same field together.
 
+**Door:** `isler`
+
 **Files:** `apps-script/IsEmirleriOnEdit.gs`, `EylemYazma.gs`, `EylemDurum.gs`, `EylemIsOlustur.gs`, `EylemIsGuncelle.gs`, `EylemGecmis.gs`, `EylemOzet.gs`, `Ozet.gs`, `TamamlamaHavasi.gs`. Test: `apps-script/test/duman.test.js` (fake in-memory Sheet).
 
 **Depends on:** tabs `Is_Emirleri`, `Kayitlar`, `Tarlalar`, `Girdiler`, `Is_Turleri`, `Ayarlar`.

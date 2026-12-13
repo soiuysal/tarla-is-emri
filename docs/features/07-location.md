@@ -2,6 +2,8 @@
 
 **Purpose:** Show where drivers are, only while the app is open and only with consent. Only the **last** location is stored; no history.
 
+**Door:** `konum`
+
 **Files:** `web/js/konum.js` (`Konum`), callers in `app.js`; server `konumIsle_` (`EylemYazma.gs`); tab `Konumlar`.
 
 ## 7.1 Consent & toggle
