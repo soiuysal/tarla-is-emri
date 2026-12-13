@@ -98,9 +98,11 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - Action `oturum_koprusu` (driver or manager, POST, not a write action): gives a signed-in device a Supabase session for the same person. Response: `{ok, erisim, yenileme, bitis_ms, ciftlik_kodu}` only; errors `oturum_kurulamadi` (any admin/token/network failure, no detail) or `kisi_pasif` (membership inactive or missing).
 - Person: driver = own `Soforler.kisi_id` found by the request token (`soforSatiriBul_`); a client-sent `kisi_id` is ignored. Empty `kisi_id`: `kisiKimligiGarantile_` then one `aynaIt_(['Soforler'])` before `api.kisi_auth`. Manager = Script Property `YONETICI_KISI_ID` (random UUID, created once), registered as `Yonetici` / `yonetici`.
 - Auth user: synthetic e-mail `<kisi_id>@kisi.fieldmate.invalid` (never a real mailbox), created with the admin API only when `api.kisi_auth` has none bound, then bound. Every call sets a fresh random 32-char password via the admin API and exchanges it at `/auth/v1/token?grant_type=password`.
+- Auth user id = `kisi_id` (create sends `id`). A failed create is treated as "already exists": bind with the same id and go on; if the user is really absent the password PUT fails and the answer is `oturum_kurulamadi`. So a failed bind never locks a person out. Driver `kisi_pasif`: one `aynaIt_(['Soforler'])`, then one more `kisi_auth`.
+- Password: two `Utilities.getUuid()` values, dashes removed (64 chars).
 - Never stored, returned or logged: the password, access and refresh tokens, the service key. The manager's synthetic user is not in `public.yoneticiler`; finance login stays the e-mail link.
 - Deactivated driver: the token check refuses first; a race answers `kisi_pasif`.
-- Live check pending at rollout (owner present, throwaway person): create user, exchange, refresh once, delete the user; confirm the `.invalid` domain is accepted (else use `@fieldmate.local` here and in the code).
+- Live check pending at rollout (owner present, throwaway person): create user, exchange, refresh once, delete the user; confirm the `.invalid` domain is accepted and that GoTrue accepts an explicit `id` on admin create (else use `@fieldmate.local` here and in the code).
 
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.

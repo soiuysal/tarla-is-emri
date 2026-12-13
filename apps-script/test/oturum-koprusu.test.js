@@ -17,9 +17,8 @@ function kur(secenek = {}) {
     setProperty: (k, v) => { ozellik[k] = String(v); },
     deleteProperty: (k) => { delete ozellik[k]; }
   }) };
-  let uuid = 0;
-  g.Utilities.getUuid = () => 'uuid-' + (++uuid);
-  const sunucu = { bagli: {}, pasif: false, adminHata: false, tokenHata: false, sonSifre: {}, ayniKisiAuth: 0 };
+  g.Utilities.getUuid = () => require('node:crypto').randomUUID();
+  const sunucu = { bagli: {}, pasif: false, adminHata: false, tokenHata: false, sonSifre: {}, olusan: {}, bindHata: 0, pasifIlk: 0 };
   const cagrilar = [];
   g.UrlFetchApp = { fetch(url, s) {
     const govde = s.payload ? JSON.parse(s.payload) : {};
@@ -27,11 +26,16 @@ function kur(secenek = {}) {
     const yanit = (kod, nesne) => ({ getResponseCode: () => kod, getContentText: () => JSON.stringify(nesne) });
     if (url.includes('/rpc/kisi_auth')) {
       if (sunucu.pasif) return yanit(200, { ok: false, hata: 'kisi_pasif' });
+      if (sunucu.pasifIlk > 0) { sunucu.pasifIlk--; return yanit(200, { ok: false, hata: 'kisi_pasif' }); }
+      if (govde.p_auth_id && sunucu.bindHata > 0) { sunucu.bindHata--; return yanit(500, {}); }
       if (govde.p_auth_id) { sunucu.bagli[govde.p_kisi_id] = govde.p_auth_id; return yanit(200, { ok: true }); }
       return yanit(200, { ok: true, auth_kullanici_id: sunucu.bagli[govde.p_kisi_id] || null });
     }
     if (sunucu.adminHata && url.includes('/auth/v1/admin/')) return yanit(500, {});
-    if (url.endsWith('/auth/v1/admin/users') && s.method === 'POST') return yanit(200, { id: 'auth-' + govde.email });
+    if (url.endsWith('/auth/v1/admin/users') && s.method === 'POST') {
+      if (sunucu.olusan[govde.email]) return yanit(422, {});
+      sunucu.olusan[govde.email] = govde.id; return yanit(200, { id: govde.id });
+    }
     if (url.includes('/auth/v1/admin/users/') && s.method === 'PUT') { sunucu.sonSifre[url.split('/').pop()] = govde.password; return yanit(200, { id: 'x' }); }
     if (url.includes('/auth/v1/token?grant_type=password')) {
       if (sunucu.tokenHata) return yanit(400, {});
@@ -58,7 +62,7 @@ test('sofor yalniz kendi kisisi icin oturum alir; istemcinin kisi_id si yok sayi
   assert.strictEqual(olustur.govde.email_confirm, true);
   assert.strictEqual(kisiAuthlar(o)[0].govde.p_kisi_id, 'K-1');
   assert.strictEqual(kisiAuthlar(o)[0].govde.p_ciftlik_kod, 'pilot');
-  assert.strictEqual(o.sunucu.bagli['K-1'], 'auth-K-1@kisi.fieldmate.invalid');
+  assert.strictEqual(o.sunucu.bagli['K-1'], 'K-1');
 });
 
 test('ikinci cagri ayni auth kullanicisini kullanir (ikinci olusturma yok), sifre her seferinde yeni', () => {
@@ -122,4 +126,40 @@ test('eylem tablosunda: sofor+yonetici, POST, yazar degil', () => {
   assert.deepStrictEqual(Array.from(t.roller), ['sofor', 'yonetici']);
   assert.strictEqual(t.yontem, 'POST');
   assert.strictEqual(t.yazar, false);
+});
+
+test('create her zaman id = kisi_id gonderir', () => {
+  const o = kur();
+  o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S);
+  assert.strictEqual(o.cagrilar.find((c) => c.url.endsWith('/admin/users')).govde.id, 'K-1');
+});
+
+test('baglama hatasi sonra basari: ikinci cagri create 422 olsa da baglar ve oturum verir', () => {
+  const o = kur();
+  o.sunucu.bindHata = 1;
+  assert.deepStrictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)), { ok: false, hata: 'oturum_kurulamadi' });
+  const y = json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S));
+  assert.strictEqual(y.ok, true);
+  assert.strictEqual(o.sunucu.bagli['K-1'], 'K-1');
+});
+
+test('create basarisiz ve kullanici yok: PUT hatasi -> oturum_kurulamadi', () => {
+  const o = kur();
+  o.sunucu.adminHata = true;
+  assert.strictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)).hata, 'oturum_kurulamadi');
+});
+
+test('sofor kisi_pasif: Soforler bir kez itilir, ikinci kisi_auth ok ise oturum', () => {
+  const o = kur();
+  o.sunucu.pasifIlk = 1;
+  assert.strictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)).ok, true);
+  assert.strictEqual(o.cagrilar.filter((c) => c.url.includes('/rpc/ayna_yaz')).length, 1);
+});
+
+test('sofor hep pasif: bir itme, iki kisi_auth, kisi_pasif', () => {
+  const o = kur();
+  o.sunucu.pasif = true;
+  assert.strictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)).hata, 'kisi_pasif');
+  assert.strictEqual(kisiAuthlar(o).length, 2);
+  assert.strictEqual(o.cagrilar.filter((c) => c.url.includes('/rpc/ayna_yaz')).length, 1);
 });

@@ -32,6 +32,11 @@ function soforKisiKimligi_(token) {
   return id || null;
 }
 
+// Tek kullanimlik sifre: Utilities.getUuid() (kriptografik rastgele) iki kez, tireler atilir (64 karakter).
+function oturumSifresi_() {
+  return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+}
+
 function oturumKoprusuIsle_(params, kimlik) {
   try {
     if (!supabaseAyarliMi_()) return oturumHatasi_();
@@ -45,22 +50,27 @@ function oturumKoprusuIsle_(params, kimlik) {
     var govde = { p_ciftlik_kod: CIFTLIK_KODU, p_kisi_id: kisiId, p_auth_id: null };
     if (ad) { govde.p_ad = ad; govde.p_rol = rol; }
     var kayit = supabaseServisRpc_('kisi_auth', govde);
+    if (kayit && kayit.ok === false && kayit.hata === 'kisi_pasif' && !ad) {
+      aynaIt_(['Soforler']); // sofor henuz yansitilmamis olabilir; bir kez it, bir kez daha dene
+      kayit = supabaseServisRpc_('kisi_auth', govde);
+    }
     if (kayit && kayit.ok === false && kayit.hata === 'kisi_pasif') return { ok: false, hata: 'kisi_pasif' };
     if (!kayit || kayit.ok !== true) return oturumHatasi_();
 
     var eposta = kisiId + '@' + OTURUM_E_POSTA_ALANI;
     var authId = kayit.auth_kullanici_id || null;
     if (!authId) {
-      var yeni = supabaseAuthAdmin_('admin/users', 'POST', { email: eposta, email_confirm: true, password: rastgeleToken_(32) });
-      if (!yeni || !yeni.id) return oturumHatasi_();
-      authId = yeni.id;
+      // Auth kullanici kimligi = kisi_id: olusturma hata verirse (onceden var) ayni kimlikle baglanir;
+      // gercekten yoksa asagidaki sifre PUT'u basarisiz olur.
+      supabaseAuthAdmin_('admin/users', 'POST', { id: kisiId, email: eposta, email_confirm: true, password: oturumSifresi_() });
+      authId = kisiId;
       var baglama = { p_ciftlik_kod: CIFTLIK_KODU, p_kisi_id: kisiId, p_auth_id: authId };
       if (ad) { baglama.p_ad = ad; baglama.p_rol = rol; }
       var bagli = supabaseServisRpc_('kisi_auth', baglama);
       if (!bagli || bagli.ok !== true) return oturumHatasi_();
     }
 
-    var sifre = rastgeleToken_(32);
+    var sifre = oturumSifresi_();
     var guncel = supabaseAuthAdmin_('admin/users/' + authId, 'PUT', { password: sifre });
     if (!guncel || guncel.ok === false) return oturumHatasi_();
     var t = supabaseAuthAdmin_('token?grant_type=password', 'POST', { email: eposta, password: sifre });
