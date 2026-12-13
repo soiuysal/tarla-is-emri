@@ -19,7 +19,8 @@ var SEKME = {
   IS_MAKINELERI: 'Is_Makineleri',
   IS_HIZLARI: 'Is_Hizlari',
   MAKINE_BELGELERI: 'Makine_Belgeleri',
-  BAKIM_ANLATIMLARI: 'Bakim_Anlatimlari'
+  BAKIM_ANLATIMLARI: 'Bakim_Anlatimlari',
+  SENKRON_DURUMU: 'Senkron_Durumu'
 };
 
 var BASLIKLAR = {
@@ -34,7 +35,7 @@ var BASLIKLAR = {
     'sofor_notu', 'son_guncelleme', 'tarla_id', 'bitis_tarihi', 'su_lt_da',
     'hava_durumu', 'hava_sicaklik_c', 'hava_ruzgar_kmh', 'hava_ruzgar_yonu',
     'hava_hamle_kmh', 'hava_yagis_mm', 'hava_nem_yuzde', 'planli_makineler'],
-  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto', 'not'],
+  Soforler: ['ad', 'telefon', 'token', 'aktif', 'link', 'kod', 'foto', 'not', 'kisi_id'],
   Konumlar: ['sofor', 'enlem', 'boylam', 'dogruluk_m', 'zaman'],
   Kayitlar: ['zaman', 'is_id', 'sofor', 'eylem', 'onceki_durum', 'yeni_durum', 'deger', 'istemci_islem_id'],
   Ayarlar: ['anahtar', 'deger'],
@@ -52,7 +53,9 @@ var BASLIKLAR = {
     'not', 'gecersiz'],
   Is_Makineleri: ['is_id', 'sofor', 'traktor_id', 'ekipman_id', 'zaman'],
   Is_Hizlari: ['is_turu', 'alt_tur', 'dekar_saat'],
-  Makine_Belgeleri: ['belge_id', 'makine_id', 'ad', 'dosya_id', 'zaman', 'aktif']
+  Makine_Belgeleri: ['belge_id', 'makine_id', 'ad', 'dosya_id', 'zaman', 'aktif'],
+  // Supabase kopyasi karsilastirma sonuclari (docs/features/02-data-model.md).
+  Senkron_Durumu: ['zaman', 'sekme', 'sonuc', 'fark_sayisi', 'ornek_anahtar']
 };
 
 // Is_Emirleri'nde Iso'nun elle doldurdugu kolonlar disinda kalan, sistemin
@@ -71,7 +74,8 @@ var AYARLAR_VARSAYILAN = {
   gun_sonu_raporu: 'Evet',
   yenileme_saniye: '20',
   konum_saniye: '60',
-  saat_dilimi: 'Europe/Istanbul'
+  saat_dilimi: 'Europe/Istanbul',
+  okuma_kaynagi: 'sheet'
 };
 
 var IS_TURLERI_VARSAYILAN = [

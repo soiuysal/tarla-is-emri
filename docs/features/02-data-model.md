@@ -22,11 +22,13 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - **Girdiler:** no price column; the owner may add rows.
 - **Is_Turleri:** defaults İlaçlama İL, Gübreleme GÜ, Toprak işleme Tİ, Ekim EK, Hasat HS; `girdi_gerekir` Evet/Hayır. Extendable.
 - **Is_Emirleri:** see 4.2. Last columns: `tarla_id`, `bitis_tarihi`, `su_lt_da` (added by `yeniSutunlariGarantile_` on the first write), then the seven `hava_*` columns holding the weather at completion (4.9), then `planli_makineler` (12.4). System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
-- **Soforler:** `ad, telefon, token, aktif, link, kod, foto, not`. `not` is the manager's private note about a team member (manager-only, never in driver responses). `link` is the same shared link for everyone (no token in it). `kod` is the 4-digit login code, stored as text. `foto` is a small JPEG data URL uploaded by the driver (1.8); drivers also edit their own `telefon` and `kod`.
+- **Soforler:** `ad, telefon, token, aktif, link, kod, foto, not`. `not` is the manager's private note about a team member (manager-only, never in driver responses). `link` is the same shared link for everyone (no token in it). `kod` is the 4-digit login code, stored as text. `foto` is a small JPEG data URL uploaded by the driver (1.8); drivers also edit their own `telefon` and `kod`. Last column `kisi_id`: permanent person id (UUID) filled by `kisiKimligiGarantile_` (`ayna/AynaSatirlar.gs`); it is the key of the Supabase copy.
 - **Konumlar:** one row per driver, overwritten (see 7.3).
 - **Kayitlar:** append-only audit log, used by undo and history.
-- **Ayarlar** (key/value): `yonetici_eposta`, `gun_sonu_raporu`, `yenileme_saniye` (20), `konum_saniye` (60), `saat_dilimi` (Europe/Istanbul). The manager token is **not** here; it is the Script Property `YONETICI_TOKEN`.
+- **Ayarlar** (key/value): `yonetici_eposta`, `gun_sonu_raporu`, `yenileme_saniye` (20), `konum_saniye` (60), `saat_dilimi` (Europe/Istanbul), `okuma_kaynagi` (`sheet` default; `golge` / `supabase` switch the read source of `durum` and `tarlalar`). The manager token is **not** here; it is the Script Property `YONETICI_TOKEN`.
 - **Makineler, Servisler, Saat_Okumalari, Bakim_Planlari, Bakim_Kayitlari:** machinery, created on first use; no money columns (see 12.1).
+- **Senkron_Durumu:** result of each copy-vs-Sheet comparison: `zaman, sekme, sonuc, fark_sayisi, ornek_anahtar` (no cell values).
+- **Supabase copy payloads:** `AYNA_SEKMELERI` (`ayna/AynaTanim.gs`) is the single whitelist of mirrored tabs and columns; `aynaSatirlari_(sekme)` builds `{anahtar, veri}` rows (dates as the same text Apps Script compares, `geometri` parsed or null, `sira` = row index). Never mirrored: `ic_not`, `telefon`, `token`, `kod`, `link`, `foto`, `not`, `yonetici_eposta`, Kayitlar.
 - **Bakim_Anlatimlari:** instructions and figure file ids per maintenance item (12.6). Manager only.
 - **Is_Makineleri:** which driver used which machine on a job (12.4).
 - **Makine_Belgeleri:** uploaded manuals per machine (12.2).
