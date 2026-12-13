@@ -50,11 +50,6 @@ function yeniSutunlariGarantile_() {
   sutunBasliginiGarantile_(sablonSheetGetir_(SEKME.IS_EMIRLERI), BASLIKLAR.Is_Emirleri, 'planli_makineler');
 }
 
-function sayfaSatirlari_(sheet, genislik) {
-  var son = sheet.getLastRow();
-  return son > 1 ? sheet.getRange(2, 1, son - 1, genislik).getValues() : [];
-}
-
 // Kodu bos is emirlerine kod yazar. Ad degismeden ONCE cagrilir; ad zaten
 // degistiyse eski ad ekAdToId ile verilir.
 function isEmriKodlariniDoldur_(ekAdToId) {

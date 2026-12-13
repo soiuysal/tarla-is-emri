@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['Geometri.gs']);
+const g = yukle(['tarlalar/Geometri.gs']);
 
 function kare(kenarM, enlem0 = 40.4, boylam0 = 26.6) {
   const dE = kenarM / 110574;

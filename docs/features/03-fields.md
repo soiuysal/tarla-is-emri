@@ -4,7 +4,7 @@
 
 **Door:** `tarlalar`
 
-**Files:** `apps-script/Geometri.gs`, `TarlaKimlik.gs`, `TarlaKaynak.gs`, `EylemTarlalar.gs`, `EylemTarlaEkle.gs`, `EylemTarlaGuncelle.gs`, `EylemTarlaDuzenle.gs`, `EylemTarlaIsleri.gs`; `web/js/tarla-ciz.js`, `tarla-veri.js`, `tarla-detay.js`; `web/css/style.css` sections "Yeni tarla cizme" and "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
+**Files:** `apps-script/tarlalar/Geometri.gs`, `tarlalar/TarlaKimlik.gs`, `tarlalar/TarlaKaynak.gs`, `tarlalar/EylemTarlalar.gs`, `tarlalar/EylemTarlaEkle.gs`, `tarlalar/EylemTarlaGuncelle.gs`, `tarlalar/EylemTarlaDuzenle.gs`, `isler/EylemTarlaIsleri.gs`; `web/js/tarla-ciz.js`, `tarla-veri.js`, `tarla-detay.js`; `web/css/style.css` sections "Yeni tarla cizme" and "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
 
 **Depends on:** `Tarlalar` tab (2.2); Supabase tables `tarla_mahsul_gecmisi`, tarla detail and person tables (migrations 008, 012, 013, 014).
 
@@ -16,7 +16,7 @@
 ## 3.2 Identity & rename
 - Work orders link to fields by `tarla_id`; the name is only a label.
 - Name uniqueness is case-insensitive with Turkish casing (`tarlaAdiAnahtari_`).
-- On the first rename, `kaynak_ad` keeps the source name (`EylemTarlaDuzenle.gs`, `TarlaKimlik.gs`) so imports still match.
+- On the first rename, `kaynak_ad` keeps the source name (`tarlalar/EylemTarlaDuzenle.gs`, `tarlalar/TarlaKimlik.gs`) so imports still match.
 - `tarlaDuzenleIsle_` calls `isEmriKodlariniDoldur_()` before renaming, then `flush()`.
 
 ## 3.3 Draw / add / edit (manager only)
@@ -41,7 +41,7 @@
 ## 3.5 Crop plan (Select mode, see 6.3)
 - `tarla_mahsul_gecmisi` is the only crop record: at most 3 consecutive crops per year (`sira`), each with a sowing date `ekim_tarihi`.
 - Current crop = latest sowing date that is today or earlier (Istanbul). An entry without a date is a plan. The date is required for the current season (`Arayuz.ekimTarihiKontrol`).
-- A database trigger keeps `tarlalar.mahsul` (finance) current (migration 015). The Sheet's `mahsul` (map, default doses) is a copy written by `mahsul_yenile` after every save and by a nightly trigger (`MahsulYenile.gs`, menu "Gunluk mahsul guncellemesini kur").
+- A database trigger keeps `tarlalar.mahsul` (finance) current (migration 015). The Sheet's `mahsul` (map, default doses) is a copy written by `mahsul_yenile` after every save and by a nightly trigger (`tarlalar/MahsulYenile.gs`, menu "Gunluk mahsul guncellemesini kur").
 - Finance uses one current crop per field; it does not split costs between consecutive crops of a season.
 
 ## Design history

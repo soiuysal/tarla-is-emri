@@ -75,7 +75,7 @@ function kur(soforSatirlari) {
     }) }
   });
   const kok = path.join(__dirname, '..');
-  fs.readdirSync(kok).filter((f) => f.endsWith('.gs')).forEach((f) => {
+  require('./sahte-sheet').gsDosyalari(kok).forEach((f) => {
     vm.runInContext(fs.readFileSync(path.join(kok, f), 'utf8'), g, { filename: f });
   });
   const B = JSON.parse(JSON.stringify(g.BASLIKLAR));

@@ -4,7 +4,7 @@
 
 **Door:** `finans`
 
-**Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), `web/css/finans.css`, `finans/supabase/migrations/001…013`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
+**Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), `web/css/finans.css`, `finans/supabase/migrations/001…013`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/finans/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
 
 ## 9.1 Isolation & privacy test
 - Finance data lives **only** in Supabase and never reaches the driver API, `index.html` or driver JS.
@@ -29,7 +29,7 @@
 ## 9.4 Tabs
 Özet, Alımlar (term chosen in months 1/2/3/6/12 or a date), Ödemeler, Girdiler, Envanter, Kira, Krediler (loans + cost-of-money rate), Satışlar (revenue, withholding, collection, expected sale dates), Maliyet. Later: Planlama (plan vs actual like the Excel cash flow); linking actual collection dates to opportunity cost.
 
-## 9.5 Backup (`YedekFinans.gs`)
+## 9.5 Backup (`finans/YedekFinans.gs`)
 - Daily; reads everything before writing anything; aborts if the total row count drops below 50% of the previous backup; strips `tc_no`; keeps 4 copies.
 - Table list `YEDEK_TABLOLARI_` must be updated when a table is added.
 

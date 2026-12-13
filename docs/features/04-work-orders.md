@@ -4,7 +4,7 @@
 
 **Door:** `isler`
 
-**Files:** `apps-script/IsEmirleriOnEdit.gs`, `EylemYazma.gs`, `EylemDurum.gs`, `EylemIsOlustur.gs`, `EylemIsGuncelle.gs`, `EylemGecmis.gs`, `EylemOzet.gs`, `Ozet.gs`, `TamamlamaHavasi.gs`. Test: `apps-script/test/duman.test.js` (fake in-memory Sheet).
+**Files:** `apps-script/isler/IsEmirleriOnEdit.gs`, `isler/EylemSoforIs.gs` (driver job actions), `isler/EylemDurum.gs`, `isler/EylemIsOlustur.gs`, `isler/EylemIsGuncelle.gs`, `isler/EylemGecmis.gs`, `isler/EylemOzet.gs`, `isler/Ozet.gs`, `isler/TamamlamaHavasi.gs`. Test: `apps-script/test/duman.test.js` (fake in-memory Sheet).
 
 **Depends on:** tabs `Is_Emirleri`, `Kayitlar`, `Tarlalar`, `Girdiler`, `Is_Turleri`, `Ayarlar`.
 
@@ -37,13 +37,13 @@
 
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
-- `su_lt_da` (water per da): optional in `is_olustur` / `is_guncelle`; number ≥ 0, comma or dot (`suDegeri_`), else `su_gecersiz`. Written only on rows whose `is_turu` is `SU_IS_TURU` (İlaçlama, `Sabitler.gs`); ignored for other types. Blank = not recorded. Not shown on the map card.
+- `su_lt_da` (water per da): optional in `is_olustur` / `is_guncelle`; number ≥ 0, comma or dot (`suDegeri_`), else `su_gecersiz`. Written only on rows whose `is_turu` is `SU_IS_TURU` (İlaçlama, `veri/Sabitler.gs`); ignored for other types. Blank = not recorded. Not shown on the map card.
 - `planli_makineler` (ids): optional in `is_olustur` / `is_guncelle`; unknown or sold → `makine_gecersiz`. `basla` / `yarim` / `tamamla` / `is_isaretle` may carry `traktor_id`, `ekipman_id` (12.4).
 - `is_guncelle` / `is_iptal`: take one or many ids (`is_idler`) and affect **only jobs still in Yapılacak**. `is_guncelle` validates every row before writing any and writes only the fields that were sent.
 - Jobs created together share the `is_olustur` `islem_id` in `Kayitlar` (`isGruplari_`); `durum` with `tumu=1` returns it as `grup_id`.
 - Editing from the field detail affects only that field's job.
 - Out of scope: changing a job's field or job type from the app.
-- `is_isaretle` (`EylemIsIsaretle.gs`): the manager marks one or many jobs Başlandı (from Yapılacak) or Tamamlandı (from any open status) **for an active driver** with a date (not in the future) and optional time (default noon, never in the future). All rows are checked before any write; completion cannot precede the recorded start. No e-mail.
+- `is_isaretle` (`isler/EylemIsIsaretle.gs`): the manager marks one or many jobs Başlandı (from Yapılacak) or Tamamlandı (from any open status) **for an active driver** with a date (not in the future) and optional time (default noon, never in the future). All rows are checked before any write; completion cannot precede the recorded start. No e-mail.
 - `Kayitlar` for these: `eylem` `yonetici_basla`/`yonetici_tamamla`, `sofor` = the driver marked for. `durum` with `tumu=1` returns `baslama_kaynagi`/`tamamlama_kaynagi` (`sofor`|`yonetici`|`''`, `isKaynaklari_`) so analysis can tell real taps from manager entries.
 
 ## 4.6 Visibility (`eylemDurum_`)
@@ -51,12 +51,12 @@
 - Hidden from drivers: future dates and İptal.
 - Manager: same by default, plus date filters and `tumu=1` (whole season).
 
-## 4.7 End-of-day report (`GunSonuRaporu.gs`)
+## 4.7 End-of-day report (`isler/GunSonuRaporu.gs`)
 - No per-job e-mail (owner 2026-12-11). One summary to `yonetici_eposta` around 20:00 Europe/Istanbul; install once with Operasyon > "Gun sonu raporunu kur".
 - Sent only if a job was completed, or a still-open Başlandı / Yarım kaldı job had a status action, since the previous report. Quiet days send nothing.
 - Window comes from `Kayitlar.zaman` (server time) and Script Property `GUN_SONU_SON_RAPOR`, so a completion synced late appears in the next report. Date cells in `Kayitlar.zaman` are formatted with the Sheet timezone (see 2.2). Undone actions are dropped because current job status is checked. Manager marks count.
-- HTML dashboard (`GunSonuSablon.gs`, plain text fallback): headline, four numbers, today's % by da, season count of completed jobs (no season %: not every job is entered in the app), map, weather, drivers, completed jobs with completion weather, planned girdi totals, remaining work.
-- Map (`GunSonuGorsel.gs`): static hybrid image from the Apps Script `Maps` service, inline `cid:harita`; field boundaries go to Google. Colour per field: in progress > completed > waiting. Points are thinned to keep the URL short.
+- HTML dashboard (`isler/GunSonuSablon.gs`, plain text fallback): headline, four numbers, today's % by da, season count of completed jobs (no season %: not every job is entered in the app), map, weather, drivers, completed jobs with completion weather, planned girdi totals, remaining work.
+- Map (`isler/GunSonuGorsel.gs`): static hybrid image from the Apps Script `Maps` service, inline `cid:harita`; field boundaries go to Google. Colour per field: in progress > completed > waiting. Points are thinned to keep the URL short.
 - Weather: Open-Meteo daily, today and tomorrow, fixed Evreşe point. A map or weather error drops only that section.
 - Operasyon > "Ornek gun sonu raporu gonder": sample from the last 30 days, marker untouched.
 - No prices or costs. Manager only.
@@ -66,7 +66,7 @@
 - `gecmis`: full `Kayitlar` history of one job, shown on the manager job card.
 - `ozet`: today's counts and completed jobs per driver.
 
-## 4.9 Weather at completion (`TamamlamaHavasi.gs`)
+## 4.9 Weather at completion (`isler/TamamlamaHavasi.gs`)
 - After a new `tamamla` (not a repeat, not `zatenTamam`), `yaziEylemi_` releases the script lock, then `tamamlamaHavasiKaydet_` fetches Open-Meteo hourly data with `UrlFetchApp` and writes it under a second short lock. A slow Open-Meteo never blocks other drivers.
 - Hour used: `tamamlanma_zamani` (the driver's tap time, see 1.4) rounded to the nearest full hour, Istanbul time. An offline completion synced hours later still gets the weather of the tap hour (`start_date=end_date=` that day).
 - Manager marks (`is_isaretle` with Tamamlandı, owner decision 2026-12-10) also get weather, for the time the manager entered (noon if no time was entered). `isIsaretleIsle_` returns the internal `_havaIsleri` list, and `yaziEylemi_` deletes it before the response. One fetch per day per request (`onbellek`). Days older than 80 days use the same data from `historical-forecast-api.open-meteo.com`, because `api.open-meteo.com` serves only about the last 92 days (`havaUrl_`).

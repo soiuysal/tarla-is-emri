@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['YedekFinans.gs']);
+const g = yukle(['finans/YedekFinans.gs']);
 
 test('yedekGizliAlanlariAt_: TC yedege yazilmaz, diger alanlar kalir', () => {
   const sonuc = g.yedekGizliAlanlariAt_([{ id: 1, ad: 'A', tc_no: '12345678901', telefon: '0' }, { id: 2, ad: 'B', tc_no: null }]);

@@ -4,7 +4,7 @@
 
 **Door:** `makineler`
 
-**Files:** `apps-script/Makine.gs` (validation), `EylemMakineOku.gs`, `EylemMakineYaz.gs`, `Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
+**Files:** `apps-script/makineler/Makine.gs` (validation), `makineler/EylemMakineOku.gs`, `makineler/EylemMakineYaz.gs`, `veri/Sabitler.gs`; `web/js/yonetici-makineler.js`, `makine-yardimci.js` (both lazy); CSS section "Makineler ekrani". Tests: `apps-script/test/makine*.test.js`, `test/makine-yardimci.test.js`, `test/makine-secim.test.js`, `test/yonetici-makineler.test.js`.
 
 **Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
@@ -31,7 +31,7 @@
 - One `istemci_islem_id` per opened form, so a retry does not write twice. Manager writes are not queued offline (like other manager writes, 8.4).
 - `Servisler.sofor_gorebilir` marks the contacts drivers may see (12.7), the agreed exception to "phones never go to drivers" (owner 2026-12-11).
 
-## 12.3 Upcoming maintenance (`BakimDurumu.gs`)
+## 12.3 Upcoming maintenance (`makineler/BakimDurumu.gs`)
 - Covers approved, active plan items with an hour or month interval, plus dekar intervals (worked dekar, 12.4), inspection (muayene), insurance and warranty dates, for machines that are active and not sold.
 - Hours left count from the latest valid logbook entry covering the item (its hours, else the reading of that day); never done: from the first reading, or to `ilk_saat` if the first reading was below it. Months count from that entry, else from the first reading. Nothing to count from → "Bilgi eksik".
 - Dekar left = interval − dekar worked on days after the latest logbook entry covering the item (all recorded work if never done). With several intervals the most urgent one decides.
@@ -40,7 +40,7 @@
 - E-mail: `bakimUyarisiGonder`, daily at 07:00 after the owner runs the Sheet menu "Gunluk bakim uyarisini kur" once. One mail with the newly approaching/due items to `yonetici_eposta` if `eposta_bildirimi` is Evet; sent keys in Script Property `BAKIM_BILDIRILEN`, so each item mails once per state and service cycle.
 - Not built (later): booked service dates / task rows and fault reports.
 
-## 12.4 Machines on jobs (`IsMakine.gs`, `web/js/makine-secim.js`)
+## 12.4 Machines on jobs (`makineler/IsMakine.gs`, `web/js/makine-secim.js`)
 - Planning: optional "Makineler" checkboxes in the create and edit forms (`Is_Emirleri.planli_makineler`, comma list of ids; active and not sold only; Arızalı / Serviste shown greyed). Bulk edit changes it only if the boxes were touched. Not available from the Sheet.
 - `Is_Makineleri` holds one row per job and driver (`traktor_id`, `ekipman_id`, `zaman`); a newer choice replaces it. Römork counts as ekipman.
 - Driver: a group (tractor / implement) with more than one planned machine is asked at Başladım, or at Yarım kaldı / Tamamlandı if this driver has no choice yet; "Listede yok" opens all machines of that group; Vazgeç cancels the action. A single planned machine is recorded without asking. "Değiştir" on the card sends `is_makine`. A job without planned machines behaves as before.
@@ -68,7 +68,7 @@
 - UI: "Nasıl yapılır?" on plan items (machine card) and Bakım tab rows that have instructions (`anlatim`). A picture that fails to load leaves the text readable.
 - MF 5400 series: the service table is on operator manual PDF pages 78-79 (extracted text loses its dot marks; read the page image). The workshop manual has repair procedures, no service schedule.
 
-## 12.7 Driver "Makineler" screen (`sofor-makineler.js`, `EylemSoforMakine.gs`)
+## 12.7 Driver "Makineler" screen (`sofor-makineler.js`, `makineler/EylemSoforMakine.gs`)
 - Profile menu → Makineler. Drivers have the maintenance done, so they need the plan, the history and a way to record it (owner 2026-12-12).
 - One action `sofor_makineler`, built field by field: active unsold machines with name, type, make/model/year, serial, plate, status, meter, last reading, inspection and insurance dates, part codes, photo, what is due (no warranty rows), approved plan items and the last 10 valid logbook entries.
 - Never sent: `ic_not`, purchase year, ruhsat, manuals, logbook `not`, plan `kaynak`. `yapilanlar` and part codes **are** shown: no prices or amounts in them.

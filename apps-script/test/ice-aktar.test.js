@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['Sabitler.gs', 'TarlaKaynak.gs']);
+const g = yukle(['veri/Sabitler.gs', 'tarlalar/TarlaKaynak.gs']);
 const baslik = g.BASLIKLAR.Tarlalar;
 const K = baslik.indexOf('kaynak');
 
@@ -56,7 +56,7 @@ test('mahsulAktarimSatirlari_: urunsuz ve uygulamada cizilen satirlar gitmez', (
 });
 
 test('ice aktarma veritabanina Sheet\'ten once yazar', () => {
-  const kod = require('fs').readFileSync(require('path').join(__dirname, '..', 'IceAktarTarlalar.gs'), 'utf8');
+  const kod = require('fs').readFileSync(require('path').join(__dirname, '..', 'tarlalar/IceAktarTarlalar.gs'), 'utf8');
   const db = kod.indexOf("veritabaniIstegi_('rpc/mahsul_ice_aktar'");
   assert.ok(db > 0 && db < kod.indexOf('.clearContent()'));
   assert.strictEqual(g.MAHSUL_PLANI_SEZONU, 2027);

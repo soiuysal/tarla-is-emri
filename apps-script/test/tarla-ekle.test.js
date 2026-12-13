@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['Sabitler.gs', 'Yardimci.gs', 'Geometri.gs', 'TarlaKaynak.gs', 'EylemTarlaEkle.gs']);
+const g = yukle(['veri/Sabitler.gs', 'platform/Yardimci.gs', 'tarlalar/Geometri.gs', 'tarlalar/TarlaKaynak.gs', 'tarlalar/EylemTarlaEkle.gs']);
 const baslik = JSON.parse(JSON.stringify(g.BASLIKLAR.Tarlalar));
 
 const halka = [[26.6, 40.4], [26.601, 40.4], [26.601, 40.401], [26.6, 40.401]];

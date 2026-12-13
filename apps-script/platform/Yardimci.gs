@@ -108,3 +108,8 @@ function rastgeleKod_() {
   var n = Math.floor(Math.random() * 10000);
   return ('0000' + n).slice(-4);
 }
+
+function sayfaSatirlari_(sheet, genislik) {
+  var son = sheet.getLastRow();
+  return son > 1 ? sheet.getRange(2, 1, son - 1, genislik).getValues() : [];
+}

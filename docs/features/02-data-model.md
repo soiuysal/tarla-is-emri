@@ -4,7 +4,7 @@
 
 **Door:** `veri`
 
-**Files:** `apps-script/Sabitler.gs` (`SEKME`, `BASLIKLAR`: authoritative tab and column order), `Kurulum.gs`, `Menu.gs`, `IceAktarTarlalar.gs`, `IceAktarGirdiler.gs`, `TarlaKaynak.gs`, `Ozet.gs`. Test: `apps-script/test/ice-aktar.test.js`.
+**Files:** `apps-script/veri/Sabitler.gs` (`SEKME`, `BASLIKLAR`: authoritative tab and column order), `veri/Kurulum.gs`, `veri/Menu.gs`, `tarlalar/IceAktarTarlalar.gs`, `veri/IceAktarGirdiler.gs`, `tarlalar/TarlaKaynak.gs`, `isler/Ozet.gs`. Test: `apps-script/test/ice-aktar.test.js`.
 
 ## 2.1 Source: "2027 Mahsul Planı" (read-only)
 - File ID: Script Property `MAHSUL_PLANI_ID` (prompted on first run, `ozellikGetirVeSor_`), not in code. **Never write to it.** It is opened only by the import functions. Proof of no writes: its revision history stays unchanged.
@@ -35,19 +35,19 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 
 - **Timezone:** all times are the farm's (Europe/Istanbul), wherever the viewer is (owner 2026-12-11). The Sheet's own timezone must also be Europe/Istanbul (`ilkKurulum` sets it; it was Europe/Berlin until 2026-12-11 and existing instant cells were shifted then). Web code formats with `Arayuz.istanbulDamgasi` / `istanbulMs`, never device time.
 
-## 2.3 Field import (`IceAktarTarlalar.gs`)
+## 2.3 Field import (`tarlalar/IceAktarTarlalar.gs`)
 - Re-running the import keeps existing `tarla_id`s and never overwrites a hand-corrected `alan_da` or `yol_tarifi_url`.
 - Dedupe: if the same (name, village, ada, parsel) appears more than once, keep the row that has a crop, skip the others and report them. This turned the expected 109 fields into **108** (≈1,127 da); `Kavak Erikli Trala-2` was an xFarm duplicate.
-- `kaynak` values (`TarlaKaynak.gs`): blank/xfarm = imported; `uygulama` = drawn in the app (import never deletes these, `icAktarKorunacakSatirlar_`); `sinir` = imported but boundary edited in the app (import keeps the geometry).
+- `kaynak` values (`tarlalar/TarlaKaynak.gs`): blank/xfarm = imported; `uygulama` = drawn in the app (import never deletes these, `icAktarKorunacakSatirlar_`); `sinir` = imported but boundary edited in the app (import keeps the geometry).
 - Renames survive re-import: matching is by `kaynak_ad || ad` (`icAktarDuzeltmeleriKoru_`).
 - Crops follow the file: after a confirmation, the database replaces the `MAHSUL_PLANI_SEZONU` entries of every field the file gives a crop (second crops of that season are removed; later seasons stay). If the database call fails nothing is written. Raise the constant when a new season's plan is imported.
 - 4 fields have no crop: `gultekinin mehmet bademin arkasi`, `kavak mehmet kazanin yer`, `kavak seralilarin yer`, `Kirlar Salih Yorgancinin Yer`. Doses are not auto-filled for them (see 4.2).
 
-## 2.4 Input import (`IceAktarGirdiler.gs`)
+## 2.4 Input import (`veri/IceAktarGirdiler.gs`)
 Only the allowed categories and dose columns (2.1). Doses are interpreted as **input unit per dekar**.
 
-## 2.5 Menu "Operasyon" (`Menu.gs`)
-Import fields · Import inputs · New driver (`Soforler.gs` `yeniSoforEkle`, shows the code once; the manager app does the same via `sofor_ekle`) · Renew driver code (`soforKoduYenile`) · Today's summary (info dialog, `Ozet.gs` `bugununOzeti`).
+## 2.5 Menu "Operasyon" (`veri/Menu.gs`)
+Import fields · Import inputs · New driver (`kullanicilar/Soforler.gs` `yeniSoforEkle`, shows the code once; the manager app does the same via `sofor_ekle`) · Renew driver code (`soforKoduYenile`) · Today's summary (info dialog, `isler/Ozet.gs` `bugununOzeti`).
 
 ## Known issues
 - `tarlaSatiriniBul_` still matches by name; the rest of the code links by `tarla_id`.

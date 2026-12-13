@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle');
 
-const g = yukle(['Sabitler.gs', 'EylemIsOlustur.gs', 'TarlaKaynak.gs', 'Makine.gs']);
+const g = yukle(['veri/Sabitler.gs', 'isler/EylemIsOlustur.gs', 'tarlalar/TarlaKaynak.gs', 'makineler/Makine.gs']);
 const d = (x) => JSON.parse(JSON.stringify(x));
 
 test('siradakiKimlik_', () => {

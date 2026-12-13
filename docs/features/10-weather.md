@@ -39,7 +39,7 @@
 - **Never hide or alter the Windy logo/link inside the embed.**
 
 ## Out of scope
-Per-field weather · custom Windy layer controls · automatic "good spraying day" alerts (v2 candidate). The only backend use of weather is the completion record in 4.9 (`TamamlamaHavasi.gs`, same Evreşe point, hourly data); keep its weathercode table and compass letters in step with `HavaYardimci`.
+Per-field weather · custom Windy layer controls · automatic "good spraying day" alerts (v2 candidate). The only backend use of weather is the completion record in 4.9 (`isler/TamamlamaHavasi.gs`, same Evreşe point, hourly data); keep its weathercode table and compass letters in step with `HavaYardimci`.
 
 ## Known issues
 - Moving to a packaged app or a commercial product breaks the licence assumption above: the Windy embed must be re-checked or replaced (e.g. a licensed tile source) before that step.

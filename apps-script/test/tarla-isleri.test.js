@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['EylemTarlaIsleri.gs']);
+const g = yukle(['isler/EylemTarlaIsleri.gs']);
 
 const isler = [
   { is_id: 'IE-0001', tarla_id: 'T001', planlanan_tarih: '2026-11-01', durum: 'Tamamlandı' },

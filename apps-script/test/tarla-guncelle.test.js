@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['Sabitler.gs', 'Yardimci.gs', 'Geometri.gs', 'TarlaKaynak.gs', 'EylemTarlaGuncelle.gs']);
+const g = yukle(['veri/Sabitler.gs', 'platform/Yardimci.gs', 'tarlalar/Geometri.gs', 'tarlalar/TarlaKaynak.gs', 'tarlalar/EylemTarlaGuncelle.gs']);
 const baslik = JSON.parse(JSON.stringify(g.BASLIKLAR.Tarlalar));
 
 test('tarlaGuncelleDogrula_: tarla_id zorunlu', () => {

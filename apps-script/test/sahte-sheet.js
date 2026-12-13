@@ -100,4 +100,4 @@ function ortamKur(secenek = {}) {
   return { g, B, sayfalar, sekme, oku, kilit, olaylar, dosyalar };
 }
 
-module.exports = { sahteSayfa, ortamKur };
+module.exports = { sahteSayfa, ortamKur, gsDosyalari };

@@ -4,7 +4,7 @@
 
 **Door:** `platform`
 
-**Files:** `apps-script/Api.gs` (router), `Auth.gs`, `Yardimci.gs`, `Sabitler.gs`, `EylemYazma.gs` (write pipeline), `Eylem*.gs` (one file per action); client `web/js/config.js` (`API_URL` only), `oturum.js`, `api.js`.
+**Files:** `apps-script/platform/Api.gs` (router), `platform/Auth.gs`, `platform/Yardimci.gs`, `veri/Sabitler.gs`, `platform/YazmaHatti.gs` (write pipeline), `<door>/Eylem*.gs` (actions, grouped by door); client `web/js/config.js` (`API_URL` only), `oturum.js`, `api.js`.
 
 **Deployment:** Web App, "Execute as: Me", "Who has access: Anyone". Auth is by token, not Google login.
 
@@ -18,10 +18,10 @@
 - Errors log `err.message` only. Never log tokens, codes or request bodies.
 
 ## 1.2 Auth & roles
-- Every request needs `token`, except `sofor_profilleri` and `sofor_girisi` (they exist to obtain one; see 1.7). `Auth.gs` `tokenDogrula_` checks the `Soforler` tab (`aktif = Evet`) first, then Script Property `YONETICI_TOKEN`.
+- Every request needs `token`, except `sofor_profilleri` and `sofor_girisi` (they exist to obtain one; see 1.7). `platform/Auth.gs` `tokenDogrula_` checks the `Soforler` tab (`aktif = Evet`) first, then Script Property `YONETICI_TOKEN`.
 - Results are cached in `CacheService` for 300 s, so a deactivated driver keeps access for up to 5 min.
 - On mismatch: `{ok:false, hata:"yetkisiz"}` and no data.
-- `Api.gs` `EYLEM_ROLLER` (role per action) and `EYLEM_YONTEM` (GET/POST per action) are checked in `istekIsle_` before any handler runs. A new action must be added to both.
+- `platform/Api.gs` `EYLEM_ROLLER` (role per action) and `EYLEM_YONTEM` (GET/POST per action) are checked in `istekIsle_` before any handler runs. A new action must be added to both.
 - Client mode comes from the URL: `?s=` driver, `?y=` manager. `?s=` is only a mode flag, its value is never read. `oturum.js` stores the session in localStorage `tarla_oturum`; a stored manager session is not reused on a `?s=` link.
 - Tokens: crypto-random, ≥24 chars (`rastgeleToken_`). Revoke with `aktif = Hayır` or a new token.
 
@@ -49,7 +49,7 @@
 | `is_secenekleri` | GET | manager | Options for the create/edit forms |
 | `is_olustur`, `is_guncelle`, `is_iptal`, `is_isaretle` | POST | manager | See 4.5 |
 
-## 1.4 Write pipeline (`EylemYazma.gs` `yaziEylemi_`)
+## 1.4 Write pipeline (`platform/YazmaHatti.gs` `yaziEylemi_`)
 - Every POST carries `istemci_islem_id` (UUID). `kayitVarMi_` is checked before and after `LockService.getScriptLock().tryLock(10000)`; a repeat returns the earlier result and writes nothing.
 - Exceptions: `konum` skips dedupe; `tarla_ekle` uses `tarlaEkleOncekiSonuc_` (returns the original `tarla_id`).
 - `is_olustur`, `is_guncelle`, `tarla_duzenle` reject requests without an id.
@@ -60,8 +60,8 @@
 
 ## 1.5 Response whitelist
 Never return a Sheet row as-is. Build each response from these fields only. `apps-script/test/duman.test.js` ("beyaz liste") compares the exact keys of the driver `tarlalar`, `durum`, `sofor_profilleri` and `ayarlarim` responses; adding a field means editing `IZINLI` there, as a deliberate privacy decision.
-- **Field (tarla):** `tarla_id, ad, koy, mahsul, alan_da, merkez, yol_tarifi_url, geometri`. Built in `EylemTarlalar.gs` `tarlaBeyazListele_`.
-- **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu, su_lt_da`. Built as an object literal in `EylemDurum.gs` `eylemDurum_`.
+- **Field (tarla):** `tarla_id, ad, koy, mahsul, alan_da, merkez, yol_tarifi_url, geometri`. Built in `tarlalar/EylemTarlalar.gs` `tarlaBeyazListele_`.
+- **Work order:** `is_id, tarla_id, planlanan_tarih, is_turu, kisaltma, alt_tur, alan_da, girdiler[{ad, doz, birim, toplam}], plan_notu, durum, ilerleme_yuzde, baslayanlar, baslama_zamani, tamamlayan, tamamlanma_zamani, sofor_notu, su_lt_da`. Built as an object literal in `isler/EylemDurum.gs` `eylemDurum_`.
 - **Machines on jobs** (12.4): work order `planli_makineler[]` (ids), driver's own `makinem{traktor_id, ekipman_id}`, and top-level `makineler[{makine_id, ad, tur}]`; only when a listed job uses machines. Manager gets `makine_kullanimi[{sofor, traktor_id, ekipman_id}]` instead of `makinem`, and `makineler[{makine_id, ad, tur, durum}]` in `is_secenekleri`. A tractor whose hours are due (12.5) additionally carries, for drivers only, `saat_sor, son_saat, son_saat_tarihi` and `bakima_kalan_saat` when a service is near.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
@@ -75,17 +75,17 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 ## 1.6 Deployment
 - Code is managed locally with `clasp` (`apps-script/.clasp.json` is gitignored). Apps Script API must be on in the owner's user settings.
 - After every backend change: `clasp push`, then update the **same** deployment (`clasp deploy -i <deploymentId>`) so `API_URL` never changes. Claude does this and explains it to the owner.
-- Reads use the `BASLIKLAR` width, and a range wider than the tab throws. So every authenticated request first calls `sekmeGenislikleriniGarantile_` (`Yardimci.gs`, from `istekIsle_`): it appends missing columns to any narrow tab under the script lock, and caches the check for 6 h. The cache key holds the column counts, so a new column triggers a fresh check. Headers are written by writes (`sutunBasliginiGarantile_`). Sheet edits (`onEdit`) are not guarded, but the 20 s `durum` poll widens the tab first.
+- Reads use the `BASLIKLAR` width, and a range wider than the tab throws. So every authenticated request first calls `sekmeGenislikleriniGarantile_` (`platform/Yardimci.gs`, from `istekIsle_`): it appends missing columns to any narrow tab under the script lock, and caches the check for 6 h. The cache key holds the column counts, so a new column triggers a fresh check. Headers are written by writes (`sutunBasliginiGarantile_`). Sheet edits (`onEdit`) are not guarded, but the 20 s `durum` poll widens the tab first.
 - When `BASLIKLAR` gains columns, it is still good practice to run Operasyon › "Is emirlerine tarla kodu yaz" once after `clasp push` so the new headers appear right away.
 
-## 1.7 Driver login (`Soforler.gs`)
+## 1.7 Driver login (`kullanicilar/Soforler.gs`)
 - Name + 4-digit code. `eylemSoforGirisi_` holds the script lock around lock check, comparison and attempt counter.
 - 5 wrong codes lock that name for 60 s (`GIRIS_MAX_DENEME`, `GIRIS_KILIT_SANIYE`); errors: `kod_yanlis`, `kilitli` (+`kalan_saniye`), `gunluk_sinir`, `mesgul`, `eksik_parametre`.
 - Daily cap: 20 wrong codes per name per Istanbul day (`GIRIS_GUNLUK_SINIR`, Script Property `giris_gun_<ad>`); then even the correct code is refused until tomorrow. A successful login does not reset it; "Renew driver code" does. Devices already logged in are unaffected.
 - The code cell is plain text; older numeric cells are zero-padded on compare; an empty cell never matches.
 - Resetting a code does **not** end existing sessions. Revoke with `aktif = Hayır`; the app then returns to the login screen.
 
-## 1.8 Driver settings (`SoforAyarlar.gs`)
+## 1.8 Driver settings (`kullanicilar/SoforAyarlar.gs`)
 - The row is found by the request token (`soforSatiriBul_`), never by a name or id from the client.
 - Phone: digits, spaces, `+ ( ) -`, ≤20 characters, may be empty; written as plain text through `duzMetin_`.
 - Photo: `data:image/jpeg;base64,…` ≤40,000 characters in `Soforler.foto`; empty removes it. Only values matching this are ever returned. Photos are public to anyone with the app link (login screen).
@@ -96,7 +96,7 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.
-- Dead code: `rastgeleBayt` and probably `basligaGoreIndeks_` in `Yardimci.gs`.
+- Dead code: `rastgeleBayt` and probably `basligaGoreIndeks_` in `platform/Yardimci.gs`.
 
 ## Design history
 `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md` (shared driver link + profile/PIN login, implemented 2026-12-09).

@@ -40,7 +40,7 @@ Bump `ONBELLEK_ADI` in `web/sw.js` whenever a precached file changes.
 - **Never write to "2027 Mahsul Planı".** Only the import functions read it, and only the allowed tabs/columns (`02-data-model.md` §2.1).
 - Every write uses `LockService` and the `istemci_islem_id` dedupe through `yaziEylemi_`. Responses are always `{ok, hata?}`.
 - "Today" is always computed in Europe/Istanbul.
-- Sheet columns are only appended at the end (`BASLIKLAR` in `Sabitler.gs`).
+- Sheet columns are only appended at the end (`BASLIKLAR` in `veri/Sabitler.gs`).
 - Tokens: crypto-random, ≥24 chars, never logged or shown in errors.
 
 ## Feature index
