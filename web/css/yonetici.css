@@ -80,3 +80,16 @@
   top: auto; right: 12px; bottom: calc(40px + 36px + 8px + env(safe-area-inset-bottom));
   border-radius: 12px;
 }
+
+/* Yonetici tarla karti: yol tarifi sag altta kucuk yuvarlak simge (06 6.2).
+   Gorunen 40 px, dokunma alani 48 px. */
+.yol-tarifi-satir { display: flex; justify-content: flex-end; margin-top: 8px; }
+.yol-tarifi-simge {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--kenarlik); background: var(--zemin); color: var(--marka);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); text-decoration: none;
+}
+.yol-tarifi-simge::before { content: ''; position: absolute; inset: -4px; }
+.yol-tarifi-simge .ik { width: 22px; height: 22px; margin: 0; }
+.yol-tarifi-simge:active { transform: scale(0.94); }
