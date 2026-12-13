@@ -4,7 +4,7 @@
 
 **Door:** `konum`
 
-**Files:** `web/js/konum/konum.js` (`Konum`), callers in `uygulama/app.js`; server `konumIsle_` (`apps-script/konum/EylemKonum.gs`); tab `Konumlar`.
+**Files:** `web/js/konum/konum.js` (`Konum`), callers in `uygulama/sofor-ana.js`; server `konumIsle_` (`apps-script/konum/EylemKonum.gs`); tab `Konumlar`.
 
 ## 7.1 Consent & toggle
 - "Konumumu paylaş" toggle, **on by default** (owner decision 2026-12-09).
@@ -34,6 +34,6 @@
 Background tracking, location history, verifying "Tamamlandı" by position (v2 candidate).
 
 ## Known issues
-- `app.js:390` reads `yanit.konum_saniye`, but `eylemDurum_` never returns it, so `Ayarlar.konum_saniye` has no effect (client default 60 s applies).
+- `sofor-ana.js` `durumuYukle` reads `yanit.konum_saniye`, but `eylemDurum_` never returns it, so `Ayarlar.konum_saniye` has no effect (client default 60 s applies).
 - Haversine is implemented twice (`konum.js`, `olcum.js`).
 - Not yet tested on real iPhone + Android with two drivers.

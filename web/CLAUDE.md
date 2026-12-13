@@ -5,7 +5,7 @@ Static PWA served by GitHub Pages (whole `web/` folder is published, so nothing 
 ## Conventions
 - No framework, no build, no npm runtime deps. Plain HTML/CSS/JS; Leaflet is self-hosted in `web/vendor/leaflet/` (no CDN for the main app shell).
 - Code lives in door folders `web/js/<door>/` (`platform`, `tarlalar`, `isler`, `kullanicilar`, `konum`, `hava`, `makineler`, `arayuz`, `uygulama`; `finans` is separate). Driver scripts load as classic scripts in `index.html` in a fixed order (platform → konum → tarlalar → makineler → arayuz → hava → kullanicilar → uygulama). Each exposes one global (`Oturum`, `Api`, `Kuyruk`, …). `test/paket-butunlugu.test.js` checks every script exists, is in the `sw.js` list, and that driver files only call `Arayuz`/`Uygulama` members the driver bundle defines.
-- Manager-only scripts are **not** in `index.html`; `app.js` `betikYukle()` loads them on demand. Keep new manager code out of the driver bundle.
+- Manager-only scripts are **not** in `index.html`; `Uygulama.betikYukle()` (`uygulama/baslat.js`) loads them on demand; the manager screen itself is `uygulama/yonetici-ana.js`. Keep new manager code out of the driver bundle.
 - All visible text is Turkish. Identifiers ASCII. Touch targets ≥48 px, high contrast.
 - Driver writes go through `Kuyruk.ekle` (offline queue), never straight `Api.post`. Exception: settings (`sofor-ayarlar.js`), so a login code is never stored on the phone.
 - `config.js` holds only `API_URL`. No data files in the repo (GeoJSON, field lists, tokens).

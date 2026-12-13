@@ -1,0 +1,391 @@
+// Yonetici ana ekrani (docs/features/06-manager-app.md): harita, tarla karti,
+// olcum, cizim, secim, Isler ve yan menu. Yalniz yoneticide, baslat.js
+// tarafindan tembel yuklenir; index.html ve sw.js listesinde yoktur.
+
+var YoneticiAna = (function () {
+  var hal = Uygulama.hal;
+  var tarlalarMapOlustur = Uygulama.tarlalarMapOlustur, islerTarlaGore = Uygulama.islerTarlaGore;
+  var betikYukle = Uygulama.betikYukle;
+
+  function yoneticiHaritayiBirKezOrtala() {
+    if (hal.yoneticiHaritaOrtalandiMi || !hal.tarlalar.length) return;
+    hal.yoneticiHaritaOrtalandiMi = true;
+    HaritaYonetici.ilkGorunumeSigdir(hal.tarlalar);
+  }
+
+  function yoneticiEkraniGuncelle() {
+    if (hal.secim && hal.secim.acikMi()) hal.secim.ciz();
+    else HaritaYonetici.ciz(hal.tarlalar, {}, yoneticiTarlaTiklandi);
+    // Tarlalarim yalniz mahsulu gosterir; isler Isler sekmesindedir.
+    Arayuz.lejantGuncelle(hal.tarlalar, 'yonetici-lejant');
+    HaritaYonetici.konumlariGuncelle(hal.konumlar);
+    if (hal.faaliyet) hal.faaliyet.konumlariGuncelle(hal.konumlar);
+    yoneticiHaritayiBirKezOrtala();
+
+    if (hal.yoneticiAciKartTarlaId) yoneticiTarlaTiklandi(hal.yoneticiAciKartTarlaId);
+  }
+
+  function yoneticiTarlaTiklandi(tarlaId) {
+    // Olcme acikken dokunuslar nokta ekler; tarla karti acilmaz.
+    if (hal.olcumAcik) return;
+    var tarla = hal.tarlalarMap[tarlaId];
+    if (!tarla) return;
+    hal.yoneticiAciKartTarlaId = tarlaId;
+    var isler = islerTarlaGore(hal.yoneticiIsEmirleri)[tarlaId] || [];
+    Arayuz.yoneticiKartGoster({
+      makineler: hal.yoneticiMakineler,
+      tarla: tarla,
+      isler: isler,
+      eylemler: {
+        geriAl: yoneticiEylemGeriAl,
+        gecmisGetir: yoneticiGecmisGetir,
+        detayAc: function () { yoneticiDetayAc(tarla); }
+      }
+    });
+  }
+
+  function yoneticiDetayAc(tarla) {
+    yoneticiKartiKapat();
+    betikYukle('js/tarlalar/tarla-veri.js').then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
+      TarlaDetay.ac(tarla, {
+        toast: Arayuz.toastGoster,
+        gecmisHtml: function (isId, cb) {
+          yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
+        },
+        isDuzenle: faaliyetDuzenle,
+        isDegisti: faaliyetlerDegisti,
+        mahsulDegisti: mahsulDegisti,
+        // Ad ya da sinir degisti: haritayi tazeleyip detayi yeni haliyle ac.
+        tarlaDegisti: function (tarlaId) {
+          yoneticiTarlalariTazele().then(function () {
+            var yeni = hal.tarlalarMap[tarlaId];
+            if (yeni) yoneticiDetayAc(yeni);
+          });
+          yoneticiDurumuYukle(false);
+        }
+      });
+    }).catch(function () {
+      Arayuz.toastGoster('Tarla detayı açılamadı, internetini kontrol et.', 'hata');
+    });
+  }
+
+  function yoneticiKartiKapat() {
+    hal.yoneticiAciKartTarlaId = null;
+    Arayuz.kartGizle();
+  }
+
+  function yoneticiEylemGeriAl(isId) {
+    Arayuz.onayAc('Bu işin son durumunu geri almak istiyor musun?', function () {
+      Kuyruk.ekle('geri_al', { is_id: isId });
+      Arayuz.toastGoster('Geri alma gönderildi, kısa süre içinde güncellenecek.', 'bilgi');
+    });
+  }
+
+  function yoneticiGecmisGetir(isId, callback) {
+    Api.get('gecmis', { is_id: isId }).then(function (yanit) {
+      callback(yanit.ok ? yanit.kayitlar : []);
+    }).catch(function () { callback([]); });
+  }
+
+  function yoneticiTarlalariYukle() {
+    Api.get('tarlalar').then(function (yanit) {
+      if (!yanit.ok) return;
+      hal.tarlalar = yanit.tarlalar;
+      hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
+      yoneticiEkraniGuncelle();
+      yoneticiMenuBasligi();
+      faaliyetKur().catch(function () {});
+    }).catch(function () { /* ag hatasi: bir sonraki denemede duzelir */ }).finally(function () {
+      setTimeout(yoneticiTarlalariYukle, 5 * 60 * 1000);
+    });
+  }
+
+  // Yeni tarla eklenince listeyi bir kez tazeler (5 dakikalik dongu ayri calisir).
+  function yoneticiTarlalariTazele() {
+    return Api.get('tarlalar').then(function (yanit) {
+      if (!yanit.ok) return;
+      hal.tarlalar = yanit.tarlalar;
+      hal.tarlalarMap = tarlalarMapOlustur(hal.tarlalar);
+      yoneticiEkraniGuncelle();
+      yoneticiMenuBasligi();
+    }).catch(function () { /* sonraki 5 dakikalik yenilemede duzelir */ });
+  }
+
+  function yoneticiDurumuYukle(ilkYukleme) {
+    if (!ilkYukleme && document.visibilityState !== 'visible') {
+      yoneticiPlanlaDurumPoll();
+      return;
+    }
+    // Bugunun isleri yalniz tarla kartinda gosterilir.
+    var bugun = Arayuz.bugunIstanbul();
+    var uyari = document.getElementById('yonetici-uyari');
+    Api.get('durum', { baslangic: bugun, bitis: bugun }).then(function (yanit) {
+      uyari.classList.toggle('gizli', !!yanit.ok);
+      if (!yanit.ok) {
+        uyari.textContent = yanit.hata === 'yetkisiz'
+          ? 'Yönetici bağlantısı geçersiz: linkteki ?y= kodunu kontrol et.'
+          : 'Sunucudan veri alınamadı, birazdan tekrar denenecek.';
+        yoneticiPlanlaDurumPoll();
+        return;
+      }
+      hal.yoneticiIsEmirleri = yanit.is_emirleri;
+      hal.yoneticiMakineler = yanit.makineler || [];
+      hal.konumlar = yanit.konumlar || [];
+      hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
+      if ((yanit.sheet_url || null) !== (hal.sheetUrl || null)) {
+        hal.sheetUrl = yanit.sheet_url || null;
+        Kabuk.menuyuYenile();
+      }
+      yoneticiEkraniGuncelle();
+      // Isler sekmesi acikken liste de canli kalir.
+      if (hal.faaliyet && !document.getElementById('yonetici-faaliyetler').classList.contains('gizli')) hal.faaliyet.tazele(30);
+      yoneticiPlanlaDurumPoll();
+    }).catch(function () { yoneticiPlanlaDurumPoll(); });
+  }
+
+  function yoneticiPlanlaDurumPoll() {
+    if (hal.yoneticiDurumZamanlayici) clearTimeout(hal.yoneticiDurumZamanlayici);
+    hal.yoneticiDurumZamanlayici = setTimeout(function () { yoneticiDurumuYukle(false); }, hal.yoneticiYenilemeSaniye * 1000);
+  }
+
+  function yoneticiOlaylariBagla() {
+    document.getElementById('tarla-karti-arkaplan').addEventListener('click', yoneticiKartiKapat);
+    var kapatButon = document.getElementById('tarla-karti-kapat');
+    if (kapatButon) kapatButon.addEventListener('click', yoneticiKartiKapat);
+    document.getElementById('onay-modal-arkaplan').addEventListener('click', Arayuz.onayModalKapat);
+    document.getElementById('faaliyet-ozet-detay-arkaplan').addEventListener('click', Arayuz.faaliyetOzetDetayKapat);
+
+    Kuyruk.dinle(Arayuz.kuyrukSayaciGuncelle);
+    Kuyruk.sonucDinle(function (kayit, yanit) {
+      Arayuz.kuyrukSonucBildir(kayit, yanit);
+      if (kayit.eylem === 'geri_al') yoneticiDurumuYukle(false);
+    });
+    Arayuz.kuyrukSayaciGuncelle(Kuyruk.sayisi());
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') yoneticiDurumuYukle(false);
+    });
+  }
+
+  // Olcme araci (mesafe / alan). Acikken tarla kartlari acilmaz ve acik kart kapanir.
+  function yoneticiOlcumunuBagla() {
+    var olcum = Olcum.baglan(HaritaYonetici.harita(), {
+      panelId: 'olcum-panel',
+      acilisTiklamasiEngelle: function (acik) {
+        hal.olcumAcik = acik;
+        document.getElementById('olcum-buton').classList.toggle('gizli', acik);
+        document.getElementById('secim-buton').classList.toggle('gizli', acik);
+        // Olcum paneli altta; sag alttaki Tarla ekle onun altinda kalmasin.
+        document.getElementById('tarla-ekle-buton').classList.toggle('gizli', acik);
+        if (acik) {
+          document.getElementById('tarla-ekle-menu').classList.add('gizli');
+          yoneticiKartiKapat();
+        }
+      }
+    });
+    document.getElementById('olcum-buton').addEventListener('click', function () { olcum.ac('mesafe'); });
+  }
+
+  function yoneticiTarlaCiziminiBagla() {
+    TarlaCiz.baglan(HaritaYonetici.harita(), {
+      acilisTiklamasiEngelle: function (acik) {
+        hal.olcumAcik = acik;
+        document.getElementById('secim-buton').classList.toggle('gizli', acik);
+        if (acik) yoneticiKartiKapat();
+      },
+      tarlalarYenile: yoneticiTarlalariTazele,
+      toast: Arayuz.toastGoster
+    });
+  }
+
+  // Urun kaydi degisti: haritanin okudugu kopya guncellenir.
+  function mahsulDegisti(tarlaIdleri) {
+    TarlaVeri.mahsulYenile(tarlaIdleri).then(function () { return yoneticiTarlalariTazele(); })
+      .catch(function () {
+        Arayuz.toastGoster('Kaydedildi, harita henüz güncellenemedi. Gece kendiliğinden güncellenir.', 'hata');
+      });
+  }
+
+  // Tarla secme (toplam, urun plani, toplu is).
+  function yoneticiSecimBagla() {
+    document.getElementById('secim-buton').addEventListener('click', function () {
+      betikYukle('js/tarlalar/tarla-veri.js').then(function () { return betikYukle('js/isler/yonetici-secim.js'); }).then(function () {
+        if (!hal.secim) {
+          hal.secim = YoneticiSecim.baglan({
+            tarlalar: function () { return hal.tarlalar; },
+            normalCiz: yoneticiEkraniGuncelle,
+            toast: Arayuz.toastGoster,
+            mahsulDegisti: mahsulDegisti,
+            isOlusturuldu: function () { yoneticiDurumuYukle(false); }
+          });
+        }
+        yoneticiKartiKapat();
+        hal.secim.ac();
+      }).catch(function () { Arayuz.toastGoster('Seçim açılamadı, internetini kontrol et.', 'hata'); });
+    });
+  }
+
+  // Bir is degisti: harita ve (aciksa) faaliyet listesi tazelenir.
+  function faaliyetlerDegisti() {
+    yoneticiDurumuYukle(false);
+    if (hal.faaliyet) hal.faaliyet.yukle();
+  }
+
+  function faaliyetDuzenle(isler, adlar, bitti) {
+    betikYukle('js/isler/yonetici-duzenle.js').then(function () {
+      IsDuzenle.ac({
+        isler: isler, adlar: adlar, toast: Arayuz.toastGoster,
+        bitti: function () {
+          faaliyetlerDegisti();
+          if (bitti) bitti();
+        }
+      });
+    }).catch(function () { Arayuz.toastGoster('Düzenleme açılamadı, internetini kontrol et.', 'hata'); });
+  }
+
+  function faaliyetIsaretle(isler, adlar, hedef) {
+    betikYukle('js/isler/yonetici-isaretle.js').then(function () {
+      IsIsaretle.ac({ isler: isler, adlar: adlar, hedef: hedef, toast: Arayuz.toastGoster, bitti: faaliyetlerDegisti });
+    }).catch(function () { Arayuz.toastGoster('İşaretleme açılamadı, internetini kontrol et.', 'hata'); });
+  }
+
+  // Ana ekran (harita) kabukta: ayrilinca acik kart kapanir; olcum, secim ve
+  // cizim yerinde kalir, geri donunce kaldigi yerden surer.
+  function yoneticiAnaAc() {
+    document.getElementById('yonetici-harita-sekmesi').classList.remove('gizli');
+    HaritaYonetici.boyutGuncelle();
+  }
+
+  function yoneticiAnaKapat() {
+    yoneticiKartiKapat();
+    document.getElementById('yonetici-harita-sekmesi').classList.add('gizli');
+  }
+
+  // Isler: arka planda hazirlandiysa aninda acilir; veri sessizce tazelenir
+  // (15 sn'den tazeyse sunucuya gidilmez).
+  function yoneticiIslerAc() {
+    return faaliyetKur().then(function () {
+      document.getElementById('yonetici-faaliyetler').classList.remove('gizli');
+      hal.faaliyet.boyutGuncelle();
+      hal.faaliyet.tazele(15);
+    });
+  }
+
+  function yoneticiIslerKapat() {
+    yoneticiKartiKapat();
+    document.getElementById('yonetici-faaliyetler').classList.add('gizli');
+  }
+
+  // Isler ekranini kurar ve ilk veriyi ceker; bir kez calisir. Sunucu yaniti
+  // yavas oldugundan (~5 sn) tarlalar gelir gelmez arka planda baslatilir,
+  // boylece sekmeye dokunulunca liste hazirdir (docs/features/06 "Hiz").
+  function faaliyetKur() {
+    if (hal.faaliyetKurulum) return hal.faaliyetKurulum;
+    hal.faaliyetKurulum = betikYukle('js/isler/arsiv-yardimci.js').then(function () { return betikYukle('js/isler/yonetici-faaliyet.js'); }).then(function () {
+      hal.faaliyet = YoneticiFaaliyet.baglan({
+        kap: document.getElementById('yonetici-faaliyetler'),
+        tarla: function (id) { return hal.tarlalarMap[id]; },
+        tarlalar: function () { return hal.tarlalar; },
+        konumlar: function () { return hal.konumlar; },
+        gecmisHtml: function (isId, cb) {
+          yoneticiGecmisGetir(isId, function (kayitlar) { cb(Arayuz.gecmisListesiHtml(kayitlar)); });
+        },
+        detayAc: yoneticiDetayAc,
+        duzenle: faaliyetDuzenle,
+        isaretle: faaliyetIsaretle,
+        toast: Arayuz.toastGoster,
+        degisti: function () { yoneticiDurumuYukle(false); }
+      });
+      hal.faaliyet.yukle();
+    }).catch(function (e) {
+      hal.faaliyetKurulum = null; // sonraki dokunusta yeniden denenir
+      throw e;
+    });
+    return hal.faaliyetKurulum;
+  }
+
+  // Yan menu (docs/features/06-manager-app.md "Shell and menu"). Yonetici
+  // satirlari tembel yuklenen yonetici-menu.js'te; ekranlar ilk acilista yuklenir.
+  function yoneticiMenusunuKur() {
+    Kabuk.baslat({
+      kap: document.getElementById('kabuk-ekran'),
+      toast: Arayuz.toastGoster,
+      katman: { acikMi: yoneticiKatmanAcikMi, kapat: yoneticiKatmaniKapat }
+    });
+    // Kart, detay, form ya da onay acilip kapaninca kabuk geri tusu icin kayit tutar.
+    if (typeof MutationObserver !== 'undefined') {
+      var gozcu = new MutationObserver(function () { Kabuk.katmanDegisti(); });
+      YONETICI_KATMANLARI.forEach(function (id) {
+        gozcu.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] });
+      });
+    }
+    betikYukle('js/uygulama/yonetici-menu.js').then(function () {
+      YoneticiMenu.kaydet({
+        ana: { ac: yoneticiAnaAc, kapat: yoneticiAnaKapat },
+        isler: { ac: yoneticiIslerAc, kapat: yoneticiIslerKapat },
+        soforler: function (kap) {
+          return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });
+        },
+        makineler: {
+          ac: function (kap) {
+            return betikYukle('js/makineler/makine-yardimci.js').then(function () { return betikYukle('js/makineler/yonetici-makineler.js'); })
+              .then(function () { YoneticiMakineler.ac(kap); });
+          },
+          geri: function () { return typeof YoneticiMakineler !== 'undefined' && YoneticiMakineler.geri(); }
+        },
+        sheetUrl: function () { return hal.sheetUrl || null; }
+      });
+      yoneticiMenuBasligi();
+      // Yaklasan / zamani gelen bakim sayisi; alinamazsa satir sayisiz kalir.
+      Api.get('bakim_ozet').then(function (y) {
+        if (y.ok && y.sayi) Kabuk.rozetAyarla('makineler', y.sayi);
+      }).catch(function () {});
+    }).catch(function () {
+      Arayuz.toastGoster('Menü yüklenemedi. İnternet bağlantını kontrol et.', 'hata');
+    });
+  }
+
+  // Telefonun geri tusu once acik onayi, formu, detayi ya da tarla kartini kapatir.
+  var YONETICI_KATMANLARI = ['onay-modal', 'yonetici-form', 'tarla-detay', 'tarla-karti'];
+
+  function yoneticiKatmanAcikMi() {
+    return YONETICI_KATMANLARI.some(function (id) {
+      return !document.getElementById(id).classList.contains('gizli');
+    });
+  }
+
+  function yoneticiKatmaniKapat() {
+    if (!document.getElementById('onay-modal').classList.contains('gizli')) { Arayuz.onayModalKapat(); return; }
+    var form = document.getElementById('yonetici-form');
+    if (!form.classList.contains('gizli')) { form.classList.add('gizli'); form.innerHTML = ''; return; }
+    if (!document.getElementById('tarla-detay').classList.contains('gizli') && typeof TarlaDetay !== 'undefined') { TarlaDetay.kapat(); return; }
+    yoneticiKartiKapat();
+  }
+
+  function yoneticiMenuBasligi() {
+    var toplam = hal.tarlalar.reduce(function (t, x) { return t + (Number(x.alan_da) || 0); }, 0);
+    Kabuk.menuBasligiAyarla('', hal.tarlalar.length ? hal.tarlalar.length + ' tarla · ' + Arayuz.sayiStr(toplam) + ' da' : '');
+  }
+
+  function yoneticiBaslat() {
+    document.getElementById('yonetici-gorunumu').classList.remove('gizli');
+    document.getElementById('ust-sekme-bar').classList.add('gizli');
+    document.getElementById('ozet-satir').textContent = 'Yönetici';
+    HaritaYonetici.baslat('yonetici-harita');
+    // Ekran gecislerinde ve ust bar degisince harita alani buyuyup kuculur;
+    // her degisimde yeniden olculur, yoksa altta gri serit kalir.
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () { HaritaYonetici.boyutGuncelle(); })
+        .observe(document.getElementById('yonetici-harita'));
+    }
+    yoneticiOlcumunuBagla();
+    yoneticiTarlaCiziminiBagla();
+    yoneticiSecimBagla();
+    yoneticiMenusunuKur();
+    yoneticiOlaylariBagla();
+    yoneticiTarlalariYukle();
+    yoneticiDurumuYukle(true);
+  }
+
+  return { baslat: yoneticiBaslat };
+})();

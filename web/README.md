@@ -23,7 +23,9 @@ js/platform/kuyruk.js       Giden işlem kuyruğu: istemci_islem_id, yeniden den
 js/konum/konum.js        Şoför konumu: "Konumumu paylaş" anahtarı, watchPosition, 60 sn / 50 m gönderim, kapatınca silme. Konum istekleri offline kuyruğa girmez
 js/tarlalar/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
 js/arayuz/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
-js/uygulama/app.js          Durum makinesi ve olay bağlama: baslat(), periyodik durumuYukle(), şoför ve yönetici akışları
+js/uygulama/baslat.js       Giriş: ortak durum, rol tespiti, tembel yükleme, çıkış
+js/uygulama/sofor-ana.js    Şoför ana ekranı: harita, liste, kart, konum, durum yenileme
+js/uygulama/yonetici-ana.js Yönetici ana ekranı (yalnız yöneticide yüklenir)
 finans.html         Yalnız yönetici: finans modülü (Supabase). Şoför uygulamasından bağımsız, service worker önbelleğinde yok
 css/finans.css     finans.html stilleri
 js/finans/         finans.html'in ES modülleri (ekran-*.js, veri.js, veri-mock.js, oturum.js, ayar.js …). Bkz. CLAUDE.md bölüm 16

@@ -33,7 +33,7 @@
 - Reverts the last status change in `Kayitlar` that is not already undone, so repeated undo steps back one action at a time.
 - A driver may undo only their **own** last action, within **30 minutes**, never a `yonetici_*` entry. The manager may undo any.
 - Undoing `yonetici_basla` also clears `baslayanlar` and `baslama_zamani`.
-- The client shows "Geri al" for 30 min after completion (`app.js` `geriAlMumkunMu`).
+- The client shows "Geri al" for 30 min after completion (`uygulama/sofor-ana.js` `geriAlMumkunMu`; driver job actions in `isler/sofor-is-eylemleri.js`).
 
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.

@@ -4,9 +4,9 @@
 
 **Door:** `uygulama`
 
-**Files:** manager part of `web/js/uygulama/app.js` (`yonetici*` functions), manager functions in `arayuz/arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `tarlalar/harita.js` `HaritaYonetici`, `isler/yonetici-secim.js`, `isler/yonetici-faaliyet.js`, `isler/yonetici-duzenle.js`, `tarlalar/olcum.js`, `tarlalar/tarla-detay.js`; style.css manager sections.
+**Files:** `web/js/uygulama/yonetici-ana.js` (`YoneticiAna`, lazy-loaded by `baslat.js` for the manager only), manager functions in `arayuz/arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `tarlalar/harita.js` `HaritaYonetici`, `isler/yonetici-secim.js`, `isler/yonetici-faaliyet.js`, `isler/yonetici-duzenle.js`, `tarlalar/olcum.js`, `tarlalar/tarla-detay.js`; style.css manager sections.
 
-**Loading:** manager scripts are **not** in `index.html`. `app.js` `betikYukle()` loads them on demand (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.
+**Loading:** manager scripts are **not** in `index.html`. `Uygulama.betikYukle()` (`uygulama/baslat.js`) loads them on demand, starting with `yonetici-ana.js` (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.
 
 ## 6.0 Shell and menu (`kabuk.js`, `yonetici-menu.js`)
 - Owner, 2026-12-11: the map is the home screen; every other section opens from a side menu (☰, top left). Spec `docs/superpowers/specs/2026-12-11-uygulama-kabugu-design.md`.
@@ -68,7 +68,7 @@
 
 ## Speed (tab switching)
 - Measured (2026-12-11, Munich): every Apps Script call takes ≥4 s (`durum` 4.3 s, `durum(tumu)` 5–7 s); parallel calls do not slow each other.
-- So we avoid calls: `faaliyetKur` (app.js) builds the İşler screen and fetches its data in the background as soon as fields load; tab taps open it instantly and call `tazele(15)` (skipped if data is <15 s old). The 20 s poll refreshes it at most every 30 s.
+- So we avoid calls: `faaliyetKur` (`yonetici-ana.js`) builds the İşler screen and fetches its data in the background as soon as fields load; tab taps open it instantly and call `tazele(15)` (skipped if data is <15 s old). The 20 s poll refreshes it at most every 30 s.
 - Machinery screens (`yonetici-makineler.js`): read answers (`makine_listesi`, `makine_detay`, `bakim_anlatim`) are kept in memory; reopening shows the last result at once and swaps in the fresh one only if it differs (scroll kept). Any write (`yaz`) clears the cache; forms never show stale data.
 - Edits still call `yukle()` (always fetches). Idea not done yet: a server-side change stamp so `durum` can answer "unchanged" without reading the Sheet.
 

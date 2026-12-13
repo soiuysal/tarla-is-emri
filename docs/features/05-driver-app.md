@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`, `kullanicilar` (login, settings, driver list)
 
-**Files:** `web/index.html`, `web/js/uygulama/app.js` (driver part: roughly lines 1-415 and 750-830; `baslat()` branches on `Oturum.mod()`), `arayuz/arayuz.js` (shared with manager), `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
+**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/arayuz.js` (shared with manager), `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
 
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 
@@ -47,7 +47,7 @@
 - One shared link (`?s=sofor`) → "Kimsin?" profile picker → 4-digit code on an on-screen keypad (`sofor-giris.js`). The session is remembered on the device.
 - Avatars (`SoforGiris.avatarEkle`): photo uploaded by the driver, else `web/img/soforler/<slug>.webp`, else a coloured initial.
 - Profile list is cached; with no cache and no signal the screen says so and offers retry. A late response never replaces the keypad.
-- "Kullanıcı değiştir" in the profile menu (`app.js` `cikisYap`) deletes that driver's location, forgets location consent, cached `durum` and the greeting, then shows the picker. The same happens when the server answers `yetkisiz`.
+- "Kullanıcı değiştir" in the profile menu (`uygulama/baslat.js` `cikisYap`) deletes that driver's location, forgets location consent, cached `durum` and the greeting, then shows the picker. The same happens when the server answers `yetkisiz`.
 - Queued actions keep the token of the moment they were made (8.3).
 - Spec: `docs/superpowers/specs/2026-12-09-sofor-girisi-design.md`.
 
@@ -59,5 +59,5 @@
 - Spec: `docs/superpowers/specs/2026-12-09-sofor-ayarlar-design.md`.
 
 ## Known issues
-- `arayuz.js` and `app.js` mix driver and manager code; candidates to split by role.
+- `arayuz.js` mixes driver and manager code; split planned in the door architecture (`docs/superpowers/plans/2026-12-13-kapi-mimarisi.md`).
 - Helpers duplicated across files: `esc` (7×), UUID generator (4×), `bugunStr` (3×).

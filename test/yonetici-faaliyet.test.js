@@ -81,7 +81,7 @@ test('filtrele: Hepsi grubu iptal disindaki butun durumlar', () => {
 test('yonetici ana ekran haritasi: tarih suzgeci ve is rengi yok, mahsul lejanti var', () => {
   const fs = require('node:fs'), path = require('node:path');
   const oku = (f) => fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf8');
-  const html = oku('index.html'), app = oku('js/uygulama/app.js');
+  const html = oku('index.html'), app = oku('js/uygulama/yonetici-ana.js');
   // Sekme cubugu kalkti: harita ana ekrandir, digerleri yan menuden acilir (spec 2026-12-11-uygulama-kabugu).
   assert.ok(!html.includes('data-y-sekme') && html.includes('id="yonetici-harita"'));
   assert.ok(!html.includes('yonetici-tarih') && !html.includes('yonetici-ozet-satir'));

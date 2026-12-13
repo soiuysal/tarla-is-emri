@@ -86,3 +86,9 @@ test('sofor paketinde cagrilan Arayuz ve Uygulama uyeleri tanimli', () => {
   });
   assert.deepStrictEqual([...new Set(eksik)], []);
 });
+
+test('yonetici-ana sofor paketinde ve sw listesinde yok', () => {
+  assert.ok(fs.existsSync(path.join(WEB, 'js/uygulama/yonetici-ana.js')));
+  assert.ok(!yerelAdresler(oku('index.html')).some((a) => a.includes('yonetici')));
+  assert.ok(!onbellekListesi().some((a) => a.includes('yonetici')));
+});

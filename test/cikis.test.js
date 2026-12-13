@@ -73,7 +73,7 @@ test('Konum.cikis: konumu kuyrukla siler, izin tercihlerini temizler, izlemeyi d
 
 function uygulama(mod) {
   const olaylar = [];
-  const ctx = yukle(['uygulama/app.js'], {
+  const ctx = yukle(['uygulama/baslat.js'], {
     document: { addEventListener: () => {} },
     window: { addEventListener: () => {} },
     navigator: {},

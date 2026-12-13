@@ -28,7 +28,7 @@
 ## 3.4 Field detail (manager, Supabase)
 - `tarla-detay.js` + `tarla-veri.js` read and write cadastre, crop history, tenure, shareholders, contact person and landowner (lease) in Supabase. `tarla-veri.js` is the **only** bridge to Supabase from the field screens.
 - TC ID numbers exist only in the database: never in the Sheet, driver side, repo or weekly backup. UI masks them (`tcMaske`).
-- These scripts are lazy-loaded by path from `app.js` so driver files never mention Supabase (see 9.1).
+- These scripts are lazy-loaded by path from `uygulama/yonetici-ana.js` so driver files never mention Supabase (see 9.1).
 - A shareholder has a fraction (`hisse`, free text) and a share area (`hisse_m2`), one row per person per field; for multi-parcel fields the m² is summed and the fraction left empty.
 - Title-deed co-owners are persons of type `hissedar`: grouped last in the field-detail pickers and hidden from the purchase and sale pickers.
 - A field's cadastre areas are sums over its parcels. `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.

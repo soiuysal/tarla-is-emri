@@ -48,7 +48,7 @@ function kur() {
 
 test('uygulamanin kendi dosyalari her seferinde sunucuya sorulur', async () => {
   const o = kur();
-  await o.getir(KAPSAM + 'js/uygulama/app.js');
+  await o.getir(KAPSAM + 'js/uygulama/baslat.js');
   await o.getir(KAPSAM + 'index.html');
   assert.deepStrictEqual(o.istekler.map((i) => i.cache), ['no-cache', 'no-cache']);
 });
