@@ -68,7 +68,7 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
 - **Machinery** (`makine_listesi`, `makine_detay`, `bakim_anlatim`, `bakim_resim` and the write actions, see 12): manager only; drivers get only what 12.4, 12.5 and 12.7 list (`bakim_anlatim`, `bakim_resim` and `bakim_kaydi_ekle` are open to drivers).
 - **Driver machines** (`sofor_makineler`, drivers only): exact keys in 12.7; `apps-script/test/sofor-makine.test.js` is its whitelist test.
-- **Login** (token-free): `profiller[{ad, foto?}]`; `token` (only the caller's own, only after a correct code).
+- **Login** (token-free): `profiller[{ad, foto?}]`; `token` (only the caller's own, only after a correct code). Session bridge (`oturum_koprusu`, 1.9): `erisim, yenileme, bitis_ms, ciftlik_kodu` only.
 - **Own settings** (`ayarlarim`): `ad, telefon, foto` of the caller's row only.
 - Never in any driver response: `ic_not`, `ada`, `parsel`, other people's phone numbers (except service contacts, 12.7) or tokens, codes, money, owner, share, tenure.
 
@@ -93,6 +93,14 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - `Kayitlar` records only the action name and driver, never values.
 - Manager: `sofor_kod_yenile` writes a new code for an active driver, clears the lock and daily count, and returns the code to the manager only (not logged). Same path as the Sheet menu (`soforKodunuYenile_`). Existing codes are never listed.
 - Errors: `sofor_bulunamadi`, `telefon_gecersiz`, `foto_gecersiz`, `yeni_kod_gecersiz`, `kod_yanlis`, `kilitli`, `gunluk_sinir`.
+
+## 1.9 Database session bridge (`kullanicilar/OturumKoprusu.gs`)
+- Action `oturum_koprusu` (driver or manager, POST, not a write action): gives a signed-in device a Supabase session for the same person. Response: `{ok, erisim, yenileme, bitis_ms, ciftlik_kodu}` only; errors `oturum_kurulamadi` (any admin/token/network failure, no detail) or `kisi_pasif` (membership inactive or missing).
+- Person: driver = own `Soforler.kisi_id` found by the request token (`soforSatiriBul_`); a client-sent `kisi_id` is ignored. Empty `kisi_id`: `kisiKimligiGarantile_` then one `aynaIt_(['Soforler'])` before `api.kisi_auth`. Manager = Script Property `YONETICI_KISI_ID` (random UUID, created once), registered as `Yonetici` / `yonetici`.
+- Auth user: synthetic e-mail `<kisi_id>@kisi.fieldmate.invalid` (never a real mailbox), created with the admin API only when `api.kisi_auth` has none bound, then bound. Every call sets a fresh random 32-char password via the admin API and exchanges it at `/auth/v1/token?grant_type=password`.
+- Never stored, returned or logged: the password, access and refresh tokens, the service key. The manager's synthetic user is not in `public.yoneticiler`; finance login stays the e-mail link.
+- Deactivated driver: the token check refuses first; a race answers `kisi_pasif`.
+- Live check pending at rollout (owner present, throwaway person): create user, exchange, refresh once, delete the user; confirm the `.invalid` domain is accepted (else use `@fieldmate.local` here and in the code).
 
 ## Known issues
 - Names are public, so anyone can use up a driver's daily attempts and block new logins for that day (owner renews the code to clear it). Consider longer codes before wider use.
