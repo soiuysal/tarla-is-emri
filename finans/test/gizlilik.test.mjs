@@ -15,11 +15,15 @@ const YONETICI_KOPRULERI = ['web/js/tarla-veri.js', 'web/js/tarla-detay.js', 'we
 // Geri kalan her sey otomatik taranir: yeni bir dosya listeye eklenmeden de denetime girer.
 const SOFOR_DOSYALARI = ['web/sw.js',
   ...readdirSync(join(KOK, 'web')).filter((f) => f.endsWith('.html') && f !== 'finans.html').map((f) => `web/${f}`),
-  ...readdirSync(join(KOK, 'web/js')).filter((f) => f.endsWith('.js')).map((f) => `web/js/${f}`)
+  // Kapi klasorleri dahil butun web/js (finans klasoru haric).
+  ...readdirSync(join(KOK, 'web/js'), { recursive: true }).map((f) => f.split('\\').join('/'))
+    .filter((f) => f.endsWith('.js') && !f.startsWith('finans/')).map((f) => `web/js/${f}`)
 ].filter((f) => !YONETICI_KOPRULERI.includes(f));
 
 test('sofor dosyalarinda ve service worker onbelleginde finans/supabase gecmez', () => {
-  assert.ok(SOFOR_DOSYALARI.includes('web/index.html') && SOFOR_DOSYALARI.includes('web/js/app.js'));
+  assert.ok(SOFOR_DOSYALARI.includes('web/index.html'));
+  assert.ok(SOFOR_DOSYALARI.length >= 15, `yalniz ${SOFOR_DOSYALARI.length} sofor dosyasi tarandi`);
+  assert.ok(SOFOR_DOSYALARI.every((f) => !f.startsWith('web/js/finans/')));
   for (const d of SOFOR_DOSYALARI) {
     const icerik = oku(d).toLowerCase();
     assert.ok(!icerik.includes('finans'), `${d} icinde "finans" geciyor`);

@@ -44,8 +44,17 @@ function sahteSayfa(ad, satirlar, siki = false) {
   };
 }
 
-// Butun .gs dosyalarini sahte servislerle yukler. Sekmeleri cagiran test kurar.
-function ortamKur() {
+// Butun .gs dosyalarini (kapi klasorleri dahil, test/ ve node_modules/ haric)
+// yol sirasiyla sahte servislerle yukler; secenek.sira === 'ters' ise tersten.
+// Sekmeleri cagiran test kurar.
+function gsDosyalari(kok) {
+  return fs.readdirSync(kok, { recursive: true })
+    .map((f) => f.split(path.sep).join('/'))
+    .filter((f) => f.endsWith('.gs') && !/^(test|node_modules)\//.test(f))
+    .sort();
+}
+
+function ortamKur(secenek = {}) {
   const sayfalar = {};
   const olaylar = [];
   // beklerken: kilit alinmadan hemen once baska bir yazanin yaptigi is.
@@ -76,7 +85,9 @@ function ortamKur() {
   // Tarih, betik baglamindaki Date olmali (instanceof Date).
   g.Utilities.parseDate = vm.runInContext("(function (s) { return new Date(s.replace(' ', 'T') + ':00Z'); })", g);
   const kok = path.join(__dirname, '..');
-  fs.readdirSync(kok).filter((f) => f.endsWith('.gs')).forEach((f) => {
+  const dosyalar = gsDosyalari(kok);
+  if (secenek.sira === 'ters') dosyalar.reverse();
+  dosyalar.forEach((f) => {
     vm.runInContext(fs.readFileSync(path.join(kok, f), 'utf8'), g, { filename: f });
   });
   const B = JSON.parse(JSON.stringify(g.BASLIKLAR));
@@ -86,7 +97,7 @@ function ortamKur() {
     sayfalar[ad] = sahteSayfa(ad, [B[ad].slice(0, B[ad].length - eksik)].concat(kayitlar.map((o) => satir(ad, o))));
   };
   const oku = (ad, i, k) => sayfalar[ad].d[i][B[ad].indexOf(k)];
-  return { g, B, sayfalar, sekme, oku, kilit, olaylar };
+  return { g, B, sayfalar, sekme, oku, kilit, olaylar, dosyalar };
 }
 
 module.exports = { sahteSayfa, ortamKur };
