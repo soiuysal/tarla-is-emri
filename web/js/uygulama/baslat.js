@@ -103,7 +103,9 @@ var Uygulama = (function () {
       return;
     }
     if (Oturum.mod() === 'yonetici') {
-      betikYukle('js/uygulama/yonetici-ana.js').then(function () { YoneticiAna.baslat(); }).catch(function () {
+      betikYukle('js/uygulama/yonetici-arayuz.js').then(function () {
+        return betikYukle('js/uygulama/yonetici-ana.js');
+      }).then(function () { YoneticiAna.baslat(); }).catch(function () {
         Arayuz.toastGoster('Yönetici ekranı yüklenemedi. İnternetini kontrol edip sayfayı yenile.', 'hata');
       });
       return;

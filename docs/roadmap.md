@@ -56,4 +56,4 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 - UI consistency: parallel button classes, weather/crop emoji, low filter chips, finance pages and app icons not yet themed, no mock mode (11).
 
 ## Next refactor candidates
-Shared helper module (`esc`, UUID, dates, haversine) · split `arayuz.js` into driver and manager files (`app.js` done 2026-12-13) · fix the known issues above, each with a test.
+Shared helper module (`esc`, UUID, dates, haversine) · ~~split `app.js`/`arayuz.js` into driver and manager files~~ (done 2026-12-13, door architecture) · fix the known issues above, each with a test.

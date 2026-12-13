@@ -36,7 +36,7 @@ test('tema.css her sayfada style.css onunde ve onbellekte', () => {
 
 test('ikonlar: kullanilan her ikon sprite icinde var', () => {
   const var_ = new Set([...oku('icons/ikonlar.svg').matchAll(/<symbol id="([a-z-]+)"/g)].map((m) => m[1]));
-  const kaynak = ['index.html', 'js/arayuz/arayuz.js', 'js/tarlalar/olcum.js'].map(oku).join('\n');
+  const kaynak = ['index.html', 'js/arayuz/bicim.js', 'js/konum/konum-arayuz.js', 'js/tarlalar/olcum.js'].map(oku).join('\n');
   const istenen = [...kaynak.matchAll(/ikonlar\.svg#([a-z-]+)|ikonHtml\('([a-z-]+)'/g)].map((m) => m[1] || m[2]);
   assert.ok(istenen.length >= 8);
   assert.deepStrictEqual(istenen.filter((a) => !var_.has(a)), []);

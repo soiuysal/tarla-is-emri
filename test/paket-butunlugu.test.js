@@ -87,8 +87,20 @@ test('sofor paketinde cagrilan Arayuz ve Uygulama uyeleri tanimli', () => {
   assert.deepStrictEqual([...new Set(eksik)], []);
 });
 
-test('yonetici-ana sofor paketinde ve sw listesinde yok', () => {
+test('yonetici-ana ve yonetici-arayuz sofor paketinde ve sw listesinde yok', () => {
   assert.ok(fs.existsSync(path.join(WEB, 'js/uygulama/yonetici-ana.js')));
+  assert.ok(fs.existsSync(path.join(WEB, 'js/uygulama/yonetici-arayuz.js')));
   assert.ok(!yerelAdresler(oku('index.html')).some((a) => a.includes('yonetici')));
   assert.ok(!onbellekListesi().some((a) => a.includes('yonetici')));
+});
+
+test('Arayuz parcalari bicim.js ve bilesenler.js sonrasinda yuklenir', () => {
+  const betikler = yerelAdresler(oku('index.html')).filter((a) => a.endsWith('.js'));
+  const bicim = betikler.indexOf('js/arayuz/bicim.js');
+  const bilesen = betikler.indexOf('js/arayuz/bilesenler.js');
+  assert.ok(bicim > -1 && bilesen > bicim);
+  betikler.forEach((a, i) => {
+    if (a.startsWith('js/arayuz/')) return;
+    if (/\}\)\(Arayuz\);/.test(oku(a))) assert.ok(i > bilesen, a + ' arayuz/bilesenler.js sonrasinda olmali');
+  });
 });

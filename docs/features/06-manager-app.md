@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`
 
-**Files:** `web/js/uygulama/yonetici-ana.js` (`YoneticiAna`, lazy-loaded by `baslat.js` for the manager only), manager functions in `arayuz/arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `tarlalar/harita.js` `HaritaYonetici`, `isler/yonetici-secim.js`, `isler/yonetici-faaliyet.js`, `isler/yonetici-duzenle.js`, `tarlalar/olcum.js`, `tarlalar/tarla-detay.js`; style.css manager sections.
+**Files:** `web/js/uygulama/yonetici-ana.js` (`YoneticiAna`, lazy-loaded by `baslat.js` for the manager only), `uygulama/yonetici-arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`; lazy-loaded before `yonetici-ana.js`), `tarlalar/harita.js` `HaritaYonetici`, `isler/yonetici-secim.js`, `isler/yonetici-faaliyet.js`, `isler/yonetici-duzenle.js`, `tarlalar/olcum.js`, `tarlalar/tarla-detay.js`; style.css manager sections.
 
 **Loading:** manager scripts are **not** in `index.html`. `Uygulama.betikYukle()` (`uygulama/baslat.js`) loads them on demand, starting with `yonetici-ana.js` (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.
 

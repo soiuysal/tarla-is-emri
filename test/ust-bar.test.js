@@ -1,7 +1,7 @@
 // Sofor ust cubugu tek satira sigsin: konum dugmesi kisa yazar, tam anlam aria-label'da.
 const test = require('node:test');
 const assert = require('node:assert');
-const Arayuz = require('../web/js/arayuz/arayuz.js');
+const Arayuz = require('./arayuz-yukle.js');
 
 function dugme() {
   const siniflar = new Set();

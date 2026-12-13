@@ -4,7 +4,7 @@
 
 **Door:** `arayuz`
 
-**Files:** `web/css/style.css` (`:root` tokens), `web/js/arayuz/arayuz.js` (shared UI helpers), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
+**Files:** `web/css/style.css` (`:root` tokens), `web/js/arayuz/bicim.js` (formats: `sayiStr`, `dozStr`, `tarihStr`, `esc`, `ikonHtml`, …) and `arayuz/bilesenler.js` (confirm, toast, offline banner, queue counter); screen parts live in their own door and extend the one global `Arayuz` (`Object.assign`), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
 
 **Depends on:** 5 (driver app), 6 (manager app), 8 (PWA cache).
 

@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`, `kullanicilar` (login, settings, driver list)
 
-**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/arayuz.js` (shared with manager), `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
+**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/bicim.js` + `arayuz/bilesenler.js` (shared), `isler/sofor-liste.js` (summary, chips, list), `isler/sofor-kart.js` (field card, Yarım kaldı dialog), `tarlalar/mahsul-lejant.js`, `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
 
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 
@@ -35,7 +35,7 @@
 - After **Tamamlandı** the app may ask the tractor's hours ("Kaydet" / "Şimdi değil"); it never blocks the job (12.5).
 - **Yol tarifi** opens `yol_tarifi_url` in a new tab (Google Maps app on phones).
 
-- Display formats (`arayuz.js`): doses are not rounded (`dozStr`, up to 3 decimals), dates read "9 Ara" (`tarihStr`), last-seen reads "5 dk / 9 sa / 2 gün önce" (`gecenSureStr`). Error messages are plain Turkish, never an error code. Tests: `test/arayuz-bicim.test.js`.
+- Display formats (`arayuz/bicim.js`): doses are not rounded (`dozStr`, up to 3 decimals), dates read "9 Ara" (`tarihStr`), last-seen reads "5 dk / 9 sa / 2 gün önce" (`gecenSureStr`). Error messages are plain Turkish, never an error code. Tests: `test/arayuz-bicim.test.js`.
 
 ## 5.5 Extras
 - **Nearest open field** button (İşler map, bottom-left): visible only when location is known; nearest field with an unfinished job matching the filter; tap pans and opens the card. In the list, nearer jobs rise within the same status group and show the distance (`konum.js`, `app.js` `enYakinGuncelle`).
@@ -59,5 +59,4 @@
 - Spec: `docs/superpowers/specs/2026-12-09-sofor-ayarlar-design.md`.
 
 ## Known issues
-- `arayuz.js` mixes driver and manager code; split planned in the door architecture (`docs/superpowers/plans/2026-12-13-kapi-mimarisi.md`).
 - Helpers duplicated across files: `esc` (7×), UUID generator (4×), `bugunStr` (3×).

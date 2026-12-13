@@ -1,7 +1,7 @@
 // Ekim tarihi kurallari: bu sezon icin zorunlu, ileriki sezonlar icin plan.
 const test = require('node:test');
 const assert = require('node:assert');
-const Arayuz = require('../web/js/arayuz/arayuz.js');
+const Arayuz = require('./arayuz-yukle.js');
 
 test('sezonYili: Eylulden itibaren ertesi yil', () => {
   assert.strictEqual(Arayuz.sezonYili('2026-08-31'), 2026);

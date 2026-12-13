@@ -22,7 +22,11 @@ js/platform/api.js          fetch sarmalayıcı: GET (?action=...&token=...) ve 
 js/platform/kuyruk.js       Giden işlem kuyruğu: istemci_islem_id, yeniden deneme (15 sn / online olayı)
 js/konum/konum.js        Şoför konumu: "Konumumu paylaş" anahtarı, watchPosition, 60 sn / 50 m gönderim, kapatınca silme. Konum istekleri offline kuyruğa girmez
 js/tarlalar/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
-js/arayuz/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
+js/arayuz/bicim.js        Biçim yardımcıları (sayı, doz, tarih, esc, ikon)
+js/arayuz/bilesenler.js   Ortak bileşenler: onay, toast, çevrimdışı şerit, kuyruk sayacı
+js/isler/sofor-liste.js   Şoför özet, çipler, liste; sofor-kart.js tarla kartı
+js/konum/konum-arayuz.js  Konum anahtarı, en yakın tarla düğmesi
+js/uygulama/yonetici-arayuz.js Yönetici tarla kartı ve özet (tembel yüklenir)
 js/uygulama/baslat.js       Giriş: ortak durum, rol tespiti, tembel yükleme, çıkış
 js/uygulama/sofor-ana.js    Şoför ana ekranı: harita, liste, kart, konum, durum yenileme
 js/uygulama/yonetici-ana.js Yönetici ana ekranı (yalnız yöneticide yüklenir)
