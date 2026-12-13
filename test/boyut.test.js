@@ -7,9 +7,7 @@ const path = require('path');
 
 const KOK = path.join(__dirname, '..');
 const SINIR = 400;
-const IZINLI = [
-  'web/js/isler/yonetici-faaliyet.js'
-];
+const IZINLI = [];
 
 function kaynaklar() {
   const sonuc = [];

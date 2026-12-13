@@ -283,7 +283,9 @@ var YoneticiAna = (function () {
   // boylece sekmeye dokunulunca liste hazirdir (docs/features/06 "Hiz").
   function faaliyetKur() {
     if (hal.faaliyetKurulum) return hal.faaliyetKurulum;
-    hal.faaliyetKurulum = betikYukle('js/isler/arsiv-yardimci.js').then(function () { return betikYukle('js/isler/yonetici-faaliyet.js'); }).then(function () {
+    hal.faaliyetKurulum = Promise.all(['arsiv-yardimci', 'yonetici-faaliyet-suzgec', 'yonetici-faaliyet-harita', 'yonetici-faaliyet-liste'].map(function (ad) {
+      return betikYukle('js/isler/' + ad + '.js');
+    })).then(function () { return betikYukle('js/isler/yonetici-faaliyet.js'); }).then(function () {
       hal.faaliyet = YoneticiFaaliyet.baglan({
         kap: document.getElementById('yonetici-faaliyetler'),
         tarla: function (id) { return hal.tarlalarMap[id]; },
