@@ -15,15 +15,15 @@ manifest.json      PWA: ana ekrana ekleme
 sw.js              Service worker: uygulama dosyalarını önbelleğe alır
 icons/             PWA ikonları + mahsul rozeti görseli (icons/mahsul-kanola.png)
 css/style.css      Tüm stiller (tek dosya)
-js/config.js       API_URL (Apps Script Web App exec linki) — tek "gizli" görünen ama token olmadan işe yaramayan bilgi
-js/oturum.js       URL'den token/mod okuma (?s= / ?y=)
-js/depo.js         localStorage sarmalayıcı: son durum/tarlalar önbelleği, çevrimdışı kuyruk
-js/api.js          fetch sarmalayıcı: GET (?action=...&token=...) ve POST (text/plain + JSON.stringify)
-js/kuyruk.js       Giden işlem kuyruğu: istemci_islem_id, yeniden deneme (15 sn / online olayı)
-js/konum.js        Şoför konumu: "Konumumu paylaş" anahtarı, watchPosition, 60 sn / 50 m gönderim, kapatınca silme. Konum istekleri offline kuyruğa girmez
-js/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
-js/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
-js/app.js          Durum makinesi ve olay bağlama: baslat(), periyodik durumuYukle(), şoför ve yönetici akışları
+js/platform/config.js       API_URL (Apps Script Web App exec linki) — tek "gizli" görünen ama token olmadan işe yaramayan bilgi
+js/platform/oturum.js       URL'den token/mod okuma (?s= / ?y=)
+js/platform/depo.js         localStorage sarmalayıcı: son durum/tarlalar önbelleği, çevrimdışı kuyruk
+js/platform/api.js          fetch sarmalayıcı: GET (?action=...&token=...) ve POST (text/plain + JSON.stringify)
+js/platform/kuyruk.js       Giden işlem kuyruğu: istemci_islem_id, yeniden deneme (15 sn / online olayı)
+js/konum/konum.js        Şoför konumu: "Konumumu paylaş" anahtarı, watchPosition, 60 sn / 50 m gönderim, kapatınca silme. Konum istekleri offline kuyruğa girmez
+js/tarlalar/harita.js       Leaflet harita fabrikası (_haritaOlustur); Tarlalarım, Faaliyet ve Yönetici panelleri ayrı harita örneği kullanır
+js/arayuz/arayuz.js       DOM render fonksiyonları: çipler, lejant, tarla kartı, modallar, yönetici ekranı parçaları
+js/uygulama/app.js          Durum makinesi ve olay bağlama: baslat(), periyodik durumuYukle(), şoför ve yönetici akışları
 finans.html         Yalnız yönetici: finans modülü (Supabase). Şoför uygulamasından bağımsız, service worker önbelleğinde yok
 css/finans.css     finans.html stilleri
 js/finans/         finans.html'in ES modülleri (ekran-*.js, veri.js, veri-mock.js, oturum.js, ayar.js …). Bkz. CLAUDE.md bölüm 16
@@ -43,4 +43,4 @@ Build adımı yok, bu yüzden `index.html`'i doğrudan bir statik sunucuyla açm
 python3 -m http.server 8000
 ```
 
-Gerçek API ile test etmek için `js/config.js`'teki `API_URL`'in güncel deployment'a işaret ettiğinden emin ol. Mock veriyle tek dosyalık test harness'leri (`_test_*.html`) depoya **commit edilmez**, sadece geçici doğrulama için kullanılıp silinir.
+Gerçek API ile test etmek için `js/platform/config.js`'teki `API_URL`'in güncel deployment'a işaret ettiğinden emin ol. Mock veriyle tek dosyalık test harness'leri (`_test_*.html`) depoya **commit edilmez**, sadece geçici doğrulama için kullanılıp silinir.

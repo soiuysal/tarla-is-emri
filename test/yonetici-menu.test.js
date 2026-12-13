@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const KOD = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'yonetici-menu.js'), 'utf8');
+const KOD = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'uygulama', 'yonetici-menu.js'), 'utf8');
 
 function kur(sheetUrl) {
   const kayitlar = [];

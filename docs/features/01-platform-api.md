@@ -4,7 +4,7 @@
 
 **Door:** `platform`
 
-**Files:** `apps-script/platform/Api.gs` (router), `platform/Auth.gs`, `platform/Yardimci.gs`, `veri/Sabitler.gs`, `platform/YazmaHatti.gs` (write pipeline), `<door>/Eylem*.gs` (actions, grouped by door); client `web/js/config.js` (`API_URL` only), `oturum.js`, `api.js`.
+**Files:** `apps-script/platform/Api.gs` (router), `platform/Auth.gs`, `platform/Yardimci.gs`, `veri/Sabitler.gs`, `platform/YazmaHatti.gs` (write pipeline), `<door>/Eylem*.gs` (actions, grouped by door); client `web/js/platform/config.js` (`API_URL` only), `platform/oturum.js`, `platform/api.js`.
 
 **Deployment:** Web App, "Execute as: Me", "Who has access: Anyone". Auth is by token, not Google login.
 

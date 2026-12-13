@@ -30,7 +30,7 @@ function hepsi(o) { return [o].concat(...o.children.map(hepsi)); }
 const bekle = () => new Promise((r) => setImmediate(r));
 const FOTO = 'data:image/jpeg;base64,AAAA';
 
-const SOFOR_GIRIS = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'sofor-giris.js'), 'utf8');
+const SOFOR_GIRIS = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'kullanicilar', 'sofor-giris.js'), 'utf8');
 
 test('avatar: yuklenen foto acilmazsa depodaki dosyaya, o da yoksa bas harfe duser', () => {
   const ctx = vm.createContext({ document: { createElement: oge } });
@@ -86,7 +86,7 @@ function kur({ ayarlarim, yanit, onbellek, mod = 'sofor' } = {}) {
       }
     }
   });
-  ['sofor-giris.js', 'sofor-ayarlar.js'].forEach((f) => {
+  ['kullanicilar/sofor-giris.js', 'kullanicilar/sofor-ayarlar.js'].forEach((f) => {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', f), 'utf8'), ctx, { filename: f });
   });
   const ekran = sabit['sofor-ayarlar-ekran'];

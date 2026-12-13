@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`, `kullanicilar` (login, settings, driver list)
 
-**Files:** `web/index.html`, `web/js/app.js` (driver part: roughly lines 1-415 and 750-830; `baslat()` branches on `Oturum.mod()`), `arayuz.js` (shared with manager), `harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
+**Files:** `web/index.html`, `web/js/uygulama/app.js` (driver part: roughly lines 1-415 and 750-830; `baslat()` branches on `Oturum.mod()`), `arayuz/arayuz.js` (shared with manager), `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
 
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 

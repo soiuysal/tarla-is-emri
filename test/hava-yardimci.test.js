@@ -1,7 +1,7 @@
 // HavaYardimci modulunun saf fonksiyonlari icin testler. Calistirma: node --test test/
 const test = require('node:test');
 const assert = require('node:assert');
-const HavaYardimci = require('../web/js/hava-yardimci.js');
+const HavaYardimci = require('../web/js/hava/hava-yardimci.js');
 
 test('openMeteoUrl: dogru host, koordinat ve parametreler', () => {
   const u = new URL(HavaYardimci.openMeteoUrl(40.4, 26.6));

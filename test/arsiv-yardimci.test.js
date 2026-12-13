@@ -1,7 +1,7 @@
 // Faaliyet arsivi: sezon, sofor dagilimi ve Excel dokumu.
 const test = require('node:test');
 const assert = require('node:assert');
-const A = require('../web/js/arsiv-yardimci.js');
+const A = require('../web/js/isler/arsiv-yardimci.js');
 
 test('sezonYili: Eylul yeni sezonu baslatir; tamamlanma planlanan tarihten onceliklidir', () => {
   assert.strictEqual(A.sezonYili({ planlanan_tarih: '2026-08-31' }), 2026);

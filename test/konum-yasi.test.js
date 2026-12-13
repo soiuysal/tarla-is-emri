@@ -14,7 +14,7 @@ const ortam = {
   getComputedStyle: () => ({ getPropertyValue: () => '' })
 };
 vm.createContext(ortam);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/js/harita.js'), 'utf8'), ortam);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/js/tarlalar/harita.js'), 'utf8'), ortam);
 
 // 12:00 Istanbul = 09:00 UTC
 const simdi = Date.parse('2026-12-11T09:00:00Z');

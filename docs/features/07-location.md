@@ -4,7 +4,7 @@
 
 **Door:** `konum`
 
-**Files:** `web/js/konum.js` (`Konum`), callers in `app.js`; server `konumIsle_` (`apps-script/konum/EylemKonum.gs`); tab `Konumlar`.
+**Files:** `web/js/konum/konum.js` (`Konum`), callers in `uygulama/app.js`; server `konumIsle_` (`apps-script/konum/EylemKonum.gs`); tab `Konumlar`.
 
 ## 7.1 Consent & toggle
 - "Konumumu paylaş" toggle, **on by default** (owner decision 2026-12-09).

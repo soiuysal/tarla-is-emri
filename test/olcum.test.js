@@ -1,7 +1,7 @@
 // Olcum modulunun saf fonksiyonlari icin testler. Calistirma: node --test test/
 const test = require('node:test');
 const assert = require('node:assert');
-const Olcum = require('../web/js/olcum.js');
+const Olcum = require('../web/js/tarlalar/olcum.js');
 
 function yakin(gercek, beklenen, tolerans, mesaj) {
   assert.ok(Math.abs(gercek - beklenen) <= tolerans,

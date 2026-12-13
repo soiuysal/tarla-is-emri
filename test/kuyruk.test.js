@@ -21,7 +21,7 @@ function kur(baslangicTokeni, yanitlar = []) {
     Oturum: { token: () => guncelToken },
     Api: { post: (eylem, params, token) => { gonderilenler.push({ eylem, params, token }); return Promise.resolve(yanitlar.length ? yanitlar.shift() : { ok: true }); } }
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'kuyruk.js'), 'utf8'), ctx, { filename: 'kuyruk.js' });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'platform', 'kuyruk.js'), 'utf8'), ctx, { filename: 'kuyruk.js' });
   return { ctx, gonderilenler, tokenDegistir: (t) => { guncelToken = t; } };
 }
 

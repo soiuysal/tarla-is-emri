@@ -25,7 +25,7 @@ function yukle(dosyalar, ortam) {
 }
 
 function oturumAc(arama, ls) {
-  return yukle(['oturum.js'], { window: { location: { search: arama } }, localStorage: ls }).Oturum;
+  return yukle(['platform/oturum.js'], { window: { location: { search: arama } }, localStorage: ls }).Oturum;
 }
 
 test('cikis sonrasi parametresiz acilis (ana ekran uygulamasi) giris ekranini gosterir', () => {
@@ -53,7 +53,7 @@ test('Konum.cikis: konumu kuyrukla siler, izin tercihlerini temizler, izlemeyi d
   const ls = depolama();
   const kuyruk = [];
   let durdurulan = null;
-  const ctx = yukle(['konum.js'], {
+  const ctx = yukle(['konum/konum.js'], {
     localStorage: ls,
     navigator: { geolocation: { watchPosition: () => 7, clearWatch: (id) => { durdurulan = id; } } },
     document: { visibilityState: 'visible', addEventListener: () => {} },
@@ -73,7 +73,7 @@ test('Konum.cikis: konumu kuyrukla siler, izin tercihlerini temizler, izlemeyi d
 
 function uygulama(mod) {
   const olaylar = [];
-  const ctx = yukle(['app.js'], {
+  const ctx = yukle(['uygulama/app.js'], {
     document: { addEventListener: () => {} },
     window: { addEventListener: () => {} },
     navigator: {},

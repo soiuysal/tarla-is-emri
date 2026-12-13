@@ -4,7 +4,7 @@
 
 **Door:** `arayuz`
 
-**Files:** `web/css/style.css` (`:root` tokens), `web/js/arayuz.js` (shared UI helpers), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
+**Files:** `web/css/style.css` (`:root` tokens), `web/js/arayuz/arayuz.js` (shared UI helpers), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
 
 **Depends on:** 5 (driver app), 6 (manager app), 8 (PWA cache).
 
@@ -61,7 +61,7 @@
 - Update this file and the feature doc in the same commit.
 
 ## 11.8 Navigation shell
-- `web/js/kabuk.js` (driver-safe, precached) owns the ☰ button, the drawer, screen switching, hash routes and the back button. It contains no role text and does nothing until `Kabuk.baslat` is called (driver mode does not call it yet).
+- `web/js/uygulama/kabuk.js` (driver-safe, precached) owns the ☰ button, the drawer, screen switching, hash routes and the back button. It contains no role text and does nothing until `Kabuk.baslat` is called (driver mode does not call it yet).
 - A new section is one `Kabuk.ekranEkle({kod, baslik, ikon, grup, sira, ac(kap), kapat, geri, href, gorunur, kapKullan})` call. Manager rows live only in `yonetici-menu.js` (lazy); a section that opens a separate page uses `href`.
 - `ac(kap)` may return a promise; the shell switches only after it resolves. `kap` is the section's own box inside `#kabuk-ekran`; sections with their own view (map, İşler) set `kapKullan: false`.
 - `geri()` (optional) handles the back button inside a section and returns true when it moved one step up.

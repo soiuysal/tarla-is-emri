@@ -47,7 +47,7 @@ function kur({ onbellek, girisYaniti } = {}) {
     },
     setTimeout: (f, ms) => zamanlayicilar.push({ f, ms })
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'sofor-giris.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'kullanicilar', 'sofor-giris.js'), 'utf8'), ctx);
   const kap = oge();
   ctx.SoforGiris.baslat(kap, () => {});
   return { kap, istekler, zamanlayicilar, denemeler };

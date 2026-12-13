@@ -1,7 +1,7 @@
 // Faaliyetler sekmesinin saf yardimcilari. Calistirma: node --test "test/*.test.js"
 const test = require('node:test');
 const assert = require('node:assert');
-const YF = require('../web/js/yonetici-faaliyet.js');
+const YF = require('../web/js/isler/yonetici-faaliyet.js');
 
 const isler = [
   { is_id: '1', tarla_id: 'T1', is_turu: 'Gübreleme', durum: 'Yapılacak' },
@@ -81,11 +81,11 @@ test('filtrele: Hepsi grubu iptal disindaki butun durumlar', () => {
 test('yonetici ana ekran haritasi: tarih suzgeci ve is rengi yok, mahsul lejanti var', () => {
   const fs = require('node:fs'), path = require('node:path');
   const oku = (f) => fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf8');
-  const html = oku('index.html'), app = oku('js/app.js');
+  const html = oku('index.html'), app = oku('js/uygulama/app.js');
   // Sekme cubugu kalkti: harita ana ekrandir, digerleri yan menuden acilir (spec 2026-12-11-uygulama-kabugu).
   assert.ok(!html.includes('data-y-sekme') && html.includes('id="yonetici-harita"'));
   assert.ok(!html.includes('yonetici-tarih') && !html.includes('yonetici-ozet-satir'));
   assert.ok(html.includes('id="yonetici-lejant"'));
   assert.ok(app.includes('HaritaYonetici.ciz(hal.tarlalar, {}, yoneticiTarlaTiklandi)'));
-  assert.match(oku('js/harita.js'), /MAHSUL_SIRA = \[[^\]]*'Arpa'/);
+  assert.match(oku('js/tarlalar/harita.js'), /MAHSUL_SIRA = \[[^\]]*'Arpa'/);
 });

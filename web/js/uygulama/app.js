@@ -1,5 +1,5 @@
 // Ana orkestrasyon: mod tespiti, veri yukleme, polling, ekran olaylari
-// (CLAUDE.md bolum 8, 10 ve 11). Konum paylasimi js/konum.js'te.
+// (CLAUDE.md bolum 8, 10 ve 11). Konum paylasimi js/konum/konum.js'te.
 
 var Uygulama = (function () {
   var hal = {
@@ -519,7 +519,7 @@ var Uygulama = (function () {
 
   function yoneticiDetayAc(tarla) {
     yoneticiKartiKapat();
-    betikYukle('js/tarla-veri.js').then(function () { return betikYukle('js/tarla-detay.js'); }).then(function () {
+    betikYukle('js/tarlalar/tarla-veri.js').then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
       TarlaDetay.ac(tarla, {
         toast: Arayuz.toastGoster,
         gecmisHtml: function (isId, cb) {
@@ -682,7 +682,7 @@ var Uygulama = (function () {
   // Tarla secme (toplam, urun plani, toplu is).
   function yoneticiSecimBagla() {
     document.getElementById('secim-buton').addEventListener('click', function () {
-      betikYukle('js/tarla-veri.js').then(function () { return betikYukle('js/yonetici-secim.js'); }).then(function () {
+      betikYukle('js/tarlalar/tarla-veri.js').then(function () { return betikYukle('js/isler/yonetici-secim.js'); }).then(function () {
         if (!hal.secim) {
           hal.secim = YoneticiSecim.baglan({
             tarlalar: function () { return hal.tarlalar; },
@@ -705,7 +705,7 @@ var Uygulama = (function () {
   }
 
   function faaliyetDuzenle(isler, adlar, bitti) {
-    betikYukle('js/yonetici-duzenle.js').then(function () {
+    betikYukle('js/isler/yonetici-duzenle.js').then(function () {
       IsDuzenle.ac({
         isler: isler, adlar: adlar, toast: Arayuz.toastGoster,
         bitti: function () {
@@ -717,7 +717,7 @@ var Uygulama = (function () {
   }
 
   function faaliyetIsaretle(isler, adlar, hedef) {
-    betikYukle('js/yonetici-isaretle.js').then(function () {
+    betikYukle('js/isler/yonetici-isaretle.js').then(function () {
       IsIsaretle.ac({ isler: isler, adlar: adlar, hedef: hedef, toast: Arayuz.toastGoster, bitti: faaliyetlerDegisti });
     }).catch(function () { Arayuz.toastGoster('İşaretleme açılamadı, internetini kontrol et.', 'hata'); });
   }
@@ -754,7 +754,7 @@ var Uygulama = (function () {
   // boylece sekmeye dokunulunca liste hazirdir (docs/features/06 "Hiz").
   function faaliyetKur() {
     if (hal.faaliyetKurulum) return hal.faaliyetKurulum;
-    hal.faaliyetKurulum = betikYukle('js/arsiv-yardimci.js').then(function () { return betikYukle('js/yonetici-faaliyet.js'); }).then(function () {
+    hal.faaliyetKurulum = betikYukle('js/isler/arsiv-yardimci.js').then(function () { return betikYukle('js/isler/yonetici-faaliyet.js'); }).then(function () {
       hal.faaliyet = YoneticiFaaliyet.baglan({
         kap: document.getElementById('yonetici-faaliyetler'),
         tarla: function (id) { return hal.tarlalarMap[id]; },
@@ -792,16 +792,16 @@ var Uygulama = (function () {
         gozcu.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] });
       });
     }
-    betikYukle('js/yonetici-menu.js').then(function () {
+    betikYukle('js/uygulama/yonetici-menu.js').then(function () {
       YoneticiMenu.kaydet({
         ana: { ac: yoneticiAnaAc, kapat: yoneticiAnaKapat },
         isler: { ac: yoneticiIslerAc, kapat: yoneticiIslerKapat },
         soforler: function (kap) {
-          return betikYukle('js/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });
+          return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });
         },
         makineler: {
           ac: function (kap) {
-            return betikYukle('js/makine-yardimci.js').then(function () { return betikYukle('js/yonetici-makineler.js'); })
+            return betikYukle('js/makineler/makine-yardimci.js').then(function () { return betikYukle('js/makineler/yonetici-makineler.js'); })
               .then(function () { YoneticiMakineler.ac(kap); });
           },
           geri: function () { return typeof YoneticiMakineler !== 'undefined' && YoneticiMakineler.geri(); }

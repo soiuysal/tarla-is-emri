@@ -1,7 +1,7 @@
 // Ekim tarihi kurallari: bu sezon icin zorunlu, ileriki sezonlar icin plan.
 const test = require('node:test');
 const assert = require('node:assert');
-const Arayuz = require('../web/js/arayuz.js');
+const Arayuz = require('../web/js/arayuz/arayuz.js');
 
 test('sezonYili: Eylulden itibaren ertesi yil', () => {
   assert.strictEqual(Arayuz.sezonYili('2026-08-31'), 2026);
@@ -20,7 +20,7 @@ test('ekim tarihi: bu sezonda bos kabul edilmez, sonraki sezonda plandir', () =>
 
 // Sonradan yuklenen betikler tarayicida calistirilinca hata vermemeli
 // (silinen bir yardimciya kalan basvuru ekrani hic actirmaz).
-for (const [dosya, ad] of [['tarla-detay.js', 'TarlaDetay'], ['yonetici-secim.js', 'YoneticiSecim']]) {
+for (const [dosya, ad] of [['tarlalar/tarla-detay.js', 'TarlaDetay'], ['isler/yonetici-secim.js', 'YoneticiSecim']]) {
   test(dosya + ' yuklenir', () => {
     const vm = require('node:vm');
     const kod = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'js', dosya), 'utf8');

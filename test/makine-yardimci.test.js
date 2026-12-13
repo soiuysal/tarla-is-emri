@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const Y = require('../web/js/makine-yardimci.js');
+const Y = require('../web/js/makineler/makine-yardimci.js');
 
 test('gruplar: sira, siralama, satilan ve pasif', () => {
   const g = Y.gruplar([

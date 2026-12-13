@@ -4,7 +4,7 @@
 
 **Door:** `platform`
 
-**Files:** `web/sw.js`, `web/manifest.json`, `web/js/kuyruk.js` (`Kuyruk`), `web/js/depo.js` (`Depo`), SW registration in `app.js`.
+**Files:** `web/sw.js`, `web/manifest.json`, `web/js/platform/kuyruk.js` (`Kuyruk`), `web/js/platform/depo.js` (`Depo`), SW registration in `uygulama/app.js`.
 
 ## 8.1 Service worker (`sw.js`)
 - Network-first; cache name `ONBELLEK_ADI` (`tarla-is-emri-vNN`, see `sw.js`). **Bump it whenever a precached file changes**, or phones keep old code.

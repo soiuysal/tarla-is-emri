@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`
 
-**Files:** manager part of `web/js/app.js` (`yonetici*` functions), manager functions in `arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `harita.js` `HaritaYonetici`, `yonetici-secim.js`, `yonetici-faaliyet.js`, `yonetici-duzenle.js`, `olcum.js`, `tarla-detay.js`; style.css manager sections.
+**Files:** manager part of `web/js/uygulama/app.js` (`yonetici*` functions), manager functions in `arayuz/arayuz.js` (`yoneticiOzetGuncelle`, `yoneticiKartGoster`, `gecmisListesiHtml`), `tarlalar/harita.js` `HaritaYonetici`, `isler/yonetici-secim.js`, `isler/yonetici-faaliyet.js`, `isler/yonetici-duzenle.js`, `tarlalar/olcum.js`, `tarlalar/tarla-detay.js`; style.css manager sections.
 
 **Loading:** manager scripts are **not** in `index.html`. `app.js` `betikYukle()` loads them on demand (`tarla-veri.js` → `tarla-detay.js`, `yonetici-secim.js`, `yonetici-duzenle.js`, `yonetici-faaliyet.js`). Keep it that way: drivers never download them.
 

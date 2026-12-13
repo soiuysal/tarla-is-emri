@@ -44,7 +44,7 @@ function kur({ liste, yenile } = {}) {
       }
     }
   });
-  ['js/sofor-giris.js', 'js/yonetici-soforler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
+  ['js/kullanicilar/sofor-giris.js', 'js/kullanicilar/yonetici-soforler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
   const metinler = () => hepsi(ekran).map((o) => o.textContent).filter(Boolean);
   const dugmeler = (metin) => hepsi(ekran).filter((o) => o.etiket === 'button' && o.textContent === metin);
   return {

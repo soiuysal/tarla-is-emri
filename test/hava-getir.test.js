@@ -4,8 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-global.HavaYardimci = require('../web/js/hava-yardimci.js');
-const HavaGetir = require('../web/js/hava-getir.js');
+global.HavaYardimci = require('../web/js/hava/hava-yardimci.js');
+const HavaGetir = require('../web/js/hava/hava-getir.js');
 
 test('getir: basarili ve gecerli yanitta veriyi dondurur', async () => {
   global.fetch = async () => ({

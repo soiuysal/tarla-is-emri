@@ -8,11 +8,11 @@ const path = require('path');
 const KOK = path.join(__dirname, '..');
 const SINIR = 400;
 const IZINLI = [
-  'web/js/app.js',
-  'web/js/arayuz.js',
-  'web/js/yonetici-makineler.js',
-  'web/js/tarla-detay.js',
-  'web/js/yonetici-faaliyet.js',
+  'web/js/uygulama/app.js',
+  'web/js/arayuz/arayuz.js',
+  'web/js/makineler/yonetici-makineler.js',
+  'web/js/tarlalar/tarla-detay.js',
+  'web/js/isler/yonetici-faaliyet.js',
   'web/css/style.css'
 ];
 

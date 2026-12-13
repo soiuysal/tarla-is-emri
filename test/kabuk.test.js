@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const KOD = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'kabuk.js'), 'utf8');
+const KOD = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'uygulama', 'kabuk.js'), 'utf8');
 
 function oge(id) {
   const siniflar = new Set();

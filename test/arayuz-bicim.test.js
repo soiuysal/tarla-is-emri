@@ -2,7 +2,7 @@
 // Calistirma: node --test "test/*.test.js"
 const test = require('node:test');
 const assert = require('node:assert');
-const Arayuz = require('../web/js/arayuz.js');
+const Arayuz = require('../web/js/arayuz/arayuz.js');
 
 test('dozStr: ilac dozu yuvarlanmaz (0,28 L/da, 0,3 olmaz)', () => {
   assert.strictEqual(Arayuz.dozStr(0.28), '0,28');

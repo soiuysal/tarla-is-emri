@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const S = require('../web/js/makine-secim.js');
+const S = require('../web/js/makineler/makine-secim.js');
 
 const M = [{ makine_id: 'M1', ad: 'Mavi', tur: 'Traktör' }, { makine_id: 'M2', ad: 'Kırmızı', tur: 'Traktör' },
   { makine_id: 'M3', ad: 'Pulluk', tur: 'Ekipman' }, { makine_id: 'M4', ad: 'Römork', tur: 'Römork' }];

@@ -7,7 +7,7 @@ const vm = require('vm');
 
 function yukle() {
   const ctx = vm.createContext({ console });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'sofor-giris.js'), 'utf8'), ctx, { filename: 'sofor-giris.js' });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'kullanicilar', 'sofor-giris.js'), 'utf8'), ctx, { filename: 'sofor-giris.js' });
   return ctx.SoforGiris;
 }
 

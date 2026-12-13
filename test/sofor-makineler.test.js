@@ -45,7 +45,7 @@ function kur({ onbellek, ag = true, makine = MAKINE } = {}) {
     Uygulama: { yetkisizse: () => false },
     Api: { get: () => (ag ? Promise.resolve({ ok: true, makineler: [JSON.parse(JSON.stringify(makine))] }) : Promise.reject(new Error('ag'))) }
   });
-  ['js/makine-yardimci.js', 'js/makine-secim.js', 'js/sofor-makineler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
+  ['js/makineler/makine-yardimci.js', 'js/makineler/makine-secim.js', 'js/makineler/sofor-makineler.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
   const metinler = () => hepsi(ekran).map((o) => o.textContent).filter(Boolean);
   const dugme = (metin) => hepsi(ekran).find((o) => o.etiket === 'button' && hepsi(o).some((x) => x.textContent === metin));
   const alan = (etiket) => hepsi(ekran).find((o) => o.etiket === 'label' && o.textContent === etiket).children[0];
