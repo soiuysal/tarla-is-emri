@@ -58,12 +58,15 @@ function oturumKoprusuIsle_(params, kimlik) {
     if (!kayit || kayit.ok !== true) return oturumHatasi_();
 
     var eposta = kisiId + '@' + OTURUM_E_POSTA_ALANI;
-    var authId = kayit.auth_kullanici_id || null;
-    if (!authId) {
-      // Auth kullanici kimligi = kisi_id: olusturma hata verirse (onceden var) ayni kimlikle baglanir;
-      // gercekten yoksa asagidaki sifre PUT'u basarisiz olur.
-      supabaseAuthAdmin_('admin/users', 'POST', { id: kisiId, email: eposta, email_confirm: true, password: oturumSifresi_() });
-      authId = kisiId;
+    // Auth kullanici kimligi = kisi_id. Her cagri varligi yeniden dogrular: yoksa olusturur, olusmazsa baglamaz;
+    // baglama yalniz kullanici var oldugu bilindikten sonra olur (kisi_auth auth.users'a bakmaz).
+    var authId = kisiId;
+    var mevcut = supabaseAuthAdmin_('admin/users/' + authId, 'GET');
+    if (!mevcut || mevcut.ok === false || !mevcut.id) {
+      var yeni = supabaseAuthAdmin_('admin/users', 'POST', { id: kisiId, email: eposta, email_confirm: true, password: oturumSifresi_() });
+      if (!yeni || yeni.ok === false || !yeni.id) return oturumHatasi_();
+    }
+    if (kayit.auth_kullanici_id !== authId) {
       var baglama = { p_ciftlik_kod: CIFTLIK_KODU, p_kisi_id: kisiId, p_auth_id: authId };
       if (ad) { baglama.p_ad = ad; baglama.p_rol = rol; }
       var bagli = supabaseServisRpc_('kisi_auth', baglama);

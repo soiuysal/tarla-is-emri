@@ -18,7 +18,7 @@ function kur(secenek = {}) {
     deleteProperty: (k) => { delete ozellik[k]; }
   }) };
   g.Utilities.getUuid = () => require('node:crypto').randomUUID();
-  const sunucu = { bagli: {}, pasif: false, adminHata: false, tokenHata: false, sonSifre: {}, olusan: {}, bindHata: 0, pasifIlk: 0 };
+  const sunucu = { bagli: {}, pasif: false, adminHata: false, tokenHata: false, sonSifre: {}, olusan: {}, var: {}, olusturHata: 0, bindHata: 0, pasifIlk: 0 };
   const cagrilar = [];
   g.UrlFetchApp = { fetch(url, s) {
     const govde = s.payload ? JSON.parse(s.payload) : {};
@@ -31,10 +31,12 @@ function kur(secenek = {}) {
       if (govde.p_auth_id) { sunucu.bagli[govde.p_kisi_id] = govde.p_auth_id; return yanit(200, { ok: true }); }
       return yanit(200, { ok: true, auth_kullanici_id: sunucu.bagli[govde.p_kisi_id] || null });
     }
+    if (url.includes('/auth/v1/admin/users/') && s.method === 'GET') return sunucu.var[url.split('/').pop()] ? yanit(200, { id: url.split('/').pop() }) : yanit(404, {});
     if (sunucu.adminHata && url.includes('/auth/v1/admin/')) return yanit(500, {});
+    if (sunucu.olusturHata > 0 && url.endsWith('/auth/v1/admin/users') && s.method === 'POST') { sunucu.olusturHata--; return yanit(500, {}); }
     if (url.endsWith('/auth/v1/admin/users') && s.method === 'POST') {
       if (sunucu.olusan[govde.email]) return yanit(422, {});
-      sunucu.olusan[govde.email] = govde.id; return yanit(200, { id: govde.id });
+      sunucu.olusan[govde.email] = govde.id; sunucu.var[govde.id] = true; return yanit(200, { id: govde.id });
     }
     if (url.includes('/auth/v1/admin/users/') && s.method === 'PUT') { sunucu.sonSifre[url.split('/').pop()] = govde.password; return yanit(200, { id: 'x' }); }
     if (url.includes('/auth/v1/token?grant_type=password')) {
@@ -134,19 +136,38 @@ test('create her zaman id = kisi_id gonderir', () => {
   assert.strictEqual(o.cagrilar.find((c) => c.url.endsWith('/admin/users')).govde.id, 'K-1');
 });
 
-test('baglama hatasi sonra basari: ikinci cagri create 422 olsa da baglar ve oturum verir', () => {
+test('baglama hatasi sonra basari: ikinci cagri mevcut kullaniciyi bulur (create yok), baglar, oturum verir', () => {
   const o = kur();
   o.sunucu.bindHata = 1;
   assert.deepStrictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)), { ok: false, hata: 'oturum_kurulamadi' });
   const y = json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S));
   assert.strictEqual(y.ok, true);
   assert.strictEqual(o.sunucu.bagli['K-1'], 'K-1');
+  assert.strictEqual(o.cagrilar.filter((c) => c.url.endsWith('/admin/users') && c.yontem === 'POST').length, 1);
 });
 
-test('create basarisiz ve kullanici yok: PUT hatasi -> oturum_kurulamadi', () => {
+test('create basarisiz, kullanici yok: baglama yok; sonraki cagri kurtarir', () => {
+  const o = kur();
+  o.sunucu.olusturHata = 1;
+  assert.deepStrictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)), { ok: false, hata: 'oturum_kurulamadi' });
+  assert.strictEqual(kisiAuthlar(o).filter((c) => c.govde.p_auth_id).length, 0);
+  assert.strictEqual(o.sunucu.bagli['K-1'], undefined);
+  assert.strictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)).ok, true);
+  assert.strictEqual(o.sunucu.bagli['K-1'], 'K-1');
+});
+
+test('mevcut kullanici: create yok', () => {
+  const o = kur();
+  o.sunucu.var['K-1'] = true;
+  assert.strictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)).ok, true);
+  assert.strictEqual(o.cagrilar.filter((c) => c.url.endsWith('/admin/users') && c.yontem === 'POST').length, 0);
+});
+
+test('admin tamamen hatali: oturum_kurulamadi, baglama yok', () => {
   const o = kur();
   o.sunucu.adminHata = true;
   assert.strictEqual(json(o.g.oturumKoprusuIsle_({ token: 'tok-h' }, S)).hata, 'oturum_kurulamadi');
+  assert.strictEqual(kisiAuthlar(o).filter((c) => c.govde.p_auth_id).length, 0);
 });
 
 test('sofor kisi_pasif: Soforler bir kez itilir, ikinci kisi_auth ok ise oturum', () => {
