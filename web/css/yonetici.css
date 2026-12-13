@@ -1,0 +1,82 @@
+/* Yonetici (tembel, Uygulama.stilYukle): harita, gecmis, harita dugmeleri. */
+
+/* Yonetici ekrani (CLAUDE.md bolum 9) */
+
+#yonetici-gorunumu {
+  display: flex;
+  flex-direction: column;
+}
+
+.yonetici-uyari { padding: 10px 14px; background: var(--zemin); font-size: 14px; font-weight: 600; }
+
+#yonetici-harita-alan {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#yonetici-harita {
+  width: 100%;
+  height: 100%;
+}
+
+/* Yonetici is karti: gecmis listesi */
+
+.gecmis-liste {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--kenarlik);
+}
+
+.gecmis-satir {
+  font-size: 13px;
+  color: var(--metin-ikincil);
+  padding: 3px 0;
+}
+
+/* Yonetici harita dugmeleri (11.9): Olc sag ustte; Sec ve Tarla ekle sag altta,
+   basparmak erisiminde. Kucuk ve sade (sahip karari 2026-12-12: yari boyut);
+   gorunen yukseklik 32/36 px, dokunma alani ::before ile 48 px kalir. */
+#yonetici-harita-alan .tarla-ekle-buton,
+#yonetici-harita-alan .secim-buton,
+#yonetici-harita-alan .olcum-buton {
+  top: auto; bottom: auto; right: 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 12px; border-radius: 10px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.01em;
+  border: 1px solid var(--kenarlik);
+  background: var(--zemin); color: var(--marka);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#yonetici-harita-alan .tarla-ekle-buton::before,
+#yonetici-harita-alan .secim-buton::before,
+#yonetici-harita-alan .olcum-buton::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 48px; transform: translateY(-50%);
+}
+#yonetici-harita-alan .tarla-ekle-buton .ik,
+#yonetici-harita-alan .secim-buton .ik,
+#yonetici-harita-alan .olcum-buton .ik { margin-right: 0; width: 16px; height: 16px; }
+#yonetici-harita-alan .tarla-ekle-buton:active,
+#yonetici-harita-alan .secim-buton:active,
+#yonetici-harita-alan .olcum-buton:active { transform: scale(0.96); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+@media (prefers-reduced-motion: reduce) {
+  #yonetici-harita-alan .tarla-ekle-buton,
+  #yonetici-harita-alan .secim-buton,
+  #yonetici-harita-alan .olcum-buton { transition: none; }
+}
+#yonetici-harita-alan .olcum-buton { top: 12px; }
+#yonetici-harita-alan .tarla-ekle-buton {
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  min-height: 36px; padding: 0 14px; border-radius: 12px; font-size: 14px;
+  border-color: transparent; background: var(--marka); color: var(--marka-yazi);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26), 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+/* 16 px aralik: iki dugmenin 48 px dokunma alanlari ust uste binmez. */
+#yonetici-harita-alan .secim-buton { bottom: calc(40px + 36px + 16px + env(safe-area-inset-bottom)); }
+#yonetici-harita-alan .tarla-ekle-menu {
+  top: auto; right: 12px; bottom: calc(40px + 36px + 8px + env(safe-area-inset-bottom));
+  border-radius: 12px;
+}

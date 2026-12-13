@@ -1,0 +1,281 @@
+/* Sofor ekrani: sekmeler, faaliyet paneli, giris, profil, ayarlar, ust cubuk temasi. */
+
+/* Sekme barlari: ust duzey (Tarlalarım / Faaliyet) ve Faaliyet icindeki
+   alt duzey (Harita / Liste) ayni gorunumu paylasir. */
+
+#ust-sekme-bar, #alt-sekme-bar {
+  display: flex;
+  background: var(--zemin);
+  border-bottom: 1px solid var(--kenarlik);
+}
+
+.sekme-buton {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gri);
+  border-bottom: 3px solid transparent;
+  min-height: 48px;
+}
+
+.sekme-buton.aktif {
+  color: var(--marka);
+  border-bottom-color: var(--marka);
+}
+
+main {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.gorunum {
+  position: absolute;
+  inset: 0;
+}
+
+#harita, #tarlalarim-harita {
+  width: 100%;
+  height: 100%;
+}
+
+/* Faaliyet paneli kendi icinde Harita/Liste ikilisini barindirir: ust
+   duzey .gorunum'un icinde filtre + alt-sekme-bar sabit, geri kalan alan
+   (#faaliyet-govde) .alt-gorunum'lari aynen .gorunum gibi ust uste yigar. */
+
+#faaliyet-gorunumu {
+  display: flex;
+  flex-direction: column;
+}
+
+#faaliyet-govde {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.alt-gorunum {
+  position: absolute;
+  inset: 0;
+}
+
+/* Sofor girisi: Netflix tarzi profil + kod ekrani (sofor-girisi tasarim
+   dokumani). Buyuk dokunma alanlari, gunes isiginda okunur kontrast. */
+
+#sofor-giris-ekran {
+  /* Uygulama kabugunun (ust bar, sekmeler) tamamini orter. */
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(64px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--govde-zemin);
+}
+
+.sofor-giris-baslik {
+  margin: 8px 0 20px;
+  font-size: 22px;
+  text-align: center;
+}
+
+.profil-izgara {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.profil-kart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  padding: 6px;
+  min-width: 96px;
+  min-height: 48px;
+}
+
+.avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--kenarlik);
+  background: var(--gri-acik);
+}
+
+.avatar-harf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--marka-yazi);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.profil-isim {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--metin);
+}
+
+.kod-hata {
+  min-height: 20px;
+  color: var(--kirmizi);
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.kod-goster {
+  font-size: 32px;
+  letter-spacing: 6px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.kod-tus-takimi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.kod-tus {
+  min-height: 64px;
+  border: none;
+  border-radius: 12px;
+  background: var(--zemin);
+  border: 1.5px solid var(--kenarlik);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--metin);
+}
+
+.kod-tus-ikincil {
+  background: var(--gri-acik);
+  color: var(--gri);
+}
+
+.kod-tus:active {
+  background: var(--gri-acik);
+}
+
+/* Sofor profil dugmesi (sag ust) ve menusu */
+#ust-bar { position: relative; padding-top: calc(10px + env(safe-area-inset-top)); }
+#ust-bar.profilli { padding-right: 68px; min-height: 60px; }
+#profil-alani { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: 10px; }
+#profil-buton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+#profil-buton .avatar { width: 44px; height: 44px; border-color: var(--ust-yazi); }
+#profil-buton .avatar-harf { font-size: 18px; }
+#profil-menu {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  z-index: 470;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--zemin);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  min-width: 210px;
+}
+#profil-menu button {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--marka);
+  background: var(--zemin);
+  color: var(--marka);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+#profil-alani { display: flex; gap: 8px; }
+.sofor-listesi { display: flex; flex-direction: column; gap: 12px; }
+.sofor-telefon { text-align: center; font-size: 18px; font-weight: 600; color: var(--marka); padding: 10px 0; }
+.sofor-listesi .ayar-bolum h3 { text-align: center; }
+
+/* Sofor ayarlari: tam ekran, giris ekraniyla ayni katman */
+#sofor-ayarlar-ekran, #sofor-makineler-ekran, .kabuk-ekran-kutu {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--govde-zemin);
+}
+#sofor-ayarlar-ekran > *, #sofor-makineler-ekran > *, .kabuk-ekran-kutu > * { width: 100%; max-width: 440px; flex: none; }
+#sofor-ayarlar-ekran .sofor-giris-baslik, #sofor-makineler-ekran .sofor-giris-baslik, .kabuk-ekran-kutu .sofor-giris-baslik { margin: 0; }
+#sofor-ayarlar-ekran .ayar-geri, #sofor-makineler-ekran .ayar-geri, .kabuk-ekran-kutu .ayar-geri { width: auto; align-self: flex-start; }
+.ayar-bolum {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--zemin);
+  border: 1px solid var(--kenarlik);
+  border-radius: 12px;
+}
+.ayar-bolum h3 { margin: 0; font-size: 17px; }
+.ayar-bolum .buton { flex: none; min-height: 48px; }
+.ayar-avatar { display: flex; justify-content: center; }
+.ayar-etiket { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.ayar-girdi {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--kenarlik);
+  border-radius: 8px;
+  font-size: 18px;
+}
+.ayar-not { margin: 0; font-size: 13px; color: var(--metin-ikincil); }
+.ayar-mesaj { margin: 0; min-height: 20px; font-weight: 600; text-align: center; }
+
+/* Ust cubuk ve ana sekmeler tema renginde */
+#ust-bar, #ust-sekme-bar { background: var(--ust-zemin); border-bottom: none; }
+#ust-logo { background: var(--logo-zemin); padding: 4px 8px; border-radius: 8px; box-sizing: content-box; }
+#ozet-satir { color: var(--ust-yazi); }
+#ust-sekme-bar .sekme-buton { color: var(--ust-yazi); border-bottom-width: 4px; border-bottom-style: solid; border-bottom-color: transparent; }
+#ust-sekme-bar .sekme-buton.aktif { color: var(--ust-yazi); border-bottom-color: var(--vurgu); }
+#hava-rozeti { color: var(--metin); }
+.ik { width: 1.25em; height: 1.25em; vertical-align: -0.28em; margin-right: 6px; flex: none; }
+
+/* Hata durumundaki "Tekrar dene" dugmesi ekran boyunca uzamasin. */
+#sofor-giris-ekran .buton { flex: none; min-width: 200px; }
+
+/* Sofor ust cubugu: logo, hava, konum ve profil tek satir; is sayilari altta. */
+#ust-bar.profilli { justify-content: flex-start; column-gap: 8px; }
+#ust-bar.profilli #konum-buton { white-space: nowrap; }
+#ust-bar.profilli #ozet-satir { flex-basis: 100%; order: 1; text-align: left; }
+#ust-bar.profilli #kuyruk-sayac { order: 2; }
+@media (max-width: 359px) {
+  #ust-bar.profilli { padding-left: 10px; column-gap: 5px; padding-right: 62px; }
+  #ust-bar.profilli #ust-logo { height: 18px; padding: 4px 6px; }
+}

@@ -104,3 +104,22 @@ test('Arayuz parcalari bicim.js ve bilesenler.js sonrasinda yuklenir', () => {
     if (/\}\)\(Arayuz\);/.test(oku(a))) assert.ok(i > bilesen, a + ' arayuz/bilesenler.js sonrasinda olmali');
   });
 });
+
+test('yonetici stilleri index.html ve sw listesinde yok', () => {
+  const YONETICI_STILLERI = ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css'];
+  const baslat = oku('js/uygulama/baslat.js');
+  for (const s of YONETICI_STILLERI) {
+    assert.ok(fs.existsSync(path.join(WEB, s)), s);
+    assert.ok(!yerelAdresler(oku('index.html')).includes(s), s + ' index.html icinde');
+    assert.ok(!onbellekListesi().includes(s), s + ' sw listesinde');
+    assert.ok(baslat.includes("'" + s + "'"), s + ' baslat.js stilYukle ile yuklenmeli');
+  }
+});
+
+test('soforun da kullandigi kurallar index.html stillerinde (saat penceresi, diger soforlerin konumu)', () => {
+  const html = oku('index.html');
+  const soforStili = yerelAdresler(html).filter((a) => a.startsWith('css/')).map(oku).join('\n');
+  for (const secici of ['.td-alt {', '.leaflet-div-icon.sofor-konum-isaret', '.sofor-konum-nokta', '.sofor-konum-etiket']) {
+    assert.ok(soforStili.includes(secici), secici + ' tembel yonetici stilinde kalmis');
+  }
+});

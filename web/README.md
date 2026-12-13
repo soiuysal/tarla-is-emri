@@ -14,7 +14,7 @@ index.html        Tüm ekranların iskeleti (şoför + yönetici + modallar), <s
 manifest.json      PWA: ana ekrana ekleme
 sw.js              Service worker: uygulama dosyalarını önbelleğe alır
 icons/             PWA ikonları + mahsul rozeti görseli (icons/mahsul-kanola.png)
-css/style.css      Tüm stiller (tek dosya)
+css/<kapı>.css     Kapı başına stiller; yönetici stilleri (yonetici*, *-yonetici) tembel yüklenir
 js/platform/config.js       API_URL (Apps Script Web App exec linki) — tek "gizli" görünen ama token olmadan işe yaramayan bilgi
 js/platform/oturum.js       URL'den token/mod okuma (?s= / ?y=)
 js/platform/depo.js         localStorage sarmalayıcı: son durum/tarlalar önbelleği, çevrimdışı kuyruk

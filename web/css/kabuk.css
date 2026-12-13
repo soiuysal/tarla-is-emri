@@ -1,0 +1,61 @@
+/* Uygulama kabugu: menu dugmesi, yan menu, ekran alani (11.8). Sofor ve makine kurallarini ezdigi icin index.html icinde en son yuklenir. */
+
+/* Uygulama kabugu: menu dugmesi, yan menu, ekran alani (docs/features/11-ui-guidelines.md 11.8) */
+#menu-buton, #kabuk-menu-kapat {
+  min-width: 48px; min-height: 48px; padding: 0; border: none; background: none;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--ust-yazi); border-radius: 8px;
+}
+#menu-buton .ik, #kabuk-menu-kapat .ik { width: 26px; height: 26px; }
+#kabuk-menu-kapat { color: var(--metin); }
+#ust-bar.kabuklu { justify-content: flex-start; flex-wrap: nowrap; padding-left: 4px; }
+#ust-bar.kabuklu #ust-logo, #ust-bar.kabuklu #ozet-satir { display: none; }
+
+/* Ana ekranda tam logo (resim + Fieldmate yazisi); baska ekranda simge + ekranin adi. */
+#ust-bar.kabuklu.ana-ekranda #ust-logo { display: block; order: -2; }
+#ust-bar.kabuklu.ana-ekranda #ust-logo-isaret, #ust-bar.kabuklu.ana-ekranda #ekran-baslik { display: none; }
+#ust-bar.kabuklu #hava-widget { margin-left: auto; }
+
+/* Rozet sag kenarda: acilir kutu saga hizalanir, ekrandan tasmaz. */
+#ust-bar.kabuklu #hava-menu { left: auto; right: 0; max-width: calc(100vw - 24px); }
+#ust-bar.kabuklu #menu-buton { order: -3; }
+#ust-bar.kabuklu #ekran-baslik { order: -1; }
+
+/* Logonun yalniz resimli kismi; yazi yerine ekranin adi durur. */
+#ust-logo-isaret { display: none; }
+#ust-bar.kabuklu #ust-logo-isaret { display: block; order: -2; height: 28px; width: auto; flex: none; background: var(--logo-zemin); padding: 4px; border-radius: 8px; box-sizing: content-box; }
+#ekran-baslik { margin: 0; font-size: 18px; font-weight: 700; color: var(--ust-yazi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ikon-tanim { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Haritanin kendi katmanlari (Leaflet 400-1000) yan menunun ustune cikmasin. */
+#yonetici-gorunumu { isolation: isolate; }
+
+#kabuk-ekran { position: absolute; inset: 0; z-index: 1; background: var(--govde-zemin); }
+.kabuk-ekran-kutu { position: absolute; inset: 0; z-index: auto; padding-top: 16px; }
+
+#kabuk-menu-arkaplan { position: fixed; inset: 0; z-index: 480; background: rgba(0, 0, 0, 0.4); }
+#kabuk-menu {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 490;
+  width: min(80vw, 320px); display: flex; flex-direction: column;
+  background: var(--zemin); color: var(--metin);
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.25);
+  overflow-y: auto; animation: kabuk-menu-gir 180ms ease-out;
+}
+@keyframes kabuk-menu-gir { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #kabuk-menu { animation: none; } }
+.kabuk-menu-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 8px 12px 16px; border-bottom: 1px solid var(--kenarlik); }
+#kabuk-menu-ust { font-size: 18px; font-weight: 700; }
+#kabuk-menu-ust:empty { display: none; }
+#kabuk-menu-logo { display: block; height: 32px; width: auto; margin-bottom: 6px; }
+#kabuk-menu-alt { font-size: 14px; color: var(--metin-ikincil); margin-top: 2px; }
+#kabuk-menu-liste { list-style: none; margin: 0; padding: 6px 0 12px; }
+.kabuk-menu-grup { padding: 16px 16px 6px; font-size: 13px; font-weight: 700; color: var(--metin-ikincil); text-transform: uppercase; letter-spacing: 0.04em; }
+.kabuk-menu-satir {
+  position: relative; width: 100%; min-height: 52px; display: flex; align-items: center; gap: 14px;
+  padding: 0 16px; border: none; border-left: 4px solid transparent; background: none;
+  color: var(--metin); font-size: 16px; text-align: left;
+}
+.kabuk-menu-satir .ik { width: 22px; height: 22px; flex: none; }
+.kabuk-menu-satir:active { background: var(--govde-zemin); }
+.kabuk-menu-satir.secili { font-weight: 700; color: var(--marka); border-left-color: var(--marka); background: var(--govde-zemin); }
+.kabuk-menu-satir[data-sayi]::after { position: static; margin-left: auto; }

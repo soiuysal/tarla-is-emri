@@ -1,0 +1,187 @@
+/* Isler: filtre cipleri, faaliyet ozeti, liste, yarim modal. */
+
+/* Filtre cipleri */
+
+#filtre-cipler {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  background: var(--zemin);
+  border-bottom: 1px solid var(--kenarlik);
+  -webkit-overflow-scrolling: touch;
+}
+
+.cip {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  min-height: 36px;
+  border-radius: 20px;
+  border: 1px solid var(--kenarlik);
+  background: var(--zemin);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--metin);
+  display: flex;
+  align-items: center;
+}
+
+.cip.secili {
+  background: var(--marka);
+  color: var(--marka-yazi);
+  border-color: var(--marka);
+}
+
+/* Ikinci kademe filtre: Faaliyet icinde is turu secilince alt_tur cipleri */
+
+#alt-filtre-cipler {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 10px;
+  overflow-x: auto;
+  background: var(--zemin);
+  border-bottom: 1px solid var(--kenarlik);
+  -webkit-overflow-scrolling: touch;
+}
+
+#alt-filtre-cipler.gizli { display: none; }
+
+/* Faaliyet ozeti: filtrelenmis islerin toplam/tamamlanan donum ve yuzdesi
+   (CLAUDE.md bolum 8.4). Tiklaninca alt-sayfa ile detay acilir. */
+
+.faaliyet-ozet-satir {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: var(--zemin);
+  border-bottom: 1px solid var(--kenarlik);
+  padding: 10px 14px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--metin);
+}
+
+.faaliyet-ozet-satir::after {
+  content: ' ›';
+  color: var(--gri);
+  font-weight: 700;
+}
+
+#faaliyet-ozet-detay-icerik h3 {
+  margin: 4px 0 10px;
+  font-size: 17px;
+}
+
+.ozet-detay-satir {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--kenarlik);
+  font-size: 15px;
+}
+
+.ozet-detay-satir:last-child { border-bottom: none; }
+
+.cip-ikincil {
+  font-size: 13px;
+  padding: 6px 14px;
+  min-height: 32px;
+}
+
+/* Liste gorunumu */
+
+#liste-gorunumu {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#liste-icerik {
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px 90px;
+}
+
+.liste-oge {
+  background: var(--zemin);
+  border: 1px solid var(--kenarlik);
+  border-left: 6px solid var(--gri);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  min-height: 48px;
+}
+
+.liste-oge.renk-yapilacak { border-left-color: var(--kirmizi); }
+.liste-oge.renk-devam { border-left-color: var(--sari); }
+.liste-oge.renk-tamam { border-left-color: var(--yesil); }
+
+.liste-oge-ust {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.liste-oge-alt {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--gri);
+}
+
+.liste-bos {
+  text-align: center;
+  color: var(--gri);
+  padding: 40px 20px;
+  font-size: 15px;
+}
+
+/* Yarim modal */
+
+#yarim-modal h3 { margin: 0 0 12px; font-size: 17px; }
+
+#onay-mesaj { margin: 0 0 16px; font-size: 16px; }
+#onay-modal-arkaplan { z-index: 1160; }
+#onay-modal { z-index: 1161; }
+
+.yuzde-secim {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.yuzde-secim button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1.5px solid var(--kenarlik);
+  background: var(--zemin);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.yuzde-secim button.secili {
+  background: var(--sari);
+  border-color: var(--sari);
+  color: var(--uyari-yazi);
+}
+
+#yarim-not {
+  width: 100%;
+  min-height: 70px;
+  border: 1.5px solid var(--kenarlik);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.modal-butonlar {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}

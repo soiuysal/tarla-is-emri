@@ -10,8 +10,7 @@ const SINIR = 400;
 const IZINLI = [
   'web/js/makineler/yonetici-makineler.js',
   'web/js/tarlalar/tarla-detay.js',
-  'web/js/isler/yonetici-faaliyet.js',
-  'web/css/style.css'
+  'web/js/isler/yonetici-faaliyet.js'
 ];
 
 function kaynaklar() {

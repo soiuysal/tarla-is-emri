@@ -4,7 +4,7 @@
 
 **Door:** `arayuz`
 
-**Files:** `web/css/style.css` (`:root` tokens), `web/js/arayuz/bicim.js` (formats: `sayiStr`, `dozStr`, `tarihStr`, `esc`, `ikonHtml`, …) and `arayuz/bilesenler.js` (confirm, toast, offline banner, queue counter); screen parts live in their own door and extend the one global `Arayuz` (`Object.assign`), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
+**Files:** `web/css/tema.css` (`:root` tokens), door stylesheets `web/css/<door>.css` (driver set linked in `index.html`: `ortak`, `sofor`, `isler`, `konum`, `tarlalar`, `makineler`, `kabuk` last; manager-only `yonetici`, `tarlalar-yonetici`, `isler-yonetici` via `Uygulama.stilYukle`), `web/js/arayuz/bicim.js` (formats: `sayiStr`, `dozStr`, `tarihStr`, `esc`, `ikonHtml`, …) and `arayuz/bilesenler.js` (confirm, toast, offline banner, queue counter); screen parts live in their own door and extend the one global `Arayuz` (`Object.assign`), `web/index.html` (dialogs, bottom sheets), `test/arayuz-bicim.test.js`.
 
 **Depends on:** 5 (driver app), 6 (manager app), 8 (PWA cache).
 
@@ -23,7 +23,7 @@
 
 ## 11.3 Tokens and theme
 - Every colour lives in `web/css/tema.css` (theme "Saros"). To re-skin the app edit only that file, bump `ONBELLEK_ADI`, and update `theme-color` in `index.html` and `manifest.json`.
-- `style.css` and `hava.css` contain no hex codes (`test/tema.test.js`). Leaflet layers read the theme with `temaRengi()` (`harita.js`).
+- The door stylesheets and `hava.css` contain no hex codes (`test/tema.test.js`). Leaflet layers read the theme with `temaRengi()` (`harita.js`).
 - Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-zemin` (the multi-colour logo is never filtered).
 - Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. Green means done only, never a primary action. Errors and destructive actions `--tehlike`.
 - Text `--metin` / `--metin-ikincil`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
@@ -70,7 +70,7 @@
 
 ## 11.9 Map controls (manager map)
 - Owner, 2026-12-12: Ölç top right (rare tool); Seç and Tarla ekle bottom right, in thumb reach, Tarla ekle lowest as the main action. Leaflet zoom top left, crop legend bottom left.
-- Look: white surface, 1 px `--kenarlik` line, soft two-layer shadow, icon + word. Owner, 2026-12-12: half size, so the map stays free: 32 px tall, 13 px text, 10 px radius; the main action is `--marka` filled, 36 px tall, 14 px text. The touch area stays 48 px through an invisible `::before`; Seç sits 16 px above Tarla ekle so the two touch areas never overlap. Pressed state scales to 0.96 in 120 ms (off with reduced motion). Rules sit at the end of `style.css`, scoped to `#yonetici-harita-alan`.
+- Look: white surface, 1 px `--kenarlik` line, soft two-layer shadow, icon + word. Owner, 2026-12-12: half size, so the map stays free: 32 px tall, 13 px text, 10 px radius; the main action is `--marka` filled, 36 px tall, 14 px text. The touch area stays 48 px through an invisible `::before`; Seç sits 16 px above Tarla ekle so the two touch areas never overlap. Pressed state scales to 0.96 in 120 ms (off with reduced motion). Rules sit at the end of `yonetici.css`, scoped to `#yonetici-harita-alan`.
 - The bottom stack sits 40 px above the map bottom (two-line attribution on phones) plus the safe area. The Tarla ekle menu opens above the button.
 - While Ölç, Seç or Tarla çiz is open its panel takes the screen edge and all three buttons hide; they return when it closes.
 

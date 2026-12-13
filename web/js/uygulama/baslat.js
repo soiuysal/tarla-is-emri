@@ -60,10 +60,24 @@ var Uygulama = (function () {
     return betikler[src];
   }
 
-  // Yonetici stilleri (Gorev 8'de doldurulur); simdilik hemen biter.
-  function stilYukle() {
-    return Promise.resolve();
+  // Yalniz yoneticide gereken stiller de ilk ihtiyacta eklenir; ayni dosya
+  // bir kez istenir, inemezse baglanti kaldirilir ve yeniden denenebilir.
+  var stiller = {};
+  function stilYukle(href) {
+    if (!stiller[href]) {
+      stiller[href] = new Promise(function (tamam, hata) {
+        var l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = href;
+        l.onload = tamam;
+        l.onerror = function () { l.remove(); delete stiller[href]; hata(); };
+        document.head.appendChild(l);
+      });
+    }
+    return stiller[href];
   }
+
+  var YONETICI_STILLERI = ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css'];
 
   // Cikis ("Kullanici degistir" ya da erisim iptali): once konum, cikan soforun
   // tokeniyle silinir; sonra cihazdaki kisiye ozel izler temizlenir.
@@ -103,7 +117,10 @@ var Uygulama = (function () {
       return;
     }
     if (Oturum.mod() === 'yonetici') {
-      betikYukle('js/uygulama/yonetici-arayuz.js').then(function () {
+      // Baglantilar bu sirayla eklenir (kural sirasi DOM sirasindan gelir), paralel iner.
+      Promise.all(YONETICI_STILLERI.map(stilYukle)).then(function () {
+        return betikYukle('js/uygulama/yonetici-arayuz.js');
+      }).then(function () {
         return betikYukle('js/uygulama/yonetici-ana.js');
       }).then(function () { YoneticiAna.baslat(); }).catch(function () {
         Arayuz.toastGoster('Yönetici ekranı yüklenemedi. İnternetini kontrol edip sayfayı yenile.', 'hata');

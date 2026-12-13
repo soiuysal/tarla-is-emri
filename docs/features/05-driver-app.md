@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`, `kullanicilar` (login, settings, driver list)
 
-**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/bicim.js` + `arayuz/bilesenler.js` (shared), `isler/sofor-liste.js` (summary, chips, list), `isler/sofor-kart.js` (field card, Yarım kaldı dialog), `tarlalar/mahsul-lejant.js`, `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/style.css`.
+**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/bicim.js` + `arayuz/bilesenler.js` (shared), `isler/sofor-liste.js` (summary, chips, list), `isler/sofor-kart.js` (field card, Yarım kaldı dialog), `tarlalar/mahsul-lejant.js`, `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/ortak.css`, `sofor.css`, `isler.css`, `konum.css`, `kabuk.css`.
 
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 

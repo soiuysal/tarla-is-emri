@@ -9,7 +9,8 @@ const HEX = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
 const renkler = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').split('{').slice(1)
   .flatMap((blok) => blok.split('}')[0].match(HEX) || []);
 
-for (const dosya of ['css/style.css', 'css/hava.css']) {
+const STILLER = ['css/ortak.css', 'css/sofor.css', 'css/isler.css', 'css/konum.css', 'css/tarlalar.css', 'css/makineler.css', 'css/kabuk.css', 'css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css'];
+for (const dosya of [...STILLER, 'css/hava.css']) {
   test(dosya + ': renk kodu yok, hepsi tema degiskeni', () => {
     const kalan = renkler(oku(dosya)).filter((r) => !(dosya === 'css/hava.css' && HAVA_GRAFIK.includes(r)));
     assert.deepStrictEqual(kalan, []);
@@ -19,12 +20,12 @@ for (const dosya of ['css/style.css', 'css/hava.css']) {
 const HAVA_GRAFIK = ['#191919', '#666666', '#e7e7e7', '#c2c2c2', '#f47230', '#257de0', '#ec4647', '#00b894'];
 
 test('kullanilan her tema degiskeni tanimli', () => {
-  const tanimli = new Set((oku('css/tema.css') + oku('css/style.css') + oku('css/hava.css')).match(/--[a-z-]+(?=\s*:)/g));
-  const kullanilan = (oku('css/style.css') + oku('css/hava.css')).match(/(?<=var\()--[a-z-]+/g);
+  const tanimli = new Set((oku('css/tema.css') + STILLER.map(oku).join('') + oku('css/hava.css')).match(/--[a-z-]+(?=\s*:)/g));
+  const kullanilan = (STILLER.map(oku).join('') + oku('css/hava.css')).match(/(?<=var\()--[a-z-]+/g);
   assert.deepStrictEqual(kullanilan.filter((d) => !tanimli.has(d)), []);
 });
 
-test('tema.css her sayfada style.css onunde ve onbellekte', () => {
+test('tema.css her sayfada diger stillerin onunde ve onbellekte', () => {
   for (const sayfa of ['index.html', 'hava.html']) {
     const html = oku(sayfa);
     assert.ok(html.includes('css/tema.css'), sayfa);
@@ -43,7 +44,7 @@ test('ikonlar: kullanilan her ikon sprite icinde var', () => {
 });
 
 test('logo kendi renkleriyle gosterilir (filtre deseni yok eder)', () => {
-  const css = oku('css/style.css') + oku('css/tema.css');
+  const css = STILLER.map(oku).join('') + oku('css/tema.css');
   assert.ok(!/logo-filtre|#ust-logo\s*\{[^}]*filter\s*:/.test(css));
   assert.ok(/#ust-logo\s*\{[^}]*background:\s*var\(--logo-zemin\)/.test(css));
 });

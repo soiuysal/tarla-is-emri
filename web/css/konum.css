@@ -1,0 +1,84 @@
+/* Konum: diger soforlerin son konumu (her haritada, 07), ust cubuk anahtari, kendi nokta, en yakin dugmesi. */
+
+/* Soforlerin son konumu (yonetici haritasi) */
+
+.leaflet-div-icon.sofor-konum-isaret {
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.sofor-konum-nokta {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--marka);
+  border: 2px solid var(--zemin);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  flex: 0 0 auto;
+}
+
+.sofor-konum-nokta.eski { background: var(--gri); }
+
+.sofor-konum-etiket {
+  background: rgba(255, 255, 255, 0.92);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.sofor-konum-etiket.eski { color: var(--gri); }
+
+/* Konum (Asama 5): ust cubuk anahtari, kendi nokta, "En yakin" butonu */
+
+#konum-buton {
+  border: 1.5px solid var(--kenarlik);
+  background: var(--zemin);
+  color: var(--metin);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 0 12px;
+  min-height: 40px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+#konum-buton.acik { background: var(--marka-acik); border-color: var(--marka); color: var(--marka); }
+#konum-buton.reddedildi { color: var(--gri); }
+
+#konum-modal-metin { margin: 0 0 16px; font-size: 16px; line-height: 1.4; }
+#konum-modal h3 { margin: 0 0 8px; }
+
+.leaflet-div-icon.benim-konum-isaret { background: transparent; border: none; }
+
+.benim-konum-nokta {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--marka);
+  border: 3px solid var(--zemin);
+  box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.35), 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+}
+
+#en-yakin-buton {
+  position: absolute;
+  left: 10px;
+  bottom: 22px;
+  z-index: 450;
+  min-height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 24px;
+  background: var(--marka);
+  color: var(--marka-yazi);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}

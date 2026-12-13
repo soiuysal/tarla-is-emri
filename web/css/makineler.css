@@ -1,0 +1,52 @@
+/* Makineler: yonetici Makineler ekrani, makine secimi, sofor makine karti. */
+
+/* Yonetici: Makineler ekrani (docs/features/12-machinery.md) */
+.makine-govde { display: flex; flex-direction: column; gap: 12px; }
+.makine-govde .buton-grup { margin-top: 0; }
+.makine-sekmeler .buton { padding: 0 6px; font-size: 14px; white-space: nowrap; }
+.makine-grup { margin: 8px 0 0; font-size: 15px; }
+.makine-anlatim { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.45; }
+.makine-sekil { display: block; width: 100%; height: auto; border-radius: 8px; }
+.makine-foto { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; }
+.makine-oge { display: flex; flex: none; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--metin); font: inherit; text-align: left; cursor: pointer; }
+.makine-avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--marka-acik); color: var(--marka); font-size: 24px; font-weight: 700; }
+.makine-oge-bilgi { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.makine-oge-ad { font-weight: 700; font-size: 16px; }
+.makine-oge-model { color: var(--metin-ikincil); font-size: 14px; }
+.makine-is .makine-oge { border: none; padding: 0; }
+.kabuk-menu-satir[data-sayi]::after { content: attr(data-sayi); position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--kirmizi); color: var(--marka-yazi); font-size: 12px; font-weight: 700; line-height: 20px; }
+.makine-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.makine-bilgi { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.makine-satir { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--kenarlik); overflow-wrap: anywhere; }
+.makine-satir .buton { flex: none; min-height: 40px; padding: 0 14px; }
+.makine-satir.gecersiz > span:first-of-type, .makine-satir.gecersiz > strong { text-decoration: line-through; color: var(--metin-ikincil); }
+.makine-kutu { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.makine-kutu input { width: 24px; height: 24px; flex: none; }
+.durum-etiket.renk-soluk { background: var(--gri-acik); color: var(--metin); }
+#sofor-ayarlar-ekran textarea.ayar-girdi, #sofor-makineler-ekran textarea.ayar-girdi, .kabuk-ekran-kutu textarea.ayar-girdi { padding-top: 10px; min-height: 72px; font-family: inherit; }
+
+/* Iki satirlik harita atfinin ustunde kalsin. */
+#yonetici-lejant { bottom: 40px; }
+
+/* Islerde makine secimi (12.4) */
+.secim-makineler { margin: 12px 0; }
+.secim-makine-grup { margin-top: 8px; }
+.secim-makine { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.secim-makine input { width: 22px; height: 22px; flex: none; }
+.secim-soluk { color: var(--metin-ikincil); }
+.makine-secenekler { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.makine-secenekler button { min-height: 56px; border-radius: 10px; border: 1.5px solid var(--kenarlik); background: var(--zemin); color: var(--metin); font-size: 16px; font-weight: 700; }
+.makine-secenekler button.secili { background: var(--sari); border-color: var(--sari); color: var(--uyari-yazi); }
+.makine-secenekler .makine-diger { font-weight: 400; color: var(--metin-ikincil); border-style: dashed; }
+#makine-modal-icerik { max-height: 60vh; overflow-y: auto; }
+
+/* Saat penceresi ustte acilir: telefon klavyesi Kaydet'i kapatmasin. */
+#saat-modal { top: 0; bottom: auto; border-radius: 0 0 16px 16px; padding-top: calc(16px + env(safe-area-inset-top)); }
+#saat-girdi { width: 100%; box-sizing: border-box; min-height: 56px; font-size: 24px; font-weight: 700; text-align: center; }
+#saat-uyari { margin: 8px 0; min-height: 20px; color: var(--kirmizi); font-weight: 700; }
+.is-makine { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 4px; }
+.is-makine button { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--kenarlik); background: var(--zemin); color: var(--metin); }
+
+/* Sofor makine karti: arama dugmesi bir baglanti */
+.makine-ara { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; min-height: 48px; }
+#sofor-makineler-ekran img.makine-sekil { max-width: 100%; }
