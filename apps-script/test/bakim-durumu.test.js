@@ -99,8 +99,8 @@ test('liste yaklasanlari, ozet sayiyi verir; ikisi de yalniz yoneticiye', () => 
   assert.deepStrictEqual(y, [{ anlatim: false, makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -10, kalan_gun: null, kalan_dekar: null,
     aralik_saat: 250, aralik_ay: '', aralik_dekar: '', bitis: '' }]);
   assert.deepStrictEqual(d(g.eylemBakimOzet_()), { ok: true, sayi: 1 });
-  assert.deepStrictEqual(d(g.EYLEM_ROLLER.bakim_ozet), ['yonetici']);
-  assert.strictEqual(g.EYLEM_YONTEM.bakim_ozet, 'GET');
+  assert.deepStrictEqual(d(g.eylemTablosu_().bakim_ozet.roller), ['yonetici']);
+  assert.strictEqual(g.eylemTablosu_().bakim_ozet.yontem, 'GET');
 });
 
 test('e-posta: her donem ve durum icin bir kez; durum degisince yeniden', () => {

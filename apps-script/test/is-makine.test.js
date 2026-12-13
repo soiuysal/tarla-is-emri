@@ -225,6 +225,6 @@ test('sofor saat girer: okuma yazilir, soru kapanir, kucuk ve olagan disi sayi r
   const al = (ad) => satir[o.B.Saat_Okumalari.indexOf(ad)];
   assert.deepStrictEqual([al('makine_id'), al('saat'), al('giren'), al('kaynak')], ['M001', 112.5, 'Ali', 'soru']);
   assert.strictEqual(sorulan(o).saat_sor, undefined);
-  assert.strictEqual(o.g.EYLEM_YONTEM.saat_gir, 'POST');
-  assert.deepStrictEqual(d(o.g.EYLEM_ROLLER.saat_gir), ['sofor']);
+  assert.strictEqual(o.g.eylemTablosu_().saat_gir.yontem, 'POST');
+  assert.deepStrictEqual(d(o.g.eylemTablosu_().saat_gir.roller), ['sofor']);
 });

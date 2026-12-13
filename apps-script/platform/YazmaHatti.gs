@@ -34,41 +34,10 @@ function kilitliEylem_(eylem, params, kimlik, islemId) {
   if (eylem !== 'konum' && eylem !== 'tarla_ekle' && islemId && kayitVarMi_(islemId)) {
     return { ok: true, tekrar: true };
   }
-  switch (eylem) {
-    case 'basla': return baslaIsle_(params, kimlik);
-    case 'yarim': return yarimIsle_(params, kimlik);
-    case 'tamamla': return tamamlaIsle_(params, kimlik);
-    case 'geri_al': return geriAlIsle_(params, kimlik);
-    case 'not_ekle': return notEkleIsle_(params, kimlik);
-    case 'konum': return konumIsle_(params, kimlik);
-    case 'ayar_telefon': return ayarTelefonIsle_(params, kimlik);
-    case 'ayar_foto': return ayarFotoIsle_(params, kimlik);
-    case 'ayar_kod': return ayarKodIsle_(params, kimlik);
-    case 'sofor_kod_yenile': return soforKodYenileIsle_(params, kimlik);
-    case 'sofor_ekle': return soforEkleIsle_(params, kimlik);
-    case 'sofor_guncelle': return soforGuncelleIsle_(params, kimlik);
-    case 'tarla_ekle': return tarlaEkleIsle_(params, kimlik);
-    case 'tarla_guncelle': return tarlaGuncelleIsle_(params, kimlik);
-    case 'tarla_duzenle': return tarlaDuzenleIsle_(params, kimlik);
-    case 'mahsul_yenile': return mahsulYenileIsle_(params);
-    case 'is_olustur': return isOlusturIsle_(params, kimlik);
-    case 'is_iptal': return isIptalIsle_(params, kimlik);
-    case 'is_guncelle': return isGuncelleIsle_(params, kimlik);
-    case 'is_isaretle': return isIsaretleIsle_(params, kimlik);
-    case 'is_makine': return isMakineIsle_(params, kimlik);
-    case 'saat_gir': return saatGirIsle_(params, kimlik);
-    case 'makine_kaydet': return makineKaydetIsle_(params, kimlik);
-    case 'makine_foto': return makineFotoIsle_(params, kimlik);
-    case 'makine_ruhsat': return makineRuhsatIsle_(params, kimlik);
-    case 'makine_kilavuz': return makineKilavuzIsle_(params, kimlik);
-    case 'servis_kaydet': return servisKaydetIsle_(params, kimlik);
-    case 'saat_ekle': return saatEkleIsle_(params, kimlik);
-    case 'saat_gecersiz': return saatGecersizIsle_(params, kimlik);
-    case 'bakim_plani_kaydet': return bakimPlaniKaydetIsle_(params, kimlik);
-    case 'bakim_kaydi_ekle': return bakimKaydiEkleIsle_(params, kimlik);
-    case 'bakim_kaydi_gecersiz': return bakimKaydiGecersizIsle_(params, kimlik);
-    default: return { ok: false, hata: 'bilinmeyen_eylem' };
-  }
+  var tablo = eylemTablosu_();
+  var tanim = Object.prototype.hasOwnProperty.call(tablo, eylem) ? tablo[eylem] : null;
+  if (!tanim || !tanim.yazar) return { ok: false, hata: 'bilinmeyen_eylem' };
+  return tanim.isle(params, kimlik);
 }
 
 // Sofor dokundugu an (istemci_zamani, ms): cevrimdisi kuyruktan gelen islerde

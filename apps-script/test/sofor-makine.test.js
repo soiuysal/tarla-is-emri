@@ -57,11 +57,11 @@ test('sofor_makineler: yalniz izinli alanlar; gizli degerler, satilan ve pasif m
 
 test('sofor yetkileri: okur, bakim girer; makine ve gecmis uzerinde yonetici isi yapamaz', () => {
   const { g } = kur();
-  const sofor = (ad) => (g.EYLEM_ROLLER[ad] || []).indexOf('sofor') !== -1;
+  const sofor = (ad) => (g.eylemTablosu_()[ad].roller || []).indexOf('sofor') !== -1;
   ['sofor_makineler', 'saat_gir', 'bakim_kaydi_ekle', 'bakim_anlatim', 'bakim_resim'].forEach((a) => assert.ok(sofor(a), a));
   ['makine_listesi', 'makine_detay', 'makine_kaydet', 'makine_ruhsat', 'servis_kaydet', 'saat_ekle', 'saat_gecersiz', 'bakim_plani_kaydet', 'bakim_kaydi_gecersiz']
     .forEach((a) => assert.ok(!sofor(a), a));
-  assert.strictEqual(g.EYLEM_YONTEM.sofor_makineler, 'GET');
+  assert.strictEqual(g.eylemTablosu_().sofor_makineler.yontem, 'GET');
 });
 
 test('sofor bakim girer: kayit sofor adiyla yazilir ve listede gorunur', () => {

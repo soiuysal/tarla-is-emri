@@ -21,7 +21,7 @@
 - Every request needs `token`, except `sofor_profilleri` and `sofor_girisi` (they exist to obtain one; see 1.7). `platform/Auth.gs` `tokenDogrula_` checks the `Soforler` tab (`aktif = Evet`) first, then Script Property `YONETICI_TOKEN`.
 - Results are cached in `CacheService` for 300 s, so a deactivated driver keeps access for up to 5 min.
 - On mismatch: `{ok:false, hata:"yetkisiz"}` and no data.
-- `platform/Api.gs` `EYLEM_ROLLER` (role per action) and `EYLEM_YONTEM` (GET/POST per action) are checked in `istekIsle_` before any handler runs. A new action must be added to both.
+- Each door has one action table `<door>Eylemleri_()` (`<door>/Eylemler.gs`): per action `roller`, `yontem` (GET/POST), `yazar` (goes through `yaziEylemi_`), `isle`, and `kimliksiz` for the two sign-in actions. `platform/Api.gs` `eylemTablosu_` merges them at request time (load order does not matter; a duplicate name throws `cift_eylem`). `istekIsle_` checks method and role before any handler runs. A new action is one entry in its door's table; a new door adds one line to `eylemTablosu_`. Unknown names, including inherited ones such as `constructor`, answer `bilinmeyen_eylem`.
 - Client mode comes from the URL: `?s=` driver, `?y=` manager. `?s=` is only a mode flag, its value is never read. `oturum.js` stores the session in localStorage `tarla_oturum`; a stored manager session is not reused on a `?s=` link.
 - Tokens: crypto-random, ≥24 chars (`rastgeleToken_`). Revoke with `aktif = Hayır` or a new token.
 

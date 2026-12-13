@@ -73,8 +73,8 @@ test('detay: kayitlar yeniden eskiye, bulunamayan makine', () => {
 
 test('makine okuma eylemleri yalniz yonetici', () => {
   const { g } = ortamKur();
-  assert.deepStrictEqual(d(g.EYLEM_ROLLER.makine_listesi), ['yonetici']);
-  assert.deepStrictEqual(d(g.EYLEM_ROLLER.makine_detay), ['yonetici']);
+  assert.deepStrictEqual(d(g.eylemTablosu_().makine_listesi.roller), ['yonetici']);
+  assert.deepStrictEqual(d(g.eylemTablosu_().makine_detay.roller), ['yonetici']);
 });
 
 let sayac = 0;
@@ -157,8 +157,8 @@ test('saat_gecersiz onceki okumaya doner', () => {
 test('makine yazma eylemleri yalniz yonetici ve POST', () => {
   const { g } = ortamKur();
   ['makine_kaydet', 'servis_kaydet', 'saat_ekle', 'saat_gecersiz'].forEach((e) => {
-    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
-    assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
+    assert.deepStrictEqual(d(g.eylemTablosu_()[e].roller), ['yonetici'], e);
+    assert.strictEqual(g.eylemTablosu_()[e].yontem, 'POST', e);
   });
 });
 
@@ -215,8 +215,8 @@ test('bakim kaydi onaysiz plan ve gecersiz sayma', () => {
 test('bakim eylemleri POST; sofor yalniz kayit ekler', () => {
   const { g } = ortamKur();
   ['bakim_plani_kaydet', 'bakim_kaydi_ekle', 'bakim_kaydi_gecersiz'].forEach((e) => {
-    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), e === 'bakim_kaydi_ekle' ? ['sofor', 'yonetici'] : ['yonetici'], e);
-    assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
+    assert.deepStrictEqual(d(g.eylemTablosu_()[e].roller), e === 'bakim_kaydi_ekle' ? ['sofor', 'yonetici'] : ['yonetici'], e);
+    assert.strictEqual(g.eylemTablosu_()[e].yontem, 'POST', e);
   });
 });
 
@@ -337,8 +337,8 @@ test('ruhsat: baska dosya turu ve cok buyuk dosya reddedilir, Drive a yazilmaz',
 test('foto ve ruhsat yalniz yoneticiye acik', () => {
   const { g } = kur();
   ['makine_foto', 'makine_ruhsat'].forEach((e) => {
-    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['yonetici'], e);
-    assert.strictEqual(g.EYLEM_YONTEM[e], 'POST', e);
+    assert.deepStrictEqual(d(g.eylemTablosu_()[e].roller), ['yonetici'], e);
+    assert.strictEqual(g.eylemTablosu_()[e].yontem, 'POST', e);
   });
 });
 
@@ -369,6 +369,6 @@ test('kilavuz: baska tur, cok buyuk dosya ve olmayan makine reddedilir; yalniz y
   assert.strictEqual(ekle({ dosya: 'data:application/pdf;base64,' + 'A'.repeat(28000000) }), 'dosya_buyuk');
   assert.strictEqual(ekle({ makine_id: 'M009', dosya: 'data:application/pdf;base64,AAAA' }), 'makine_bulunamadi');
   assert.strictEqual(drive.dosyalar.length, 0);
-  assert.deepStrictEqual(d(g.EYLEM_ROLLER.makine_kilavuz), ['yonetici']);
-  assert.strictEqual(g.EYLEM_YONTEM.makine_kilavuz, 'POST');
+  assert.deepStrictEqual(d(g.eylemTablosu_().makine_kilavuz.roller), ['yonetici']);
+  assert.strictEqual(g.eylemTablosu_().makine_kilavuz.yontem, 'POST');
 });

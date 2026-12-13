@@ -8,7 +8,7 @@ Container-bound Apps Script (V8) on the "Tarım Operasyon" Sheet, managed with `
 - Find tabs and columns via `SEKME` / `BASLIKLAR` (`veri/Sabitler.gs`) + `indexOf`. Never hard-code column letters. New columns go at the **end** of a tab and of `BASLIKLAR`.
 - Read tabs with `sayfaSatirlari_`; do not add another `getLastRow` loop.
 - Every write action goes through `yaziEylemi_` (`platform/YazmaHatti.gs`): script lock, `istemci_islem_id` dedupe, `Kayitlar` entry.
-- A new action must be registered in `EYLEM_ROLLER` and `EYLEM_YONTEM` (`platform/Api.gs`).
+- A new action is one entry in its door's `<door>Eylemleri_()` (`<door>/Eylemler.gs`): `roller`, `yontem`, `yazar`, `isle`. A new door adds one line to `eylemTablosu_` (`platform/Api.gs`). Snapshot test: `test/eylem-tablosu.test.js`.
 - Responses: `{ok, hata?}` only, built field by field from the whitelist (01 §1.5). Never return a raw row. Manager-only fields only under `kimlik.rol === 'yonetici'`.
 - Dates: noon in the script timezone; "today" = Europe/Istanbul.
 - User text written to cells passes through `duzMetin_`.

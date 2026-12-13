@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
 
-const g = yukle(['veri/Sabitler.gs', 'tarlalar/MahsulYenile.gs', 'platform/Api.gs']);
+const g = yukle(['veri/Sabitler.gs', 'tarlalar/MahsulYenile.gs']);
 const baslik = JSON.parse(JSON.stringify(g.BASLIKLAR.Tarlalar));
 const satir = (kod, mahsul) => {
   const s = new Array(baslik.length).fill('');
@@ -27,8 +27,9 @@ test('zorunlu kod: son kaydi silinen tarlanin urunu bosalir', () => {
 });
 
 test('mahsul_yenile yalniz yonetici ve POST', () => {
-  assert.strictEqual(g.EYLEM_ROLLER.mahsul_yenile.join(), 'yonetici');
-  assert.strictEqual(g.EYLEM_YONTEM.mahsul_yenile, 'POST');
+  const t = require('./sahte-sheet').ortamKur().g.eylemTablosu_();
+  assert.strictEqual(t.mahsul_yenile.roller.join(), 'yonetici');
+  assert.strictEqual(t.mahsul_yenile.yontem, 'POST');
 });
 
 test('yalniz tarihli kaydi olan tarla "kayitli" sayilir (plan tek basina Sheet\'i degistirmez)', () => {

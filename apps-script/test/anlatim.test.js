@@ -67,7 +67,7 @@ test('detay ve bakim listesi anlatimi olan maddeyi isaretler', () => {
 test('anlatim eylemleri GET; sofor de okuyabilir', () => {
   const { g } = ortamKur();
   ['bakim_anlatim', 'bakim_resim'].forEach((e) => {
-    assert.deepStrictEqual(d(g.EYLEM_ROLLER[e]), ['sofor', 'yonetici'], e);
-    assert.strictEqual(g.EYLEM_YONTEM[e], 'GET', e);
+    assert.deepStrictEqual(d(g.eylemTablosu_()[e].roller), ['sofor', 'yonetici'], e);
+    assert.strictEqual(g.eylemTablosu_()[e].yontem, 'GET', e);
   });
 });
