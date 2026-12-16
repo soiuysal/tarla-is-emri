@@ -79,12 +79,13 @@ var Api = (function () {
     var gun = istanbulGunu();
     var anahtar = action + '|' + JSON.stringify(params) + '|' + gun;
     return Veritabani.rpc('degisiklik_no', {}).then(function (d) {
-      if (!d || d.ok !== true || !d.no) throw new Error('degisiklik_no');
+      // Kopya guncel degilse (itme basarisiz, denetci durdu) onbellek de kopya da kullanilmaz.
+      if (!d || d.ok !== true || !d.no || d.kopya_guncel !== true) throw new Error('degisiklik_no');
       var nolar = OKUMA_KAPILARI[action].map(function (k) { return d.no[k]; }).join(',');
       var kayit = vtOnbellek[anahtar];
       if (kayit && kayit.nolar === nolar && Date.now() - kayit.zaman < VT_ONBELLEK_MS) return JSON.parse(kayit.metin);
       return Veritabani.rpc(action, params).then(function (y) {
-        if (!y || y.ok !== true || y.kopya_guncel === false) throw new Error('kopya');
+        if (!y || y.ok !== true || y.kopya_guncel !== true) throw new Error('kopya');
         Object.keys(vtOnbellek).forEach(function (k) { if (k.slice(-gun.length) !== gun) delete vtOnbellek[k]; });
         vtOnbellek[anahtar] = { metin: JSON.stringify(y), zaman: Date.now(), nolar: nolar };
         return y;

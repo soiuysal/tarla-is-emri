@@ -32,7 +32,7 @@ function kur(o = {}) {
     },
     yenile: () => cevap({ access_token: 'yenilenmis', refresh_token: 'yeniyenileme', expires_at: Math.floor(saat.simdi / 1000) + 3600 }),
     rpc: (ad) => {
-      if (ad === 'degisiklik_no') return cevap({ ok: true, no: { tarlalar: 1, isler: 1, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } });
+      if (ad === 'degisiklik_no') return cevap({ ok: true, kopya_guncel: true, no: { tarlalar: 1, isler: 1, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } });
       if (ad === 'golge_fark') return cevap({ ok: true });
       return cevap({ ok: true, kaynak: 'vt', eylem: ad, okuma_kaynagi: 'supabase', kopya_guncel: true, is_emirleri: [], tarlalar: [] });
     }

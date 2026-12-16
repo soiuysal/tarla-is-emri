@@ -261,7 +261,8 @@ test('no machine jobs: no makineler key', async () => {
 
 test('tarlalar', async () => {
   const r = await tarlalar(AUTH.A);
-  anahtarlar(r, IZINLI.tarlaYaniti, 'tarla yaniti');
+  anahtarlar(r, [...IZINLI.tarlaYaniti, 'kopya_guncel'], 'tarla yaniti');
+  assert.equal(r.kopya_guncel, false); // nabiz yok
   r.tarlalar.forEach((t) => anahtarlar(t, IZINLI.tarla, 'tarla'));
   assert.deepEqual(r.tarlalar, [
     { tarla_id: 'T2', ad: 'Dere', koy: 'Evrese', mahsul: 'Arpa', alan_da: 8, merkez: { enlem: 40.6, boylam: 26.8 },
@@ -282,8 +283,9 @@ test('degisiklik_no', async () => {
   assert.equal(r.ok, true);
   assert.deepEqual(Object.keys(r.no).sort(), ['ayarlar', 'ekip', 'isler', 'konum', 'makineler', 'tarlalar']);
   assert.ok(Object.values(r.no).every((n) => typeof n === 'number' && n >= 1));
+  assert.equal(r.kopya_guncel, false); // nabiz yok
   const bos = await cagir(AUTH.I, 'select api.degisiklik_no() as r');
-  assert.deepEqual(bos, { ok: true, no: { tarlalar: 0, isler: 0, konum: 0, makineler: 0, ayarlar: 0, ekip: 0 } });
+  assert.deepEqual(bos, { ok: true, no: { tarlalar: 0, isler: 0, konum: 0, makineler: 0, ayarlar: 0, ekip: 0 }, kopya_guncel: false });
 });
 
 test('farm separation', async () => {
@@ -357,5 +359,21 @@ test('inactive driver sees nothing', async () => {
     assert.deepEqual(await cagir(AUTH.B, "select api.golge_fark('durum', array['a']) as r"), { ok: false, hata: 'yetkisiz' });
   } finally {
     await soforler('Evet');
+  }
+});
+
+test('kopya_guncel follows the copy state in durum, tarlalar and degisiklik_no', async () => {
+  const uc = async () => [(await durum(AUTH.A)).kopya_guncel, (await tarlalar(AUTH.A)).kopya_guncel,
+    (await cagir(AUTH.A, 'select api.degisiklik_no() as r')).kopya_guncel];
+  const nabiz = (kirli) => servis((d) => sor(d, 'select api.ayna_nabiz($1, $2::text[])', ['pilot', kirli]));
+  try {
+    await nabiz([]);
+    assert.deepEqual(await uc(), [true, true, true]);
+    // Hizli basarisiz itme: sekme hemen kirli, her okuma yedege duser.
+    await servis((d) => sor(d, "select api.ayna_kirli('pilot', array['Tarlalar'], null)"));
+    assert.deepEqual(await uc(), [false, false, false]);
+  } finally {
+    await db.exec('update isletme.ayna_durumu set kirli = false');
+    await db.exec('delete from isletme.nabiz');
   }
 });

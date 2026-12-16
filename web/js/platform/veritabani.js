@@ -115,6 +115,12 @@ var Veritabani = (function () {
     }, govde);
   }
 
+  // Taze oturum da 401 aldi (kurulum hatasi gibi): 5 dk kopru yok, okumalar dogrudan Apps Script'e.
+  function kopruIsleMedi(c) {
+    kopruHatasi = Date.now();
+    return c;
+  }
+
   function rpc(ad, govde) {
     if (RPC_ADLARI.indexOf(ad) < 0) return Promise.reject(new Error('rpc_gecersiz'));
     var isaret = { kopru: false };
@@ -122,8 +128,10 @@ var Veritabani = (function () {
       return istek(ad, govde, o).then(function (c) {
         if (c.durum !== 401) return c;
         try { localStorage.removeItem(OTURUM_ANAHTARI); } catch (e) { /* yoksay */ }
-        if (isaret.kopru) return c; // bu cagrida kopru zaten denendi
-        return tekSefer(kopru).then(function (y) { return istek(ad, govde, y); });
+        if (isaret.kopru) return kopruIsleMedi(c); // bu cagrida kopru zaten denendi
+        return tekSefer(kopru).then(function (y) {
+          return istek(ad, govde, y).then(function (c2) { return c2.durum === 401 ? kopruIsleMedi(c2) : c2; });
+        });
       });
     }).then(function (c) {
       if (c.durum !== 200 || !c.govde || typeof c.govde !== 'object') throw new Error('rpc_' + c.durum);

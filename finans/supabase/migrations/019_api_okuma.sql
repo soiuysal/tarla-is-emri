@@ -299,10 +299,11 @@ create or replace function api.tarlalar(p_ciftlik uuid default null) returns jso
     if k.o_hata is not null then return jsonb_build_object('ok', false, 'hata', k.o_hata); end if;
     select coalesce(jsonb_agg(isletme.tarla_beyaz(t.veri) order by isletme.ayna_sira(t.veri) nulls last, t.anahtar), '[]')
       into v_liste from isletme.ayna_tarlalar t where t.ciftlik_id = k.o_ciftlik and t.veri -> 'aktif' = '"Evet"';
-    return jsonb_build_object('ok', true, 'surum', left(md5(v_liste::text), 16), 'tarlalar', v_liste);
+    return jsonb_build_object('ok', true, 'surum', left(md5(v_liste::text), 16), 'tarlalar', v_liste,
+      'kopya_guncel', isletme.kopya_guncel(k.o_ciftlik));
   end $$;
 
--- Kapi basina degisiklik numaralari; hic itilmemis kapi 0.
+-- Kapi basina degisiklik numaralari; hic itilmemis kapi 0. kopya_guncel: istemci onbellegi kullanmadan once bakar.
 create or replace function api.degisiklik_no(p_ciftlik uuid default null) returns jsonb
   language plpgsql stable security invoker set search_path = isletme, pg_temp
   as $$
@@ -313,7 +314,7 @@ create or replace function api.degisiklik_no(p_ciftlik uuid default null) return
     select jsonb_object_agg(x.kapi, coalesce(d.no, 0)) into v_no
       from unnest(array['tarlalar', 'isler', 'konum', 'makineler', 'ayarlar', 'ekip']) x (kapi)
       left join isletme.degisiklikler d on d.ciftlik_id = k.o_ciftlik and d.kapi = x.kapi;
-    return jsonb_build_object('ok', true, 'no', v_no);
+    return jsonb_build_object('ok', true, 'no', v_no, 'kopya_guncel', isletme.kopya_guncel(k.o_ciftlik));
   end $$;
 
 -- Golge modunda iki kaynagin farkli cikan anahtar yollari. En cok 20 yol, her biri <=80 karakter ve

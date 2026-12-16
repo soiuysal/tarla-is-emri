@@ -43,7 +43,7 @@ test('falls back when Supabase fails: ag hatasi, kopya_guncel false, 500, ok fal
     () => cevap({ ok: false, hata: 'yetkisiz' })
   ];
   for (const d of durumlar) {
-    const v = kur(Object.assign({ yanitlar: { rpc: (ad) => (ad === 'degisiklik_no' ? cevap({ ok: true, no: { isler: 1 } }) : d()) } }, SUPABASE));
+    const v = kur(Object.assign({ yanitlar: { rpc: (ad) => (ad === 'degisiklik_no' ? cevap({ ok: true, kopya_guncel: true, no: { isler: 1 } }) : d()) } }, SUPABASE));
     const y = await v.ctx.Api.get('durum');
     assert.strictEqual(y.kaynak, 'as', String(d));
     assert.strictEqual(v.asGetSayisi(), 1);
@@ -84,7 +84,7 @@ test('rpc 401: bir kopru ve bir tekrar; ikinci 401 Apps Script yedegine duser', 
   let erisim1Gecersiz = false;
   const v = kur(Object.assign({ yanitlar: { rpc: (ad, g, k) => {
     if (erisim1Gecersiz && k.headers.Authorization === 'Bearer erisim1') return cevap({ message: 'JWT expired' }, 401);
-    return ad === 'degisiklik_no' ? cevap({ ok: true, no: {} }) : cevap({ ok: true, kaynak: 'vt', kopya_guncel: true });
+    return ad === 'degisiklik_no' ? cevap({ ok: true, kopya_guncel: true, no: {} }) : cevap({ ok: true, kaynak: 'vt', kopya_guncel: true });
   } } }, SUPABASE));
   await v.ctx.Api.get('durum'); // oturum: erisim1
   erisim1Gecersiz = true; // sunucu oturumu kapatti, sure dolmadan
@@ -94,17 +94,31 @@ test('rpc 401: bir kopru ve bir tekrar; ikinci 401 Apps Script yedegine duser', 
   assert.strictEqual(v.asGetSayisi(), 0);
 
   // Her erisim reddedilirse: cagri basina en cok bir kopru, sonuc Apps Script.
-  const h = kur(Object.assign({ yanitlar: { rpc: () => cevap({ message: 'JWT expired' }, 401) } }, SUPABASE));
+  // Yedek cevap da 'supabase' der: cihaz kopyayi denemeyi surdurur.
+  const h = kur(Object.assign({ asKaynak: 'supabase', yanitlar: { rpc: () => cevap({ message: 'JWT expired' }, 401) } }, SUPABASE));
   const y = await h.ctx.Api.get('durum');
   assert.strictEqual(y.kaynak, 'as');
   assert.strictEqual(h.kopruSayisi(), 1);
+  // Taze kopruden sonra yine 401: 5 dk kopru yok (her okumada kopru + Apps Script olmasin).
+  h.saat.simdi += 20000;
+  assert.strictEqual((await h.ctx.Api.get('durum')).kaynak, 'as');
+  assert.strictEqual(h.kopruSayisi(), 1);
+  h.saat.simdi += 300000;
+  await h.ctx.Api.get('durum');
+  assert.strictEqual(h.kopruSayisi(), 2);
+
+  // Ilk oturum da kopruden gelip hemen 401 alirsa ayni bekleme.
+  const k = kur(Object.assign({ asKaynak: 'supabase', yanitlar: { rpc: () => cevap({ message: 'JWT invalid' }, 401) } }, SUPABASE));
+  await k.ctx.Api.get('tarlalar');
+  await k.ctx.Api.get('tarlalar');
+  assert.strictEqual(k.kopruSayisi(), 1);
 });
 
 test('change numbers skip refetch: ayni numaralar ve 300 sn icinde onbellekten doner', async () => {
   let no = 1;
   let durumSayisi = 0;
   const v = kur(Object.assign({ yanitlar: { rpc: (ad) => {
-    if (ad === 'degisiklik_no') return cevap({ ok: true, no: { tarlalar: 1, isler: no, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } });
+    if (ad === 'degisiklik_no') return cevap({ ok: true, kopya_guncel: true, no: { tarlalar: 1, isler: no, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } });
     durumSayisi += 1;
     return cevap({ ok: true, kaynak: 'vt', sayac: durumSayisi, kopya_guncel: true, is_emirleri: [{ is_id: 'IE-1' }] });
   } } }, SUPABASE));
@@ -127,12 +141,42 @@ test('change numbers skip refetch: ayni numaralar ve 300 sn icinde onbellekten d
   assert.strictEqual(durumSayisi, 4);
 });
 
+test('stale copy skips the cache: degisiklik_no kopya_guncel false (ya da yok) ise onbellek kullanilmaz, Apps Script', async () => {
+  let guncel = true;
+  let durumSayisi = 0;
+  const v = kur(Object.assign({ yanitlar: { rpc: (ad) => {
+    if (ad === 'degisiklik_no') return cevap(Object.assign({ ok: true, no: { tarlalar: 1, isler: 1, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } },
+      guncel === null ? {} : { kopya_guncel: guncel }));
+    durumSayisi += 1;
+    return cevap({ ok: true, kaynak: 'vt', kopya_guncel: true });
+  } } }, SUPABASE));
+  assert.strictEqual((await v.ctx.Api.get('durum')).kaynak, 'vt');
+  assert.strictEqual((await v.ctx.Api.get('tarlalar')).kaynak, 'vt');
+  // Itme basarisiz oldu, numaralar ayni kaldi: onbellekteki eski cevap verilmez.
+  guncel = false;
+  assert.strictEqual((await v.ctx.Api.get('durum')).kaynak, 'as');
+  assert.strictEqual((await v.ctx.Api.get('tarlalar')).kaynak, 'as');
+  guncel = null; // alan yoksa da guncel sayilmaz
+  assert.strictEqual((await v.ctx.Api.get('durum')).kaynak, 'as');
+  assert.strictEqual(durumSayisi, 2);
+  assert.strictEqual(v.asGetSayisi(), 3);
+});
+
+test('tarlalar falls back when the copy is stale: kopya_guncel false ya da yok', async () => {
+  for (const ek of [{ kopya_guncel: false }, {}]) {
+    const v = kur(Object.assign({ yanitlar: { rpc: (ad) => (ad === 'degisiklik_no'
+      ? cevap({ ok: true, kopya_guncel: true, no: { tarlalar: 1 } })
+      : cevap(Object.assign({ ok: true, kaynak: 'vt', surum: 'x', tarlalar: [] }, ek))) } }, SUPABASE));
+    assert.strictEqual((await v.ctx.Api.get('tarlalar')).kaynak, 'as', JSON.stringify(ek));
+  }
+});
+
 test('new Istanbul date forces refetch: Istanbul gece yarisi, numara degismese de', async () => {
   let durumSayisi = 0;
   const v = kur(Object.assign({
     simdi: Date.UTC(2026, 11, 14, 20, 59, 0), // 23:59 Istanbul
     yanitlar: { rpc: (ad) => {
-      if (ad === 'degisiklik_no') return cevap({ ok: true, no: { tarlalar: 1, isler: 1, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } });
+      if (ad === 'degisiklik_no') return cevap({ ok: true, kopya_guncel: true, no: { tarlalar: 1, isler: 1, konum: 1, makineler: 1, ayarlar: 1, ekip: 1 } });
       durumSayisi += 1;
       return cevap({ ok: true, kaynak: 'vt', kopya_guncel: true });
     } }
@@ -185,7 +229,7 @@ test('her durum cevabi okuma_kaynagi ile kaydi gunceller; tarlalar kayitli deger
   v.temizle();
   assert.strictEqual((await v.ctx.Api.get('tarlalar')).kaynak, 'vt');
   // Kopyadan gelen durum 'sheet' derse sonraki okumalar Apps Script'e doner.
-  v.y.rpc = (ad) => (ad === 'degisiklik_no' ? cevap({ ok: true, no: {} }) : cevap({ ok: true, kaynak: 'vt', okuma_kaynagi: 'sheet', kopya_guncel: true }));
+  v.y.rpc = (ad) => (ad === 'degisiklik_no' ? cevap({ ok: true, kopya_guncel: true, no: {} }) : cevap({ ok: true, kaynak: 'vt', okuma_kaynagi: 'sheet', kopya_guncel: true }));
   await v.ctx.Api.get('durum');
   assert.strictEqual(v.depo.tarla_okuma_kaynagi, 'sheet');
   v.temizle();

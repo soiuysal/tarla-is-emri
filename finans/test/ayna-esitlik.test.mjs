@@ -1,6 +1,6 @@
 // Esitlik: ayni Sheet'ten itilen kopya (api.durum / api.tarlalar) Apps Script'in kendi yanitiyla
-// (eylemDurum_ / eylemTarlalar_) ayni anahtar ve degerleri verir. Fark yalniz sunucu_zamani, kopya_guncel
-// (durum) ve surum (tarlalar). Yukler aynaSatirlari_ ile sahte Sheet'ten uretilir; elle kopya yok.
+// (eylemDurum_ / eylemTarlalar_) ayni anahtar ve degerleri verir. Fark yalniz sunucu_zamani (durum),
+// kopya_guncel (ikisi) ve surum (tarlalar). Yukler aynaSatirlari_ ile sahte Sheet'ten uretilir; elle kopya yok.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -80,9 +80,10 @@ function sheetKur() {
     { tarla_id: 'T003', ad: 'Eski', alan_da: 3, aktif: 'Hayır' },
     { tarla_id: 'T004', ad: 'Bozuk', alan_da: '5', geometri: '{bozuk', aktif: 'Evet' },
   ]);
-  o.sekme('Is_Turleri', [{ is_turu: 'Gübreleme', kisaltma: 'GB' }, { is_turu: 'Sürüm', kisaltma: '' },
-    { is_turu: 'İlaçlama', kisaltma: 'İL' }]);
-  o.sekme('Girdiler', [{ girdi_adi: 'Üre', birim: 'kg' }, { girdi_adi: 'İlaç', birim: 'lt' }]);
+  // Elle eklenmis tekrar anahtarlar (Gübreleme, Üre): iki tarafta da son satir kazanir.
+  o.sekme('Is_Turleri', [{ is_turu: 'Gübreleme', kisaltma: 'GX' }, { is_turu: 'Sürüm', kisaltma: '' },
+    { is_turu: 'İlaçlama', kisaltma: 'İL' }, { is_turu: 'Gübreleme', kisaltma: 'GB' }]);
+  o.sekme('Girdiler', [{ girdi_adi: 'Üre', birim: 'lt' }, { girdi_adi: 'İlaç', birim: 'lt' }, { girdi_adi: 'Üre', birim: 'kg' }]);
   o.sekme('Is_Emirleri', [
     { is_id: 'IE-0001', tarla: 'Kuyu', tarla_id: 'T001', planlanan_tarih: gunH(G.bugun), is_turu: 'Gübreleme', alan_da: 12.5,
       girdi_1: 'Üre', doz_1: 10, girdi_2: 'Fosfor', doz_2: '', girdi_3: 'İlaç', doz_3: 0.15, plan_notu: 'dikkat',
@@ -185,6 +186,8 @@ test('fixture exercises the cases', () => {
   assert.equal(a.okuma_kaynagi, 'golge');
   assert.deepEqual(a.is_emirleri[0].makinem, { traktor_id: 'M001', ekipman_id: 'M002' });
   assert.equal(a.is_emirleri[0].tarla_id, 'T001');
+  assert.equal(a.is_emirleri[0].kisaltma, 'GB'); // tekrar is_turu: son satir
+  assert.equal(a.is_emirleri[0].girdiler[0].birim, 'kg'); // tekrar girdi_adi: son satir
   assert.deepEqual(a.konumlar.map((k) => k.sofor), ['Hakkı']);
   const m001 = a.makineler.find((m) => m.makine_id === 'M001');
   assert.deepEqual([m001.saat_sor, m001.son_saat, m001.bakima_kalan_saat], [true, 470, 20]);
@@ -231,8 +234,9 @@ test('tarlalar equals Apps Script for every role', async () => {
   for (const kim of ['A', 'B', 'Y']) {
     const apps = d(o.g.eylemTarlalar_(KIMLIK[kim]));
     const kopya = await sqlTarlalar(AUTH[kim]);
-    assert.ok('surum' in apps && 'surum' in kopya, kim);
-    delete apps.surum; delete kopya.surum;
+    assert.ok('surum' in apps && 'surum' in kopya && 'kopya_guncel' in kopya, kim);
+    assert.ok(!('kopya_guncel' in apps), kim);
+    for (const k of ['surum', 'kopya_guncel']) { delete apps[k]; delete kopya[k]; }
     assert.deepEqual(kopya, apps, kim);
     assert.deepEqual(kopya.tarlalar.map((t) => t.tarla_id), ['T001', 'T002', 'T004'], kim);
   }
