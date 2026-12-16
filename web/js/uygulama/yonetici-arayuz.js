@@ -111,7 +111,10 @@ if (typeof globalThis !== 'undefined') globalThis.Arayuz = Arayuz;
     }
 
     if (tarla.yol_tarifi_url) {
-      html += '<a class="yol-tarifi-buton" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi</a>';
+      // Sahip karari 2026-12-13: buyuk dugme yerine sag altta kucuk simge.
+      html += '<div class="yol-tarifi-satir"><a class="yol-tarifi-simge" href="' + esc(tarla.yol_tarifi_url) +
+        '" target="_blank" rel="noopener" aria-label="Yol tarifi" title="Yol tarifi">' +
+        '<svg class="ik" aria-hidden="true"><use href="#ik-yol-tarifi"/></svg></a></div>';
     }
 
     el.innerHTML = html;

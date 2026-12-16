@@ -26,7 +26,7 @@
 - Driver locations as named dots with last-seen time: "Ahmet · 2 dk önce". Older than 15 min: grey; older than 2 h: hidden.
 
 ## 6.2 Field card, history, Sheet link
-- Tapping a field shows today's jobs (Istanbul day) with "Geri al" and the full `Kayitlar` history (`gecmis`). Weather at completion is not shown on this card, only in job details (4.9).
+- Tapping a field shows today's jobs (Istanbul day) with "Geri al" and the full `Kayitlar` history (`gecmis`). Directions are a small round icon at the bottom right of the card (`.yol-tarifi-simge`, `#ik-yol-tarifi`; owner 2026-12-13), not a full-width button; the driver card keeps its big "Yol tarifi" button. Weather at completion is not shown on this card, only in job details (4.9).
 - "Sheet'i aç" is a menu row (6.0) using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo); the owner rarely uses it, so it is no longer on the map.
 
 ## 6.3 Select mode (`yonetici-secim.js`)
