@@ -116,7 +116,7 @@ test('ayna_oku satirlari dondurur', async () => {
 });
 
 test('yasak sutun aynaya girmez', async () => {
-  for (const k of ['ic_not', 'telefon', 'token', 'kod', 'link', 'foto', 'not', 'yonetici_eposta']) {
+  for (const k of ['ic_not', 'telefon', 'token', 'kod', 'link', 'foto', 'not', 'yonetici_eposta', 'ada', 'parsel', 'yonetim_turu']) {
     const onceki = (await sor(db, 'select count(*)::int as n from isletme.ayna_tarlalar'))[0].n;
     const r = await yaz('Tarlalar', [satir('9', { [k]: 'x' })]);
     assert.deepEqual(r, { ok: false, hata: 'yasak_sutun' }, k);
@@ -125,6 +125,16 @@ test('yasak sutun aynaya girmez', async () => {
   // ic ice anahtar da yakalanir
   assert.deepEqual(await yaz('Tarlalar', [satir('9', { geometri: { a: { telefon: '1' } } })]), { ok: false, hata: 'yasak_sutun' });
   assert.deepEqual(await yaz('Soforler', [{ anahtar: S1, veri: { kisi_id: S1, ad: 'x', aktif: 'Evet', telefon: '5' } }]), { ok: false, hata: 'yasak_sutun' });
+});
+
+test('ada, parsel, yonetim_turu aynaya girmez (Tarlalar satiri)', async () => {
+  await yaz('Tarlalar', [satir('1')]); // bilinen temiz durum
+  const once = await sor(db, 'select anahtar, veri from isletme.ayna_tarlalar order by anahtar');
+  for (const k of ['ada', 'parsel', 'yonetim_turu']) {
+    const r = await yaz('Tarlalar', [satir('1', { [k]: '12' })]);
+    assert.deepEqual(r, { ok: false, hata: 'yasak_sutun' }, k);
+    assert.deepEqual(await sor(db, 'select anahtar, veri from isletme.ayna_tarlalar order by anahtar'), once, k);
+  }
 });
 
 test('kisi_auth: kayit, baglama, pasif', async () => {

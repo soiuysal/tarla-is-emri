@@ -82,7 +82,7 @@ create or replace function isletme.yasak_anahtar_var(p_veri jsonb) returns boole
   begin
     if jsonb_typeof(p_veri) = 'object' then
       for k, v in select * from jsonb_each(p_veri) loop
-        if k in ('ic_not', 'telefon', 'token', 'kod', 'link', 'foto', 'not', 'yonetici_eposta') then return true; end if;
+        if k in ('ic_not', 'telefon', 'token', 'kod', 'link', 'foto', 'not', 'yonetici_eposta', 'ada', 'parsel', 'yonetim_turu') then return true; end if;
         if isletme.yasak_anahtar_var(v) then return true; end if;
       end loop;
     elsif jsonb_typeof(p_veri) = 'array' then

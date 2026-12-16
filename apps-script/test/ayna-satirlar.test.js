@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { ortamKur } = require('./sahte-sheet');
 
 const d = (x) => JSON.parse(JSON.stringify(x));
-const YASAK = ['ic_not', 'telefon', 'token', 'kod', 'link', 'foto', 'not', 'yonetici_eposta'];
+const YASAK = ['ic_not', 'telefon', 'token', 'kod', 'link', 'foto', 'not', 'yonetici_eposta', 'ada', 'parsel', 'yonetim_turu'];
 const TUM = ['Tarlalar', 'Is_Emirleri', 'Is_Turleri', 'Girdiler', 'Konumlar', 'Makineler', 'Is_Makineleri', 'Ayarlar', 'Soforler'];
 
 function kur() {

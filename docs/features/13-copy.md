@@ -9,7 +9,7 @@
 **Depends on:** Script Properties `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (key only inside `getProperty`; never logged); Sheet tab `Senkron_Durumu`; `api.ayna_yaz`, `ayna_nabiz`, `ayna_oku`, `golge_ozet` (service role only).
 
 ## 13.1 What is copied
-- Only whitelisted columns (`AYNA_SEKMELERI`); never `ic_not`, phone, token, code, link, photo, notes, manager e-mail, Kayitlar rows.
+- Only whitelisted columns (`AYNA_SEKMELERI`); never `ic_not`, `ada`, `parsel`, tenure (`yonetim_turu`), phone, token, code, link, photo, notes, manager e-mail, Kayitlar rows; `api.ayna_yaz` refuses these keys at any depth (`yasak_sutun`).
 - `isletme` tables are a copy of the Sheet and are deliberately NOT in the finance backup list `YEDEK_TABLOLARI_`: the Sheet is the record.
 
 ## 13.2 Push paths
