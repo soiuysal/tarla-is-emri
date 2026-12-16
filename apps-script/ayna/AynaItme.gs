@@ -2,7 +2,8 @@
 // yazmanin yanitini asla degistirmez; basarisiz sekme "kirli" isaretlenir ve
 // 5 dakikalik denetci yeniden dener.
 var CIFTLIK_KODU = 'pilot';
-var AYNA_DEVRE_MS = 5 * 60000; // basarisiz itmeden sonra yazma yolu bu sure Supabase'e gitmez
+var AYNA_DEVRE_MS = 5 * 60000; // yavas basarisizliktan sonra yazma yolu bu sure Supabase'e gitmez
+var AYNA_YAVAS_MS = 5000;      // bundan uzun suren basarisiz cagri ag yavasligi sayilir (devre acilir)
 
 var AYNA_IS_SEKMELERI = ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'];
 var AYNA_MAKINE_SEKMELERI = ['Makineler', 'Is_Makineleri', 'Saat_Sorulari'];
@@ -48,7 +49,10 @@ function aynaOkuSekme_(sekme) {
 }
 
 // Okunmus yuku gonderir; basarida kirli bayragini siler ve ozeti kaydeder.
+// Donus {ok, yavas}: yavas = basarisiz cagri AYNA_YAVAS_MS'den uzun surdu (zaman asimi gibi);
+// yalniz o zaman devre acilir. Hizli cevaplar (HTTP hatasi, ok:false) devreyi acmaz.
 function aynaGonder_(sekme, okunan) {
+  var bas = Date.now();
   var cevap = supabaseServisRpc_('ayna_yaz', {
     p_ciftlik_kod: CIFTLIK_KODU, p_sekme: sekme, p_satirlar: okunan.satirlar, p_okuma_ms: okunan.okumaMs
   });
@@ -57,26 +61,34 @@ function aynaGonder_(sekme, okunan) {
     o.deleteProperty('ayna_kirli_' + sekme);
     if (!cevap.eski) o.setProperty('ayna_ozet_' + sekme, aynaOzetYap_(okunan.satirlar));
     if (sekme === 'Saat_Sorulari') o.setProperty('ayna_saat_gun', aynaIstanbulGunu_()); // bakima kalan saat gune bagli
-    return true;
+    return { ok: true, yavas: false };
   }
   o.setProperty('ayna_kirli_' + sekme, '1');
-  o.setProperty('ayna_ag_hatasi_ms', String(Date.now()));
-  return false;
+  var yavas = Date.now() - bas > AYNA_YAVAS_MS;
+  if (yavas) o.setProperty('ayna_ag_hatasi_ms', String(Date.now()));
+  return { ok: false, yavas: yavas };
 }
 
-// Ilk basarisizlikta durur: o sekme ve kalanlar kirli isaretlenir, ag cagrisi yapilmaz.
+// Hizli basarisizlikta sekmeler kopyada hemen kirli olur: okuyucular kopya_guncel=false gorup
+// Apps Script'e duser. basMs: itme denemesinin basi; kopyada daha yeni okunmus itme varsa dokunulmaz.
+function aynaKirliBildir_(sekmeler, basMs) {
+  try {
+    supabaseServisRpc_('ayna_kirli', { p_ciftlik_kod: CIFTLIK_KODU, p_kirli: sekmeler, p_okuma_ms: basMs });
+  } catch (e) { /* yut: 5 dakikalik denetci yine bildirir */ }
+}
+
+// Ilk basarisizlikta durur: o sekme ve kalanlar kirli isaretlenir, kalanlar icin itme yapilmaz.
 function aynaIt_(sekmeler) {
   var basarisiz = [];
+  var basMs = Date.now();
   var o = PropertiesService.getScriptProperties();
   for (var i = 0; i < sekmeler.length; i++) {
-    var tamam = false;
-    try { tamam = aynaGonder_(sekmeler[i], aynaOkuSekme_(sekmeler[i])); } catch (e) { tamam = false; }
-    if (!tamam) {
+    var sonuc = { ok: false, yavas: false }; // okuma istisnasi ag hatasi degildir
+    try { sonuc = aynaGonder_(sekmeler[i], aynaOkuSekme_(sekmeler[i])); } catch (e) { /* asagida kirli */ }
+    if (!sonuc.ok) {
       basarisiz = sekmeler.slice(i);
-      try {
-        basarisiz.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); });
-        o.setProperty('ayna_ag_hatasi_ms', String(Date.now()));
-      } catch (e2) { /* yut */ }
+      try { basarisiz.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); }); } catch (e2) { /* yut */ }
+      if (!sonuc.yavas) aynaKirliBildir_(basarisiz, basMs);
       break;
     }
   }
@@ -92,7 +104,7 @@ function aynaEylemSonrasi_(eylem, sonuc) {
     var sekmeler = AYNA_EYLEM_SEKMELERI[eylem];
     var o = PropertiesService.getScriptProperties();
     var hata = Number(o.getProperty('ayna_ag_hatasi_ms')) || 0;
-    if (hata && Date.now() - hata < AYNA_DEVRE_MS) { // devre acik: ag yok, 5 dk'lik denetci onarir
+    if (hata && Date.now() - hata < AYNA_DEVRE_MS) { // devre acik (yavas ag): ag yok, 5 dk'lik denetci onarir
       sekmeler.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); });
       return;
     }

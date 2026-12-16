@@ -21,3 +21,6 @@ var AYNA_SEKMELERI = {
 // Tarih ve zaman sutunlari kopyada Apps Script'in karsilastirdigi metinle durur.
 var AYNA_TARIH_SUTUNLARI = ['planlanan_tarih', 'bitis_tarihi'];
 var AYNA_ZAMAN_SUTUNLARI = ['baslama_zamani', 'tamamlanma_zamani', 'zaman'];
+
+// Yalniz sozluk gibi okunan sekmeler (EylemDurum.gs: son satir kazanir): tekrar anahtarda son satir itilir.
+var AYNA_SON_KAZANIR = ['Is_Turleri', 'Girdiler'];

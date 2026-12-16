@@ -83,6 +83,7 @@ test('yalniz servis rolu: authenticated ve anon calistiramaz', async () => {
     "select api.ayna_yaz('pilot', 'Tarlalar', '[]'::jsonb)",
     "select api.ayna_oku('pilot', 'Tarlalar')",
     "select api.ayna_nabiz('pilot', '{}')",
+    "select api.ayna_kirli('pilot', '{}', 0)",
     "select api.kisi_auth('pilot', '" + S1 + "')",
   ];
   for (const uid of [OTH_AUTH, null]) {
@@ -190,4 +191,45 @@ test('yeni goruntu uygulanir', async () => {
   const r = await yazMs('Makineler', [{ anahtar: 'M2', veri: { makine_id: 'M2', sira: 0 } }], 2000);
   assert.deepEqual(r, { ok: true, satir_sayisi: 1, degisti: true });
   assert.deepEqual((await sor(db, 'select anahtar from isletme.ayna_makineler')).map((x) => x.anahtar), ['M2']);
+});
+
+test('tekrar anahtar ve gecersiz satir: hicbir sey yazilmaz', async () => {
+  await yaz('Tarlalar', [satir('1')]);
+  assert.deepEqual(await yaz('Tarlalar', [satir('1'), satir('2'), satir('1', { ad: 'X' })]), { ok: false, hata: 'tekrar_anahtar' });
+  assert.deepEqual(await yaz('Is_Turleri', [{ anahtar: 'A', veri: { is_turu: 'A', sira: 0 } }, { anahtar: 'A', veri: { is_turu: 'A', sira: 1 } }]),
+    { ok: false, hata: 'tekrar_anahtar' });
+  for (const kotu of [[{ anahtar: '', veri: {} }], [{ anahtar: 1, veri: {} }], [{ anahtar: 'a', veri: [] }], ['x']]) {
+    assert.deepEqual(await yaz('Tarlalar', kotu), { ok: false, hata: 'satir_gecersiz' }, JSON.stringify(kotu));
+  }
+  const r = await sor(db, 'select anahtar from isletme.ayna_tarlalar where ciftlik_id = $1', [pilot]);
+  assert.deepEqual(r.map((x) => x.anahtar), ['1']);
+});
+
+test('ayna_kirli: sekme hemen kirli, nabiz degismez; daha yeni okunmus itme varsa dokunmaz', async () => {
+  const kg = async () => (await sor(db, 'select isletme.kopya_guncel($1) as k', [pilot]))[0].k;
+  const kirliMi = async (s) => (await sor(db, 'select kirli from isletme.ayna_durumu where ciftlik_id = $1 and sekme = $2', [pilot, s]))[0]?.kirli;
+  const kirli = (sekmeler, ms) => servis(async (d) => (await sor(d, 'select api.ayna_kirli($1, $2::text[], $3) as r', ['pilot', sekmeler, ms]))[0].r);
+  const yazMs = (sekme, satirlar, ms) => servis(async (d) => (await sor(d, 'select api.ayna_yaz($1, $2, $3::jsonb, $4) as r',
+    ['pilot', sekme, JSON.stringify(satirlar), ms]))[0].r);
+  await db.exec('delete from isletme.ayna_durumu');
+  await servis((d) => sor(d, "select api.ayna_nabiz('pilot', '{}')"));
+  await db.exec("update isletme.nabiz set son_kontrol = now() - interval '3 minutes'");
+  const once = (await sor(db, 'select son_kontrol::text as s from isletme.nabiz where ciftlik_id = $1', [pilot]))[0].s;
+  assert.equal(await kg(), true);
+  await yazMs('Tarlalar', [satir('1')], 1000);
+  // Itme denemesi 2000'de basladi, kopyadaki son okuma 1000: kirli olur (yeni sekme satiri da acilir).
+  assert.deepEqual(await kirli(['Tarlalar', 'Is_Emirleri'], 2000), { ok: true });
+  assert.equal(await kirliMi('Tarlalar'), true);
+  assert.equal(await kirliMi('Is_Emirleri'), true);
+  assert.equal(await kg(), false);
+  assert.equal((await sor(db, 'select son_kontrol::text as s from isletme.nabiz where ciftlik_id = $1', [pilot]))[0].s, once);
+  // Basarili itme temizler; ardindan gelen daha eski denemenin bildirimi yok sayilir.
+  await yazMs('Tarlalar', [satir('1')], 3000);
+  await yazMs('Is_Emirleri', [], 3000);
+  assert.equal(await kg(), true);
+  assert.deepEqual(await kirli(['Tarlalar'], 2500), { ok: true });
+  assert.equal(await kirliMi('Tarlalar'), false);
+  assert.equal(await kg(), true);
+  assert.deepEqual(await kirli(['Bilinmeyen'], 4000), { ok: false, hata: 'bilinmeyen_sekme' });
+  assert.deepEqual(await servis(async (d) => (await sor(d, "select api.ayna_kirli('yok', '{}', 0) as r"))[0].r), { ok: false, hata: 'ciftlik_yok' });
 });

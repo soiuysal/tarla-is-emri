@@ -6,10 +6,11 @@
 
 **Files:** `apps-script/ayna/AynaTanim.gs` (tab/column whitelist), `AynaSatirlar.gs` (payload builder), `AynaItme.gs` (push), `AynaKontrol.gs` (5-minute check, nightly compare, setup); `apps-script/platform/Supabase.gs` (`supabaseServisRpc_`, `supabaseAuthAdmin_`); tests `apps-script/test/ayna-satirlar.test.js`, `ayna-itme.test.js`, `finans/test/ayna-esitlik.test.mjs` (13.4); migrations 018/019 in `finans/supabase/migrations/`.
 
-**Depends on:** Script Properties `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (key only inside `getProperty`; never logged); Sheet tab `Senkron_Durumu`; `api.ayna_yaz`, `ayna_nabiz`, `ayna_oku`, `golge_ozet` (service role only).
+**Depends on:** Script Properties `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (key only inside `getProperty`; never logged); Sheet tab `Senkron_Durumu`; `api.ayna_yaz`, `ayna_nabiz`, `ayna_kirli`, `ayna_oku`, `golge_ozet` (service role only).
 
 ## 13.1 What is copied
 - Only whitelisted columns (`AYNA_SEKMELERI`); never `ic_not`, `ada`, `parsel`, tenure (`yonetim_turu`), phone, token, code, link, photo, notes, manager e-mail, Kayitlar rows; `api.ayna_yaz` refuses these keys at any depth (`yasak_sutun`).
+- Duplicate keys: in `Is_Turleri` and `Girdiler` (`AYNA_SON_KAZANIR`) only the last row per key is pushed (`aynaSonSatirKalir_`), like the Apps Script dictionaries in `EylemDurum.gs`. In every other tab `api.ayna_yaz` refuses a duplicate key (`tekrar_anahtar`), the push fails and devices fall back for as long as the duplicate stays.
 - `isletme` tables are a copy of the Sheet and are deliberately NOT in the finance backup list `YEDEK_TABLOLARI_`: the Sheet is the record.
 
 ## 13.2 Push paths
@@ -17,21 +18,23 @@
 - Hand edit: installable trigger `aynaDuzenlendi` pushes the edited tab (plus dependants, `AYNA_DUZENLEME_SEKMELERI`). Edits made by script do not fire it; the 5-minute check covers them.
 - Every 5 minutes: `aynaKontrol` hashes each tab payload (MD5) against Script Property `ayna_ozet_<tab>`, pushes changed or dirty tabs, pushes `Saat_Sorulari` when the Istanbul date changed, then always calls `ayna_nabiz` with the remaining dirty tabs. If this trigger stops, the copy goes stale and devices fall back to Apps Script.
 - Each push sends the whole tab with `p_okuma_ms` taken just before reading; an older snapshot arriving late is ignored by the database (`eski`).
-- Failure stops the call at the first failed tab (that tab and the rest are marked dirty without fetching) and stores `ayna_ag_hatasi_ms`. For 5 minutes `aynaEylemSonrasi_` makes no fetch and only marks its tabs dirty (circuit breaker); `aynaKontrol` ignores the breaker, heals, and clears it after a fully successful run.
-- Failure sets Script Property `ayna_kirli_<tab>` = 1; success clears it. `Soforler` is preceded by `kisiKimligiGarantile_` (takes the lock itself; never call it while holding it).
+- Failure stops `aynaIt_` at the first failed tab; that tab and the rest get Script Property `ayna_kirli_<tab>` = 1 (success clears it), the rest without fetching.
+- Fast failure (an answer within `AYNA_YAVAS_MS` = 5 s: HTTP error, `ok:false`, or a tab read error): one `api.ayna_kirli` call marks those tabs dirty in the copy at once, so readers see `kopya_guncel` false and fall back. Its `p_okuma_ms` is the start of the push attempt; a tab whose copy already holds a snapshot read after that moment is left alone. It does not touch the heartbeat. The next write pushes again (no breaker).
+- Slow failure (no answer within 5 s, e.g. a timeout) stores `ayna_ag_hatasi_ms`: for 5 minutes `aynaEylemSonrasi_` makes no fetch and only marks its tabs dirty in Script Properties (circuit breaker); the copy learns it at the next `aynaKontrol` heartbeat. `aynaKontrol` ignores the breaker, heals, and clears it after a fully successful run.
+- `Soforler` is preceded by `kisiKimligiGarantile_` (takes the lock itself; never call it while holding it). It writes `Soforler.kisi_id` outside `yaziEylemi_`: a deliberate exception (system column, idempotent, under the script lock, no Kayitlar row), like the `onEdit` system-column fill; see 01 §1.9.
 
 ## 13.3 Drift detection and repair
 - Nightly 03:30 Istanbul `aynaGeceKarsilastir`: per tab compares payload with `api.ayna_oku` by key (key-order independent). One `Senkron_Durumu` row per tab (`tamam` / `fark` / `hata`, count, first differing key), plus a `golge_farklari` row with the last-24-hour count from `api.golge_ozet`.
-- Difference: that tab is fully re-pushed and one e-mail goes to `yonetici_eposta` (counts and tab names only, no cell values).
+- Difference: that tab is fully re-pushed and one e-mail goes to `yonetici_eposta` (counts and tab names only, no cell values). If the re-push fails, a second `hata` row is written for that tab and the e-mail says so (subject "Kopya farkı bulundu, onarılamadı", listing the tabs that could not be sent); otherwise "Kopya farkı bulundu ve onarıldı".
 - `Soforler` is skipped: people live in `isletme.kisiler`, there is no mirror table to read.
 - Menu "Kopya": "Kopyayı kur" (`kopyayiKur`: installs the three triggers once, fills person ids, pushes everything) and "Kopyayı baştan kur" (`kopyayiBastanKur`: clears dirty flags, pushes everything).
 
 ## 13.4 Parity test
-- `finans/test/ayna-esitlik.test.mjs`: one fake Sheet (`apps-script/test/sahte-sheet.js`), every tab pushed with its own `aynaSatirlari_` into PGlite; `api.durum` / `api.tarlalar` must deep-equal `eylemDurum_` / `eylemTarlalar_` for two drivers, the manager, `tumu` and date ranges. Ignored: `sunucu_zamani`, `kopya_guncel`, `surum`; `okuma_kaynagi` must match.
+- `finans/test/ayna-esitlik.test.mjs`: one fake Sheet (`apps-script/test/sahte-sheet.js`), every tab pushed with its own `aynaSatirlari_` into PGlite; `api.durum` / `api.tarlalar` must deep-equal `eylemDurum_` / `eylemTarlalar_` for two drivers, the manager, `tumu` and date ranges. Ignored: `sunucu_zamani` (durum), `kopya_guncel` (both), `surum` (tarlalar); `okuma_kaynagi` must match. The fixture holds duplicate `Is_Turleri` / `Girdiler` keys to prove last-row-wins on both sides.
 - The test replaces the fake `Utilities.formatDate` with a real time-zone one so "today" is the Istanbul day at any hour. Change it together with any rule in `EylemDurum.gs`, `EylemTarlalar.gs` or `019_api_okuma.sql`.
 
 ## Known issues
-- The write-time push is synchronous inside the driver's request (one slow fetch at most per 5 minutes thanks to the breaker). `Konumlar` is pushed whole on every location ping.
+- The write-time push is synchronous inside the driver's request (one slow fetch at most per 5 minutes thanks to the breaker). A push that keeps failing fast (e.g. a duplicate key in `Tarlalar`) is retried on every write, costing two quick calls each time. `Konumlar` is pushed whole on every location ping.
 - The nightly compare is exact: if the database ever stores extra keys in `veri`, every row shows as different until the push format is aligned.
 - `Soforler` drift is not detected nightly.
 - Rows with an empty key are not copied, but Apps Script still shows them: an `Is_Emirleri` row without `is_id` (driver sees an empty job), a `Tarlalar` row without `tarla_id` but `aktif` = Evet, a `Makineler` row without `makine_id` (manager list). Parity test keeps them out of its fixture; fix deferred.

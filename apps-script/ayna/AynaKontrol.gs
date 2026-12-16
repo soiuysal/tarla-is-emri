@@ -59,10 +59,11 @@ function aynaDurumSatiri_(sekme, sonuc, fark, ornek) {
 }
 
 // Gece 03:30: kopya Sheet ile ayni mi? Fark varsa o sekme bastan itilir, yoneticiye tek e-posta (yalniz sayilar).
+// Yeniden itme basarisizsa Senkron_Durumu'na ek 'hata' satiri, e-posta "onarılamadı" der.
 // Soforler karsilastirilmaz: kisiler isletme.kisiler'de durur, ayna tablosu yoktur (ayna_oku reddeder).
 function aynaGeceKarsilastir() {
   if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
-  var toplam = 0, farkliSekmeler = [];
+  var toplam = 0, onarilan = [], onarilamayan = [];
   aynaTumSekmeler_().forEach(function (sekme) {
     if (sekme === 'Soforler') return;
     try {
@@ -72,9 +73,10 @@ function aynaGeceKarsilastir() {
       var farklar = aynaFarklari_(okunan.satirlar, kopya);
       if (!farklar.length) { aynaDurumSatiri_(sekme, 'tamam', 0, ''); return; }
       toplam += farklar.length;
-      farkliSekmeler.push(sekme);
       aynaDurumSatiri_(sekme, 'fark', farklar.length, farklar[0]);
-      aynaIt_([sekme]);
+      if (aynaIt_([sekme]).ok) { onarilan.push(sekme); return; }
+      onarilamayan.push(sekme);
+      aynaDurumSatiri_(sekme, 'hata', 0, '');
     } catch (e) {
       try { aynaDurumSatiri_(sekme, 'hata', 0, ''); } catch (e2) { /* yut */ }
     }
@@ -84,9 +86,11 @@ function aynaGeceKarsilastir() {
   if (toplam > 0) {
     var eposta = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR)).yonetici_eposta;
     if (eposta) {
-      MailApp.sendEmail(eposta, 'Kopya farkı bulundu ve onarıldı',
-        'Gece karşılaştırmasında ' + toplam + ' satır farkı bulundu (' + farkliSekmeler.join(', ') +
-        ') ve ilgili sekmeler yeniden gönderildi. Ayrıntı: Senkron_Durumu sekmesi.');
+      var metin = 'Gece karşılaştırmasında ' + toplam + ' satır farkı bulundu (' + onarilan.concat(onarilamayan).join(', ') + ').';
+      if (onarilan.length) metin += ' Yeniden gönderilen sekmeler: ' + onarilan.join(', ') + '.';
+      if (onarilamayan.length) metin += ' Yeniden gönderilemeyen sekmeler: ' + onarilamayan.join(', ') + ' (5 dakikada bir yeniden denenir).';
+      MailApp.sendEmail(eposta, onarilamayan.length ? 'Kopya farkı bulundu, onarılamadı' : 'Kopya farkı bulundu ve onarıldı',
+        metin + ' Ayrıntı: Senkron_Durumu sekmesi.');
     }
   }
   return { ok: true, fark: toplam };

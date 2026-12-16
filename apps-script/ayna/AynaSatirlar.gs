@@ -51,7 +51,15 @@ function aynaSatirlari_(sekme) {
     if (anahtar === '' || anahtar === '|' || anahtar === undefined) return; // bos satir ya da kimliksiz kisi
     sonuc.push({ anahtar: String(anahtar), veri: veri });
   });
-  return sonuc;
+  return AYNA_SON_KAZANIR.indexOf(sekme) > -1 ? aynaSonSatirKalir_(sonuc) : sonuc;
+}
+
+// Elle eklenen tekrar anahtar (ayni is_turu iki kez): Apps Script sozlugu gibi son satir kalir;
+// yoksa ayna_yaz butun sekmeyi tekrar_anahtar ile reddeder.
+function aynaSonSatirKalir_(satirlar) {
+  var son = {};
+  satirlar.forEach(function (s, i) { son[s.anahtar] = i; });
+  return satirlar.filter(function (s, i) { return son[s.anahtar] === i; });
 }
 
 // Anahtar = ayar adi; yalniz kopyalanan anahtarlar. okuma_kaynagi yoksa 'sheet'.

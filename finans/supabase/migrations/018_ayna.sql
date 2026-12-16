@@ -208,6 +208,28 @@ create or replace function api.ayna_nabiz(p_ciftlik_kod text, p_kirli text[]) re
     return jsonb_build_object('ok', true);
   end $$;
 
+-- Yazma yolu itmesi hizli basarisiz olunca: sekmeler hemen kirli (okuyucular kopya_guncel=false gorur, Apps Script'e duser).
+-- p_okuma_ms: itme denemesinin basladigi an; kopyada o andan sonra okunmus bir itme varsa sekme zaten guncel, dokunulmaz.
+-- Nabiz yazmaz: durmus 5 dakikalik denetci yazma yoluyla gizlenmez.
+create or replace function api.ayna_kirli(p_ciftlik_kod text, p_kirli text[], p_okuma_ms bigint) returns jsonb
+  language plpgsql security definer set search_path = isletme, api, pg_temp
+  as $$
+  declare v_c uuid;
+  begin
+    select ciftlik_id into v_c from isletme.ciftlikler where kod = p_ciftlik_kod;
+    if v_c is null then return jsonb_build_object('ok', false, 'hata', 'ciftlik_yok'); end if;
+    if exists (select 1 from unnest(coalesce(p_kirli, '{}')) s
+                where s not in ('Tarlalar', 'Is_Emirleri', 'Is_Turleri', 'Girdiler', 'Konumlar', 'Makineler',
+                                'Is_Makineleri', 'Saat_Sorulari', 'Ayarlar', 'Soforler')) then
+      return jsonb_build_object('ok', false, 'hata', 'bilinmeyen_sekme');
+    end if;
+    insert into isletme.ayna_durumu as d (ciftlik_id, sekme, kirli)
+      select v_c, s, true from unnest(coalesce(p_kirli, '{}')) s
+      on conflict (ciftlik_id, sekme) do update set kirli = true
+        where p_okuma_ms is null or d.son_okuma_ms is null or d.son_okuma_ms < p_okuma_ms;
+    return jsonb_build_object('ok', true);
+  end $$;
+
 -- Gece karsilastirmasi icin saklanan satirlar.
 create or replace function api.ayna_oku(p_ciftlik_kod text, p_sekme text) returns jsonb
   language plpgsql security definer set search_path = isletme, api, pg_temp
@@ -260,7 +282,8 @@ create or replace function api.kisi_auth(p_ciftlik_kod text, p_kisi_id uuid, p_a
 revoke all on all functions in schema isletme from public, anon, authenticated;
 revoke all on all functions in schema api from public, anon, authenticated;
 grant usage on schema api, isletme to service_role;
-grant execute on function api.ayna_yaz(text, text, jsonb, bigint), api.ayna_nabiz(text, text[]), api.ayna_oku(text, text),
+grant execute on function api.ayna_yaz(text, text, jsonb, bigint), api.ayna_nabiz(text, text[]),
+  api.ayna_kirli(text, text[], bigint), api.ayna_oku(text, text),
   api.kisi_auth(text, uuid, uuid, text, text) to service_role;
 grant execute on function isletme.kopya_guncel(uuid) to authenticated;
 grant execute on function isletme.izin_kapsami(uuid, text, text), isletme.aktif_ciftlik(uuid) to authenticated;

@@ -47,6 +47,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 ## Known issues (collected from feature docs)
 - `konum_saniye` never reaches the client (7).
 - Read copy: Sheet rows with an empty key (`is_id`, `tarla_id`, `makine_id`) are shown by Apps Script but not copied (13).
+- Read copy: a duplicate key outside `Is_Turleri` / `Girdiler` (e.g. two rows with the same `tarla_id`) makes that tab's push fail; devices fall back to Apps Script until it is fixed (13.1).
 - Undo window measured from different clocks on server and client (4).
 - Manager writes not queued offline (6, 8).
 - Very large pastes into `Is_Emirleri` may hit the 30 s `onEdit` limit, unmeasured (4).

@@ -32,14 +32,22 @@ function kur(secenek = {}) {
   g.Utilities.computeDigest = (alg, s) => Array.from(crypto.createHash('md5').update(s).digest()).map((b) => (b > 127 ? b - 256 : b));
   let uuid = 0;
   g.Utilities.getUuid = () => 'uuid-' + (++uuid);
+  // Betik saati: sahte ag yavas cevap verirken ileri gider (yavasMs).
+  const saat = { ek: 0 };
+  const betikDate = require('vm').runInContext('Date', g);
+  const gercekNow = betikDate.now.bind(betikDate);
+  betikDate.now = () => gercekNow() + saat.ek;
   const cagrilar = [];
-  const sunucu = { kod: 200, oku: {}, ozet: { ok: true, son_24_saat: 3 } };
+  // yazCevap: ayna_yaz icin 200 ile donen govde (ornek { ok: false, hata: 'tekrar_anahtar' }).
+  const sunucu = { kod: 200, oku: {}, ozet: { ok: true, son_24_saat: 3 }, yavasMs: 0, yazCevap: null };
   g.UrlFetchApp = { fetch(url, secenek2) {
     if (!url.includes('supabase.test')) return { getResponseCode: () => 500, getContentText: () => '' };
     const ad = url.split('/rpc/')[1];
     const govde = JSON.parse(secenek2.payload);
     cagrilar.push({ ad, govde, url, secenek: secenek2 });
+    saat.ek += sunucu.yavasMs;
     let cevap = { ok: true, satir_sayisi: 1, degisti: true };
+    if (ad === 'ayna_yaz' && sunucu.yazCevap) cevap = sunucu.yazCevap;
     if (ad === 'ayna_oku') cevap = sunucu.oku[govde.p_sekme] || [];
     if (ad === 'golge_ozet') cevap = sunucu.ozet;
     return { getResponseCode: () => sunucu.kod, getContentText: () => JSON.stringify(cevap) };
@@ -148,6 +156,7 @@ test('gece karsilastirmasi: Senkron_Durumu satirlari, farkta yeniden itme ve deg
   assert.deepStrictEqual(yazilar(o, 'ayna_yaz').map((c) => c.govde.p_sekme), ['Is_Emirleri']);
   assert.strictEqual(o.postalar.length, 1);
   assert.strictEqual(o.postalar[0][0], 'yonetici@ornek.test');
+  assert.strictEqual(o.postalar[0][1], 'Kopya farkı bulundu ve onarıldı');
   assert.ok(!/GIZLI-DEGER|Dere|IE-0001/.test(o.postalar[0][2]));
   // fark yoksa e-posta yok
   o.postalar.length = 0;
@@ -199,12 +208,16 @@ test('ilk basarisizlik cagriyi durdurur, kalanlar fetch edilmeden kirli', () => 
   ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'].forEach((s) => assert.strictEqual(o.ozellik['ayna_kirli_' + s], '1'));
 });
 
-test('devre: basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz kirli isaretler', () => {
+test('devre: yavas basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz kirli isaretler', () => {
   const o = kur();
   o.sunucu.kod = 500;
+  o.sunucu.yavasMs = 6000; // zaman asimi gibi: cevap 5 sn'den gec
   o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'd1' }, S);
   assert.ok(o.ozellik.ayna_ag_hatasi_ms);
+  // yavas agda kopyaya ikinci bir cagri (kirli bildirimi) yapilmaz; 5 dk'lik denetci bildirir.
+  assert.strictEqual(yazilar(o, 'ayna_kirli').length, 0);
   o.sunucu.kod = 200;
+  o.sunucu.yavasMs = 0;
   o.cagrilar.length = 0;
   const sonuc = o.g.yaziEylemi_('basla', { is_id: 'IE-0001', istemci_islem_id: 'd2' }, S);
   assert.strictEqual(sonuc.ok, true);
@@ -232,4 +245,63 @@ test('ayar_telefon hicbir sey itmez', () => {
   o.g.aynaEylemSonrasi_('ayar_foto', { ok: true });
   o.g.aynaEylemSonrasi_('ayar_kod', { ok: true });
   assert.strictEqual(o.cagrilar.length, 0);
+});
+
+test('hizli basarisizlik (HTTP 500): sekmeler hemen kopyada kirli, devre acilmaz, sonraki yazma yine iter', () => {
+  const o = kur();
+  o.sunucu.kod = 500;
+  const sonuc = o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'h1' }, S);
+  assert.strictEqual(sonuc.ok, true);
+  assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
+  const kirli = yazilar(o, 'ayna_kirli');
+  assert.strictEqual(kirli.length, 1);
+  assert.deepStrictEqual(kirli[0].govde.p_kirli, ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  assert.strictEqual(kirli[0].govde.p_ciftlik_kod, 'pilot');
+  // p_okuma_ms: itme denemesinin basi; basarisiz okumadan once ya da ayni an.
+  assert.ok(kirli[0].govde.p_okuma_ms > 0 && kirli[0].govde.p_okuma_ms <= yazilar(o, 'ayna_yaz')[0].govde.p_okuma_ms);
+  assert.strictEqual(yazilar(o, 'ayna_nabiz').length, 0); // nabiz yalniz denetcinin: durmus denetci gizlenmez
+  o.cagrilar.length = 0;
+  o.g.yaziEylemi_('basla', { is_id: 'IE-0001', istemci_islem_id: 'h2' }, S);
+  assert.strictEqual(yazilar(o, 'ayna_yaz').length, 1);
+});
+
+test('ok:false cevabi da hizli basarisizliktir: kirli bildirilir, devre acilmaz', () => {
+  const o = kur();
+  o.sunucu.yazCevap = { ok: false, hata: 'tekrar_anahtar' };
+  o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'k1' }, S);
+  assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
+  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  // elle duzenleme de ayni: devre acilmaz, kirli bildirilir
+  o.cagrilar.length = 0;
+  o.g.aynaDuzenlendi({ range: { getSheet: () => ({ getName: () => 'Girdiler' }) } });
+  assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
+  assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, ['Girdiler']);
+});
+
+test('sekme okunamazsa (istisna) devre acilmaz, kirli bildirilir', () => {
+  const o = kur();
+  o.g.aynaOkuSekme_ = () => { throw new Error('kilit_alinamadi'); };
+  const r = o.g.aynaIt_(['Soforler']);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
+  assert.strictEqual(o.ozellik.ayna_kirli_Soforler, '1');
+  assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, ['Soforler']);
+});
+
+test('gece karsilastirmasi: yeniden itme basarisizsa e-posta onarilamadi der, Senkron_Durumu hata yazar', () => {
+  const o = kur();
+  o.g.kopyayiBastanKur();
+  ['Tarlalar', 'Is_Emirleri', 'Is_Turleri', 'Girdiler', 'Konumlar', 'Makineler', 'Is_Makineleri', 'Ayarlar', 'Saat_Sorulari'].forEach((s) => {
+    o.sunucu.oku[s] = JSON.parse(JSON.stringify(o.g.aynaSatirlari_(s)));
+  });
+  o.sunucu.oku.Is_Emirleri[0].veri.durum = 'GIZLI-DEGER-XYZ';
+  o.sunucu.yazCevap = { ok: false, hata: 'tekrar_anahtar' };
+  o.g.aynaGeceKarsilastir();
+  const d = o.sayfalar.Senkron_Durumu.d.filter((x) => x[1] === 'Is_Emirleri');
+  assert.deepStrictEqual(d.map((x) => x[2]), ['fark', 'hata']);
+  assert.strictEqual(o.postalar.length, 1);
+  assert.strictEqual(o.postalar[0][1], 'Kopya farkı bulundu, onarılamadı');
+  assert.ok(/Yeniden gönderilemeyen sekmeler: Is_Emirleri/.test(o.postalar[0][2]));
+  assert.ok(!/GIZLI-DEGER|Dere|IE-0001/.test(o.postalar[0][2]));
 });

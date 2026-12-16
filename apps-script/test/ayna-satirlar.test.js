@@ -126,3 +126,16 @@ test('kisiKimligiGarantile_ bosluklari bir kez doldurur', () => {
   assert.strictEqual(o.g.kisiKimligiGarantile_(), 0);
   assert.deepStrictEqual(o.sayfalar.Soforler.d, once);
 });
+
+test('sozluk sekmelerinde tekrar anahtar: son satir kalir (JS sozlukleri gibi), sira korunur', () => {
+  const o = kur();
+  o.sekme('Is_Turleri', [
+    { is_turu: 'İlaçlama', kisaltma: 'İL' }, { is_turu: 'Sürüm', kisaltma: 'SR' }, { is_turu: 'İlaçlama', kisaltma: 'İ2' }
+  ]);
+  o.sekme('Girdiler', [{ girdi_adi: 'Gübre', birim: 'kg' }, { girdi_adi: 'Gübre', birim: 'ton' }]);
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Is_Turleri')), [
+    { anahtar: 'Sürüm', veri: { is_turu: 'Sürüm', kisaltma: 'SR', sira: 1 } },
+    { anahtar: 'İlaçlama', veri: { is_turu: 'İlaçlama', kisaltma: 'İ2', sira: 2 } }
+  ]);
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Girdiler')), [{ anahtar: 'Gübre', veri: { girdi_adi: 'Gübre', birim: 'ton', sira: 1 } }]);
+});
