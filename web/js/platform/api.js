@@ -115,7 +115,7 @@ var Api = (function () {
 
   function get(action, ekParams) {
     var kaynak = OKUMA_KAPILARI[action] && typeof Veritabani !== 'undefined' ? Veritabani.kaynak() : null;
-    if (kaynak === Veritabani.KOPYA) return vtGet(action, ekParams);
+    if (kaynak && kaynak === Veritabani.KOPYA) return vtGet(action, ekParams);
     return sheetGet(action, ekParams).then(function (y) {
       if (kaynak) kaynakIsle(action, y);
       if (kaynak === 'golge') golgeKarsilastir(action, ekParams, y);

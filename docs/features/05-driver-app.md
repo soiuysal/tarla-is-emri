@@ -42,6 +42,7 @@
 - Toast when another driver changes something: "Mehmet — Sogutdere tamamlandı" (`digerSoforDegisikliginiBildir`).
 - First open per session: "Merhaba Ahmet". The location explanation (7.1) appears once per device, after the welcome.
 - Offline banner and pending counter: see 8.
+- Driver `durum` and `tarlalar` reads follow the same `okuma_kaynagi` routing as 08 §8.5 and fall back to Apps Script when the copy is stale or fails.
 
 ## 5.6 Login
 - One shared link (`?s=sofor`) → "Kimsin?" profile picker → 4-digit code on an on-screen keypad (`sofor-giris.js`). The session is remembered on the device.

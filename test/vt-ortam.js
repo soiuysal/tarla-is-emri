@@ -74,7 +74,7 @@ function kur(o = {}) {
     fetch
   });
   if (!o.gercekOturum) ctx.Oturum = { token: () => token };
-  const dosyalar = (o.gercekOturum ? ['platform/oturum.js'] : []).concat(['platform/api.js', 'platform/veritabani.js']);
+  const dosyalar = (o.gercekOturum ? ['platform/oturum.js'] : []).concat(o.veritabaniYok ? ['platform/api.js'] : ['platform/api.js', 'platform/veritabani.js']);
   dosyalar.forEach((f) => {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', f), 'utf8'), ctx, { filename: f });
   });

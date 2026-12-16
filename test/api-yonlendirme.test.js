@@ -192,3 +192,13 @@ test('her durum cevabi okuma_kaynagi ile kaydi gunceller; tarlalar kayitli deger
   assert.strictEqual((await v.ctx.Api.get('durum')).kaynak, 'as');
   assert.strictEqual(v.rpcAdlari().length, 0);
 });
+
+test('veritabani.js yuklenmediyse Api.get her eylemde Apps Script yoluna duser, hata atmaz', async () => {
+  const s = kur({ veritabaniYok: true, depo: { tarla_okuma_kaynagi: 'supabase' } });
+  assert.strictEqual(typeof s.ctx.Veritabani, 'undefined');
+  for (const eylem of ['durum', 'tarlalar', 'gecmis']) {
+    const y = await s.ctx.Api.get(eylem);
+    assert.strictEqual(y.kaynak, 'as', eylem);
+  }
+  assert.ok(s.istekler.every((i) => i.url.startsWith(API_URL)));
+});
