@@ -37,7 +37,7 @@
 
 ## Planned features (specs not yet implemented)
 - Machinery (spec `2026-12-11-makine-parkuru-design.md`): slice 1 (cards, services, hours, plans, logbook; manager only) is built and works for the owner, see 12; upcoming-maintenance tab, badge and daily e-mail (pulled forward from slice 3) built. Slice 2 (machines on jobs, dekar counters) and the hour question from slice 3 published 2026-12-11 (server @36); owner confirmed machine choice on 2026-12-11; the hour question had not fired (no job had a machine), existing İlaçlama jobs were then set to the MF tractor. Estimate-based hour asking (work speeds in `Is_Hizlari`, 12.5) published 2026-12-11 (server @38), not yet seen on a phone. Manual upload on machine cards published 2026-12-11 (server @39), not yet tried with a real file. Maintenance intervals for the MF 5455 and the Landini were loaded into `Bakim_Planlari` from the owner's spreadsheet; last-service hours still to be entered. Driver Makineler screen (12.7: hours, logbook, call service) published 2026-12-12, not yet seen on a phone. Next: rest of 3 (fault reports), 4 manuals to plans (MF 5455 done 2026-12-11: manual-based items and illustrated "Nasıl yapılır?" pages, 12.6; published 2026-12-11, server @40, not yet seen on a phone; Landini needs its manual), 5 economic depreciation in finance.
-- Operational data to Supabase, to remove the 4–9 s waits (brainstorm only, not approved): `superpowers/specs/2026-12-12-supabase-gecis-notlari.md`.
+- Supabase speed step 1 (read copy + fast `durum`/`tarlalar` reads; spec `superpowers/specs/2026-12-13-supabase-hibrit-ve-roller-design.md`, plan `superpowers/plans/2026-12-13-supabase-hiz-1.md`): code complete 2026-12-16 on branch `supabase-hiz-1`, see 13 and 08 §8.5. Parity test `finans/test/ayna-esitlik.test.mjs` shows the copy answers like Apps Script for driver, manager, `tumu` and date ranges. Not yet live: migrations 017–019 not applied, Apps Script not deployed, `okuma_kaynagi` stays `sheet`. Next, with the owner: apply migrations, deploy, "Kopyayı kur", run `golge` for some days, then `supabase`. Roles (R1–R4) follow in the next plan.
 - Finance Planlama tab (plan vs actual).
 - Automate copying next year's crop plan into the Sheet before September sowing (3.5).
 
@@ -46,6 +46,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 
 ## Known issues (collected from feature docs)
 - `konum_saniye` never reaches the client (7).
+- Read copy: Sheet rows with an empty key (`is_id`, `tarla_id`, `makine_id`) are shown by Apps Script but not copied (13).
 - Undo window measured from different clocks on server and client (4).
 - Manager writes not queued offline (6, 8).
 - Very large pastes into `Is_Emirleri` may hit the 30 s `onEdit` limit, unmeasured (4).
