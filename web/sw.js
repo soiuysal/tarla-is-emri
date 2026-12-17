@@ -27,6 +27,7 @@ var ONBELLEK_DOSYALARI = [
   'js/platform/oturum.js',
   'js/platform/depo.js',
   'js/platform/api.js',
+  'js/platform/veritabani.js',
   'js/platform/kuyruk.js',
   'js/konum/konum.js',
   'js/tarlalar/olcum.js',

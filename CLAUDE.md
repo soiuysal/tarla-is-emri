@@ -5,7 +5,7 @@ Field work planning and tracking for a family farm in Gelibolu/Evreşe (108 fiel
 **Stack**
 - Backend: Google Apps Script Web App (`apps-script/`, managed with `clasp`) on the Google Sheet "Tarım Operasyon".
 - Frontend: static PWA on GitHub Pages (`web/`). Vanilla HTML/CSS/JS, Leaflet via CDN, **no framework, no build step**.
-- Finance: Supabase Postgres + RLS (`finans/`, `web/finans.html`), manager only.
+- Finance + operational read copy: Supabase Postgres + RLS (`finans/`, `web/finans.html`). Finance in `public`, manager only; read copy of the Sheet in `isletme`, read through `api` (13).
 - Roles by URL: driver `?s=sofor` (then name + 4-digit code), manager `?y=<token>`.
 
 ## Working with the owner
@@ -29,7 +29,7 @@ Bump `ONBELLEK_ADI` in `web/sw.js` whenever a precached file changes.
 ## Hard rules (non-negotiable)
 **Privacy.** If a feature conflicts with these, stop and ask.
 1. Drivers never see money, prices, costs, rent, owners, shares or tenure (own land / lease). This covers UI, API responses, page source and browser cache.
-2. Operational data lives in the separate Sheet "Tarım Operasyon", which has no price, rent or owner columns.
+2. Operational data: the separate Sheet "Tarım Operasyon" is the record (no price, rent or owner columns); Supabase `isletme` holds a read copy of whitelisted columns only (13). Every write goes through Apps Script.
 3. API responses are built from a **whitelist** (`docs/features/01-platform-api.md` §1.5). Never return a Sheet row as-is.
 4. `ic_not`, `ada`, `parsel`, phone numbers, tokens and codes never go to drivers. One exception (Iso, 2026-12-09): a driver sees **their own** phone number in settings. Second exception (Iso, 2026-12-11): a service contact marked `sofor_gorebilir` (12.7).
 5. The repo may be public: no data files (GeoJSON, field lists), tokens, e-mails or file IDs in it. Secrets go in Apps Script Script Properties or the Sheet.
@@ -60,6 +60,7 @@ Read the matching doc before changing a feature. Each feature is a door: its cod
 | 10.x | `docs/features/10-weather.md` | `hava` | Top-bar weather badge, forecast page, Open-Meteo/Windy |
 | 11.x | `docs/features/11-ui-guidelines.md` | `arayuz` | **Any UI change**: tokens, components, Turkish copy, formats, screen playbook |
 | 12.x | `docs/features/12-machinery.md` | `makineler` | Machines, hour readings, maintenance plans/logbook, service contacts |
+| 13.x | `docs/features/13-copy.md` | `ayna` | Supabase read copy of the Sheet: push paths, triggers, nightly compare |
 
 ## Documentation rules (keep this structure)
 - Changing behaviour, a rule or an edge case → update the matching `docs/features/NN-*.md` in the **same commit** as the code.

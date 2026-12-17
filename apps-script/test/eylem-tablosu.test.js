@@ -18,7 +18,8 @@ const ROLLER = {
   bakim_ozet: ['yonetici'], makine_detay: ['yonetici'], bakim_anlatim: ['sofor', 'yonetici'], bakim_resim: ['sofor', 'yonetici'],
   makine_kaydet: ['yonetici'], makine_foto: ['yonetici'], makine_ruhsat: ['yonetici'], makine_kilavuz: ['yonetici'],
   servis_kaydet: ['yonetici'], saat_ekle: ['yonetici'], saat_gecersiz: ['yonetici'], bakim_plani_kaydet: ['yonetici'],
-  bakim_kaydi_ekle: ['sofor', 'yonetici'], bakim_kaydi_gecersiz: ['yonetici']
+  bakim_kaydi_ekle: ['sofor', 'yonetici'], bakim_kaydi_gecersiz: ['yonetici'],
+  oturum_koprusu: ['sofor', 'yonetici']
 };
 const YONTEM = {
   tarlalar: 'GET', durum: 'GET', ozet: 'GET', gecmis: 'GET', tarla_isleri: 'GET', is_secenekleri: 'GET',
@@ -30,7 +31,8 @@ const YONTEM = {
   sofor_listesi: 'GET', sofor_kod_yenile: 'POST', sofor_ekle: 'POST', sofor_guncelle: 'POST',
   makine_listesi: 'GET', bakim_ozet: 'GET', makine_detay: 'GET', bakim_anlatim: 'GET', bakim_resim: 'GET',
   makine_kaydet: 'POST', makine_foto: 'POST', makine_ruhsat: 'POST', makine_kilavuz: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
-  bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST'
+  bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST',
+  oturum_koprusu: 'POST'
 };
 // Eski kilitliEylem_ switch'indeki 32 yazma eylemi.
 const YAZAR = ['basla', 'yarim', 'tamamla', 'geri_al', 'not_ekle', 'konum', 'ayar_telefon', 'ayar_foto', 'ayar_kod',

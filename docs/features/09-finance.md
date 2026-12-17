@@ -19,6 +19,7 @@
 
 ## 9.2 Schema & RLS
 - Supabase Postgres (Frankfurt, free plan). Migrations are numbered and append-only.
+- Same project also holds the operational read copy (since migrations 017–019): schema `isletme` (copy tables, farms, people, memberships; not exposed to PostgREST) and schema `api` (read and push functions; the only schema added to "Exposed schemas"). See 13. Finance tables stay in `public`, untouched by these migrations, and `isletme` tables are not in `YEDEK_TABLOLARI_` (the Sheet is the record).
 - RLS (`007_rls.sql`): every table allows only `yonetici_mi()` (users in `yoneticiler`). No DELETE grant except on `kullanim_dagitimlari`. Sign-up is closed; login is passwordless e-mail link.
 - The anon key in `web/js/finans/ayar.js` is not secret (protection is RLS). The `service_role` key lives only in Apps Script Script Properties (backup). Never in the repo, chat or `ayar.js`.
 

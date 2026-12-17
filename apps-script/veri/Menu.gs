@@ -18,5 +18,9 @@ function onOpen() {
     .addSeparator()
     .addItem('Finans yedegini simdi al', 'finansYedegiAl_')
     .addItem('Haftalik finans yedegini kur', 'haftalikYedekKur_')
+    .addSeparator()
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Kopya')
+      .addItem('Kopyayı kur', 'kopyayiKur')
+      .addItem('Kopyayı baştan kur', 'kopyayiBastanKur'))
     .addToUi();
 }

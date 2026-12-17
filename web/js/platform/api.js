@@ -31,13 +31,97 @@ var Api = (function () {
     return AYARLAR_CONFIG.API_URL + '?' + p.toString();
   }
 
-  function get(action, ekParams) {
+  function sheetGet(action, ekParams) {
     var t0 = performance.now();
     var etiket = action + (ekParams && ekParams.tumu ? '(tumu)' : '');
     return fetch(getUrl(action, ekParams)).then(function (r) { return r.json(); }).then(function (y) {
       olcKaydet(etiket, t0, y && y.ok ? '' : 'hata');
       return y;
     }, function (e) { olcKaydet(etiket, t0, 'ag-hatasi'); throw e; });
+  }
+
+  // ---- Okuma kopyasi yonlendirmesi (docs/features/08-offline-pwa.md 8.5) ----
+  // Yalniz durum ve tarlalar. okuma_kaynagi: sheet = Apps Script; golge =
+  // Apps Script + arka planda kopya karsilastirmasi (yalniz anahtar yollari);
+  // Veritabani.KOPYA = kopya, guncel degilse ya da hata olursa Apps Script.
+  // Deger: kapi degisiklik numaralari (onbellek gecerliligi).
+  var OKUMA_KAPILARI = {
+    durum: ['isler', 'konum', 'makineler', 'ayarlar', 'tarlalar', 'ekip'],
+    tarlalar: ['tarlalar']
+  };
+  var VT_ONBELLEK_MS = 300000;
+  var vtOnbellek = {}; // anahtar (eylem|parametre|Istanbul gunu) -> {metin, zaman, nolar}
+  var istanbulGunBicimi = null;
+
+  // "Bugun" Europe/Istanbul; api.js arayuz yardimcilarindan once yuklendigi icin yerel.
+  function istanbulGunu() {
+    if (!istanbulGunBicimi) istanbulGunBicimi = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' });
+    return istanbulGunBicimi.format(Date.now());
+  }
+
+  function rpcParametreleri(ekParams) {
+    var p = {};
+    if (!ekParams) return p;
+    if (ekParams.tumu) p.p_tumu = true;
+    if (ekParams.baslangic) p.p_baslangic = String(ekParams.baslangic);
+    if (ekParams.bitis) p.p_bitis = String(ekParams.bitis);
+    return p;
+  }
+
+  function kaynakIsle(action, y) {
+    if (action === 'durum' && y && y.ok && y.okuma_kaynagi) Veritabani.kaynakKaydet(y.okuma_kaynagi);
+  }
+
+  function vtGet(action, ekParams) {
+    var t0 = performance.now();
+    var etiket = action + '[vt]' + (ekParams && ekParams.tumu ? '(tumu)' : '');
+    var params = rpcParametreleri(ekParams);
+    var gun = istanbulGunu();
+    var anahtar = action + '|' + JSON.stringify(params) + '|' + gun;
+    return Veritabani.rpc('degisiklik_no', {}).then(function (d) {
+      // Kopya guncel degilse (itme basarisiz, denetci durdu) onbellek de kopya da kullanilmaz.
+      if (!d || d.ok !== true || !d.no || d.kopya_guncel !== true) throw new Error('degisiklik_no');
+      var nolar = OKUMA_KAPILARI[action].map(function (k) { return d.no[k]; }).join(',');
+      var kayit = vtOnbellek[anahtar];
+      if (kayit && kayit.nolar === nolar && Date.now() - kayit.zaman < VT_ONBELLEK_MS) return JSON.parse(kayit.metin);
+      return Veritabani.rpc(action, params).then(function (y) {
+        if (!y || y.ok !== true || y.kopya_guncel !== true) throw new Error('kopya');
+        Object.keys(vtOnbellek).forEach(function (k) { if (k.slice(-gun.length) !== gun) delete vtOnbellek[k]; });
+        vtOnbellek[anahtar] = { metin: JSON.stringify(y), zaman: Date.now(), nolar: nolar };
+        return y;
+      });
+    }).then(function (y) {
+      olcKaydet(etiket, t0, '');
+      kaynakIsle(action, y);
+      return y;
+    }, function () {
+      olcKaydet(etiket, t0, 'yedek');
+      return sheetGet(action, ekParams).then(function (y) { kaynakIsle(action, y); return y; });
+    });
+  }
+
+  // Arka planda: ayni okumayi kopyadan yapar, farkli anahtar yollarini bildirir. Hata yutulur.
+  function golgeKarsilastir(action, ekParams, y) {
+    if (!y || y.ok !== true) return;
+    var t0 = performance.now();
+    var etiket = action + '[golge]';
+    var onceki = JSON.parse(JSON.stringify(y));
+    Veritabani.rpc(action, rpcParametreleri(ekParams)).then(function (v) {
+      olcKaydet(etiket, t0, v && v.ok ? '' : 'hata');
+      if (!v || v.ok !== true || v.kopya_guncel === false) return;
+      var yollar = Veritabani.farkYollari(onceki, v).slice(0, 20);
+      if (yollar.length) return Veritabani.rpc('golge_fark', { p_eylem: action, p_yollar: yollar });
+    }).catch(function () { /* golge yalniz gozlem: kullaniciya yansimaz */ });
+  }
+
+  function get(action, ekParams) {
+    var kaynak = OKUMA_KAPILARI[action] && typeof Veritabani !== 'undefined' ? Veritabani.kaynak() : null;
+    if (kaynak && kaynak === Veritabani.KOPYA) return vtGet(action, ekParams);
+    return sheetGet(action, ekParams).then(function (y) {
+      if (kaynak) kaynakIsle(action, y);
+      if (kaynak === 'golge') golgeKarsilastir(action, ekParams, y);
+      return y;
+    });
   }
 
   function post(action, params, token) {

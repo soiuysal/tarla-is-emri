@@ -13,6 +13,7 @@ function kullaniciEylemleri_() {
     sofor_listesi: { roller: Y, yontem: 'GET', yazar: false, isle: function () { return eylemSoforListesi_(); } },
     sofor_kod_yenile: { roller: Y, yontem: 'POST', yazar: true, isle: soforKodYenileIsle_ },
     sofor_ekle: { roller: Y, yontem: 'POST', yazar: true, isle: soforEkleIsle_ },
-    sofor_guncelle: { roller: Y, yontem: 'POST', yazar: true, isle: soforGuncelleIsle_ }
+    sofor_guncelle: { roller: Y, yontem: 'POST', yazar: true, isle: soforGuncelleIsle_ },
+    oturum_koprusu: { roller: ['sofor', 'yonetici'], yontem: 'POST', yazar: false, isle: oturumKoprusuIsle_ }
   };
 }
