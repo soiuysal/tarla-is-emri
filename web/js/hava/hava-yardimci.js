@@ -25,6 +25,13 @@ var HavaYardimci = (function () {
   function ikon(weathercode) { return bul(weathercode).ikon; }
   function metin(weathercode) { return bul(weathercode).metin; }
 
+  // Veri rüzgârın GELDİĞİ yönü verir (270 = batıdan eser); ok gittiği yönü gösterir.
+  // Derece cinsinden, yukarı (0) = kuzey. Geçersiz değerde null.
+  function ruzgarOkAcisi(derece) {
+    if (typeof derece !== 'number' || isNaN(derece)) return null;
+    return (((derece + 180) % 360) + 360) % 360;
+  }
+
   function yonHarfi(derece) {
     if (typeof derece !== 'number' || isNaN(derece)) return '';
     var d = ((derece % 360) + 360) % 360;
@@ -38,8 +45,8 @@ var HavaYardimci = (function () {
     u.searchParams.set('timezone', 'Europe/Istanbul');
     u.searchParams.set('forecast_days', '7');
     u.searchParams.set('current_weather', 'true');
-    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode');
-    u.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode');
+    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m,dew_point_2m');
+    u.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode,sunrise,sunset');
     return u.toString();
   }
 
@@ -89,7 +96,9 @@ var HavaYardimci = (function () {
         maksSicaklik: d.temperature_2m_max[i],
         minSicaklik: d.temperature_2m_min[i],
         yagisMm: d.precipitation_sum[i],
-        ikon: ikon(d.weathercode[i])
+        ikon: ikon(d.weathercode[i]),
+        metin: metin(d.weathercode[i]),
+        kod: d.weathercode[i]
       };
     });
   }
@@ -123,6 +132,102 @@ var HavaYardimci = (function () {
     return 'Günün beklenen toplam yağışı: ' + mmStr(gun.yagisMm) + ' mm';
   }
 
+  // ---- Tarımsal hava özeti: 7 günde üreticinin önlem alabileceği olaylar ----
+  // Eşikler genel tarım pratiğine dayanan başlangıç değerleridir (docs/features/10-weather.md 10.6).
+  var DOLU_KODLARI = [96, 99];
+  var SAGANAK_KODLARI = [95];
+  var KAR_KODLARI = [71, 73, 75, 77, 85, 86];
+  var KUVVETLI_RUZGAR_HAMLE_KMS = 50;
+  var YAGISLI_GUN_MM = 1; // hafta özetinde bundan az yağış belirgin sayılmaz
+  var TARIM_KURALLARI = [
+    { tur: 'don', baslik: 'Don riski', uygun: function (g) { return g.minSicaklik <= 0; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
+    { tur: 'zemin-donu', baslik: 'Zemin donu ihtimali', uygun: function (g) { return g.minSicaklik > 0 && g.minSicaklik <= 2; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
+    { tur: 'dolu', baslik: 'Dolu ihtimali', uygun: function (g) { return DOLU_KODLARI.indexOf(g.kod) > -1; } },
+    { tur: 'saganak', baslik: 'Gök gürültülü sağanak', uygun: function (g) { return SAGANAK_KODLARI.indexOf(g.kod) > -1; } },
+    { tur: 'asiri-yagis', baslik: 'Aşırı yağış', uygun: function (g) { return g.yagisMm >= 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
+    { tur: 'yogun-yagis', baslik: 'Yoğun yağış', uygun: function (g) { return g.yagisMm >= 10 && g.yagisMm < 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
+    { tur: 'kuvvetli-ruzgar', baslik: 'Kuvvetli rüzgar', uygun: function (g) { return g.enYuksekHamle >= KUVVETLI_RUZGAR_HAMLE_KMS; }, deger: function (g) { return 'ani ' + yuvarla(g.enYuksekHamle) + ' km/s'; } },
+    { tur: 'asiri-sicak', baslik: 'Aşırı sıcak', uygun: function (g) { return g.maksSicaklik >= 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
+    { tur: 'yuksek-sicak', baslik: 'Yüksek sıcaklık', uygun: function (g) { return g.maksSicaklik >= 30 && g.maksSicaklik < 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
+    { tur: 'kar', baslik: 'Kar yağışı', uygun: function (g) { return KAR_KODLARI.indexOf(g.kod) > -1; } }
+  ];
+
+  function yuvarla(x) { return Math.round(x) || 0; } // -0 yazılmasın
+
+  function gunEtiketi(tarih, bugun) {
+    if (tarih === bugun) return 'Bugün';
+    var fark = (new Date(tarih + 'T00:00:00Z') - new Date(bugun + 'T00:00:00Z')) / 86400000;
+    return fark === 1 ? 'Yarın' : gunAdiKisa(tarih);
+  }
+
+  // En yüksek ani rüzgar (km/s) gün tarihine göre: { '2026-12-17': 36.2 }.
+  function gunlukEnYuksekHamle(apiYaniti) {
+    var sonuc = {};
+    var h = apiYaniti && apiYaniti.hourly;
+    if (h && h.time && h.windgusts_10m) {
+      h.time.forEach(function (saat, i) {
+        var gun = saat.slice(0, 10);
+        var hamle = h.windgusts_10m[i];
+        if (typeof hamle === 'number' && !(sonuc[gun] >= hamle)) sonuc[gun] = hamle;
+      });
+    }
+    return sonuc;
+  }
+
+  // "Bu hafta" satırları: sıcaklık, yağış, rüzgar (düz cümle, gün adlarıyla). Veri yoksa boş dizi.
+  function haftaOzeti(apiYaniti, bugun) {
+    var hamleler = gunlukEnYuksekHamle(apiYaniti);
+    var gunler = gunlukListesi(apiYaniti).map(function (g) {
+      return Object.assign({ enYuksekHamle: hamleler[g.tarih] }, g);
+    });
+    if (!gunler.length) return [];
+    var enDusuk = gunler[0];
+    var enYuksek = gunler[0];
+    var enKuvvetliRuzgar = null;
+    var toplamYagis = 0;
+    var yagisliGunler = [];
+    gunler.forEach(function (g) {
+      if (g.minSicaklik < enDusuk.minSicaklik) enDusuk = g;
+      if (g.maksSicaklik > enYuksek.maksSicaklik) enYuksek = g;
+      if (typeof g.enYuksekHamle === 'number' && (!enKuvvetliRuzgar || g.enYuksekHamle > enKuvvetliRuzgar.enYuksekHamle)) enKuvvetliRuzgar = g;
+      toplamYagis += g.yagisMm || 0;
+      if (g.yagisMm >= YAGISLI_GUN_MM) yagisliGunler.push(gunEtiketi(g.tarih, bugun) + ' ' + yuvarla(g.yagisMm) + ' mm');
+    });
+    var satirlar = ['Sıcaklık: en düşük ' + yuvarla(enDusuk.minSicaklik) + '° (' + gunEtiketi(enDusuk.tarih, bugun) +
+      '), en yüksek ' + yuvarla(enYuksek.maksSicaklik) + '° (' + gunEtiketi(enYuksek.tarih, bugun) + ').'];
+    satirlar.push(yagisliGunler.length
+      ? 'Yağış: toplam ' + mmStr(toplamYagis) + ' mm; yağışlı günler: ' + yagisliGunler.join(', ') + '.'
+      : 'Yağış: belirgin yağış beklenmiyor.');
+    if (enKuvvetliRuzgar) {
+      satirlar.push('Rüzgar: en kuvvetli ani rüzgar ' + yuvarla(enKuvvetliRuzgar.enYuksekHamle) + ' km/s (' + gunEtiketi(enKuvvetliRuzgar.tarih, bugun) + ').');
+    }
+    return satirlar;
+  }
+
+  // Bir yöntem için teknik olarak uygun günler (HavaIlaclama.uygunGunler çıktısı) tek satırda.
+  function uygunGunMetni(gunler, bugun) {
+    if (!gunler.length) return 'Bu hafta teknik olarak uygun gün görünmüyor.';
+    return 'Bu hafta teknik olarak uygun günler: ' + gunler.map(function (g) { return gunEtiketi(g, bugun); }).join(', ') + '.';
+  }
+
+  // Madde listesi [{ tur, metin }]; hiçbir olay yoksa boş dizi.
+  function tarimOzeti(apiYaniti, bugun) {
+    var enYuksekHamle = gunlukEnYuksekHamle(apiYaniti);
+    var gunler = gunlukListesi(apiYaniti).map(function (g) {
+      return Object.assign({ enYuksekHamle: enYuksekHamle[g.tarih] }, g);
+    });
+    var maddeler = [];
+    TARIM_KURALLARI.forEach(function (kural) {
+      var eslesen = gunler.filter(kural.uygun);
+      if (!eslesen.length) return;
+      var metni = eslesen.map(function (g) {
+        return gunEtiketi(g.tarih, bugun) + (kural.deger ? ' ' + kural.deger(g) : '');
+      }).join(', ');
+      maddeler.push({ tur: kural.tur, metin: kural.baslik + ': ' + metni });
+    });
+    return maddeler;
+  }
+
   function ilkGelecekSaatIndeksi(zamanDizisi, suankiSaatStr) {
     if (!zamanDizisi || !zamanDizisi.length) return 0;
     var idx = zamanDizisi.findIndex(function (t) { return t >= suankiSaatStr; });
@@ -132,17 +237,37 @@ var HavaYardimci = (function () {
   function saatlikListesi(apiYaniti, baslangicIndeksi, saatSayisi) {
     var h = apiYaniti && apiYaniti.hourly;
     if (!h || !h.time) return [];
+    var d = apiYaniti.daily;
     return h.time.slice(baslangicIndeksi, baslangicIndeksi + saatSayisi).map(function (saat, k) {
       var i = baslangicIndeksi + k;
+      var gunIndeksi = d && d.time ? d.time.indexOf(saat.slice(0, 10)) : -1;
       return {
         saat: saat,
         sicaklik: h.temperature_2m[i],
         ruzgarHizi: h.windspeed_10m[i],
         ruzgarHamlesi: h.windgusts_10m[i],
         ruzgarYonu: yonHarfi(h.winddirection_10m[i]),
-        yagisMm: h.precipitation[i]
+        ruzgarYonuDerece: h.winddirection_10m[i],
+        yagisMm: h.precipitation[i],
+        nem: h.relative_humidity_2m ? h.relative_humidity_2m[i] : null, // eski onbellekte yok
+        donNoktasi: h.dew_point_2m ? h.dew_point_2m[i] : null,
+        gunDogumu: gunIndeksi > -1 && d.sunrise ? d.sunrise[gunIndeksi] : null,
+        gunBatimi: gunIndeksi > -1 && d.sunset ? d.sunset[gunIndeksi] : null
       };
     });
+  }
+
+  // Secili gunun saatlik nem ortalamasi (yuvarlak %); veri ya da gun yoksa null.
+  function gunlukNemOrtalamasi(apiYaniti, tarih) {
+    var h = apiYaniti && apiYaniti.hourly;
+    if (!h || !h.time || !h.relative_humidity_2m) return null;
+    var toplam = 0;
+    var sayi = 0;
+    h.time.forEach(function (saat, i) {
+      var nem = h.relative_humidity_2m[i];
+      if (saat.slice(0, 10) === tarih && typeof nem === 'number') { toplam += nem; sayi++; }
+    });
+    return sayi ? Math.round(toplam / sayi) : null;
   }
 
   var GUN_AY_BICIMI = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
@@ -166,6 +291,13 @@ var HavaYardimci = (function () {
     return ISTANBUL_SAAT_BICIMI.format(new Date(ms));
   }
 
+  var ISTANBUL_TAM_SAAT_BICIMI = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' });
+
+  // "2026-12-17T10:00": Istanbul'da simdinin tam saati (saatlik listedeki saat dizeleriyle karsilastirilir).
+  function suankiSaatIstanbul(simdi) {
+    return bugununTarihiIstanbul(simdi) + 'T' + ISTANBUL_TAM_SAAT_BICIMI.format(simdi).slice(0, 2) + ':00';
+  }
+
   return {
     KONUM: { enlem: 40.66528, boylam: 26.88028 }, // Evrese: hava-widget.js ve hava.js'in paylastigi tek veri noktasi
     BAYATLIK_ESIGI_MS: 60 * 60 * 1000,
@@ -181,6 +313,12 @@ var HavaYardimci = (function () {
     yagisToplamMetni: yagisToplamMetni,
     ilkGelecekSaatIndeksi: ilkGelecekSaatIndeksi,
     saatlikListesi: saatlikListesi,
+    gunlukNemOrtalamasi: gunlukNemOrtalamasi,
+    ruzgarOkAcisi: ruzgarOkAcisi,
+    tarimOzeti: tarimOzeti,
+    haftaOzeti: haftaOzeti,
+    uygunGunMetni: uygunGunMetni,
+    suankiSaatIstanbul: suankiSaatIstanbul,
     gunAdiKisa: gunAdiKisa,
     gunAy: gunAy,
     bugununTarihiIstanbul: bugununTarihiIstanbul,

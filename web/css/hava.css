@@ -12,6 +12,7 @@
   --viz-ruzgar: #257de0;
   --viz-ruzgar-hamle: #ec4647;
   --viz-yagis: #00b894;
+  --viz-nem: #7e57c2;
 }
 
 * { box-sizing: border-box; }
@@ -78,7 +79,7 @@ h2 {
 
 .hava-gun-karti {
   flex: 0 0 auto;
-  min-width: 84px;
+  min-width: 92px;
   min-height: 48px;
   background: var(--zemin);
   border: 1px solid var(--kenarlik);
@@ -123,13 +124,85 @@ h2 {
   padding: 16px 8px;
 }
 
-#hava-saatlik-bolumu canvas {
-  width: 100% !important;
+/* Kart: grafikler ayni saat eksenini paylasir (sol bosluk = hava.js Y_EKSEN_GENISLIK). */
+.hava-kart {
   background: var(--zemin);
   border: 1px solid var(--kenarlik);
   border-radius: 10px;
-  padding: 8px;
-  margin-bottom: 12px;
+  padding: 10px 8px 4px;
+}
+
+.hava-kart canvas {
+  width: 100% !important;
+  display: block;
+  margin-bottom: 10px;
+}
+
+/* Kapali/acik ilaclama cubugu */
+#hava-ilac-bar {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--metin);
+  background: var(--marka-acik);
+  border: 2px solid var(--kenarlik);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.hava-ilac-bar-ust { display: flex; justify-content: space-between; align-items: center; color: var(--marka); }
+.hava-ilac-ok { font-size: 18px; transition: transform 0.15s; }
+#hava-ilac-bar[aria-expanded="true"] .hava-ilac-ok { transform: rotate(180deg); }
+#hava-ilac-ozet { display: block; font-size: 13px; color: var(--metin-ikincil); margin-top: 2px; }
+#hava-ilac-panel[hidden] { display: none; }
+
+.hava-ilac-yontem h3 { font-size: 15px; margin: 6px 0 6px; }
+.hava-en-uygun { font-size: 14px; font-weight: 600; color: var(--metin-ikincil); margin-left: 6px; }
+
+/* Saat cetveli: seritlerle ayni hizada (ayni 24 hucre), 3 saatte bir etiket. */
+#hava-saat-cetveli { display: flex; font-size: 11px; color: var(--viz-ink-ikincil); }
+.hava-cetvel-hucre { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: visible; }
+
+/* 24 saatlik uygunluk seridi (kendi kartinda; grafiklerle hizalanmasi gerekmez). */
+.hava-serit { display: flex; }
+
+/* Ruzgar yonu oklari: grafiklerle ayni hiza (56px sol, 6px sag). */
+#hava-ruzgar-oklar-kutu { margin-bottom: 2px; }
+.hava-ok-not { font-size: 12px; color: var(--viz-ink-ikincil); margin: 0 0 2px; }
+#hava-ruzgar-oklar { display: flex; margin-left: 56px; margin-right: 6px; }
+.hava-ok-hucre { flex: 1 1 0; min-width: 0; height: 22px; display: flex; align-items: center; justify-content: center; color: var(--viz-ruzgar); }
+.hava-ok-hucre svg { width: 10px; height: 12px; fill: currentColor; }
+
+.hava-serit-hucre {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  border-left: 1px solid var(--zemin);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--marka-yazi);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.hava-serit-uygun { background: var(--yesil); }
+.hava-serit-dikkat { background: var(--sari); color: var(--uyari-yazi); }
+.hava-serit-uygun_degil { background: var(--tehlike); }
+.hava-serit-bilinmiyor { background: var(--gri-acik); color: var(--metin-ikincil); }
+.hava-serit-secili { outline: 3px solid var(--metin); outline-offset: -3px; }
+
+#hava-ilac-neden, .hava-ilac-neden { font-size: 14px; font-weight: 600; margin: 6px 0 10px; min-height: 20px; }
+
+#hava-ilac-not {
+  font-size: 12px;
+  color: var(--viz-ink-ikincil);
+  margin: 0 0 10px;
 }
 
 #hava-yagis-toplam {
@@ -146,4 +219,35 @@ h2 {
   color: var(--viz-ink-ikincil);
   text-align: center;
   margin-top: 20px;
+}
+
+.hava-gun-metin { font-size: 12px; font-weight: 600; margin: 2px 0 4px; overflow-wrap: anywhere; }
+
+/* Tarimsal hava ozeti: duz madde listeleri, emoji yok. */
+.hava-ozet-kart {
+  background: var(--zemin);
+  border: 1px solid var(--kenarlik);
+  border-radius: 10px;
+  padding: 4px 14px 12px;
+}
+
+.hava-ozet-kart h3 { font-size: 14px; color: var(--viz-ink-ikincil); margin: 12px 0 4px; }
+
+.hava-ozet-kart ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.hava-ozet-kart li { margin-bottom: 4px; }
+.hava-ozet-kart .hava-ozet-yok { list-style: none; margin-left: -20px; color: var(--metin-ikincil); }
+
+#hava-ilac-bolumu { margin-top: 12px; }
+
+.hava-hafta-uygun { font-size: 14px; margin: 0 0 12px; }
+
+#hava-ilac-uyari {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--uyari-yazi);
+  background: var(--uyari-zemin);
+  border: 1px solid var(--uyari-kenar);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
 }

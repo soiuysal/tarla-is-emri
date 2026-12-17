@@ -21,14 +21,55 @@
     <h2>7 günlük tahmin</h2>
     <div id="hava-gunluk-kartlar"></div>
   </section>
+  <section id="hava-ozet-bolumu">
+    <h2>Tarımsal hava özeti</h2>
+    <div class="hava-ozet-kart">
+      <h3>Bu hafta</h3>
+      <ul id="hava-hafta-liste"></ul>
+      <h3>Dikkat edilmesi gerekenler</h3>
+      <ul id="hava-ozet-liste"></ul>
+    </div>
+  </section>
+  <section id="hava-ilac-bolumu" class="gizli">
+    <div class="hava-kart">
+      <button type="button" id="hava-ilac-bar" aria-expanded="false" aria-controls="hava-ilac-panel">
+        <span class="hava-ilac-bar-ust"><strong>İlaçlama uygunluğu</strong><span class="hava-ilac-ok" aria-hidden="true">▾</span></span>
+        <span id="hava-ilac-ozet"></span>
+      </button>
+      <div id="hava-ilac-panel" hidden>
+        <div id="hava-saat-cetveli" aria-hidden="true"></div>
+        <div class="hava-ilac-yontem" data-yontem="pulverizator">
+          <h3>Pülverizatör <span class="hava-en-uygun"></span></h3>
+          <div class="hava-serit" role="group" aria-label="Pülverizatör saatlik uygunluk"></div>
+          <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+          <p class="hava-hafta-uygun"></p>
+        </div>
+        <div class="hava-ilac-yontem" data-yontem="drone">
+          <h3>Drone <span class="hava-en-uygun"></span></h3>
+          <div class="hava-serit" role="group" aria-label="Drone saatlik uygunluk"></div>
+          <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+          <p class="hava-hafta-uygun"></p>
+        </div>
+        <p id="hava-ilac-not">✓ uygun · ! dikkat · ✕ uygun değil</p>
+        <p id="hava-ilac-uyari">Bu bölüm yalnızca havanın ilaçlamaya teknik olarak uygun olup olmadığını gösterir.</p>
+      </div>
+    </div>
+  </section>
   <section id="hava-saatlik-bolumu">
-    <h2>Saatlik rüzgar ve sıcaklık</h2>
+    <h2>Saatlik hava</h2>
     <div id="hava-bos-mesaj" class="gizli">Hava verisi alınamadı.</div>
     <div id="hava-grafikler-kutu" class="gizli">
-      <canvas id="hava-sicaklik-grafik"></canvas>
-      <canvas id="hava-ruzgar-grafik"></canvas>
-      <p id="hava-yagis-toplam" class="gizli"></p>
-      <canvas id="hava-yagis-grafik"></canvas>
+      <div class="hava-kart">
+        <canvas id="hava-sicaklik-grafik"></canvas>
+        <canvas id="hava-nem-grafik"></canvas>
+        <div id="hava-ruzgar-oklar-kutu">
+          <p class="hava-ok-not">Oklar rüzgarın estiği yönü gösterir.</p>
+          <div id="hava-ruzgar-oklar" role="group" aria-label="Saatlik rüzgar yönü"></div>
+        </div>
+        <canvas id="hava-ruzgar-grafik"></canvas>
+        <p id="hava-yagis-toplam" class="gizli"></p>
+        <canvas id="hava-yagis-grafik"></canvas>
+      </div>
     </div>
   </section>
   <p id="hava-guncelleme-notu" class="gizli"></p>
@@ -36,6 +77,7 @@
 </main>
 <script src="js/platform/depo.js"></script>
 <script src="js/hava/hava-yardimci.js"></script>
+<script src="js/hava/hava-ilaclama.js"></script>
 <script src="js/hava/hava-getir.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" crossorigin="anonymous"></script>
 <script src="js/hava/hava.js"></script>
