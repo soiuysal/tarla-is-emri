@@ -238,3 +238,16 @@ h2 {
 .hava-ozet-kart .hava-ozet-yok { list-style: none; margin-left: -20px; color: var(--metin-ikincil); }
 
 #hava-ilac-bolumu { margin-top: 12px; }
+
+.hava-hafta-uygun { font-size: 14px; margin: 0 0 12px; }
+
+#hava-ilac-uyari {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--uyari-yazi);
+  background: var(--uyari-zemin);
+  border: 1px solid var(--uyari-kenar);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+}

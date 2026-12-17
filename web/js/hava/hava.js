@@ -255,17 +255,12 @@ var HavaSayfa = (function () {
       : '<li class="hava-ozet-yok">' + bosMetin + '</li>';
   }
 
-  // 7 gunluk tahminin altindaki ozet: "Bu hafta" (sicaklik, yagis, ruzgar, ilaclamaya uygun gunler) ve
+  // 7 gunluk tahminin altindaki ozet: "Bu hafta" (sicaklik, yagis, ruzgar) ve
   // "Dikkat edilmesi gerekenler" (don, yogun yagis, dolu, kuvvetli ruzgar, sicak...). Emoji yok.
   function tarimOzetiCiz() {
     var api = sonVeri.veri;
     var bugun = HavaYardimci.bugununTarihiIstanbul(new Date());
     var hafta = HavaYardimci.haftaOzeti(api, bugun);
-    // Ilaclamaya uygun gunler: tum saatlik veri uzerinden, gecmis saatler sayilmaz.
-    var tumu = HavaYardimci.saatlikListesi(api, 0, 24 * 8);
-    var simdi = HavaYardimci.suankiSaatIstanbul(new Date());
-    var uygun = function (yontem) { return HavaIlaclama.uygunGunler(HavaIlaclama.uygunluk(tumu, yontem), simdi); };
-    if (hafta.length) hafta.push(HavaYardimci.ilaclamaGunMetni(uygun('pulverizator'), uygun('drone'), bugun));
     listeDoldur('hava-hafta-liste', hafta, 'Hafta özeti için veri yok.');
     listeDoldur('hava-ozet-liste', HavaYardimci.tarimOzeti(api, bugun).map(function (m) { return m.metin; }),
       'Önümüzdeki 7 günde tarım için dikkat gerektiren bir hava olayı görünmüyor.');
@@ -286,6 +281,18 @@ var HavaSayfa = (function () {
     el.textContent = mesaj;
     el.classList.remove('gizli');
     document.getElementById('hava-grafikler-kutu').classList.add('gizli');
+  }
+
+  // Her yontemin altina: bu hafta teknik olarak uygun gunler (tum saatlik veri, gecmis saatler sayilmaz).
+  function haftalikUygunGunleriCiz() {
+    var tumu = HavaYardimci.saatlikListesi(sonVeri.veri, 0, 24 * 8);
+    var simdi = HavaYardimci.suankiSaatIstanbul(new Date());
+    var bugun = HavaYardimci.bugununTarihiIstanbul(new Date());
+    YONTEMLER.forEach(function (yontem) {
+      var gunler = HavaIlaclama.uygunGunler(HavaIlaclama.uygunluk(tumu, yontem), simdi);
+      document.querySelector('.hava-ilac-yontem[data-yontem="' + yontem + '"] .hava-hafta-uygun').textContent =
+        HavaYardimci.uygunGunMetni(gunler, bugun);
+    });
   }
 
   // Secili gunun 24 saati + yagmur icin 6 saat daha ileri (gunun son saatleri icin).
@@ -322,6 +329,7 @@ var HavaSayfa = (function () {
     if (!sonVeri) return;
     gunlukKartlariCiz(HavaYardimci.gunlukListesi(sonVeri.veri));
     tarimOzetiCiz();
+    haftalikUygunGunleriCiz();
     secimiCiz();
   }
 

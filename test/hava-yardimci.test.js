@@ -598,13 +598,15 @@ test('haftaOzeti: veri yoksa bos liste', () => {
   assert.deepStrictEqual(HavaYardimci.haftaOzeti({}, '2026-12-17'), []);
 });
 
-test('ilaclamaGunMetni: uygun gunleri yontem basina yazar, hic yoksa tek cumle', () => {
-  assert.strictEqual(HavaYardimci.ilaclamaGunMetni(['2026-12-19', '2026-12-21'], [], '2026-12-17'),
-    'İlaçlamaya uygun günler: Pülverizatör Cmt, Pzt; Drone yok.');
-  assert.strictEqual(HavaYardimci.ilaclamaGunMetni([], ['2026-12-18'], '2026-12-17'),
-    'İlaçlamaya uygun günler: Pülverizatör yok; Drone Yarın.');
-  assert.strictEqual(HavaYardimci.ilaclamaGunMetni([], [], '2026-12-17'),
-    'İlaçlama: bu hafta pülverizatör ve drone için uygun gün görünmüyor.');
+test('uygunGunMetni: gunleri adlariyla yazar, yoksa yok der', () => {
+  assert.strictEqual(HavaYardimci.uygunGunMetni(['2026-12-17', '2026-12-19', '2026-12-21'], '2026-12-17'),
+    'Bu hafta teknik olarak uygun günler: Bugün, Cmt, Pzt.');
+  assert.strictEqual(HavaYardimci.uygunGunMetni([], '2026-12-17'), 'Bu hafta teknik olarak uygun gün görünmüyor.');
+});
+
+test('haftaOzeti: ilaclama satiri icermez (o bilgi ilaclama panelinde)', () => {
+  const o = HavaYardimci.haftaOzeti(yediGun([[8, 16, 0, 3, 20]]), '2026-12-17');
+  assert.ok(!o.some((x) => x.includes('İlaçlama')));
 });
 
 test('uygunGunler: en az bir uygun gunduz saati olan gunler (gecmis saatler sayilmaz)', () => {

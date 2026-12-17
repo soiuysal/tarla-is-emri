@@ -204,13 +204,10 @@ var HavaYardimci = (function () {
     return satirlar;
   }
 
-  // İlaçlamaya uygun günler (HavaIlaclama.uygunGunler çıktıları) tek satırda.
-  function ilaclamaGunMetni(pulverizatorGunleri, droneGunleri, bugun) {
-    if (!pulverizatorGunleri.length && !droneGunleri.length) return 'İlaçlama: bu hafta pülverizatör ve drone için uygun gün görünmüyor.';
-    function parca(ad, gunler) {
-      return ad + ' ' + (gunler.length ? gunler.map(function (g) { return gunEtiketi(g, bugun); }).join(', ') : 'yok');
-    }
-    return 'İlaçlamaya uygun günler: ' + parca('Pülverizatör', pulverizatorGunleri) + '; ' + parca('Drone', droneGunleri) + '.';
+  // Bir yöntem için teknik olarak uygun günler (HavaIlaclama.uygunGunler çıktısı) tek satırda.
+  function uygunGunMetni(gunler, bugun) {
+    if (!gunler.length) return 'Bu hafta teknik olarak uygun gün görünmüyor.';
+    return 'Bu hafta teknik olarak uygun günler: ' + gunler.map(function (g) { return gunEtiketi(g, bugun); }).join(', ') + '.';
   }
 
   // Madde listesi [{ tur, metin }]; hiçbir olay yoksa boş dizi.
@@ -320,7 +317,7 @@ var HavaYardimci = (function () {
     ruzgarOkAcisi: ruzgarOkAcisi,
     tarimOzeti: tarimOzeti,
     haftaOzeti: haftaOzeti,
-    ilaclamaGunMetni: ilaclamaGunMetni,
+    uygunGunMetni: uygunGunMetni,
     suankiSaatIstanbul: suankiSaatIstanbul,
     gunAdiKisa: gunAdiKisa,
     gunAy: gunAy,
