@@ -29,6 +29,7 @@
 - "Makineler" button left of "Şoförler"; full-screen, same container as the drivers screen. Nothing is cached on the device.
 - List grouped Traktörler / Römorklar / Ekipmanlar / Satılanlar; machine detail has Saat geçmişi, Bakım planı, Bakım defteri; Servisler as the third tab.
 - One `istemci_islem_id` per opened form, so a retry does not write twice. Manager writes are not queued offline (like other manager writes, 8.4).
+- `Servisler.kisiler` holds the contact persons, one line per person `Ad|Telefon|Rol` (role optional, up to 10, `|` and line breaks in input become spaces; editable by hand in the Sheet). The service form has the service's own number plus "Kişi ekle" rows; the card lists each person with a call link. Manager only: the driver screen gets just the service name and its own number (12.7).
 - `Servisler.sofor_gorebilir` marks the contacts drivers may see (12.7), the agreed exception to "phones never go to drivers" (owner 2026-12-11).
 
 ## 12.3 Upcoming maintenance (`makineler/BakimDurumu.gs`)

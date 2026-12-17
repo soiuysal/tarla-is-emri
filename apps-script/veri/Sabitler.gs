@@ -43,7 +43,7 @@ var BASLIKLAR = {
   Makineler: ['makine_id', 'ad', 'tur', 'ekipman_turu', 'marka', 'model', 'model_yili', 'satin_alma_yili',
     'seri_no', 'plaka', 'sayac', 'durum', 'servis_id', 'parca_kodlari', 'sigorta_bitis', 'garanti_bitis',
     'kitapcik_dosya_id', 'ic_not', 'aktif', 'foto', 'ruhsat_dosya_id', 'muayene_bitis'],
-  Servisler: ['servis_id', 'ad', 'tur', 'telefon', 'sofor_gorebilir', 'not'],
+  Servisler: ['servis_id', 'ad', 'tur', 'telefon', 'sofor_gorebilir', 'not', 'kisiler'],
   Saat_Okumalari: ['okuma_id', 'zaman', 'makine_id', 'saat', 'giren', 'kaynak', 'gecersiz', 'kayit_id'],
   Bakim_Planlari: ['plan_id', 'makine_id', 'bakim_adi', 'aralik_saat', 'aralik_dekar', 'aralik_ay',
     'ilk_saat', 'kaynak', 'onayli', 'aktif'],
@@ -100,6 +100,7 @@ var SERVIS_TURLERI = ['Bayi servisi', 'Usta', 'Lastikçi', 'Diğer'];
 var BAKIM_YAPANLAR = ['Servis', 'Kendimiz'];
 var MAKINE_METIN_EN_COK = 80;
 var MAKINE_NOT_EN_COK = 500;
+var SERVIS_KISI_EN_COK = 10;
 var RUHSAT_KLASOR_ADI = 'Makine Ruhsatları';
 var RUHSAT_EN_COK_UZUNLUK = 7000000; // base64 karakter, yaklasik 5 MB dosya
 var KILAVUZ_KLASOR_ADI = 'Makine Kılavuzları';
@@ -107,7 +108,7 @@ var KILAVUZ_EN_COK_UZUNLUK = 27000000; // yaklasik 20 MB dosya
 // Sheet'in sayiya ya da tarihe cevirmemesi gereken serbest metin sutunlari.
 var MAKINE_METIN_KOLONLARI = {
   Makineler: ['ad', 'ekipman_turu', 'marka', 'model', 'seri_no', 'plaka', 'parca_kodlari', 'kitapcik_dosya_id', 'ic_not'],
-  Servisler: ['ad', 'telefon', 'not'],
+  Servisler: ['ad', 'telefon', 'not', 'kisiler'],
   Bakim_Planlari: ['bakim_adi', 'kaynak'],
   Bakim_Kayitlari: ['plan_idler', 'yapilanlar', 'not']
 };
