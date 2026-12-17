@@ -59,7 +59,7 @@ var HavaIlaclama = (function () {
     var r = Math.round(hiz);
     if (hiz > s.degilEnCok) return { durum: 'uygun_degil', neden: 'rüzgar ' + r + ' km/s çok güçlü' };
     if (hiz > s.uygunEnCok) return { durum: 'dikkat', neden: 'rüzgar ' + r + ' km/s biraz güçlü' };
-    if (hiz < s.durgun) return { durum: 'dikkat', neden: 'rüzgar ' + ondalik(hiz) + ' km/s çok zayıf: ilaç havada asılı kalıp sürüklenebilir' };
+    if (hiz < s.durgun) return { durum: 'dikkat', tur: 'ruzgar_zayif', hiz: hiz, neden: 'rüzgar ' + ondalik(hiz) + ' km/s çok zayıf: ilaç havada asılı kalıp sürüklenebilir' };
     return null;
   }
 
@@ -140,8 +140,8 @@ var HavaIlaclama = (function () {
   function terselmeOlcutu(h) {
     if (!sayi(h.sicaklik) || !sayi(h.sicaklik80)) return null;
     var fark = h.sicaklik80 - h.sicaklik;
-    if (fark >= TERSELME_DEGIL_FARK) return { durum: 'uygun_degil', neden: 'üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınır' };
-    if (fark > 0) return { durum: 'dikkat', neden: 'üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınabilir' };
+    if (fark >= TERSELME_DEGIL_FARK) return { durum: 'uygun_degil', tur: 'terselme', neden: 'üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınır' };
+    if (fark > 0) return { durum: 'dikkat', tur: 'terselme', neden: 'üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınabilir' };
     return null;
   }
 
@@ -176,6 +176,21 @@ var HavaIlaclama = (function () {
     return null;
   }
 
+  // Terselme + cok zayif ruzgar ayni tehlikedir (ilac bulutu dagilmaz): tek cumle, durum ikisinden kotusu.
+  function terselmeVeDurgunuBirlestir(bulgular) {
+    var t = bulgular.filter(function (b) { return b.tur === 'terselme'; })[0];
+    var z = bulgular.filter(function (b) { return b.tur === 'ruzgar_zayif'; })[0];
+    if (!t || !z) return bulgular;
+    var sonu = t.durum === 'uygun_degil' ? 'taşınır' : 'taşınabilir';
+    var birlesik = { durum: t.durum, neden: 'üst hava alttan sıcak ve rüzgar ' + ondalik(z.hiz) + ' km/s çok zayıf: ilaç havada asılı kalıp uzağa ' + sonu };
+    var sonuc = [];
+    bulgular.forEach(function (b) {
+      if (b === t) sonuc.push(birlesik);
+      else if (b !== z) sonuc.push(b);
+    });
+    return sonuc;
+  }
+
   // Her saat icin { saat, durum: uygun|dikkat|uygun_degil|bilinmiyor, nedenler: [...] }.
   // saatler ardisik saatlik liste olmali (saatlikListesi): yagmur icin sonraki saatlere bakilir.
   function ilaclamaUygunlugu(saatler, yontem) {
@@ -188,6 +203,7 @@ var HavaIlaclama = (function () {
         sicaklikOlcutu(h.sicaklik, s.sicaklik), nemOlcutu(h.nem, s.nem),
         deltaTOlcutu(h.sicaklik, h.nem, s.deltaT)
       ].concat(zamanOlcutleri(h), [terselmeOlcutu(h), yagmurOlcutu(saatler, i)]).filter(Boolean);
+      bulgular = terselmeVeDurgunuBirlestir(bulgular);
       var enKotu = bulgular.reduce(function (m, b) { return Math.max(m, DURUM_SIRASI[b.durum]); }, 0);
       var nedenler = bulgular
         .map(function (b, k) { return { b: b, k: k }; })

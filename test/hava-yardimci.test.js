@@ -672,3 +672,23 @@ test('uygunluk: yagis olasiligi - sonraki 3 saatte %50 ve ustu dikkat; mm kurali
   assert.strictEqual(ikisi.durum, 'uygun_degil');
   assert.deepStrictEqual(ikisi.nedenler, ['şu saatte yağış var']);
 });
+
+test('uygunluk: terselme ve cok zayif ruzgar tek cumlede birlesir (ayni tehlike, iki neden gibi gorunmesin)', () => {
+  const guclu = saatDegerle({ sicaklik: 18, sicaklik80: 19.5, ruzgarHizi: 2.2, ruzgarHamlesi: 3 }, 'pulverizator');
+  assert.strictEqual(guclu.durum, 'uygun_degil');
+  assert.deepStrictEqual(guclu.nedenler, ['üst hava alttan sıcak ve rüzgar 2,2 km/s çok zayıf: ilaç havada asılı kalıp uzağa taşınır']);
+  const hafif = saatDegerle({ sicaklik: 18, sicaklik80: 18.5, ruzgarHizi: 1, ruzgarHamlesi: 2 }, 'drone');
+  assert.strictEqual(hafif.durum, 'dikkat');
+  assert.deepStrictEqual(hafif.nedenler, ['üst hava alttan sıcak ve rüzgar 1 km/s çok zayıf: ilaç havada asılı kalıp uzağa taşınabilir']);
+});
+
+test('uygunluk: terselme ve zayif ruzgar birlikte degilse ayri yazilir; birlesik cumle diger nedenleri silmez', () => {
+  const yalnizTerselme = saatDegerle({ sicaklik: 18, sicaklik80: 19.5 }, 'pulverizator');
+  assert.deepStrictEqual(yalnizTerselme.nedenler, ['üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınır']);
+  const yalnizRuzgar = saatDegerle({ ruzgarHizi: 1, ruzgarHamlesi: 2 }, 'drone');
+  assert.deepStrictEqual(yalnizRuzgar.nedenler, ['rüzgar 1 km/s çok zayıf: ilaç havada asılı kalıp sürüklenebilir']);
+  const digeriyle = saatDegerle({ sicaklik: 18, sicaklik80: 19.5, ruzgarHizi: 1, ruzgarHamlesi: 2, nem: 86, donNoktasi: 15 }, 'pulverizator');
+  assert.strictEqual(digeriyle.nedenler.filter((n) => n.includes('asılı kalıp')).length, 1); // tek birlesik cumle, tekrar yok
+  assert.ok(digeriyle.nedenler.includes('üst hava alttan sıcak ve rüzgar 1 km/s çok zayıf: ilaç havada asılı kalıp uzağa taşınır'));
+  assert.ok(digeriyle.nedenler.some((n) => n.startsWith('nem %86')));
+});
