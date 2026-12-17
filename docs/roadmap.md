@@ -29,6 +29,7 @@
 
 ## Built after the original phases
 - Weather badge + forecast page (PR #1, 2026-12-09), see `docs/features/10-weather.md`. Not yet tested by Iso or drivers on real phones.
+- Humidity and spraying-suitability strip (pülverizatör / drone) on the forecast page (2026-12-17), see `docs/features/10-weather.md` 10.5. Limits are a starting model; Iso to review them. Next: job-start weather + humidity in the end-of-day mail, then per-product limits.
 - Driver profile menu and settings: own photo, phone and code (2026-12-09), see `docs/features/05-driver-app.md` 5.7. Not yet tried by a driver on a phone.
 - Manager drivers screen: photo, phone, renew code (2026-12-09), see `docs/features/06-manager-app.md`.
 - Weather saved with each completed job (2026-12-09), see `docs/features/04-work-orders.md` 4.9. Not yet deployed or tested with a real completion.

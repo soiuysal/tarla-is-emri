@@ -17,7 +17,7 @@ for (const dosya of [...STILLER, 'css/hava.css']) {
   });
 }
 // Hava grafigi serileri (veri gorsellestirme) kendi paletini korur.
-const HAVA_GRAFIK = ['#191919', '#666666', '#e7e7e7', '#c2c2c2', '#f47230', '#257de0', '#ec4647', '#00b894'];
+const HAVA_GRAFIK = ['#191919', '#666666', '#e7e7e7', '#c2c2c2', '#f47230', '#257de0', '#ec4647', '#00b894', '#7e57c2'];
 
 test('kullanilan her tema degiskeni tanimli', () => {
   const tanimli = new Set((oku('css/tema.css') + STILLER.map(oku).join('') + oku('css/hava.css')).match(/--[a-z-]+(?=\s*:)/g));

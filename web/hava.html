@@ -22,13 +22,24 @@
     <div id="hava-gunluk-kartlar"></div>
   </section>
   <section id="hava-saatlik-bolumu">
-    <h2>Saatlik rüzgar ve sıcaklık</h2>
+    <h2>Saatlik hava ve ilaçlama</h2>
     <div id="hava-bos-mesaj" class="gizli">Hava verisi alınamadı.</div>
     <div id="hava-grafikler-kutu" class="gizli">
-      <canvas id="hava-sicaklik-grafik"></canvas>
-      <canvas id="hava-ruzgar-grafik"></canvas>
-      <p id="hava-yagis-toplam" class="gizli"></p>
-      <canvas id="hava-yagis-grafik"></canvas>
+      <div class="hava-kart">
+        <div id="hava-yontem" role="group" aria-label="İlaçlama yöntemi">
+          <button type="button" class="hava-yontem-dugme hava-yontem-secili" data-yontem="pulverizator" aria-pressed="true">Pülverizatör</button>
+          <button type="button" class="hava-yontem-dugme" data-yontem="drone" aria-pressed="false">Drone</button>
+        </div>
+        <p id="hava-en-uygun"></p>
+        <div id="hava-serit" role="group" aria-label="Saatlik ilaçlama uygunluğu"></div>
+        <p id="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+        <p id="hava-ilac-not">✓ uygun · ! dikkat · ✕ uygun değil. Bu sınırlar başlangıç önerisidir; ilacın etiketi her zaman önce gelir.</p>
+        <canvas id="hava-sicaklik-grafik"></canvas>
+        <canvas id="hava-nem-grafik"></canvas>
+        <canvas id="hava-ruzgar-grafik"></canvas>
+        <p id="hava-yagis-toplam" class="gizli"></p>
+        <canvas id="hava-yagis-grafik"></canvas>
+      </div>
     </div>
   </section>
   <p id="hava-guncelleme-notu" class="gizli"></p>

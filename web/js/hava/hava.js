@@ -7,6 +7,7 @@ var HavaSayfa = (function () {
     ruzgar: '#257de0',
     ruzgarHamle: '#ec4647',
     yagis: '#00b894',
+    nem: '#7e57c2',
     izgara: '#e7e7e7',
     taban: '#c2c2c2',
     inkIkincil: '#666666'
@@ -25,9 +26,19 @@ var HavaSayfa = (function () {
   var SICAKLIK_EKSENI = { enAz: -10, enCok: 40 };
   var RUZGAR_EN_AZ_TAVAN_KMS = 50;
 
+  // Nem yuzdedir: eksen hep 0-100, gunler ve saatler gozle karsilastirilsin.
+  var NEM_EKSENI = { enAz: 0, enCok: 100 };
+
+  // Uygunluk seridi (HTML) grafiklerle ayni saat eksenine otursun diye butun
+  // grafiklerin y ekseni ayni genislikte (hava.css #hava-serit margin-left ile ayni sayi).
+  var Y_EKSEN_GENISLIK = 56;
+  var SERIT_SIMGESI = { uygun: '✓', dikkat: '!', uygun_degil: '✕', bilinmiyor: '–' };
+
   var grafikler = {};
   var sonVeri = null;
   var seciliTarih = null;
+  var seciliYontem = 'pulverizator';
+  var seritSonuclari = [];
 
   function saatEtiketi(saat) { return saat.slice(11, 16); }
 
@@ -35,6 +46,12 @@ var HavaSayfa = (function () {
     Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
       b.classList.toggle('hava-gun-karti-secili', b.getAttribute('data-tarih') === seciliTarih);
     });
+  }
+
+  // Gunluk nem ortalamasi; eski onbellekte nem yoksa satir hic cikmaz.
+  function nemSatiri(tarih) {
+    var nem = HavaYardimci.gunlukNemOrtalamasi(sonVeri.veri, tarih);
+    return nem === null ? '' : '<div>nem %' + nem + '</div>';
   }
 
   function gunlukKartlariCiz(gunler) {
@@ -45,7 +62,7 @@ var HavaSayfa = (function () {
       return '<button type="button" class="hava-gun-karti' + seciliSinif + '" data-tarih="' + g.tarih + '">' +
         '<div>' + etiket + '</div><div class="hava-gun-ay">' + HavaYardimci.gunAy(g.tarih) + '</div>' +
         '<div>' + g.ikon + '</div><div>' + g.maksSicaklik + '° / ' + g.minSicaklik + '°</div>' +
-        '<div>' + HavaYardimci.mmStr(g.yagisMm) + ' mm</div></button>';
+        '<div>' + HavaYardimci.mmStr(g.yagisMm) + ' mm</div>' + nemSatiri(g.tarih) + '</button>';
     }).join('');
     Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
       b.addEventListener('click', function () {
@@ -59,8 +76,9 @@ var HavaSayfa = (function () {
   // Ortak eksen stili: hairline, recessive gridline/axis (dataviz: marks-and-anatomy).
   function eksenler(birimSonek, olcek) {
     return {
-      x: { grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil, maxTicksLimit: 8 } },
+      x: { offset: true, grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil, maxTicksLimit: 8 } },
       y: {
+        afterFit: function (eksen) { eksen.width = Y_EKSEN_GENISLIK; },
         grid: { color: RENK.izgara, lineWidth: 1 }, border: { color: RENK.taban }, ticks: { color: RENK.inkIkincil },
         beginAtZero: true,
         suggestedMin: olcek && olcek.enAz,
@@ -131,6 +149,10 @@ var HavaSayfa = (function () {
       data: { labels: etiketler, datasets: datasetler },
       options: {
         responsive: true,
+        aspectRatio: 2.4,
+        // Cizgi iceren grafikler noktalarin yaricapi (4) + beyaz kenari (2) kadar sagdan
+        // bosluk birakir; yalniz-bar grafikte ayni bosluk elle verilir ki saat eksenleri hizali kalsin.
+        layout: { padding: { right: datasetler.every(function (ds) { return tip === 'bar' && !ds.type; }) ? 6 : 0 } },
         plugins: {
           legend: { display: !!legendGoster, labels: { color: RENK.inkIkincil, boxWidth: 12, usePointStyle: true } },
           tooltip: {
@@ -149,6 +171,9 @@ var HavaSayfa = (function () {
     ciz('hava-sicaklik-grafik', 'line', etiketler,
       [sicaklikDataset(saatler.map(function (s) { return s.sicaklik; }))], '°C', false, SICAKLIK_EKSENI);
 
+    ciz('hava-nem-grafik', 'line', etiketler,
+      [tekSeriDataset('Nem', saatler.map(function (s) { return s.nem; }), RENK.nem, 'line', '%')], '%', false, NEM_EKSENI);
+
     // Ruzgar hizi (bar) + ani ruzgarlar (ustte farkli renkte cizgi). Iki seri
     // oldugu icin legend acik (dataviz: >=2 seri -> legend hep gorunur).
     ciz('hava-ruzgar-grafik', 'bar', etiketler, [
@@ -166,6 +191,39 @@ var HavaSayfa = (function () {
 
     ciz('hava-yagis-grafik', 'bar', etiketler,
       [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm', false, { enCok: YAGIS_EN_AZ_TAVAN_MM });
+  }
+
+  // Secilen yonteme gore 24 saatlik uygunluk seridi + "En uygun" satiri.
+  function ilaclamaCiz(sonuclar) {
+    seritSonuclari = sonuclar;
+    var enUygun = HavaYardimci.enUygunAralik(sonuclar, HavaYardimci.suankiSaatIstanbul(new Date()));
+    document.getElementById('hava-en-uygun').textContent = HavaYardimci.enUygunMetni(enUygun);
+    document.getElementById('hava-ilac-neden').textContent = 'Nedenini görmek için bir saate dokunun.';
+    document.getElementById('hava-serit').innerHTML = sonuclar.map(function (r, i) {
+      return '<button type="button" class="hava-serit-hucre hava-serit-' + r.durum + '" data-i="' + i + '" aria-label="' +
+        HavaYardimci.nedenMetni(r) + '">' + SERIT_SIMGESI[r.durum] + '</button>';
+    }).join('');
+  }
+
+  function seritDokunuldu(e) {
+    var dugme = e.target.closest('.hava-serit-hucre');
+    if (!dugme) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.hava-serit-hucre'), function (h) {
+      h.classList.toggle('hava-serit-secili', h === dugme);
+    });
+    document.getElementById('hava-ilac-neden').textContent = HavaYardimci.nedenMetni(seritSonuclari[Number(dugme.getAttribute('data-i'))]);
+  }
+
+  function yontemSecildi(e) {
+    var dugme = e.target.closest('.hava-yontem-dugme');
+    if (!dugme) return;
+    seciliYontem = dugme.getAttribute('data-yontem');
+    Array.prototype.forEach.call(document.querySelectorAll('.hava-yontem-dugme'), function (d) {
+      var secili = d === dugme;
+      d.classList.toggle('hava-yontem-secili', secili);
+      d.setAttribute('aria-pressed', secili ? 'true' : 'false');
+    });
+    saatlikGrafikleriGuncelle();
   }
 
   function guncellemeNotuCiz(zaman) {
@@ -196,7 +254,10 @@ var HavaSayfa = (function () {
     toplam.classList.toggle('gizli', !toplam.textContent);
     var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
     var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
-    saatlikGrafikleriCiz(HavaYardimci.saatlikListesi(apiYaniti, indeks, 24));
+    // 24 saat gosterilir; yagmur icin 6 saat daha ileriye bakilir (gunun son saatleri icin).
+    var liste = HavaYardimci.saatlikListesi(apiYaniti, indeks, 30);
+    saatlikGrafikleriCiz(liste.slice(0, 24));
+    ilaclamaCiz(HavaYardimci.ilaclamaUygunlugu(liste, seciliYontem).slice(0, 24));
   }
 
   function guncelGorunumuCiz() {
@@ -221,6 +282,8 @@ var HavaSayfa = (function () {
       if (history.length > 1) history.back();
       else window.location.href = 'index.html';
     });
+    document.getElementById('hava-serit').addEventListener('click', seritDokunuldu);
+    document.getElementById('hava-yontem').addEventListener('click', yontemSecildi);
     document.getElementById('hava-windy-iframe').src = HavaYardimci.windyGommeUrl(HavaYardimci.KONUM.enlem, HavaYardimci.KONUM.boylam);
 
     var onbellek = Depo.oku('hava');
