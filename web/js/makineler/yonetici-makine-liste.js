@@ -70,6 +70,33 @@ var YoneticiMakineListe = {
       var f = B.ekle(govde, 'section', 'ayar-bolum');
       var v = m || { tur: 'Traktör', sayac: 'saat', durum: 'Çalışıyor' };
 
+      // Yeni makinede en ustte: foto secilir, makine kaydedilince yuklenir.
+      var secilenFoto = '';
+      if (!m) {
+        var fotoKap = B.ekle(f, 'div');
+        var onizleme = B.ekle(fotoKap, 'div');
+        var fotoGirdi = B.ekle(fotoKap, 'input', 'gizli');
+        fotoGirdi.type = 'file';
+        fotoGirdi.accept = 'image/*';
+        var fotoDugme = B.dugme(fotoKap, 'buton-ikincil', 'Fotoğraf ekle', function () { fotoGirdi.click(); });
+        var fotoMesaj = B.ekle(fotoKap, 'p', 'ayar-mesaj');
+        fotoGirdi.addEventListener('change', function () {
+          var dosya = fotoGirdi.files && fotoGirdi.files[0];
+          if (!dosya) return;
+          fotoGirdi.value = '';
+          fotoMesaj.textContent = 'Hazırlanıyor…';
+          B.fotoHazirla(dosya).then(function (veriAdresi) {
+            secilenFoto = veriAdresi;
+            onizleme.innerHTML = '';
+            B.gorselEkle(onizleme, 'makine-foto', veriAdresi);
+            fotoDugme.textContent = 'Fotoğrafı değiştir';
+            fotoMesaj.textContent = '';
+          }).catch(function (hata) {
+            fotoMesaj.textContent = MakineYardimci.hataMetni(hata.message);
+          });
+        });
+      }
+
       var ad = B.alan(f, 'Ad', 'text', v.ad);
       var tur = B.secim(f, 'Tür', ['Traktör', 'Römork', 'Ekipman'], v.tur);
       var ekipmanTuru = B.alan(f, 'Ekipman türü', 'text', v.ekipman_turu);
@@ -120,8 +147,13 @@ var YoneticiMakineListe = {
         else p.ilk_saat = ilkSaat.value;
         return p;
       }, m ? geri : function (yanit) {
-        if (yanit.makine_id) B.detayAc(yanit.makine_id);
-        else B.listeAc();
+        if (!yanit.makine_id) { B.listeAc(); return; }
+        if (!secilenFoto) { B.detayAc(yanit.makine_id); return; }
+        B.yaz('makine_foto', { makine_id: yanit.makine_id, foto: secilenFoto, istemci_islem_id: Kuyruk.uuid() }).then(function (y) {
+          if (!y.ok) throw new Error('foto');
+        }).catch(function () {
+          Arayuz.toastGoster('Makine kaydedildi ama fotoğraf yüklenemedi. Karttan tekrar dene.', 'hata');
+        }).then(function () { B.detayAc(yanit.makine_id); });
       });
     }
 

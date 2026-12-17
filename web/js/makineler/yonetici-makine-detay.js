@@ -271,6 +271,8 @@ var YoneticiMakineDetay = {
       });
     }
 
-    return { detayAc: detayAc, gorselEkle: gorselEkle, satir: satir };
+    function fotoHazirla(dosya) { return gorselKucult(dosya, FOTO_KENAR, FOTO_MAX_UZUNLUK); }
+
+    return { detayAc: detayAc, fotoHazirla: fotoHazirla, gorselEkle: gorselEkle, satir: satir };
   }
 };

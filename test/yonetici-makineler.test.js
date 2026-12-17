@@ -483,3 +483,47 @@ test('kutusuz acilis eskisi gibi: liste sayfasinda Geri ve baslik var', async ()
   assert.ok(t.dugme('← Geri'));
   assert.ok(t.metinler().includes('Makineler'));
 });
+
+test('yeni makine formunda en ustte Fotoğraf ekle var, düzenleme formunda yok', async () => {
+  const t = kur();
+  await t.ac();
+  await t.tikla('Makine ekle');
+  const sira = hepsi(t.ekran);
+  const foto = sira.findIndex((o) => o.etiket === 'button' && hepsi(o).some((x) => x.textContent === 'Fotoğraf ekle'));
+  const ad = sira.findIndex((o) => o.etiket === 'label' && o.textContent === 'Ad');
+  assert.ok(foto > -1 && foto < ad);
+  const d = kur();
+  await d.ac();
+  await d.tikla('Mavi');
+  await d.tikla('Düzenle');
+  assert.strictEqual(d.dugme('Fotoğraf ekle'), undefined);
+});
+
+test('yeni makineye secilen fotograf kayittan sonra yuklenir', async () => {
+  const t = kur({ post: (e) => Promise.resolve(e === 'makine_kaydet' ? { ok: true, makine_id: 'M002' } : { ok: true }) });
+  await t.ac();
+  await t.tikla('Makine ekle');
+  await dosyaSec(t, 'image/*', { type: 'image/png', size: 9e6 });
+  assert.strictEqual(t.gonderilen.length, 0); // secmek tek basina gondermez
+  assert.ok(t.dugme('Fotoğrafı değiştir'));
+  assert.ok(hepsi(t.ekran).find((o) => o.etiket === 'img'));
+  t.alan('Ad').value = 'Yeni';
+  await t.tikla('Kaydet');
+  await bekle(); await bekle();
+  assert.deepStrictEqual(t.gonderilen.map((g) => g.eylem), ['makine_kaydet', 'makine_foto']);
+  const f = t.gonderilen[1];
+  assert.deepStrictEqual([f.makine_id, f.foto], ['M002', 'data:image/jpeg;base64,320x240']);
+  assert.ok(f.istemci_islem_id);
+});
+
+test('fotograf yuklenemese de makine karti acilir', async () => {
+  const t = kur({ post: (e) => Promise.resolve(e === 'makine_kaydet' ? { ok: true, makine_id: 'M002' } : { ok: false, hata: 'x' }) });
+  await t.ac();
+  await t.tikla('Makine ekle');
+  await dosyaSec(t, 'image/*', { type: 'image/png', size: 9e6 });
+  t.alan('Ad').value = 'Yeni';
+  await t.tikla('Kaydet');
+  await bekle(); await bekle();
+  assert.ok(t.dugme('Fotoğraf ekle')); // kartin kendi dugmesi
+  assert.ok(t.dugme('Saat gir'));
+});
