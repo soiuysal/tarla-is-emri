@@ -12,7 +12,7 @@ test('openMeteoUrl: dogru host, koordinat ve parametreler', () => {
   assert.strictEqual(u.searchParams.get('timezone'), 'Europe/Istanbul');
   assert.strictEqual(u.searchParams.get('forecast_days'), '7');
   assert.strictEqual(u.searchParams.get('current_weather'), 'true');
-  assert.strictEqual(u.searchParams.get('hourly'), 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m,dew_point_2m');
+  assert.strictEqual(u.searchParams.get('hourly'), 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m,dew_point_2m,temperature_80m,precipitation_probability');
   assert.strictEqual(u.searchParams.get('daily'), 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode,sunrise,sunset');
 });
 
@@ -90,7 +90,7 @@ test('saatlikListesi: baslangictan istenen sayida saat doner', () => {
     windgusts_10m: [8, 9, 10], precipitation: [0, 0.2, 1]
   }}, 1, 2);
   assert.strictEqual(liste.length, 2);
-  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', ruzgarYonuDerece: 90, yagisMm: 0.2, nem: null, donNoktasi: null, gunDogumu: null, gunBatimi: null });
+  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', ruzgarYonuDerece: 90, yagisMm: 0.2, nem: null, donNoktasi: null, sicaklik80: null, yagisOlasiligi: null, gunDogumu: null, gunBatimi: null });
 });
 
 test('saatlikListesi: dizi sonuna yakinken tanimsiz eleman uretmez', () => {
@@ -222,15 +222,15 @@ test('uygunluk: hepsi sinir icindeyse uygun ve neden yok', () => {
   assert.strictEqual(saatDegerle({}, 'drone').durum, 'uygun');
 });
 
-test('uygunluk: ruzgar pulverizator (5-15 uygun, 15-20 ve 5 alti dikkat, 20 ustu degil)', () => {
+test('uygunluk: ruzgar pulverizator (3-15 uygun, 15-20 ve 3 alti dikkat, 20 ustu degil)', () => {
   assert.strictEqual(saatDegerle({ ruzgarHizi: 15 }, 'pulverizator').durum, 'uygun');
-  assert.strictEqual(saatDegerle({ ruzgarHizi: 5 }, 'pulverizator').durum, 'uygun');
+  assert.strictEqual(saatDegerle({ ruzgarHizi: 3 }, 'pulverizator').durum, 'uygun');
   assert.strictEqual(saatDegerle({ ruzgarHizi: 16, ruzgarHamlesi: 17 }, 'pulverizator').durum, 'dikkat');
   assert.strictEqual(saatDegerle({ ruzgarHizi: 20, ruzgarHamlesi: 17 }, 'pulverizator').durum, 'dikkat');
   const degil = saatDegerle({ ruzgarHizi: 21, ruzgarHamlesi: 17 }, 'pulverizator');
   assert.strictEqual(degil.durum, 'uygun_degil');
   assert.deepStrictEqual(degil.nedenler, ['rüzgar 21 km/s çok güçlü']);
-  assert.strictEqual(saatDegerle({ ruzgarHizi: 4.9 }, 'pulverizator').durum, 'dikkat');
+  assert.strictEqual(saatDegerle({ ruzgarHizi: 2.9, ruzgarHamlesi: 5 }, 'pulverizator').durum, 'dikkat');
 });
 
 test('uygunluk: ruzgar drone (2-10 uygun, 10-18 ve 2 alti dikkat, 18 ustu degil)', () => {
@@ -618,4 +618,57 @@ test('uygunGunler: en az bir uygun gunduz saati olan gunler (gecmis saatler sayi
   ]);
   assert.deepStrictEqual(HavaIlaclama.uygunGunler(r), ['2026-12-17', '2026-12-20']);
   assert.deepStrictEqual(HavaIlaclama.uygunGunler(r, '2026-12-17T10:00'), ['2026-12-20']);
+});
+
+test('SINIRLAR: pulverizator Delta T ust siniri 10 (PulveCast ve Avustralya Meteoroloji Burosu ile ayni)', () => {
+  assert.strictEqual(HavaIlaclama.SINIRLAR.pulverizator.deltaT.degilEnCok, 10);
+  assert.strictEqual(HavaIlaclama.SINIRLAR.drone.deltaT.degilEnCok, 10);
+});
+
+test('saatlikListesi: 80 m sicakligi ve yagis olasiligini tasir; eski onbellekte yoksa null', () => {
+  const temel = { time: ['2026-12-17T00:00'], temperature_2m: [10], windspeed_10m: [5], windgusts_10m: [8], winddirection_10m: [90], precipitation: [0] };
+  const yeni = HavaYardimci.saatlikListesi({ hourly: Object.assign({ temperature_80m: [12], precipitation_probability: [60] }, temel) }, 0, 1);
+  assert.strictEqual(yeni[0].sicaklik80, 12);
+  assert.strictEqual(yeni[0].yagisOlasiligi, 60);
+  const eski = HavaYardimci.saatlikListesi({ hourly: temel }, 0, 1);
+  assert.strictEqual(eski[0].sicaklik80, null);
+  assert.strictEqual(eski[0].yagisOlasiligi, null);
+});
+
+test('uygunluk: gercek terselme - 80 m hava 2 m havadan sicaksa (1 derece ve ustu degil, 0-1 arasi dikkat)', () => {
+  // taban saat 10:00: gunduz, gece kurali yok; yalniz olculen terselme sonucu belirler
+  const normal = saatDegerle({ sicaklik: 18, sicaklik80: 17.3 }, 'pulverizator');
+  assert.strictEqual(normal.durum, 'uygun');
+  const hafif = saatDegerle({ sicaklik: 18, sicaklik80: 18.6 }, 'drone');
+  assert.strictEqual(hafif.durum, 'dikkat');
+  assert.deepStrictEqual(hafif.nedenler, ['üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınabilir']);
+  const guclu = saatDegerle({ sicaklik: 18, sicaklik80: 19 }, 'pulverizator');
+  assert.strictEqual(guclu.durum, 'uygun_degil');
+  assert.deepStrictEqual(guclu.nedenler, ['üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınır']);
+  // 80 m verisi yoksa kural atlanir
+  assert.strictEqual(saatDegerle({ sicaklik: 18, sicaklik80: null }, 'drone').durum, 'uygun');
+});
+
+test('uygunluk: terselme kurali metinlerde teknik soz kullanmaz', () => {
+  const s = saatDegerle({ sicaklik: 18, sicaklik80: 20 }, 'drone');
+  assert.ok(!/delta|inversiyon|terslen|terselme/i.test(s.nedenler.join(' ')));
+});
+
+test('uygunluk: yagis olasiligi - sonraki 3 saatte %50 ve ustu dikkat; mm kurali varsa o kazanir', () => {
+  const yok = { yagisOlasiligi: 10 };
+  const yuksek = { yagisOlasiligi: 50 };
+  const simdi = saatDegerle({ yagisOlasiligi: 60 }, 'pulverizator');
+  assert.strictEqual(simdi.durum, 'dikkat');
+  assert.deepStrictEqual(simdi.nedenler, ['şu saatte yağış ihtimali %60']);
+  const iki = saatDegerle({}, 'drone', [], [yok, yuksek]);
+  assert.strictEqual(iki.durum, 'dikkat');
+  assert.deepStrictEqual(iki.nedenler, ['2 saat sonra yağış ihtimali %50: ilaç yıkanabilir']);
+  assert.strictEqual(saatDegerle({}, 'drone', [], [yok, yok, yok, yuksek]).durum, 'uygun'); // 4. saat bakilmaz
+  assert.strictEqual(saatDegerle({ yagisOlasiligi: 49 }, 'drone').durum, 'uygun');
+  // olasilik verisi yoksa (eski onbellek) kural atlanir
+  assert.strictEqual(saatDegerle({ yagisOlasiligi: null }, 'drone').durum, 'uygun');
+  // olculen yagis (mm) olasiliktan agir: uygun degil kalir
+  const ikisi = saatDegerle({ yagisMm: 0.5, yagisOlasiligi: 80 }, 'pulverizator');
+  assert.strictEqual(ikisi.durum, 'uygun_degil');
+  assert.deepStrictEqual(ikisi.nedenler, ['şu saatte yağış var']);
 });

@@ -45,7 +45,7 @@ var HavaYardimci = (function () {
     u.searchParams.set('timezone', 'Europe/Istanbul');
     u.searchParams.set('forecast_days', '7');
     u.searchParams.set('current_weather', 'true');
-    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m,dew_point_2m');
+    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m,dew_point_2m,temperature_80m,precipitation_probability');
     u.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode,sunrise,sunset');
     return u.toString();
   }
@@ -251,6 +251,8 @@ var HavaYardimci = (function () {
         yagisMm: h.precipitation[i],
         nem: h.relative_humidity_2m ? h.relative_humidity_2m[i] : null, // eski onbellekte yok
         donNoktasi: h.dew_point_2m ? h.dew_point_2m[i] : null,
+        sicaklik80: h.temperature_80m ? h.temperature_80m[i] : null, // terselme tespiti; eski onbellekte yok
+        yagisOlasiligi: h.precipitation_probability ? h.precipitation_probability[i] : null, // %
         gunDogumu: gunIndeksi > -1 && d.sunrise ? d.sunrise[gunIndeksi] : null,
         gunBatimi: gunIndeksi > -1 && d.sunset ? d.sunset[gunIndeksi] : null
       };

@@ -12,11 +12,11 @@ var HavaIlaclama = (function () {
   var ILACLAMA_SINIRLARI = {
     pulverizator: {
       etiket: 'Pülverizatör',
-      ruzgar: { durgun: 5, uygunEnCok: 15, degilEnCok: 20 },
+      ruzgar: { durgun: 3, uygunEnCok: 15, degilEnCok: 20 },
       hamle: { uygunEnCok: 18, degilEnCok: 25 },
       sicaklik: { uygunEnAz: 10, uygunEnCok: 28, degilEnAz: 5, degilEnCok: 30 },
       nem: { uygunEnAz: 50, degilEnAz: 40, uygunEnCok: 80, degilEnCok: 85 },
-      deltaT: { uygunEnAz: 2, uygunEnCok: 8, degilEnCok: 12 }
+      deltaT: { uygunEnAz: 2, uygunEnCok: 8, degilEnCok: 10 }
     },
     drone: {
       etiket: 'Drone',
@@ -30,6 +30,8 @@ var HavaIlaclama = (function () {
   var YAGMUR_ESIGI_MM = 0.2;
   var YAGMUR_DEGIL_SAAT = 4; // bu saat ve sonraki 3 saat
   var YAGMUR_DIKKAT_SAAT = 6; // ilk yagmur 4. ve 5. saatteyse dikkat
+  var YAGMUR_OLASILIK_ESIGI = 50; // % ; bu saat ve sonraki 3 saatte bu ya da ustu = dikkat
+  var TERSELME_DEGIL_FARK = 1; // 80 m sicakligi - 2 m sicakligi (derece): bu ve ustu uygun degil, 0'in ustu dikkat
   var CIG_DEGIL_FARK = 2; // sicaklik - cig noktasi (derece) bu degerin altinda/esitse yaprak islak sayilir
   var CIG_DIKKAT_FARK = 4;
   var GUNDOGUMU_SONRASI_GECE_DK = 60; // gun dogumundan sonraki ilk saat hala "dikkat"
@@ -133,8 +135,37 @@ var HavaIlaclama = (function () {
     return bulgular;
   }
 
+  // Olculen terselme: 80 m'deki hava 2 m'dekinden sicaksa ilac bulutu dagilmaz (Open-Meteo modeli).
+  // Veri yoksa kural atlanir. Kullaniciya teknik soz soylenmez.
+  function terselmeOlcutu(h) {
+    if (!sayi(h.sicaklik) || !sayi(h.sicaklik80)) return null;
+    var fark = h.sicaklik80 - h.sicaklik;
+    if (fark >= TERSELME_DEGIL_FARK) return { durum: 'uygun_degil', neden: 'üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınır' };
+    if (fark > 0) return { durum: 'dikkat', neden: 'üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınabilir' };
+    return null;
+  }
+
+  // Yagis olasiligi (%) bu saatte ya da sonraki 3 saatte esigi gecerse dikkat; olasilik verisi yoksa null.
+  function yagisOlasiligiOlcutu(saatler, i) {
+    for (var k = 0; k < YAGMUR_DEGIL_SAAT && i + k < saatler.length; k++) {
+      var p = saatler[i + k].yagisOlasiligi;
+      if (sayi(p) && p >= YAGMUR_OLASILIK_ESIGI) {
+        var yuzde = '%' + Math.round(p);
+        return { durum: 'dikkat', neden: k === 0 ? 'şu saatte yağış ihtimali ' + yuzde : k + ' saat sonra yağış ihtimali ' + yuzde + ': ilaç yıkanabilir' };
+      }
+    }
+    return null;
+  }
+
   // Bu saatten itibaren ilk yagmurlu saate kac saat var; (YAGMUR_DIKKAT_SAAT icinde yoksa) null.
+  // Olculen yagis (mm) uygun degil ise o kazanir; degilse ve olasilik yuksekse olasilik (daha erken) sonuc olur.
   function yagmurOlcutu(saatler, i) {
+    var mm = yagmurMmOlcutu(saatler, i);
+    if (mm && mm.durum === 'uygun_degil') return mm;
+    return yagisOlasiligiOlcutu(saatler, i) || mm;
+  }
+
+  function yagmurMmOlcutu(saatler, i) {
     for (var k = 0; k < YAGMUR_DIKKAT_SAAT && i + k < saatler.length; k++) {
       var mm = saatler[i + k].yagisMm;
       if (sayi(mm) && mm >= YAGMUR_ESIGI_MM) {
@@ -156,7 +187,7 @@ var HavaIlaclama = (function () {
         ruzgarOlcutu(h.ruzgarHizi, s.ruzgar), hamleOlcutu(h.ruzgarHamlesi, s.hamle),
         sicaklikOlcutu(h.sicaklik, s.sicaklik), nemOlcutu(h.nem, s.nem),
         deltaTOlcutu(h.sicaklik, h.nem, s.deltaT)
-      ].concat(zamanOlcutleri(h), [yagmurOlcutu(saatler, i)]).filter(Boolean);
+      ].concat(zamanOlcutleri(h), [terselmeOlcutu(h), yagmurOlcutu(saatler, i)]).filter(Boolean);
       var enKotu = bulgular.reduce(function (m, b) { return Math.max(m, DURUM_SIRASI[b.durum]); }, 0);
       var nedenler = bulgular
         .map(function (b, k) { return { b: b, k: k }; })

@@ -11,7 +11,7 @@
 ## 10.1 Data source & privacy
 - One regional point for all fields: `HavaYardimci.KONUM` (Evreşe, 40.66528 / 26.88028). Both badge and page use it; no per-field weather.
 - The Open-Meteo request carries only these fixed coordinates (also the server-side completion record, 4.9); nothing about fields, jobs, users or tokens leaves the app. Keep it that way.
-- `openMeteoUrl` asks for 7 days, `timezone=Europe/Istanbul`, current weather, hourly (temperature, precipitation, wind speed/direction/gusts, weathercode, relative humidity, dew point) and daily (max/min, precipitation sum, weathercode, sunrise, sunset).
+- `openMeteoUrl` asks for 7 days, `timezone=Europe/Istanbul`, current weather, hourly (temperature, precipitation, wind speed/direction/gusts, weathercode, relative humidity, dew point, temperature at 80 m, precipitation probability) and daily (max/min, precipitation sum, weathercode, sunrise, sunset).
 - `HavaGetir.getir` rejects on HTTP errors and on responses without a valid `current_weather` (`guncelOzet` returns null).
 
 ## 10.2 Top-bar badge (`hava-widget.js`)
@@ -42,18 +42,21 @@
 
   | Criterion | Pülverizatör uygun / değil | Drone uygun / değil |
   |---|---|---|
-  | Wind km/h | 5-15 / above 20 (15-20 and below 5: dikkat) | 2-10 / above 18 (10-18 and below 2: dikkat) |
+  | Wind km/h | 3-15 / above 20 (15-20 and below 3: dikkat) | 2-10 / above 18 (10-18 and below 2: dikkat) |
   | Gust km/h | up to 18 / above 25 | up to 18 / above 22 |
   | Temperature °C | 10-28 / below 5 or above 30 | 15-25 / below 10 or above 29 |
   | Humidity % | 50-80 / below 40 or above 85 (80-85: dikkat) | 55-85 / below 30 or above 85 |
-  | Delta T °C | 2-8 / above 12 | 2-8 / above 10 |
+  | Delta T °C | 2-8 / above 10 | 2-8 / above 10 |
 
   Reasons are written for farmers, no technical words (never "Delta T", "inversiyon"): e.g. "hava çok doygun: damlalar havada kalır", "çiğ düşmüş olabilir: yaprak ıslak", "nem %87 çok yüksek: ilaç kurumaz, yağış olabilir". `nedenMetni` shows only the two most serious reasons (`EN_FAZLA_NEDEN`); a test forbids technical words in the reasons.
   Delta T = temperature minus wet-bulb temperature (Stull formula from temperature and humidity, `HavaIlaclama.deltaT`); below 2 is "dikkat" (droplets do not evaporate, drift).
 - Dew and night (added 2026-12-17 after Iso's note that early mornings looked fine but dew is a risk): from sunset until sunrise + 1 h every hour is "dikkat" (temperature inversion; the first hour after sunrise also names dew). Dew window = until sunrise + 2 h and from sunset: temperature minus dew point of 2 °C or less is "uygun değil" (wet leaf), 4 °C or less is "dikkat". Without a dew point the gap is estimated as (100 - humidity) / 5. Without sunrise/sunset (old cached data) the night rule is skipped and dew is only checked before 09:00. Sunrise/sunset come from the daily Open-Meteo data (Turkey is on UTC+3, so Gelibolu sunrise is about 08:30 in December).
 - Differences from the shared guide, my calls (Iso set the drone wind stop to 18 km/h and "above 85 % humidity is uygun değil" on 2026-12-17: wet air may not let the product dry and rain or dew may be missing from the forecast); drone temperature "uygun" is the ideal 15-25, 10-15 and 25-29 are "dikkat"; rain window kept at 4 h (guide says 1-2 h, sometimes 4-6) and gust limits are mine (drone gust follows the wind limit: 18 / 22).
-- Wind below the lower limit (5 / 2 km/h) is "dikkat": drift on inversions. Rain of 0.2 mm/h or more in this hour or the next 3: "uygun değil"; first rain 4 or 5 hours ahead: "dikkat". The page looks 6 hours past the 24 shown, so late-evening hours still see tomorrow morning's rain (the last forecast day has less look-ahead).
+- Wind below the lower limit (3 / 2 km/h) is "dikkat": drift on inversions. Rain of 0.2 mm/h or more in this hour or the next 3: "uygun değil"; first rain 4 or 5 hours ahead: "dikkat". The page looks 6 hours past the 24 shown, so late-evening hours still see tomorrow morning's rain (the last forecast day has less look-ahead).
 - "En uygun" is the longest run of "uygun" hours between 05:00 and 21:00 (the night and dew rules already remove dark and wet hours); for today only hours from now on count.
+- Measured inversion (added 2026-12-17 after comparing with PulveCast's public guides): the hourly 80 m temperature minus the 2 m temperature; 1 °C or more warmer aloft is "uygun değil", above 0 is "dikkat" ("üst hava alttan sıcak: ilaç havada asılı kalıp uzağa taşınır"). The 1 °C step is my call, PulveCast gives no number. It adds to the sunrise/sunset rule, it does not replace it; without 80 m data (old cache) it is skipped.
+- Rain probability (same date): 50 % or more in this hour or the next 3 is "dikkat" ("2 saat sonra yağış ihtimali %50: ilaç yıkanabilir"); measured rain in mm that is "uygun değil" wins. Without probability data the rule is skipped.
+- Compared with PulveCast on 2026-12-17: Delta T above 10 and wind from 3 km/h aligned; temperature, gust and humidity limits stay stricter on purpose (PulveCast's are machine limits: 0-40 °C, gust = machine maximum, humidity ideal 55-90 %). Pülverizatör Delta T 10 has almost no effect in practice: the humidity and temperature limits trip first.
 - **These numbers are a starting model, not official limits** (the decree of 13.12.2025, RG 20251213-5, sets no weather limits). The product label always wins. The guide Iso shared has no named source; UF/IFAS AE619 (drone wind) and AG359 (rainfast) were checked earlier.
 - Drone spraying is regulated (decree Art. 12): Ministry-licensed drone, SHGM permission, drone-pilot licence holder and professional applicator together; Art. 13: beekeepers and muhtar are informed beforehand. The page does not check any of this.
 - Planned (agreed order): 2) weather at job start and humidity in the end-of-day mail (`GunSonuSablon.gs`); 3) limits per product / job on the job card; later, limits editable in the Sheet.
