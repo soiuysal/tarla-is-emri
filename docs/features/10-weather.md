@@ -11,7 +11,7 @@
 ## 10.1 Data source & privacy
 - One regional point for all fields: `HavaYardimci.KONUM` (Evreşe, 40.66528 / 26.88028). Both badge and page use it; no per-field weather.
 - The Open-Meteo request carries only these fixed coordinates (also the server-side completion record, 4.9); nothing about fields, jobs, users or tokens leaves the app. Keep it that way.
-- `openMeteoUrl` asks for 7 days, `timezone=Europe/Istanbul`, current weather, hourly (temperature, precipitation, wind speed/direction/gusts, weathercode, relative humidity) and daily (max/min, precipitation sum, weathercode).
+- `openMeteoUrl` asks for 7 days, `timezone=Europe/Istanbul`, current weather, hourly (temperature, precipitation, wind speed/direction/gusts, weathercode, relative humidity, dew point) and daily (max/min, precipitation sum, weathercode, sunrise, sunset).
 - `HavaGetir.getir` rejects on HTTP errors and on responses without a valid `current_weather` (`guncelOzet` returns null).
 
 ## 10.2 Top-bar badge (`hava-widget.js`)
@@ -38,10 +38,22 @@
 
 ## 10.5 Spraying suitability (`HavaIlaclama.uygunluk`, 2026-12-17)
 - A closed bar "İlaçlama uygunluğu" (`#hava-ilac-bar`, `aria-expanded`) shows a one-line summary (`ilaclamaOzeti`: "Pülverizatör 13:00–17:00 · Drone uygun saat yok"). Tapping it opens a panel with an hour ruler and two stacked strips, Pülverizatör and Drone, so they can be compared. Each strip has 24 buttons (✓ uygun, ! dikkat, ✕ uygun değil, – veri yok; never colour alone), its own "En uygun: 08:00–12:00" line, and a reason line filled when an hour is tapped (`nedenMetni`). The open/closed state survives day changes. Alignment with the charts: every chart has a fixed 56 px y-axis width and `x.offset: true`; the `.hava-serit` margins (56 px left, 6 px right for point overflow) must stay in step with `Y_EKSEN_GENISLIK` in `hava.js`.
-- Limits are constants in `ILACLAMA_SINIRLARI` (exported as `HavaIlaclama.SINIRLAR`); the worst criterion decides the hour, values between "uygun" and "uygun değil" are "dikkat". Pülverizatör: wind 3-12 ok / above 15 no; gust up to 18 / above 25; temperature 10-25 / below 5 or above 28; humidity 50+ / below 40. Drone: wind 3-10 / above 15; gust up to 15 / above 20; temperature 10-25 / below 8 or above 28; humidity 55+ / below 45.
-- Wind below 3 km/h is "dikkat" (drift on inversions). Rain of 0.2 mm/h or more in this hour or the next 3: "uygun değil"; first rain 4 or 5 hours ahead: "dikkat". The page looks 6 hours past the 24 shown, so late-evening hours still see tomorrow morning's rain (the last forecast day has less look-ahead).
-- "En uygun" is the longest run of "uygun" hours between 05:00 and 21:00; for today only hours from now on count.
-- **These numbers are a starting model, not official limits** (the decree of 13.12.2025, RG 20251213-5, sets no weather limits). The product label always wins. Pülverizatör numbers are general practice, not verified against a source; sources used: UF/IFAS AE619 (drone wind), AG359 (rainfast).
+- Source of the limits: the field guide Iso shared on 2026-12-17 plus general practice (the decree of 13.12.2025 sets no weather limits). Constants in `ILACLAMA_SINIRLARI` (exported as `HavaIlaclama.SINIRLAR`); the worst criterion decides the hour, values between "uygun" and "uygun değil" are "dikkat".
+
+  | Criterion | Pülverizatör uygun / değil | Drone uygun / değil |
+  |---|---|---|
+  | Wind km/h | 5-15 / above 20 (15-20 and below 5: dikkat) | 2-10 / above 15 (10-15 and below 2: dikkat) |
+  | Gust km/h | up to 18 / above 25 | up to 15 / above 20 |
+  | Temperature °C | 10-28 / below 5 or above 30 | 15-25 / below 10 or above 29 |
+  | Humidity % | 50 and up / below 40 | 55 and up / below 30 |
+  | Delta T °C | 2-8 / above 12 | 2-8 / above 10 |
+
+  Delta T = temperature minus wet-bulb temperature (Stull formula from temperature and humidity, `HavaIlaclama.deltaT`); below 2 is "dikkat" (droplets do not evaporate, drift).
+- Dew and night (added 2026-12-17 after Iso's note that early mornings looked fine but dew is a risk): from sunset until sunrise + 1 h every hour is "dikkat" (temperature inversion; the first hour after sunrise also names dew). Dew window = until sunrise + 2 h and from sunset: temperature minus dew point of 2 °C or less is "uygun değil" (wet leaf), 4 °C or less is "dikkat". Without a dew point the gap is estimated as (100 - humidity) / 5. Without sunrise/sunset (old cached data) the night rule is skipped and dew is only checked before 09:00. Sunrise/sunset come from the daily Open-Meteo data (Turkey is on UTC+3, so Gelibolu sunrise is about 08:30 in December).
+- Differences from the shared guide, my calls: drone wind stop at 15 km/h (guide says 15-18); drone temperature "uygun" is the ideal 15-25, 10-15 and 25-29 are "dikkat"; no separate upper humidity limit (Delta T below 2 already covers wet air); rain window kept at 4 h (guide says 1-2 h, sometimes 4-6) and gust limits are mine.
+- Wind below the lower limit (5 / 2 km/h) is "dikkat": drift on inversions. Rain of 0.2 mm/h or more in this hour or the next 3: "uygun değil"; first rain 4 or 5 hours ahead: "dikkat". The page looks 6 hours past the 24 shown, so late-evening hours still see tomorrow morning's rain (the last forecast day has less look-ahead).
+- "En uygun" is the longest run of "uygun" hours between 05:00 and 21:00 (the night and dew rules already remove dark and wet hours); for today only hours from now on count.
+- **These numbers are a starting model, not official limits** (the decree of 13.12.2025, RG 20251213-5, sets no weather limits). The product label always wins. The guide Iso shared has no named source; UF/IFAS AE619 (drone wind) and AG359 (rainfast) were checked earlier.
 - Drone spraying is regulated (decree Art. 12): Ministry-licensed drone, SHGM permission, drone-pilot licence holder and professional applicator together; Art. 13: beekeepers and muhtar are informed beforehand. The page does not check any of this.
 - Planned (agreed order): 2) weather at job start and humidity in the end-of-day mail (`GunSonuSablon.gs`); 3) limits per product / job on the job card; later, limits editable in the Sheet.
 

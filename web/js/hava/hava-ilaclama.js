@@ -5,28 +5,35 @@
 var HavaIlaclama = (function () {
   function ondalik(x) { return Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 1 }); }
 
-  // ---- Ilaclama uygunlugu (spec: docs/superpowers/specs/2026-12-17-ilaclama-uygunlugu-design.md) ----
-  // Bu rakamlar resmi sinir degil, baslangic modeli: ilacin etiketi her zaman onceliklidir.
-  // uygun: [enAz, enCok] araligi; bunun disinda ama degilEnAz/degilEnCok icinde = dikkat; ucu gecen = uygun degil.
+  // ---- Model (spec: docs/superpowers/specs/2026-12-17-ilaclama-uygunlugu-design.md) ----
+  // Bu rakamlar resmi sinir degil: Iso'nun 2026-12-17'de paylastigi uygulama rehberi + genel pratik.
+  // Ilacin etiketi her zaman onceliklidir.
+  // uygun: [enAz, enCok] araligi; bunun disinda ama degil sinirlari icinde = dikkat; siniri gecen = uygun degil.
   var ILACLAMA_SINIRLARI = {
     pulverizator: {
       etiket: 'Pülverizatör',
-      ruzgar: { durgun: 3, uygunEnCok: 12, degilEnCok: 15 },
+      ruzgar: { durgun: 5, uygunEnCok: 15, degilEnCok: 20 },
       hamle: { uygunEnCok: 18, degilEnCok: 25 },
-      sicaklik: { uygunEnAz: 10, uygunEnCok: 25, degilEnAz: 5, degilEnCok: 28 },
-      nem: { uygunEnAz: 50, degilEnAz: 40 }
+      sicaklik: { uygunEnAz: 10, uygunEnCok: 28, degilEnAz: 5, degilEnCok: 30 },
+      nem: { uygunEnAz: 50, degilEnAz: 40 },
+      deltaT: { uygunEnAz: 2, uygunEnCok: 8, degilEnCok: 12 }
     },
     drone: {
       etiket: 'Drone',
-      ruzgar: { durgun: 3, uygunEnCok: 10, degilEnCok: 15 },
+      ruzgar: { durgun: 2, uygunEnCok: 10, degilEnCok: 15 },
       hamle: { uygunEnCok: 15, degilEnCok: 20 },
-      sicaklik: { uygunEnAz: 10, uygunEnCok: 25, degilEnAz: 8, degilEnCok: 28 },
-      nem: { uygunEnAz: 55, degilEnAz: 45 }
+      sicaklik: { uygunEnAz: 15, uygunEnCok: 25, degilEnAz: 10, degilEnCok: 29 },
+      nem: { uygunEnAz: 55, degilEnAz: 30 },
+      deltaT: { uygunEnAz: 2, uygunEnCok: 8, degilEnCok: 10 }
     }
   };
   var YAGMUR_ESIGI_MM = 0.2;
   var YAGMUR_DEGIL_SAAT = 4; // bu saat ve sonraki 3 saat
   var YAGMUR_DIKKAT_SAAT = 6; // ilk yagmur 4. ve 5. saatteyse dikkat
+  var CIG_DEGIL_FARK = 2; // sicaklik - cig noktasi (derece) bu degerin altinda/esitse yaprak islak sayilir
+  var CIG_DIKKAT_FARK = 4;
+  var GUNDOGUMU_SONRASI_GECE_DK = 60; // gun dogumundan sonraki ilk saat hala "dikkat"
+  var GUNDOGUMU_SONRASI_CIG_DK = 120; // cig penceresi gun dogumundan 2 saat sonrasina kadar
   var GUNDUZ_BASLANGIC = 5;
   var GUNDUZ_BITIS = 21;
   var DURUM_SIRASI = { uygun: 0, dikkat: 1, uygun_degil: 2 };
@@ -34,13 +41,22 @@ var HavaIlaclama = (function () {
 
   function sayi(x) { return typeof x === 'number' && !isNaN(x); }
 
+  // Islak termometre (Stull, 2011; nem 5-99 %). Delta T = sicaklik - islak termometre.
+  function deltaT(sicaklik, nem) {
+    if (!sayi(sicaklik) || !sayi(nem)) return null;
+    var rh = Math.min(99, Math.max(5, nem));
+    var tw = sicaklik * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(sicaklik + rh) -
+      Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+    return sicaklik - tw;
+  }
+
   // Bir olcutun sonucu: { durum, neden } ya da null (uygun ya da veri yok).
   function ruzgarOlcutu(hiz, s) {
     if (!sayi(hiz)) return null;
     var r = Math.round(hiz);
     if (hiz > s.degilEnCok) return { durum: 'uygun_degil', neden: 'rüzgar ' + r + ' km/s çok güçlü' };
     if (hiz > s.uygunEnCok) return { durum: 'dikkat', neden: 'rüzgar ' + r + ' km/s biraz güçlü' };
-    if (hiz < s.durgun) return { durum: 'dikkat', neden: 'rüzgar ' + ondalik(hiz) + ' km/s: hava durgun, ilaç havada asılı kalıp sürüklenebilir' };
+    if (hiz < s.durgun) return { durum: 'dikkat', neden: 'rüzgar ' + ondalik(hiz) + ' km/s çok zayıf: ilaç havada asılı kalıp sürüklenebilir' };
     return null;
   }
 
@@ -70,6 +86,48 @@ var HavaIlaclama = (function () {
     return null;
   }
 
+  function deltaTOlcutu(sicaklik, nem, s) {
+    var dt = deltaT(sicaklik, nem);
+    if (dt === null) return null;
+    var onek = 'Delta T ' + ondalik(dt) + '°: ';
+    if (dt < s.uygunEnAz) return { durum: 'dikkat', neden: onek + 'damlalar buharlaşmaz, sürüklenme riski' };
+    if (dt > s.degilEnCok) return { durum: 'uygun_degil', neden: onek + 'damlalar çok çabuk buharlaşır' };
+    if (dt > s.uygunEnCok) return { durum: 'dikkat', neden: onek + 'damlalar çok çabuk buharlaşır' };
+    return null;
+  }
+
+  // 'YYYY-MM-DDTHH:MM' (Istanbul yerel) -> dakika; zaman dilimi onemsiz, yalniz farklar kullanilir.
+  function dakika(str) {
+    return typeof str === 'string' ? Date.parse(str.slice(0, 16) + ':00Z') / 60000 : NaN;
+  }
+
+  // Gece / gun dogumundan sonraki ilk saat (sicaklik terslenmesi) ve cig: [bulgular].
+  // Gun dogumu verisi yoksa gece kurali atlanir; cig yalniz sabah 9'dan once denetlenir.
+  function zamanOlcutleri(h) {
+    var bulgular = [];
+    var t = dakika(h.saat);
+    if (isNaN(t)) return bulgular;
+    var gd = dakika(h.gunDogumu);
+    var gb = dakika(h.gunBatimi);
+    var cigPenceresi;
+    if (!isNaN(gd) && !isNaN(gb)) {
+      if (t < gd) bulgular.push({ durum: 'dikkat', neden: 'gün doğmadan önce: sıcaklık terslenmesi (inversiyon) riski' });
+      else if (t < gd + GUNDOGUMU_SONRASI_GECE_DK) bulgular.push({ durum: 'dikkat', neden: 'gün doğumundan sonraki ilk saat: çiğ ve sıcaklık terslenmesi riski' });
+      else if (t >= gb) bulgular.push({ durum: 'dikkat', neden: 'gün battıktan sonra: sıcaklık terslenmesi (inversiyon) riski' });
+      cigPenceresi = t < gd + GUNDOGUMU_SONRASI_CIG_DK || t >= gb;
+    } else {
+      cigPenceresi = parseInt(h.saat.slice(11, 13), 10) < 9;
+    }
+    if (!cigPenceresi) return bulgular;
+    // Cig noktasi yoksa nemden kaba tahmin: fark ~ (100 - nem) / 5.
+    var fark = sayi(h.sicaklik) && sayi(h.donNoktasi) ? h.sicaklik - h.donNoktasi
+      : sayi(h.nem) ? (100 - h.nem) / 5 : null;
+    if (fark === null) return bulgular;
+    if (fark <= CIG_DEGIL_FARK) bulgular.push({ durum: 'uygun_degil', neden: 'çiğ riski: yaprak ıslak olabilir' });
+    else if (fark <= CIG_DIKKAT_FARK) bulgular.push({ durum: 'dikkat', neden: 'çiğ ihtimali: yaprak nemli kalabilir' });
+    return bulgular;
+  }
+
   // Bu saatten itibaren ilk yagmurlu saate kac saat var; (YAGMUR_DIKKAT_SAAT icinde yoksa) null.
   function yagmurOlcutu(saatler, i) {
     for (var k = 0; k < YAGMUR_DIKKAT_SAAT && i + k < saatler.length; k++) {
@@ -91,8 +149,9 @@ var HavaIlaclama = (function () {
       if (!sayi(h.sicaklik) && !sayi(h.ruzgarHizi)) return { saat: h.saat, durum: 'bilinmiyor', nedenler: [] };
       var bulgular = [
         ruzgarOlcutu(h.ruzgarHizi, s.ruzgar), hamleOlcutu(h.ruzgarHamlesi, s.hamle),
-        sicaklikOlcutu(h.sicaklik, s.sicaklik), nemOlcutu(h.nem, s.nem), yagmurOlcutu(saatler, i)
-      ].filter(Boolean);
+        sicaklikOlcutu(h.sicaklik, s.sicaklik), nemOlcutu(h.nem, s.nem),
+        deltaTOlcutu(h.sicaklik, h.nem, s.deltaT)
+      ].concat(zamanOlcutleri(h), [yagmurOlcutu(saatler, i)]).filter(Boolean);
       var enKotu = bulgular.reduce(function (m, b) { return Math.max(m, DURUM_SIRASI[b.durum]); }, 0);
       var nedenler = bulgular
         .map(function (b, k) { return { b: b, k: k }; })
@@ -140,6 +199,7 @@ var HavaIlaclama = (function () {
 
   return {
     SINIRLAR: ILACLAMA_SINIRLARI,
+    deltaT: deltaT,
     uygunluk: ilaclamaUygunlugu,
     enUygunAralik: enUygunAralik,
     enUygunMetni: enUygunMetni,

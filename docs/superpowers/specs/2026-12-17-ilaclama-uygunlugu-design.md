@@ -38,3 +38,6 @@ A (picked): client-side pure function, limits as constants, everything on the fo
 
 ## Builder notes
 Tests first in `test/hava-yardimci.test.js`. Old cached API responses (before this change) have no humidity: every consumer must tolerate `null`.
+
+## Update 2026-12-17 (later): limits, Delta T, dew
+Iso shared a field guide (drone and boom sprayer limits, Delta T, dew, timing) and noted that early mornings looked suitable but dew is a risk. The limit table above was replaced by the one in `docs/features/10-weather.md` 10.5; added Delta T (Stull wet-bulb), a night / first-hour-after-sunrise "dikkat" rule, and a dew rule (temperature minus dew point) using hourly dew point and daily sunrise/sunset. Panel layout (closed bar, both methods stacked) is described in the feature doc.

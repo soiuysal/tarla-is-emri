@@ -45,8 +45,8 @@ var HavaYardimci = (function () {
     u.searchParams.set('timezone', 'Europe/Istanbul');
     u.searchParams.set('forecast_days', '7');
     u.searchParams.set('current_weather', 'true');
-    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m');
-    u.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode');
+    u.searchParams.set('hourly', 'temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m,weathercode,relative_humidity_2m,dew_point_2m');
+    u.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode,sunrise,sunset');
     return u.toString();
   }
 
@@ -194,8 +194,10 @@ var HavaYardimci = (function () {
   function saatlikListesi(apiYaniti, baslangicIndeksi, saatSayisi) {
     var h = apiYaniti && apiYaniti.hourly;
     if (!h || !h.time) return [];
+    var d = apiYaniti.daily;
     return h.time.slice(baslangicIndeksi, baslangicIndeksi + saatSayisi).map(function (saat, k) {
       var i = baslangicIndeksi + k;
+      var gunIndeksi = d && d.time ? d.time.indexOf(saat.slice(0, 10)) : -1;
       return {
         saat: saat,
         sicaklik: h.temperature_2m[i],
@@ -204,7 +206,10 @@ var HavaYardimci = (function () {
         ruzgarYonu: yonHarfi(h.winddirection_10m[i]),
         ruzgarYonuDerece: h.winddirection_10m[i],
         yagisMm: h.precipitation[i],
-        nem: h.relative_humidity_2m ? h.relative_humidity_2m[i] : null // eski onbellekte yok
+        nem: h.relative_humidity_2m ? h.relative_humidity_2m[i] : null, // eski onbellekte yok
+        donNoktasi: h.dew_point_2m ? h.dew_point_2m[i] : null,
+        gunDogumu: gunIndeksi > -1 && d.sunrise ? d.sunrise[gunIndeksi] : null,
+        gunBatimi: gunIndeksi > -1 && d.sunset ? d.sunset[gunIndeksi] : null
       };
     });
   }
