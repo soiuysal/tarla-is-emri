@@ -30,15 +30,15 @@ var HavaSayfa = (function () {
   var NEM_EKSENI = { enAz: 0, enCok: 100 };
 
   // Uygunluk seridi (HTML) grafiklerle ayni saat eksenine otursun diye butun
-  // grafiklerin y ekseni ayni genislikte (hava.css #hava-serit margin-left ile ayni sayi).
+  // grafiklerin y ekseni ayni genislikte (hava.css .hava-serit / #hava-ruzgar-oklar margin-left ile ayni sayi).
   var Y_EKSEN_GENISLIK = 56;
   var SERIT_SIMGESI = { uygun: '✓', dikkat: '!', uygun_degil: '✕', bilinmiyor: '–' };
 
   var grafikler = {};
   var sonVeri = null;
   var seciliTarih = null;
-  var seciliYontem = 'pulverizator';
-  var seritSonuclari = [];
+  var YONTEMLER = ['pulverizator', 'drone'];
+  var seritSonuclari = {}; // yontem -> HavaIlaclama.uygunluk sonucu (24 saat)
 
   function saatEtiketi(saat) { return saat.slice(11, 16); }
 
@@ -61,7 +61,7 @@ var HavaSayfa = (function () {
       var seciliSinif = g.tarih === seciliTarih ? ' hava-gun-karti-secili' : '';
       return '<button type="button" class="hava-gun-karti' + seciliSinif + '" data-tarih="' + g.tarih + '">' +
         '<div>' + etiket + '</div><div class="hava-gun-ay">' + HavaYardimci.gunAy(g.tarih) + '</div>' +
-        '<div>' + g.ikon + '</div><div>' + g.maksSicaklik + '° / ' + g.minSicaklik + '°</div>' +
+        '<div>' + g.ikon + '</div><div class="hava-gun-metin">' + g.metin + '</div><div>' + g.maksSicaklik + '° / ' + g.minSicaklik + '°</div>' +
         '<div>' + HavaYardimci.mmStr(g.yagisMm) + ' mm</div>' + nemSatiri(g.tarih) + '</button>';
     }).join('');
     Array.prototype.forEach.call(kutu.querySelectorAll('button'), function (b) {
@@ -193,37 +193,68 @@ var HavaSayfa = (function () {
       [tekSeriDataset('Yağış', saatler.map(function (s) { return s.yagisMm; }), RENK.yagis, 'bar', 'mm')], 'mm', false, { enCok: YAGIS_EN_AZ_TAVAN_MM });
   }
 
-  // Secilen yonteme gore 24 saatlik uygunluk seridi + "En uygun" satiri.
-  function ilaclamaCiz(sonuclar) {
-    seritSonuclari = sonuclar;
-    var enUygun = HavaYardimci.enUygunAralik(sonuclar, HavaYardimci.suankiSaatIstanbul(new Date()));
-    document.getElementById('hava-en-uygun').textContent = HavaYardimci.enUygunMetni(enUygun);
-    document.getElementById('hava-ilac-neden').textContent = 'Nedenini görmek için bir saate dokunun.';
-    document.getElementById('hava-serit').innerHTML = sonuclar.map(function (r, i) {
-      return '<button type="button" class="hava-serit-hucre hava-serit-' + r.durum + '" data-i="' + i + '" aria-label="' +
-        HavaYardimci.nedenMetni(r) + '">' + SERIT_SIMGESI[r.durum] + '</button>';
+  // Her saatin rüzgar yönü oku; ok rüzgarın gittiği yönü gösterir (HavaYardimci.ruzgarOkAcisi).
+  var OK_SVG = '<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0 L10 5.5 H6.2 V12 H3.8 V5.5 H0 Z"/></svg>';
+
+  function ruzgarOklariCiz(saatler) {
+    document.getElementById('hava-ruzgar-oklar').innerHTML = saatler.map(function (s) {
+      var aci = HavaYardimci.ruzgarOkAcisi(s.ruzgarYonuDerece);
+      if (aci === null) return '<span class="hava-ok-hucre"></span>';
+      return '<span class="hava-ok-hucre" aria-label="' + saatEtiketi(s.saat) + ' · ' + s.ruzgarYonu + ' yönünden esiyor" ' +
+        'style="transform: rotate(' + aci + 'deg)">' + OK_SVG + '</span>';
     }).join('');
+  }
+
+  // Saat cetveli: seritler ve oklarla ayni 24 hucre, 3 saatte bir etiket.
+  function saatCetveliCiz(saatler) {
+    document.getElementById('hava-saat-cetveli').innerHTML = saatler.map(function (s, i) {
+      return '<span class="hava-cetvel-hucre">' + (i % 3 === 0 ? saatEtiketi(s.saat).slice(0, 2) : '') + '</span>';
+    }).join('');
+  }
+
+  // Iki yontem icin 24 saatlik seritler + "En uygun" satirlari; kapali cubukta tek satirlik ozet.
+  function ilaclamaCiz(liste) {
+    var simdi = HavaYardimci.suankiSaatIstanbul(new Date());
+    var araliklar = {};
+    YONTEMLER.forEach(function (yontem) {
+      var sonuclar = HavaIlaclama.uygunluk(liste, yontem).slice(0, 24);
+      seritSonuclari[yontem] = sonuclar;
+      araliklar[yontem] = HavaIlaclama.enUygunAralik(sonuclar, simdi);
+      var blok = document.querySelector('.hava-ilac-yontem[data-yontem="' + yontem + '"]');
+      blok.querySelector('.hava-en-uygun').textContent = HavaIlaclama.enUygunMetni(araliklar[yontem]);
+      blok.querySelector('.hava-ilac-neden').textContent = 'Nedenini görmek için bir saate dokunun.';
+      blok.querySelector('.hava-serit').innerHTML = sonuclar.map(function (r, i) {
+        return '<button type="button" class="hava-serit-hucre hava-serit-' + r.durum + '" data-i="' + i + '" aria-label="' +
+          HavaIlaclama.nedenMetni(r) + '">' + SERIT_SIMGESI[r.durum] + '</button>';
+      }).join('');
+    });
+    document.getElementById('hava-ilac-ozet').textContent = HavaIlaclama.ozet(araliklar.pulverizator, araliklar.drone);
   }
 
   function seritDokunuldu(e) {
     var dugme = e.target.closest('.hava-serit-hucre');
     if (!dugme) return;
-    Array.prototype.forEach.call(document.querySelectorAll('.hava-serit-hucre'), function (h) {
+    var blok = dugme.closest('.hava-ilac-yontem');
+    Array.prototype.forEach.call(blok.querySelectorAll('.hava-serit-hucre'), function (h) {
       h.classList.toggle('hava-serit-secili', h === dugme);
     });
-    document.getElementById('hava-ilac-neden').textContent = HavaYardimci.nedenMetni(seritSonuclari[Number(dugme.getAttribute('data-i'))]);
+    blok.querySelector('.hava-ilac-neden').textContent =
+      HavaIlaclama.nedenMetni(seritSonuclari[blok.getAttribute('data-yontem')][Number(dugme.getAttribute('data-i'))]);
   }
 
-  function yontemSecildi(e) {
-    var dugme = e.target.closest('.hava-yontem-dugme');
-    if (!dugme) return;
-    seciliYontem = dugme.getAttribute('data-yontem');
-    Array.prototype.forEach.call(document.querySelectorAll('.hava-yontem-dugme'), function (d) {
-      var secili = d === dugme;
-      d.classList.toggle('hava-yontem-secili', secili);
-      d.setAttribute('aria-pressed', secili ? 'true' : 'false');
-    });
-    saatlikGrafikleriGuncelle();
+  function ilacPaneliniAcKapat() {
+    var bar = document.getElementById('hava-ilac-bar');
+    var acik = bar.getAttribute('aria-expanded') !== 'true';
+    bar.setAttribute('aria-expanded', acik ? 'true' : 'false');
+    document.getElementById('hava-ilac-panel').hidden = !acik;
+  }
+
+  // 7 gunluk tahminin altindaki ozet: uretici onlem alabilsin diye onemli hava olaylari.
+  function tarimOzetiCiz() {
+    var maddeler = HavaYardimci.tarimOzeti(sonVeri.veri, HavaYardimci.bugununTarihiIstanbul(new Date()));
+    document.getElementById('hava-ozet-liste').innerHTML = maddeler.length ? maddeler.map(function (m) {
+      return '<li><span class="hava-ozet-ikon" aria-hidden="true">' + m.ikon + '</span><span>' + m.metin + '</span></li>';
+    }).join('') : '<li class="hava-ozet-yok">Önümüzdeki 7 günde tarım için dikkat gerektiren bir hava olayı görünmüyor.</li>';
   }
 
   function guncellemeNotuCiz(zaman) {
@@ -256,13 +287,17 @@ var HavaSayfa = (function () {
     var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
     // 24 saat gosterilir; yagmur icin 6 saat daha ileriye bakilir (gunun son saatleri icin).
     var liste = HavaYardimci.saatlikListesi(apiYaniti, indeks, 30);
-    saatlikGrafikleriCiz(liste.slice(0, 24));
-    ilaclamaCiz(HavaYardimci.ilaclamaUygunlugu(liste, seciliYontem).slice(0, 24));
+    var gunSaatleri = liste.slice(0, 24);
+    saatlikGrafikleriCiz(gunSaatleri);
+    ruzgarOklariCiz(gunSaatleri);
+    saatCetveliCiz(gunSaatleri);
+    ilaclamaCiz(liste);
   }
 
   function guncelGorunumuCiz() {
     if (!sonVeri) return;
     gunlukKartlariCiz(HavaYardimci.gunlukListesi(sonVeri.veri));
+    tarimOzetiCiz();
     saatlikGrafikleriGuncelle();
   }
 
@@ -282,8 +317,8 @@ var HavaSayfa = (function () {
       if (history.length > 1) history.back();
       else window.location.href = 'index.html';
     });
-    document.getElementById('hava-serit').addEventListener('click', seritDokunuldu);
-    document.getElementById('hava-yontem').addEventListener('click', yontemSecildi);
+    document.getElementById('hava-ilac-panel').addEventListener('click', seritDokunuldu);
+    document.getElementById('hava-ilac-bar').addEventListener('click', ilacPaneliniAcKapat);
     document.getElementById('hava-windy-iframe').src = HavaYardimci.windyGommeUrl(HavaYardimci.KONUM.enlem, HavaYardimci.KONUM.boylam);
 
     var onbellek = Depo.oku('hava');

@@ -25,6 +25,13 @@ var HavaYardimci = (function () {
   function ikon(weathercode) { return bul(weathercode).ikon; }
   function metin(weathercode) { return bul(weathercode).metin; }
 
+  // Veri rüzgârın GELDİĞİ yönü verir (270 = batıdan eser); ok gittiği yönü gösterir.
+  // Derece cinsinden, yukarı (0) = kuzey. Geçersiz değerde null.
+  function ruzgarOkAcisi(derece) {
+    if (typeof derece !== 'number' || isNaN(derece)) return null;
+    return (((derece + 180) % 360) + 360) % 360;
+  }
+
   function yonHarfi(derece) {
     if (typeof derece !== 'number' || isNaN(derece)) return '';
     var d = ((derece % 360) + 360) % 360;
@@ -89,7 +96,9 @@ var HavaYardimci = (function () {
         maksSicaklik: d.temperature_2m_max[i],
         minSicaklik: d.temperature_2m_min[i],
         yagisMm: d.precipitation_sum[i],
-        ikon: ikon(d.weathercode[i])
+        ikon: ikon(d.weathercode[i]),
+        metin: metin(d.weathercode[i]),
+        kod: d.weathercode[i]
       };
     });
   }
@@ -123,6 +132,59 @@ var HavaYardimci = (function () {
     return 'Günün beklenen toplam yağışı: ' + mmStr(gun.yagisMm) + ' mm';
   }
 
+  // ---- Tarımsal hava özeti: 7 günde üreticinin önlem alabileceği olaylar ----
+  // Eşikler genel tarım pratiğine dayanan başlangıç değerleridir (docs/features/10-weather.md 10.6).
+  var DOLU_KODLARI = [96, 99];
+  var SAGANAK_KODLARI = [95];
+  var KAR_KODLARI = [71, 73, 75, 77, 85, 86];
+  var KUVVETLI_RUZGAR_HAMLE_KMS = 50;
+  var TARIM_KURALLARI = [
+    { tur: 'don', ikon: '❄️', baslik: 'Don riski', uygun: function (g) { return g.minSicaklik <= 0; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
+    { tur: 'zemin-donu', ikon: '🧊', baslik: 'Zemin donu ihtimali', uygun: function (g) { return g.minSicaklik > 0 && g.minSicaklik <= 2; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
+    { tur: 'dolu', ikon: '🧊', baslik: 'Dolu ihtimali', uygun: function (g) { return DOLU_KODLARI.indexOf(g.kod) > -1; } },
+    { tur: 'saganak', ikon: '⛈️', baslik: 'Gök gürültülü sağanak', uygun: function (g) { return SAGANAK_KODLARI.indexOf(g.kod) > -1; } },
+    { tur: 'asiri-yagis', ikon: '🌧️', baslik: 'Aşırı yağış', uygun: function (g) { return g.yagisMm >= 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
+    { tur: 'yogun-yagis', ikon: '🌧️', baslik: 'Yoğun yağış', uygun: function (g) { return g.yagisMm >= 10 && g.yagisMm < 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
+    { tur: 'kuvvetli-ruzgar', ikon: '💨', baslik: 'Kuvvetli rüzgar', uygun: function (g) { return g.enYuksekHamle >= KUVVETLI_RUZGAR_HAMLE_KMS; }, deger: function (g) { return 'ani ' + yuvarla(g.enYuksekHamle) + ' km/s'; } },
+    { tur: 'asiri-sicak', ikon: '🔥', baslik: 'Aşırı sıcak', uygun: function (g) { return g.maksSicaklik >= 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
+    { tur: 'yuksek-sicak', ikon: '🌡️', baslik: 'Yüksek sıcaklık', uygun: function (g) { return g.maksSicaklik >= 30 && g.maksSicaklik < 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
+    { tur: 'kar', ikon: '❄️', baslik: 'Kar yağışı', uygun: function (g) { return KAR_KODLARI.indexOf(g.kod) > -1; } }
+  ];
+
+  function yuvarla(x) { return Math.round(x) || 0; } // -0 yazılmasın
+
+  function gunEtiketi(tarih, bugun) {
+    if (tarih === bugun) return 'Bugün';
+    var fark = (new Date(tarih + 'T00:00:00Z') - new Date(bugun + 'T00:00:00Z')) / 86400000;
+    return fark === 1 ? 'Yarın' : gunAdiKisa(tarih);
+  }
+
+  // Madde listesi [{ tur, ikon, metin }]; hiçbir olay yoksa boş dizi.
+  function tarimOzeti(apiYaniti, bugun) {
+    var enYuksekHamle = {};
+    var h = apiYaniti && apiYaniti.hourly;
+    if (h && h.time && h.windgusts_10m) {
+      h.time.forEach(function (saat, i) {
+        var gun = saat.slice(0, 10);
+        var hamle = h.windgusts_10m[i];
+        if (typeof hamle === 'number' && !(enYuksekHamle[gun] >= hamle)) enYuksekHamle[gun] = hamle;
+      });
+    }
+    var gunler = gunlukListesi(apiYaniti).map(function (g) {
+      return Object.assign({ enYuksekHamle: enYuksekHamle[g.tarih] }, g);
+    });
+    var maddeler = [];
+    TARIM_KURALLARI.forEach(function (kural) {
+      var eslesen = gunler.filter(kural.uygun);
+      if (!eslesen.length) return;
+      var metni = eslesen.map(function (g) {
+        return gunEtiketi(g.tarih, bugun) + (kural.deger ? ' ' + kural.deger(g) : '');
+      }).join(', ');
+      maddeler.push({ tur: kural.tur, ikon: kural.ikon, metin: kural.baslik + ': ' + metni });
+    });
+    return maddeler;
+  }
+
   function ilkGelecekSaatIndeksi(zamanDizisi, suankiSaatStr) {
     if (!zamanDizisi || !zamanDizisi.length) return 0;
     var idx = zamanDizisi.findIndex(function (t) { return t >= suankiSaatStr; });
@@ -140,6 +202,7 @@ var HavaYardimci = (function () {
         ruzgarHizi: h.windspeed_10m[i],
         ruzgarHamlesi: h.windgusts_10m[i],
         ruzgarYonu: yonHarfi(h.winddirection_10m[i]),
+        ruzgarYonuDerece: h.winddirection_10m[i],
         yagisMm: h.precipitation[i],
         nem: h.relative_humidity_2m ? h.relative_humidity_2m[i] : null // eski onbellekte yok
       };
@@ -157,132 +220,6 @@ var HavaYardimci = (function () {
       if (saat.slice(0, 10) === tarih && typeof nem === 'number') { toplam += nem; sayi++; }
     });
     return sayi ? Math.round(toplam / sayi) : null;
-  }
-
-  // ---- Ilaclama uygunlugu (spec: docs/superpowers/specs/2026-12-17-ilaclama-uygunlugu-design.md) ----
-  // Bu rakamlar resmi sinir degil, baslangic modeli: ilacin etiketi her zaman onceliklidir.
-  // uygun: [enAz, enCok] araligi; bunun disinda ama degilEnAz/degilEnCok icinde = dikkat; ucu gecen = uygun degil.
-  var ILACLAMA_SINIRLARI = {
-    pulverizator: {
-      etiket: 'Pülverizatör',
-      ruzgar: { durgun: 3, uygunEnCok: 12, degilEnCok: 15 },
-      hamle: { uygunEnCok: 18, degilEnCok: 25 },
-      sicaklik: { uygunEnAz: 10, uygunEnCok: 25, degilEnAz: 5, degilEnCok: 28 },
-      nem: { uygunEnAz: 50, degilEnAz: 40 }
-    },
-    drone: {
-      etiket: 'Drone',
-      ruzgar: { durgun: 3, uygunEnCok: 10, degilEnCok: 15 },
-      hamle: { uygunEnCok: 15, degilEnCok: 20 },
-      sicaklik: { uygunEnAz: 10, uygunEnCok: 25, degilEnAz: 8, degilEnCok: 28 },
-      nem: { uygunEnAz: 55, degilEnAz: 45 }
-    }
-  };
-  var YAGMUR_ESIGI_MM = 0.2;
-  var YAGMUR_DEGIL_SAAT = 4; // bu saat ve sonraki 3 saat
-  var YAGMUR_DIKKAT_SAAT = 6; // ilk yagmur 4. ve 5. saatteyse dikkat
-  var GUNDUZ_BASLANGIC = 5;
-  var GUNDUZ_BITIS = 21;
-  var DURUM_SIRASI = { uygun: 0, dikkat: 1, uygun_degil: 2 };
-  var DURUM_ETIKETI = { uygun: 'Uygun', dikkat: 'Dikkat', uygun_degil: 'Uygun değil', bilinmiyor: 'Veri yok' };
-
-  function sayi(x) { return typeof x === 'number' && !isNaN(x); }
-
-  // Bir olcutun sonucu: { durum, neden } ya da null (uygun ya da veri yok).
-  function ruzgarOlcutu(hiz, s) {
-    if (!sayi(hiz)) return null;
-    var r = Math.round(hiz);
-    if (hiz > s.degilEnCok) return { durum: 'uygun_degil', neden: 'rüzgar ' + r + ' km/s çok güçlü' };
-    if (hiz > s.uygunEnCok) return { durum: 'dikkat', neden: 'rüzgar ' + r + ' km/s biraz güçlü' };
-    if (hiz < s.durgun) return { durum: 'dikkat', neden: 'rüzgar ' + mmStr(hiz) + ' km/s: hava durgun, ilaç havada asılı kalıp sürüklenebilir' };
-    return null;
-  }
-
-  function hamleOlcutu(hiz, s) {
-    if (!sayi(hiz)) return null;
-    var neden = 'ani rüzgar ' + Math.round(hiz) + ' km/s';
-    if (hiz > s.degilEnCok) return { durum: 'uygun_degil', neden: neden };
-    if (hiz > s.uygunEnCok) return { durum: 'dikkat', neden: neden };
-    return null;
-  }
-
-  function sicaklikOlcutu(derece, s) {
-    if (!sayi(derece)) return null;
-    var d = Math.round(derece);
-    if (derece < s.degilEnAz) return { durum: 'uygun_degil', neden: 'sıcaklık ' + d + '° çok düşük' };
-    if (derece > s.degilEnCok) return { durum: 'uygun_degil', neden: 'sıcaklık ' + d + '° çok yüksek' };
-    if (derece < s.uygunEnAz) return { durum: 'dikkat', neden: 'sıcaklık ' + d + '° biraz düşük' };
-    if (derece > s.uygunEnCok) return { durum: 'dikkat', neden: 'sıcaklık ' + d + '° biraz yüksek' };
-    return null;
-  }
-
-  function nemOlcutu(nem, s) {
-    if (!sayi(nem)) return null;
-    var n = Math.round(nem);
-    if (nem < s.degilEnAz) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok düşük' };
-    if (nem < s.uygunEnAz) return { durum: 'dikkat', neden: 'nem %' + n + ' biraz düşük' };
-    return null;
-  }
-
-  // Bu saatten itibaren ilk yagmurlu saate kac saat var; (YAGMUR_DIKKAT_SAAT icinde yoksa) null.
-  function yagmurOlcutu(saatler, i) {
-    for (var k = 0; k < YAGMUR_DIKKAT_SAAT && i + k < saatler.length; k++) {
-      var mm = saatler[i + k].yagisMm;
-      if (sayi(mm) && mm >= YAGMUR_ESIGI_MM) {
-        var durum = k < YAGMUR_DEGIL_SAAT ? 'uygun_degil' : 'dikkat';
-        return { durum: durum, neden: k === 0 ? 'şu saatte yağış var' : k + ' saat sonra yağmur bekleniyor' };
-      }
-    }
-    return null;
-  }
-
-  // Her saat icin { saat, durum: uygun|dikkat|uygun_degil|bilinmiyor, nedenler: [...] }.
-  // saatler ardisik saatlik liste olmali (saatlikListesi): yagmur icin sonraki saatlere bakilir.
-  function ilaclamaUygunlugu(saatler, yontem) {
-    var s = ILACLAMA_SINIRLARI[yontem];
-    if (!s) throw new Error('ilaclama: bilinmeyen yontem ' + yontem);
-    return saatler.map(function (h, i) {
-      if (!sayi(h.sicaklik) && !sayi(h.ruzgarHizi)) return { saat: h.saat, durum: 'bilinmiyor', nedenler: [] };
-      var bulgular = [
-        ruzgarOlcutu(h.ruzgarHizi, s.ruzgar), hamleOlcutu(h.ruzgarHamlesi, s.hamle),
-        sicaklikOlcutu(h.sicaklik, s.sicaklik), nemOlcutu(h.nem, s.nem), yagmurOlcutu(saatler, i)
-      ].filter(Boolean);
-      var enKotu = bulgular.reduce(function (m, b) { return Math.max(m, DURUM_SIRASI[b.durum]); }, 0);
-      var nedenler = bulgular
-        .map(function (b, k) { return { b: b, k: k }; })
-        .sort(function (x, y) { return DURUM_SIRASI[y.b.durum] - DURUM_SIRASI[x.b.durum] || x.k - y.k; })
-        .map(function (x) { return x.b.neden; });
-      return { saat: h.saat, durum: enKotu === 2 ? 'uygun_degil' : enKotu === 1 ? 'dikkat' : 'uygun', nedenler: nedenler };
-    });
-  }
-
-  function ikiHane(n) { return (n < 10 ? '0' : '') + n; }
-
-  // En uzun ardisik "uygun" saat dizisi (gunduz 05-21 arasi; enErkenSaatStr varsa ondan onceki saatler sayilmaz).
-  function enUygunAralik(sonuclar, enErkenSaatStr) {
-    var en = null;
-    var seri = null;
-    function seriyiBitir() { if (seri && (!en || seri.sayi > en.sayi)) en = seri; seri = null; }
-    sonuclar.forEach(function (r) {
-      var saat = parseInt(r.saat.slice(11, 13), 10);
-      var sayilir = r.durum === 'uygun' && saat >= GUNDUZ_BASLANGIC && saat < GUNDUZ_BITIS &&
-        (!enErkenSaatStr || r.saat >= enErkenSaatStr);
-      if (!sayilir) { seriyiBitir(); return; }
-      if (seri && saat === seri.son + 1) { seri.son = saat; seri.sayi++; }
-      else { seriyiBitir(); seri = { bas: saat, son: saat, sayi: 1 }; }
-    });
-    seriyiBitir();
-    return en ? { bas: ikiHane(en.bas) + ':00', bit: ikiHane(en.son + 1) + ':00' } : null;
-  }
-
-  function enUygunMetni(aralik) {
-    return aralik ? 'En uygun: ' + aralik.bas + '–' + aralik.bit : 'Bu gün uygun saat yok';
-  }
-
-  function nedenMetni(sonuc) {
-    var bas = sonuc.saat.slice(11, 16) + ' · ';
-    if (sonuc.durum === 'uygun' || sonuc.durum === 'bilinmiyor') return bas + DURUM_ETIKETI[sonuc.durum];
-    return bas + DURUM_ETIKETI[sonuc.durum] + ': ' + sonuc.nedenler.join('; ');
   }
 
   var GUN_AY_BICIMI = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
@@ -329,11 +266,8 @@ var HavaYardimci = (function () {
     ilkGelecekSaatIndeksi: ilkGelecekSaatIndeksi,
     saatlikListesi: saatlikListesi,
     gunlukNemOrtalamasi: gunlukNemOrtalamasi,
-    ILACLAMA_SINIRLARI: ILACLAMA_SINIRLARI,
-    ilaclamaUygunlugu: ilaclamaUygunlugu,
-    enUygunAralik: enUygunAralik,
-    enUygunMetni: enUygunMetni,
-    nedenMetni: nedenMetni,
+    ruzgarOkAcisi: ruzgarOkAcisi,
+    tarimOzeti: tarimOzeti,
     suankiSaatIstanbul: suankiSaatIstanbul,
     gunAdiKisa: gunAdiKisa,
     gunAy: gunAy,

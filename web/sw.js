@@ -48,6 +48,7 @@ var ONBELLEK_DOSYALARI = [
   'js/isler/sofor-is-eylemleri.js',
   'js/uygulama/sofor-ana.js',
   'js/hava/hava-yardimci.js',
+  'js/hava/hava-ilaclama.js',
   'js/hava/hava-getir.js',
   'js/hava/hava-widget.js',
   'manifest.json',

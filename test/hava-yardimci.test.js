@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const HavaYardimci = require('../web/js/hava/hava-yardimci.js');
+const HavaIlaclama = require('../web/js/hava/hava-ilaclama.js');
 
 test('openMeteoUrl: dogru host, koordinat ve parametreler', () => {
   const u = new URL(HavaYardimci.openMeteoUrl(40.4, 26.6));
@@ -65,7 +66,7 @@ test('gunlukListesi: daily dizilerini birlestirir', () => {
     precipitation_sum: [0, 2.5], weathercode: [0, 61]
   }});
   assert.strictEqual(liste.length, 2);
-  assert.deepStrictEqual(liste[1], { tarih: '2026-12-10', maksSicaklik: 16, minSicaklik: 6, yagisMm: 2.5, ikon: '🌧️' });
+  assert.deepStrictEqual(liste[1], { tarih: '2026-12-10', maksSicaklik: 16, minSicaklik: 6, yagisMm: 2.5, ikon: '🌧️', metin: 'Yağmurlu', kod: 61 });
 });
 
 test('gunlukListesi: daily eksikse bos dizi doner', () => {
@@ -89,7 +90,7 @@ test('saatlikListesi: baslangictan istenen sayida saat doner', () => {
     windgusts_10m: [8, 9, 10], precipitation: [0, 0.2, 1]
   }}, 1, 2);
   assert.strictEqual(liste.length, 2);
-  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', yagisMm: 0.2, nem: null });
+  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', ruzgarYonuDerece: 90, yagisMm: 0.2, nem: null });
 });
 
 test('saatlikListesi: dizi sonuna yakinken tanimsiz eleman uretmez', () => {
@@ -208,7 +209,7 @@ function saatDegerle(ozellik, yontem, oncesi, sonrasi) {
   const indeks = liste.length;
   liste.push(Object.assign({ saat: '2026-12-17T10:00' }, saat));
   (sonrasi || []).forEach((o, k) => liste.push(Object.assign({ saat: 'h' + k }, iyi, o)));
-  return HavaYardimci.ilaclamaUygunlugu(liste, yontem)[indeks];
+  return HavaIlaclama.uygunluk(liste, yontem)[indeks];
 }
 
 test('ilaclamaUygunlugu: hepsi sinir icindeyse uygun ve neden yok', () => {
@@ -319,7 +320,7 @@ test('ilaclamaUygunlugu: eksik olcut atlanir; sicaklik ve ruzgar ikisi de yoksa 
 });
 
 test('ilaclamaUygunlugu: bilinmeyen yontem hata verir', () => {
-  assert.throws(() => HavaYardimci.ilaclamaUygunlugu([], 'traktor'));
+  assert.throws(() => HavaIlaclama.uygunluk([], 'traktor'));
 });
 
 function sonucDizisi(saatDurumlari) {
@@ -335,7 +336,7 @@ test('enUygunAralik: en uzun uygun ardisik saat dizisi; bitis son saatin sonudur
     ['2026-12-17T11:00', 'uygun'],
     ['2026-12-17T12:00', 'uygun']
   ]);
-  assert.deepStrictEqual(HavaYardimci.enUygunAralik(r), { bas: '10:00', bit: '13:00' });
+  assert.deepStrictEqual(HavaIlaclama.enUygunAralik(r), { bas: '10:00', bit: '13:00' });
 });
 
 test('enUygunAralik: gece saatleri (05:00-21:00 disi) ve gecmis saatler sayilmaz', () => {
@@ -343,19 +344,19 @@ test('enUygunAralik: gece saatleri (05:00-21:00 disi) ve gecmis saatler sayilmaz
     ['2026-12-17T02:00', 'uygun'], ['2026-12-17T03:00', 'uygun'], ['2026-12-17T04:00', 'uygun'],
     ['2026-12-17T08:00', 'uygun'], ['2026-12-17T20:00', 'uygun'], ['2026-12-17T21:00', 'uygun']
   ]);
-  assert.deepStrictEqual(HavaYardimci.enUygunAralik(r), { bas: '08:00', bit: '09:00' });
-  assert.deepStrictEqual(HavaYardimci.enUygunAralik(r, '2026-12-17T09:00'), { bas: '20:00', bit: '21:00' });
-  assert.strictEqual(HavaYardimci.enUygunAralik(r, '2026-12-17T21:00'), null);
+  assert.deepStrictEqual(HavaIlaclama.enUygunAralik(r), { bas: '08:00', bit: '09:00' });
+  assert.deepStrictEqual(HavaIlaclama.enUygunAralik(r, '2026-12-17T09:00'), { bas: '20:00', bit: '21:00' });
+  assert.strictEqual(HavaIlaclama.enUygunAralik(r, '2026-12-17T21:00'), null);
 });
 
 test('enUygunAralik: araya giren bosluk diziyi boler (ardisik olmayan saatler birlesmez)', () => {
   const r = sonucDizisi([['2026-12-17T08:00', 'uygun'], ['2026-12-17T10:00', 'uygun']]);
-  assert.deepStrictEqual(HavaYardimci.enUygunAralik(r), { bas: '08:00', bit: '09:00' });
+  assert.deepStrictEqual(HavaIlaclama.enUygunAralik(r), { bas: '08:00', bit: '09:00' });
 });
 
 test('enUygunMetni: aralik varsa yazar, yoksa uygun saat olmadigini soyler', () => {
-  assert.strictEqual(HavaYardimci.enUygunMetni({ bas: '08:00', bit: '12:00' }), 'En uygun: 08:00–12:00');
-  assert.strictEqual(HavaYardimci.enUygunMetni(null), 'Bu gün uygun saat yok');
+  assert.strictEqual(HavaIlaclama.enUygunMetni({ bas: '08:00', bit: '12:00' }), 'En uygun: 08:00–12:00');
+  assert.strictEqual(HavaIlaclama.enUygunMetni(null), 'Bu gün uygun saat yok');
 });
 
 test('suankiSaatIstanbul: Istanbul tarihi ve saati, dakikasiz', () => {
@@ -364,8 +365,96 @@ test('suankiSaatIstanbul: Istanbul tarihi ve saati, dakikasiz', () => {
 });
 
 test('nedenMetni: durum etiketi ve nedenleri tek cumlede birlestirir', () => {
-  assert.strictEqual(HavaYardimci.nedenMetni({ saat: '2026-12-17T14:00', durum: 'uygun_degil', nedenler: ['rüzgar 19 km/s çok güçlü', 'nem %35 çok düşük'] }),
+  assert.strictEqual(HavaIlaclama.nedenMetni({ saat: '2026-12-17T14:00', durum: 'uygun_degil', nedenler: ['rüzgar 19 km/s çok güçlü', 'nem %35 çok düşük'] }),
     '14:00 · Uygun değil: rüzgar 19 km/s çok güçlü; nem %35 çok düşük');
-  assert.strictEqual(HavaYardimci.nedenMetni({ saat: '2026-12-17T09:00', durum: 'uygun', nedenler: [] }), '09:00 · Uygun');
-  assert.strictEqual(HavaYardimci.nedenMetni({ saat: '2026-12-17T09:00', durum: 'bilinmiyor', nedenler: [] }), '09:00 · Veri yok');
+  assert.strictEqual(HavaIlaclama.nedenMetni({ saat: '2026-12-17T09:00', durum: 'uygun', nedenler: [] }), '09:00 · Uygun');
+  assert.strictEqual(HavaIlaclama.nedenMetni({ saat: '2026-12-17T09:00', durum: 'bilinmiyor', nedenler: [] }), '09:00 · Veri yok');
+});
+
+// ---- Rüzgar oku, ilaçlama özeti, tarımsal özet ----
+
+test('ruzgarOkAcisi: ok ruzgarin gittigi yonu gosterir (veri "nereden" eser), gecersizse null', () => {
+  assert.strictEqual(HavaYardimci.ruzgarOkAcisi(0), 180);   // kuzeyden eser -> guneye gider
+  assert.strictEqual(HavaYardimci.ruzgarOkAcisi(270), 90);  // bati -> doguya
+  assert.strictEqual(HavaYardimci.ruzgarOkAcisi(350), 170);
+  assert.strictEqual(HavaYardimci.ruzgarOkAcisi(360), 180);
+  assert.strictEqual(HavaYardimci.ruzgarOkAcisi(null), null);
+  assert.strictEqual(HavaYardimci.ruzgarOkAcisi(undefined), null);
+});
+
+test('ilaclamaOzeti: iki yontemin en uygun araligini tek satirda verir', () => {
+  assert.strictEqual(HavaIlaclama.ozet({ bas: '08:00', bit: '12:00' }, null),
+    'Pülverizatör 08:00–12:00 · Drone uygun saat yok');
+  assert.strictEqual(HavaIlaclama.ozet(null, null), 'Pülverizatör ve drone için uygun saat yok');
+  assert.strictEqual(HavaIlaclama.ozet({ bas: '09:00', bit: '11:00' }, { bas: '09:00', bit: '10:00' }),
+    'Pülverizatör 09:00–11:00 · Drone 09:00–10:00');
+});
+
+// 7 gunluk sahte veri: gun basina [min, max, yagis, kod, enYuksekHamle]
+function yediGun(gunler) {
+  const tarihler = gunler.map((_, i) => '2026-12-' + String(17 + i).padStart(2, '0'));
+  const zaman = [];
+  const hamle = [];
+  tarihler.forEach((t, i) => { zaman.push(t + 'T00:00', t + 'T12:00'); hamle.push(5, gunler[i][4]); });
+  return {
+    daily: {
+      time: tarihler,
+      temperature_2m_min: gunler.map((g) => g[0]), temperature_2m_max: gunler.map((g) => g[1]),
+      precipitation_sum: gunler.map((g) => g[2]), weathercode: gunler.map((g) => g[3])
+    },
+    hourly: { time: zaman, windgusts_10m: hamle }
+  };
+}
+const SAKIN = [8, 16, 0, 3, 20];
+
+test('tarimOzeti: sakin haftada bos liste doner', () => {
+  assert.deepStrictEqual(HavaYardimci.tarimOzeti(yediGun([SAKIN, SAKIN, SAKIN]), '2026-12-17'), []);
+  assert.deepStrictEqual(HavaYardimci.tarimOzeti({}, '2026-12-17'), []);
+});
+
+test('tarimOzeti: don riski (en dusuk 0 ve alti); bugun ve yarin adla, digerleri gun kisaltmasiyla', () => {
+  // 17 Per (bugun), 18 Cum (yarin), 19 Cmt
+  const o = HavaYardimci.tarimOzeti(yediGun([[-2.4, 8, 0, 3, 20], SAKIN, [-0.4, 9, 0, 3, 20]]), '2026-12-17');
+  assert.strictEqual(o.length, 1);
+  assert.strictEqual(o[0].tur, 'don');
+  assert.strictEqual(o[0].metin, 'Don riski: Bugün -2°, Cmt 0°');
+});
+
+test('tarimOzeti: 0-2 derece arasi zemin donu ihtimali olarak ayri yazilir', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([SAKIN, [1.2, 9, 0, 3, 20]]), '2026-12-17');
+  assert.deepStrictEqual(o.map((x) => x.tur), ['zemin-donu']);
+  assert.strictEqual(o[0].metin, 'Zemin donu ihtimali: Yarın 1°');
+});
+
+test('tarimOzeti: yagis - 10 mm yogun, 20 mm ve ustu asiri', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([[8, 16, 9.9, 61, 20], [8, 16, 10, 63, 20], [8, 16, 23.4, 65, 20]]), '2026-12-17');
+  assert.deepStrictEqual(o.map((x) => x.tur), ['asiri-yagis', 'yogun-yagis']);
+  assert.strictEqual(o[0].metin, 'Aşırı yağış: Cmt 23 mm');
+  assert.strictEqual(o[1].metin, 'Yoğun yağış: Yarın 10 mm');
+});
+
+test('tarimOzeti: sicaklik - 30 yuksek, 35 ve ustu asiri', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([[18, 29.9, 0, 0, 20], [18, 30, 0, 0, 20], [20, 36.4, 0, 0, 20]]), '2026-12-17');
+  assert.deepStrictEqual(o.map((x) => x.tur), ['asiri-sicak', 'yuksek-sicak']);
+  assert.strictEqual(o[0].metin, 'Aşırı sıcak: Cmt 36°');
+  assert.strictEqual(o[1].metin, 'Yüksek sıcaklık: Yarın 30°');
+});
+
+test('tarimOzeti: kuvvetli ruzgar gunun en yuksek ani ruzgarindan (50 km/s ve ustu)', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([[8, 16, 0, 3, 49], [8, 16, 0, 3, 62.4]]), '2026-12-17');
+  assert.deepStrictEqual(o.map((x) => x.tur), ['kuvvetli-ruzgar']);
+  assert.strictEqual(o[0].metin, 'Kuvvetli rüzgar: Yarın ani 62 km/s');
+});
+
+test('tarimOzeti: dolu (96/99), saganak (95), kar; gun tek bir hava olayi kurali ile yazilir', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([[8, 16, 0, 96, 20], [8, 16, 0, 95, 20], [-3, 2, 0, 73, 20]]), '2026-12-17');
+  assert.deepStrictEqual(o.map((x) => x.tur), ['don', 'dolu', 'saganak', 'kar']);
+  assert.strictEqual(o[1].metin, 'Dolu ihtimali: Bugün');
+  assert.strictEqual(o[2].metin, 'Gök gürültülü sağanak: Yarın');
+  assert.strictEqual(o[3].metin, 'Kar yağışı: Cmt');
+});
+
+test('tarimOzeti: her madde bir ikon tasir', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([[-2, 8, 0, 3, 20]]), '2026-12-17');
+  assert.ok(o[0].ikon.length > 0);
 });

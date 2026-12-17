@@ -4,7 +4,7 @@
 
 **Door:** `hava`
 
-**Files:** `web/js/hava/hava-yardimci.js` (`HavaYardimci`: pure data, no DOM/network), `hava/hava-getir.js` (`HavaGetir`: the only network call), `hava/hava-widget.js` (`HavaWidget`: top-bar badge + menu), `web/hava.html` + `web/js/hava/hava.js` (`HavaSayfa`: forecast page), `web/css/hava.css`, `#hava-widget` rules in `tarlalar.css` / `kabuk.css`. Tests: `test/hava-yardimci.test.js`, `test/hava-getir.test.js`.
+**Files:** `web/js/hava/hava-yardimci.js` (`HavaYardimci`: pure data, no DOM/network), `hava/hava-ilaclama.js` (`HavaIlaclama`: pure spraying-suitability model, 10.5), `hava/hava-getir.js` (`HavaGetir`: the only network call), `hava/hava-widget.js` (`HavaWidget`: top-bar badge + menu), `web/hava.html` + `web/js/hava/hava.js` (`HavaSayfa`: forecast page), `web/css/hava.css`, `#hava-widget` rules in `tarlalar.css` / `kabuk.css`. Tests: `test/hava-yardimci.test.js`, `test/hava-getir.test.js`.
 
 **Depends on:** Open-Meteo (`api.open-meteo.com`, no key, CORS open), Windy embed (`embed.windy.com`, no key), Chart.js 4.6.3 from jsDelivr with SRI hash, `Depo` (localStorage). **No Apps Script API, token or Sheet involved.**
 
@@ -19,11 +19,12 @@
 - Shows icon + rounded °C. Tap opens `#hava-menu` with "📈 Hava tahminini gör" → `hava.html`; outside tap closes it. In manager mode the badge sits at the right edge, so the menu is right-aligned (`#ust-bar.kabuklu #hava-menu`) and never leaves the screen.
 - Refresh every 30 min, independent of the 20 s `durum` loop; on becoming visible, refresh only if the cache is older than 30 min.
 - Offline/failure: shows the cached value (`Depo` key `hava`); if older than 1 h (`BAYATLIK_ESIGI_MS`) appends the time ("☀️ 18° · 10:42"). No cache at all: "🌡️ --°". The badge is never blank.
-- The three `hava-*.js` files are precached by `sw.js`.
+- The four `hava-*.js` files (including `hava-ilaclama.js`) are precached by `sw.js`.
 
 ## 10.3 Forecast page (`hava.html`, `hava.js`)
 - Standalone page, `noindex`, no login. Back button: `history.back()`, else `index.html`.
-- Sections: Windy cloud map (`overlay=clouds`, ECMWF, Turkish, km/h, °C, lazy iframe); 7 daily cards (day, icon, max/min, rain, mean humidity `nem %NN`); one hourly card "Saatlik hava ve ilaçlama" (10.5) with temperature (line), humidity (line, fixed 0-100 axis), wind speed (bar, direction letter in tooltip) with gusts, precipitation (bar).
+- Sections: Windy cloud map (`overlay=clouds`, ECMWF, Turkish, km/h, °C, lazy iframe); 7 daily cards (day, icon, condition text such as "Parçalı bulutlu", max/min, rain, mean humidity `nem %NN`); the agricultural summary (10.6); the hourly card "Saatlik hava" with a collapsible spraying bar (10.5), temperature (line), humidity (line, fixed 0-100 axis), a row of wind-direction arrows, wind speed (bar, direction letter in tooltip) with gusts, precipitation (bar).
+- Wind arrows (`ruzgarOkAcisi`): Open-Meteo gives the direction the wind comes FROM; the arrow points where it blows TO (+180°). The arrow row, the hour ruler and the spraying strips share the same 56 px left / 6 px right margins as the charts.
 - Tapping a day card shows that day's 24 hours in the charts; default is today (Istanbul date).
 - Cached responses saved before humidity existed have no humidity: the humidity chart is empty, the card line is hidden and the humidity criterion is skipped (`nem: null`).
 - Opens from cache first, then fetches. Stale data (>1 h) shows "Veriler güncel değil · son güncelleme HH:MM". No data: "Hava verisi alınamadı."; Chart.js missing: "Grafikler yüklenemedi."
@@ -35,14 +36,19 @@
 - Wind direction as 8 Turkish compass letters (K, KD, D, GD, G, GB, B, KB); invalid input → empty string, never throws.
 - Dates via `Intl` in `tr-TR`; "today" and clock times in Europe/Istanbul.
 
-## 10.5 Spraying suitability (`HavaYardimci.ilaclamaUygunlugu`, 2026-12-17)
-- Method toggle (Pülverizatör / Drone), a strip of 24 buttons (✓ uygun, ! dikkat, ✕ uygun değil, – veri yok; never colour alone), a line "En uygun: 08:00–12:00" and a reason line filled when an hour is tapped (`nedenMetni`). The strip lines up with the charts: every chart has a fixed 56 px y-axis width and `x.offset: true`; `#hava-serit` margins (56 px left, 6 px right for point overflow) must stay in step with `Y_EKSEN_GENISLIK` in `hava.js`.
-- Limits are constants in `ILACLAMA_SINIRLARI`; the worst criterion decides the hour, values between "uygun" and "uygun değil" are "dikkat". Pülverizatör: wind 3-12 ok / above 15 no; gust up to 18 / above 25; temperature 10-25 / below 5 or above 28; humidity 50+ / below 40. Drone: wind 3-10 / above 15; gust up to 15 / above 20; temperature 10-25 / below 8 or above 28; humidity 55+ / below 45.
+## 10.5 Spraying suitability (`HavaIlaclama.uygunluk`, 2026-12-17)
+- A closed bar "İlaçlama uygunluğu" (`#hava-ilac-bar`, `aria-expanded`) shows a one-line summary (`ilaclamaOzeti`: "Pülverizatör 13:00–17:00 · Drone uygun saat yok"). Tapping it opens a panel with an hour ruler and two stacked strips, Pülverizatör and Drone, so they can be compared. Each strip has 24 buttons (✓ uygun, ! dikkat, ✕ uygun değil, – veri yok; never colour alone), its own "En uygun: 08:00–12:00" line, and a reason line filled when an hour is tapped (`nedenMetni`). The open/closed state survives day changes. Alignment with the charts: every chart has a fixed 56 px y-axis width and `x.offset: true`; the `.hava-serit` margins (56 px left, 6 px right for point overflow) must stay in step with `Y_EKSEN_GENISLIK` in `hava.js`.
+- Limits are constants in `ILACLAMA_SINIRLARI` (exported as `HavaIlaclama.SINIRLAR`); the worst criterion decides the hour, values between "uygun" and "uygun değil" are "dikkat". Pülverizatör: wind 3-12 ok / above 15 no; gust up to 18 / above 25; temperature 10-25 / below 5 or above 28; humidity 50+ / below 40. Drone: wind 3-10 / above 15; gust up to 15 / above 20; temperature 10-25 / below 8 or above 28; humidity 55+ / below 45.
 - Wind below 3 km/h is "dikkat" (drift on inversions). Rain of 0.2 mm/h or more in this hour or the next 3: "uygun değil"; first rain 4 or 5 hours ahead: "dikkat". The page looks 6 hours past the 24 shown, so late-evening hours still see tomorrow morning's rain (the last forecast day has less look-ahead).
 - "En uygun" is the longest run of "uygun" hours between 05:00 and 21:00; for today only hours from now on count.
 - **These numbers are a starting model, not official limits** (the decree of 13.12.2025, RG 20251213-5, sets no weather limits). The product label always wins. Pülverizatör numbers are general practice, not verified against a source; sources used: UF/IFAS AE619 (drone wind), AG359 (rainfast).
 - Drone spraying is regulated (decree Art. 12): Ministry-licensed drone, SHGM permission, drone-pilot licence holder and professional applicator together; Art. 13: beekeepers and muhtar are informed beforehand. The page does not check any of this.
 - Planned (agreed order): 2) weather at job start and humidity in the end-of-day mail (`GunSonuSablon.gs`); 3) limits per product / job on the job card; later, limits editable in the Sheet.
+
+## 10.6 Agricultural summary (`HavaYardimci.tarimOzeti`)
+- Short list under the 7 daily cards: events in the 7 days a grower can act on, one line per kind with the days ("Bugün", "Yarın", else Cum/Cmt…) and the value, e.g. "Don riski: Bugün -2°, Cmt 0°". Nothing to report: "Önümüzdeki 7 günde tarım için dikkat gerektiren bir hava olayı görünmüyor."
+- Rules (constants `TARIM_KURALLARI`, a starting set from general practice, not official thresholds): don riski = daily min ≤ 0°; zemin donu ihtimali = min above 0 up to 2°; dolu = weathercode 96/99; gök gürültülü sağanak = 95; aşırı yağış = daily sum ≥ 20 mm; yoğun yağış = 10 to under 20 mm; kuvvetli rüzgar = highest hourly gust of the day ≥ 50 km/h; aşırı sıcak = max ≥ 35°; yüksek sıcaklık = 30 to under 35°; kar = weathercode 71-77, 85, 86.
+- The daily weathercode is Open-Meteo's most severe code of the day; "Açık" is kept as the clear-sky text so the badge, this page and the server's completion record stay in step.
 
 ## Licence condition (accepted 2026-12-09)
 - Windy staff say the free embed is for websites/media, not apps (official ToS unclear). Risk accepted because `hava.html` is a plain, private, non-commercial web page.

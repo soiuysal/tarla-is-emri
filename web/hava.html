@@ -21,21 +21,39 @@
     <h2>7 günlük tahmin</h2>
     <div id="hava-gunluk-kartlar"></div>
   </section>
+  <section id="hava-ozet-bolumu">
+    <h2>Tarımsal hava özeti</h2>
+    <ul id="hava-ozet-liste"></ul>
+  </section>
   <section id="hava-saatlik-bolumu">
-    <h2>Saatlik hava ve ilaçlama</h2>
+    <h2>Saatlik hava</h2>
     <div id="hava-bos-mesaj" class="gizli">Hava verisi alınamadı.</div>
     <div id="hava-grafikler-kutu" class="gizli">
       <div class="hava-kart">
-        <div id="hava-yontem" role="group" aria-label="İlaçlama yöntemi">
-          <button type="button" class="hava-yontem-dugme hava-yontem-secili" data-yontem="pulverizator" aria-pressed="true">Pülverizatör</button>
-          <button type="button" class="hava-yontem-dugme" data-yontem="drone" aria-pressed="false">Drone</button>
+        <button type="button" id="hava-ilac-bar" aria-expanded="false" aria-controls="hava-ilac-panel">
+          <span class="hava-ilac-bar-ust"><strong>İlaçlama uygunluğu</strong><span class="hava-ilac-ok" aria-hidden="true">▾</span></span>
+          <span id="hava-ilac-ozet"></span>
+        </button>
+        <div id="hava-ilac-panel" hidden>
+          <div id="hava-saat-cetveli" aria-hidden="true"></div>
+          <div class="hava-ilac-yontem" data-yontem="pulverizator">
+            <h3>Pülverizatör <span class="hava-en-uygun"></span></h3>
+            <div class="hava-serit" role="group" aria-label="Pülverizatör saatlik uygunluk"></div>
+            <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+          </div>
+          <div class="hava-ilac-yontem" data-yontem="drone">
+            <h3>Drone <span class="hava-en-uygun"></span></h3>
+            <div class="hava-serit" role="group" aria-label="Drone saatlik uygunluk"></div>
+            <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+          </div>
+          <p id="hava-ilac-not">✓ uygun · ! dikkat · ✕ uygun değil. Bu sınırlar başlangıç önerisidir; ilacın etiketi her zaman önce gelir.</p>
         </div>
-        <p id="hava-en-uygun"></p>
-        <div id="hava-serit" role="group" aria-label="Saatlik ilaçlama uygunluğu"></div>
-        <p id="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
-        <p id="hava-ilac-not">✓ uygun · ! dikkat · ✕ uygun değil. Bu sınırlar başlangıç önerisidir; ilacın etiketi her zaman önce gelir.</p>
         <canvas id="hava-sicaklik-grafik"></canvas>
         <canvas id="hava-nem-grafik"></canvas>
+        <div id="hava-ruzgar-oklar-kutu">
+          <p class="hava-ok-not">Oklar rüzgarın estiği yönü gösterir.</p>
+          <div id="hava-ruzgar-oklar" role="group" aria-label="Saatlik rüzgar yönü"></div>
+        </div>
         <canvas id="hava-ruzgar-grafik"></canvas>
         <p id="hava-yagis-toplam" class="gizli"></p>
         <canvas id="hava-yagis-grafik"></canvas>
@@ -47,6 +65,7 @@
 </main>
 <script src="js/platform/depo.js"></script>
 <script src="js/hava/hava-yardimci.js"></script>
+<script src="js/hava/hava-ilaclama.js"></script>
 <script src="js/hava/hava-getir.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" crossorigin="anonymous"></script>
 <script src="js/hava/hava.js"></script>
