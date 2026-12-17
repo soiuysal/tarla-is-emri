@@ -42,15 +42,15 @@
 
   | Criterion | Pülverizatör uygun / değil | Drone uygun / değil |
   |---|---|---|
-  | Wind km/h | 5-15 / above 20 (15-20 and below 5: dikkat) | 2-10 / above 15 (10-15 and below 2: dikkat) |
-  | Gust km/h | up to 18 / above 25 | up to 15 / above 20 |
+  | Wind km/h | 5-15 / above 20 (15-20 and below 5: dikkat) | 2-10 / above 18 (10-18 and below 2: dikkat) |
+  | Gust km/h | up to 18 / above 25 | up to 18 / above 22 |
   | Temperature °C | 10-28 / below 5 or above 30 | 15-25 / below 10 or above 29 |
-  | Humidity % | 50 and up / below 40 | 55 and up / below 30 |
+  | Humidity % | 50-80 / below 40 or above 85 (80-85: dikkat) | 55-85 / below 30 or above 85 |
   | Delta T °C | 2-8 / above 12 | 2-8 / above 10 |
 
   Delta T = temperature minus wet-bulb temperature (Stull formula from temperature and humidity, `HavaIlaclama.deltaT`); below 2 is "dikkat" (droplets do not evaporate, drift).
 - Dew and night (added 2026-12-17 after Iso's note that early mornings looked fine but dew is a risk): from sunset until sunrise + 1 h every hour is "dikkat" (temperature inversion; the first hour after sunrise also names dew). Dew window = until sunrise + 2 h and from sunset: temperature minus dew point of 2 °C or less is "uygun değil" (wet leaf), 4 °C or less is "dikkat". Without a dew point the gap is estimated as (100 - humidity) / 5. Without sunrise/sunset (old cached data) the night rule is skipped and dew is only checked before 09:00. Sunrise/sunset come from the daily Open-Meteo data (Turkey is on UTC+3, so Gelibolu sunrise is about 08:30 in December).
-- Differences from the shared guide, my calls: drone wind stop at 15 km/h (guide says 15-18); drone temperature "uygun" is the ideal 15-25, 10-15 and 25-29 are "dikkat"; no separate upper humidity limit (Delta T below 2 already covers wet air); rain window kept at 4 h (guide says 1-2 h, sometimes 4-6) and gust limits are mine.
+- Differences from the shared guide, my calls (Iso set the drone wind stop to 18 km/h and "above 85 % humidity is uygun değil" on 2026-12-17: wet air may not let the product dry and rain or dew may be missing from the forecast); drone temperature "uygun" is the ideal 15-25, 10-15 and 25-29 are "dikkat"; rain window kept at 4 h (guide says 1-2 h, sometimes 4-6) and gust limits are mine (drone gust follows the wind limit: 18 / 22).
 - Wind below the lower limit (5 / 2 km/h) is "dikkat": drift on inversions. Rain of 0.2 mm/h or more in this hour or the next 3: "uygun değil"; first rain 4 or 5 hours ahead: "dikkat". The page looks 6 hours past the 24 shown, so late-evening hours still see tomorrow morning's rain (the last forecast day has less look-ahead).
 - "En uygun" is the longest run of "uygun" hours between 05:00 and 21:00 (the night and dew rules already remove dark and wet hours); for today only hours from now on count.
 - **These numbers are a starting model, not official limits** (the decree of 13.12.2025, RG 20251213-5, sets no weather limits). The product label always wins. The guide Iso shared has no named source; UF/IFAS AE619 (drone wind) and AG359 (rainfast) were checked earlier.

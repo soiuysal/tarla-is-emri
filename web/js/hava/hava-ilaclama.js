@@ -15,15 +15,15 @@ var HavaIlaclama = (function () {
       ruzgar: { durgun: 5, uygunEnCok: 15, degilEnCok: 20 },
       hamle: { uygunEnCok: 18, degilEnCok: 25 },
       sicaklik: { uygunEnAz: 10, uygunEnCok: 28, degilEnAz: 5, degilEnCok: 30 },
-      nem: { uygunEnAz: 50, degilEnAz: 40 },
+      nem: { uygunEnAz: 50, degilEnAz: 40, uygunEnCok: 80, degilEnCok: 85 },
       deltaT: { uygunEnAz: 2, uygunEnCok: 8, degilEnCok: 12 }
     },
     drone: {
       etiket: 'Drone',
-      ruzgar: { durgun: 2, uygunEnCok: 10, degilEnCok: 15 },
-      hamle: { uygunEnCok: 15, degilEnCok: 20 },
+      ruzgar: { durgun: 2, uygunEnCok: 10, degilEnCok: 18 },
+      hamle: { uygunEnCok: 18, degilEnCok: 22 },
       sicaklik: { uygunEnAz: 15, uygunEnCok: 25, degilEnAz: 10, degilEnCok: 29 },
-      nem: { uygunEnAz: 55, degilEnAz: 30 },
+      nem: { uygunEnAz: 55, degilEnAz: 30, uygunEnCok: 85, degilEnCok: 85 },
       deltaT: { uygunEnAz: 2, uygunEnCok: 8, degilEnCok: 10 }
     }
   };
@@ -82,7 +82,9 @@ var HavaIlaclama = (function () {
     if (!sayi(nem)) return null;
     var n = Math.round(nem);
     if (nem < s.degilEnAz) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok düşük' };
+    if (nem > s.degilEnCok) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok yüksek: ilaç kurumayabilir, yağış ya da çiğ olabilir' };
     if (nem < s.uygunEnAz) return { durum: 'dikkat', neden: 'nem %' + n + ' biraz düşük' };
+    if (nem > s.uygunEnCok) return { durum: 'dikkat', neden: 'nem %' + n + ' yüksek: ilaç kurumayabilir' };
     return null;
   }
 

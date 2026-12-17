@@ -233,12 +233,15 @@ test('uygunluk: ruzgar pulverizator (5-15 uygun, 15-20 ve 5 alti dikkat, 20 ustu
   assert.strictEqual(saatDegerle({ ruzgarHizi: 4.9 }, 'pulverizator').durum, 'dikkat');
 });
 
-test('uygunluk: ruzgar drone (2-10 uygun, 10-15 ve 2 alti dikkat, 15 ustu degil)', () => {
+test('uygunluk: ruzgar drone (2-10 uygun, 10-18 ve 2 alti dikkat, 18 ustu degil)', () => {
   assert.strictEqual(saatDegerle({ ruzgarHizi: 2 }, 'drone').durum, 'uygun');
   assert.strictEqual(saatDegerle({ ruzgarHizi: 10, ruzgarHamlesi: 12 }, 'drone').durum, 'uygun');
   assert.strictEqual(saatDegerle({ ruzgarHizi: 11, ruzgarHamlesi: 12 }, 'drone').durum, 'dikkat');
-  assert.strictEqual(saatDegerle({ ruzgarHizi: 15, ruzgarHamlesi: 12 }, 'drone').durum, 'dikkat');
-  assert.strictEqual(saatDegerle({ ruzgarHizi: 16, ruzgarHamlesi: 12 }, 'drone').durum, 'uygun_degil');
+  assert.strictEqual(saatDegerle({ ruzgarHizi: 18, ruzgarHamlesi: 18 }, 'drone').durum, 'dikkat');
+  assert.strictEqual(saatDegerle({ ruzgarHizi: 12, ruzgarHamlesi: 18 }, 'drone').durum, 'dikkat'); // 10 ustu dikkat, hamle 18 uygun
+  const degil = saatDegerle({ ruzgarHizi: 19, ruzgarHamlesi: 18 }, 'drone');
+  assert.strictEqual(degil.durum, 'uygun_degil');
+  assert.deepStrictEqual(degil.nedenler, ['rüzgar 19 km/s çok güçlü']);
   assert.strictEqual(saatDegerle({ ruzgarHizi: 1.9, ruzgarHamlesi: 3 }, 'drone').durum, 'dikkat');
 });
 
@@ -250,14 +253,15 @@ test('uygunluk: zayif/durgun hava dikkat; mesaj ondalikli yazar (2,6 "3" gibi go
   assert.ok(k.nedenler.includes('rüzgar 1,6 km/s çok zayıf: ilaç havada asılı kalıp sürüklenebilir'));
 });
 
-test('uygunluk: ani ruzgar (pulverizator 18/25, drone 15/20)', () => {
+test('uygunluk: ani ruzgar (pulverizator 18/25, drone 18/22)', () => {
   assert.strictEqual(saatDegerle({ ruzgarHamlesi: 18 }, 'pulverizator').durum, 'uygun');
   const d = saatDegerle({ ruzgarHamlesi: 22 }, 'pulverizator');
   assert.strictEqual(d.durum, 'dikkat');
   assert.deepStrictEqual(d.nedenler, ['ani rüzgar 22 km/s']);
   assert.strictEqual(saatDegerle({ ruzgarHamlesi: 26 }, 'pulverizator').durum, 'uygun_degil');
-  assert.strictEqual(saatDegerle({ ruzgarHamlesi: 16 }, 'drone').durum, 'dikkat');
-  assert.strictEqual(saatDegerle({ ruzgarHamlesi: 21 }, 'drone').durum, 'uygun_degil');
+  assert.strictEqual(saatDegerle({ ruzgarHamlesi: 18 }, 'drone').durum, 'uygun');
+  assert.strictEqual(saatDegerle({ ruzgarHamlesi: 20 }, 'drone').durum, 'dikkat');
+  assert.strictEqual(saatDegerle({ ruzgarHamlesi: 23 }, 'drone').durum, 'uygun_degil');
 });
 
 test('uygunluk: sicaklik pulverizator (10-28 uygun, 5-10 ve 28-30 dikkat, 5 alti ve 30 ustu degil)', () => {
@@ -302,6 +306,18 @@ test('uygunluk: nem (pulverizator 50 uygun / 40 alti degil, drone 55 uygun / 30 
   assert.strictEqual(saatDegerle({ nem: 29, donNoktasi: -2 }, 'drone').durum, 'uygun_degil');
 });
 
+test('uygunluk: cok nemli hava (ilac kurumaz, yagis/cig olabilir): pulverizator 80 ustu dikkat, ikisinde de 85 ustu uygun degil', () => {
+  assert.strictEqual(saatDegerle({ nem: 80, donNoktasi: 14 }, 'pulverizator').durum, 'uygun'); // Delta T ~2,3 ve nem 80: sinirda uygun
+  const p = saatDegerle({ nem: 84, donNoktasi: 15 }, 'pulverizator');
+  assert.strictEqual(p.durum, 'dikkat');
+  assert.ok(p.nedenler.includes('nem %84 yüksek: ilaç kurumayabilir'));
+  const degil = saatDegerle({ nem: 86, donNoktasi: 15 }, 'pulverizator');
+  assert.strictEqual(degil.durum, 'uygun_degil');
+  assert.ok(degil.nedenler.includes('nem %86 çok yüksek: ilaç kurumayabilir, yağış ya da çiğ olabilir'));
+  assert.strictEqual(saatDegerle({ nem: 85, donNoktasi: 15 }, 'drone').durum, 'dikkat'); // 85 uygun, ama Delta T <2
+  assert.strictEqual(saatDegerle({ nem: 86, donNoktasi: 15 }, 'drone').durum, 'uygun_degil');
+});
+
 test('islakTermometre / deltaT: Stull formulu, bilinen degerlere yakin', () => {
   const yakin = (x, a, b) => assert.ok(x >= a && x <= b, x + ' ' + a + '-' + b);
   yakin(HavaIlaclama.deltaT(20, 50), 6.0, 6.6);
@@ -319,10 +335,10 @@ test('uygunluk: Delta T (ideal 2-8; 2 alti dikkat; drone 10, pulverizator 12 ust
   assert.ok(d.nedenler.some((n) => n.startsWith('Delta T')));
   // pulverizator ayni havada nem yuzunden uygun degil ama Delta T de dikkat olarak yazilir
   assert.ok(saatDegerle(kuru, 'pulverizator').nedenler.some((n) => n.startsWith('Delta T')));
-  // T=18, nem 86 -> Delta T ~1,7: dikkat
-  const nemli = saatDegerle({ nem: 86, donNoktasi: 15.5 }, 'pulverizator');
+  // T=18, nem 84 -> Delta T ~1,9: drone'da (nem 85'e kadar uygun) yalniz Delta T dikkat
+  const nemli = saatDegerle({ nem: 84, donNoktasi: 15 }, 'drone');
   assert.strictEqual(nemli.durum, 'dikkat');
-  assert.deepStrictEqual(nemli.nedenler, ['Delta T 1,7°: damlalar buharlaşmaz, sürüklenme riski']);
+  assert.deepStrictEqual(nemli.nedenler, ['Delta T 1,9°: damlalar buharlaşmaz, sürüklenme riski']);
   // taban (T18, nem70): Delta T ~3,6 -> uygun, neden yok
   assert.deepStrictEqual(saatDegerle({}, 'drone').nedenler, []);
 });
