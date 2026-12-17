@@ -372,3 +372,38 @@ test('kilavuz: baska tur, cok buyuk dosya ve olmayan makine reddedilir; yalniz y
   assert.deepStrictEqual(d(g.eylemTablosu_().makine_kilavuz.roller), ['yonetici']);
   assert.strictEqual(g.eylemTablosu_().makine_kilavuz.yontem, 'POST');
 });
+
+test('servis irtibat kisileri kaydedilir ve listede dizi olarak doner', () => {
+  const { g, oku } = kur();
+  const r = yaz(g, 'servis_kaydet', {
+    ad: 'Bayi', tur: 'Bayi servisi', telefon: '0212 000 00 00',
+    kisiler: [{ ad: 'Ali Usta', telefon: '0500 000 00 00', rol: 'Servis müdürü' }, { ad: 'Veli', telefon: '0501 000 00 00', rol: '' }]
+  });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(oku('Servisler', 1, 'kisiler'), 'Ali Usta|0500 000 00 00|Servis müdürü\nVeli|0501 000 00 00|');
+  const y = d(g.eylemMakineListesi_());
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(y.servisler[0].kisiler)), [
+    { ad: 'Ali Usta', telefon: '0500 000 00 00', rol: 'Servis müdürü' },
+    { ad: 'Veli', telefon: '0501 000 00 00', rol: '' }
+  ]);
+});
+
+test('servis irtibat kisisi: ad sart, telefon gecerli, ayirici karakter temizlenir, en cok 10', () => {
+  const { g, sayfalar } = kur();
+  const dene = (kisiler) => yaz(g, 'servis_kaydet', { ad: 'Bayi', tur: 'Usta', kisiler }).hata;
+  assert.strictEqual(dene([{ ad: '', telefon: '0500 000 00 00' }]), 'ad_gerekli');
+  assert.strictEqual(dene([{ ad: 'Ali', telefon: 'abc' }]), 'telefon_gecersiz');
+  assert.strictEqual(dene(Array.from({ length: 11 }, (_, i) => ({ ad: 'K' + i }))), 'cok_kisi');
+  assert.strictEqual(sayfalar.Servisler.d.length, 1);
+  yaz(g, 'servis_kaydet', { ad: 'Bayi', tur: 'Usta', kisiler: [{ ad: 'A|li\nX', telefon: '', rol: 'b|c' }] });
+  const y = d(g.eylemMakineListesi_());
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(y.servisler[0].kisiler)), [{ ad: 'A li X', telefon: '', rol: 'b c' }]);
+});
+
+test('sofor servis bilgisinde irtibat kisileri yok', () => {
+  const { g } = kur({
+    Makineler: [Object.assign({}, TRAKTOR, { servis_id: 'S001' })],
+    Servisler: [{ servis_id: 'S001', ad: 'Usta A', tur: 'Usta', telefon: "'0500 000", sofor_gorebilir: 'Evet', kisiler: 'Ali|0500|Usta' }]
+  });
+  assert.ok(!JSON.stringify(g.eylemSoforMakineler_ ? g.eylemSoforMakineler_({ ad: 'H', rol: 'sofor' }) : {}).includes('Ali'));
+});

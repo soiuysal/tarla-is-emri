@@ -51,7 +51,7 @@ function eylemMakineListesi_() {
     .map(function (s) {
       return {
         servis_id: s.servis_id, ad: s.ad, tur: s.tur, telefon: String(s.telefon).replace(/^'/, ''),
-        sofor_gorebilir: s.sofor_gorebilir, not: s.not
+        sofor_gorebilir: s.sofor_gorebilir, not: s.not, kisiler: kisileriOku_(s.kisiler)
       };
     });
   var anlatimli = anlatimliPlanlar_();

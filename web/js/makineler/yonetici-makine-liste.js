@@ -70,6 +70,33 @@ var YoneticiMakineListe = {
       var f = B.ekle(govde, 'section', 'ayar-bolum');
       var v = m || { tur: 'Traktör', sayac: 'saat', durum: 'Çalışıyor' };
 
+      // Yeni makinede en ustte: foto secilir, makine kaydedilince yuklenir.
+      var secilenFoto = '';
+      if (!m) {
+        var fotoKap = B.ekle(f, 'div');
+        var onizleme = B.ekle(fotoKap, 'div');
+        var fotoGirdi = B.ekle(fotoKap, 'input', 'gizli');
+        fotoGirdi.type = 'file';
+        fotoGirdi.accept = 'image/*';
+        var fotoDugme = B.dugme(fotoKap, 'buton-ikincil', 'Fotoğraf ekle', function () { fotoGirdi.click(); });
+        var fotoMesaj = B.ekle(fotoKap, 'p', 'ayar-mesaj');
+        fotoGirdi.addEventListener('change', function () {
+          var dosya = fotoGirdi.files && fotoGirdi.files[0];
+          if (!dosya) return;
+          fotoGirdi.value = '';
+          fotoMesaj.textContent = 'Hazırlanıyor…';
+          B.fotoHazirla(dosya).then(function (veriAdresi) {
+            secilenFoto = veriAdresi;
+            onizleme.innerHTML = '';
+            B.gorselEkle(onizleme, 'makine-foto', veriAdresi);
+            fotoDugme.textContent = 'Fotoğrafı değiştir';
+            fotoMesaj.textContent = '';
+          }).catch(function (hata) {
+            fotoMesaj.textContent = MakineYardimci.hataMetni(hata.message);
+          });
+        });
+      }
+
       var ad = B.alan(f, 'Ad', 'text', v.ad);
       var tur = B.secim(f, 'Tür', ['Traktör', 'Römork', 'Ekipman'], v.tur);
       var ekipmanTuru = B.alan(f, 'Ekipman türü', 'text', v.ekipman_turu);
@@ -120,8 +147,13 @@ var YoneticiMakineListe = {
         else p.ilk_saat = ilkSaat.value;
         return p;
       }, m ? geri : function (yanit) {
-        if (yanit.makine_id) B.detayAc(yanit.makine_id);
-        else B.listeAc();
+        if (!yanit.makine_id) { B.listeAc(); return; }
+        if (!secilenFoto) { B.detayAc(yanit.makine_id); return; }
+        B.yaz('makine_foto', { makine_id: yanit.makine_id, foto: secilenFoto, istemci_islem_id: Kuyruk.uuid() }).then(function (y) {
+          if (!y.ok) throw new Error('foto');
+        }).catch(function () {
+          Arayuz.toastGoster('Makine kaydedildi ama fotoğraf yüklenemedi. Karttan tekrar dene.', 'hata');
+        }).then(function () { B.detayAc(yanit.makine_id); });
       });
     }
 
@@ -141,6 +173,12 @@ var YoneticiMakineListe = {
         B.ekle(kart, 'h3', '', s.ad);
         B.ekle(kart, 'p', 'ayar-not', s.tur);
         telefonBaglantisi(kart, s.telefon);
+        (s.kisiler || []).forEach(function (k) {
+          var kisi = B.ekle(kart, 'div', 'servis-kisi');
+          B.ekle(kisi, 'strong', '', k.ad);
+          if (k.rol) B.ekle(kisi, 'span', 'ayar-not', k.rol);
+          telefonBaglantisi(kisi, k.telefon);
+        });
         B.satir(kart, 'Not', s.not);
         B.ekle(kart, 'p', 'ayar-not', s.sofor_gorebilir === 'Evet' ? 'Şoförler görebilir' : 'Yalnız sen');
         B.dugme(kart, 'buton-ikincil', 'Düzenle', function () { servisFormu(s); });
@@ -158,16 +196,50 @@ var YoneticiMakineListe = {
       var v = s || { tur: 'Bayi servisi' };
       var ad = B.alan(f, 'Ad', 'text', v.ad);
       var tur = B.secim(f, 'Tür', ['Bayi servisi', 'Usta', 'Lastikçi', 'Diğer'], v.tur);
-      var telefon = B.alan(f, 'Telefon', 'tel', v.telefon);
+      var telefon = B.alan(f, 'Servis telefonu', 'tel', v.telefon);
       var not = B.alan(f, 'Not', 'textarea', v.not);
+
+      // Irtibat kisileri: her biri ad, telefon ve istege bagli rol. Liste her
+      // degisimde girilen degerler korunarak yeniden cizilir.
+      var kisiler = (v.kisiler || []).map(function (k) { return { ad: k.ad, telefon: k.telefon, rol: k.rol }; });
+      var kisiKap = B.ekle(f, 'div');
+      var girdiler = [];
+      function kisileriTopla() {
+        return girdiler.map(function (g) { return { ad: g.ad.value, telefon: g.telefon.value, rol: g.rol.value }; });
+      }
+      function kisileriCiz() {
+        kisiKap.innerHTML = '';
+        girdiler = [];
+        if (kisiler.length) B.ekle(kisiKap, 'h3', '', 'İrtibat kişileri');
+        kisiler.forEach(function (k, i) {
+          var kutu = B.ekle(kisiKap, 'div', 'servis-kisi');
+          girdiler.push({
+            ad: B.alan(kutu, 'Kişi adı', 'text', k.ad),
+            telefon: B.alan(kutu, 'Kişi telefonu', 'tel', k.telefon),
+            rol: B.alan(kutu, 'Rolü (isteğe bağlı)', 'text', k.rol)
+          });
+          B.dugme(kutu, 'buton-tehlike', 'Kişiyi kaldır', function () {
+            kisiler = kisileriTopla();
+            kisiler.splice(i, 1);
+            kisileriCiz();
+          });
+        });
+      }
+      B.dugme(f, 'buton-ikincil', 'Kişi ekle', function () {
+        kisiler = kisileriTopla();
+        kisiler.push({ ad: '', telefon: '', rol: '' });
+        kisileriCiz();
+      });
+      kisileriCiz();
+
       var l = B.ekle(f, 'label', 'makine-kutu');
       var gorsun = B.ekle(l, 'input');
       gorsun.type = 'checkbox';
       gorsun.checked = v.sofor_gorebilir === 'Evet';
-      B.ekle(l, 'span', '', 'Şoförler bu numarayı görebilsin');
+      B.ekle(l, 'span', '', 'Şoförler servisin numarasını görebilsin (irtibat kişilerini görmez)');
       B.kaydetDugmesi(f, 'servis_kaydet', function () {
         var p = {
-          ad: ad.value, tur: tur.value, telefon: telefon.value, not: not.value,
+          ad: ad.value, tur: tur.value, telefon: telefon.value, not: not.value, kisiler: kisileriTopla(),
           sofor_gorebilir: gorsun.checked ? 'Evet' : 'Hayır'
         };
         if (s) p.servis_id = s.servis_id;

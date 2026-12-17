@@ -483,3 +483,93 @@ test('kutusuz acilis eskisi gibi: liste sayfasinda Geri ve baslik var', async ()
   assert.ok(t.dugme('← Geri'));
   assert.ok(t.metinler().includes('Makineler'));
 });
+
+test('yeni makine formunda en ustte Fotoğraf ekle var, düzenleme formunda yok', async () => {
+  const t = kur();
+  await t.ac();
+  await t.tikla('Makine ekle');
+  const sira = hepsi(t.ekran);
+  const foto = sira.findIndex((o) => o.etiket === 'button' && hepsi(o).some((x) => x.textContent === 'Fotoğraf ekle'));
+  const ad = sira.findIndex((o) => o.etiket === 'label' && o.textContent === 'Ad');
+  assert.ok(foto > -1 && foto < ad);
+  const d = kur();
+  await d.ac();
+  await d.tikla('Mavi');
+  await d.tikla('Düzenle');
+  assert.strictEqual(d.dugme('Fotoğraf ekle'), undefined);
+});
+
+test('yeni makineye secilen fotograf kayittan sonra yuklenir', async () => {
+  const t = kur({ post: (e) => Promise.resolve(e === 'makine_kaydet' ? { ok: true, makine_id: 'M002' } : { ok: true }) });
+  await t.ac();
+  await t.tikla('Makine ekle');
+  await dosyaSec(t, 'image/*', { type: 'image/png', size: 9e6 });
+  assert.strictEqual(t.gonderilen.length, 0); // secmek tek basina gondermez
+  assert.ok(t.dugme('Fotoğrafı değiştir'));
+  assert.ok(hepsi(t.ekran).find((o) => o.etiket === 'img'));
+  t.alan('Ad').value = 'Yeni';
+  await t.tikla('Kaydet');
+  await bekle(); await bekle();
+  assert.deepStrictEqual(t.gonderilen.map((g) => g.eylem), ['makine_kaydet', 'makine_foto']);
+  const f = t.gonderilen[1];
+  assert.deepStrictEqual([f.makine_id, f.foto], ['M002', 'data:image/jpeg;base64,320x240']);
+  assert.ok(f.istemci_islem_id);
+});
+
+test('fotograf yuklenemese de makine karti acilir', async () => {
+  const t = kur({ post: (e) => Promise.resolve(e === 'makine_kaydet' ? { ok: true, makine_id: 'M002' } : { ok: false, hata: 'x' }) });
+  await t.ac();
+  await t.tikla('Makine ekle');
+  await dosyaSec(t, 'image/*', { type: 'image/png', size: 9e6 });
+  t.alan('Ad').value = 'Yeni';
+  await t.tikla('Kaydet');
+  await bekle(); await bekle();
+  assert.ok(t.dugme('Fotoğraf ekle')); // kartin kendi dugmesi
+  assert.ok(t.dugme('Saat gir'));
+});
+
+test('servis karti irtibat kisilerini ad, rol ve arama baglantisiyla gosterir', async () => {
+  const liste = Object.assign({}, LISTE, { servisler: [Object.assign({}, LISTE.servisler[0], { kisiler: [
+    { ad: 'Ali Usta', telefon: '0500 111 22 33', rol: 'Servis müdürü' }, { ad: 'Veli', telefon: '', rol: '' }] })] });
+  const t = kur({ liste });
+  await t.ac();
+  await t.tikla('Servisler');
+  ['Ali Usta', 'Servis müdürü', '0500 111 22 33', 'Veli'].forEach((m) => assert.ok(t.metinler().includes(m), m));
+  const ara = hepsi(t.ekran).find((o) => o.etiket === 'a' && o.textContent === '0500 111 22 33');
+  assert.strictEqual(ara.href, 'tel:05001112233');
+});
+
+test('servis formunda birden fazla irtibat kisisi eklenir, kaldirilir ve gonderilir', async () => {
+  const t = kur();
+  await t.ac();
+  await t.tikla('Servisler');
+  await t.tikla('Servis ekle');
+  t.alan('Ad').value = 'Bayi';
+  await t.tikla('Kişi ekle');
+  await t.tikla('Kişi ekle');
+  await t.tikla('Kişi ekle');
+  const hepsiAlan = (etiket) => hepsi(t.ekran).filter((o) => o.etiket === 'label' && o.textContent === etiket).map((o) => o.children[0]);
+  assert.strictEqual(hepsiAlan('Kişi adı').length, 3);
+  assert.ok(hepsiAlan('Rolü (isteğe bağlı)').length === 3);
+  const kaldir = hepsi(t.ekran).filter((o) => o.etiket === 'button' && o.textContent === 'Kişiyi kaldır');
+  kaldir[2].click();
+  assert.strictEqual(hepsiAlan('Kişi adı').length, 2);
+  const ad = hepsiAlan('Kişi adı'); const tel = hepsiAlan('Kişi telefonu'); const rol = hepsiAlan('Rolü (isteğe bağlı)');
+  ad[0].value = 'Ali'; tel[0].value = '0500 000 00 00'; rol[0].value = 'Müdür';
+  ad[1].value = 'Veli'; tel[1].value = ''; rol[1].value = '';
+  await t.tikla('Kaydet');
+  const p = t.gonderilen[0];
+  assert.strictEqual(p.eylem, 'servis_kaydet');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(p.kisiler)), [
+    { ad: 'Ali', telefon: '0500 000 00 00', rol: 'Müdür' }, { ad: 'Veli', telefon: '', rol: '' }]);
+});
+
+test('duzenlemede var olan irtibat kisileri forma dolu gelir', async () => {
+  const liste = Object.assign({}, LISTE, { servisler: [Object.assign({}, LISTE.servisler[0], { kisiler: [{ ad: 'Ali', telefon: '0500', rol: 'Müdür' }] })] });
+  const t = kur({ liste });
+  await t.ac();
+  await t.tikla('Servisler');
+  await t.tikla('Düzenle');
+  const ad = hepsi(t.ekran).filter((o) => o.etiket === 'label' && o.textContent === 'Kişi adı').map((o) => o.children[0]);
+  assert.deepStrictEqual(ad.map((a) => a.value), ['Ali']);
+});

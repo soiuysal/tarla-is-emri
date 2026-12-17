@@ -102,6 +102,36 @@ function makineDogrula_(params, mevcut, servisIdler, buYil) {
   return { ok: true, h: h };
 }
 
+// Irtibat kisileri hucrede satir satir 'Ad|Telefon|Rol' olarak durur
+// (Sheet'te elle de duzenlenebilsin). Ayirici karakterler bosluga cevrilir.
+function kisiMetni_(ham, enCok) {
+  return metin_(String(ham == null ? '' : ham).replace(/[|\r\n]+/g, ' ')).slice(0, enCok);
+}
+
+function kisileriDogrula_(ham) {
+  var liste = Array.isArray(ham) ? ham : [];
+  if (liste.length > SERVIS_KISI_EN_COK) return { ok: false, hata: 'cok_kisi' };
+  var kisiler = [];
+  for (var i = 0; i < liste.length; i++) {
+    var k = liste[i] || {};
+    var ad = kisiMetni_(k.ad, MAKINE_METIN_EN_COK);
+    var telefon = kisiMetni_(k.telefon, 20);
+    var rol = kisiMetni_(k.rol, 40);
+    if (!ad && !telefon && !rol) continue;
+    if (!ad) return { ok: false, hata: 'ad_gerekli' };
+    if (telefon && !/^[0-9 +()-]{7,20}$/.test(telefon)) return { ok: false, hata: 'telefon_gecersiz' };
+    kisiler.push({ ad: ad, telefon: telefon, rol: rol });
+  }
+  return { ok: true, kisiler: kisiler };
+}
+
+function kisileriOku_(hucre) {
+  return String(hucre == null ? '' : hucre).split('\n').filter(function (satir) { return satir.trim(); }).map(function (satir) {
+    var p = satir.split('|');
+    return { ad: p[0] || '', telefon: p[1] || '', rol: p[2] || '' };
+  });
+}
+
 function servisDogrula_(params, mevcut) {
   var ad = metin_(params.ad);
   var adHata = adHatasi_(ad, mevcut, 'servis_id', params.servis_id, MAKINE_METIN_EN_COK);
@@ -111,10 +141,13 @@ function servisDogrula_(params, mevcut) {
   var telefon = metin_(params.telefon);
   if (telefon && !/^[0-9 +()-]{7,20}$/.test(telefon)) return { ok: false, hata: 'telefon_gecersiz' };
   if (metin_(params.not).length > MAKINE_NOT_EN_COK) return { ok: false, hata: 'metin_uzun' };
+  var kisiler = kisileriDogrula_(params.kisiler);
+  if (!kisiler.ok) return kisiler;
   return {
     ok: true,
     h: {
       ad: duzMetin_(ad), tur: tur,
+      kisiler: kisiler.kisiler.map(function (k) { return [k.ad, k.telefon, k.rol].join('|'); }).join('\n'),
       telefon: telefon ? "'" + telefon : '', // bastaki 0 / + korunur
       sofor_gorebilir: params.sofor_gorebilir === 'Evet' ? 'Evet' : 'Hayır',
       not: duzMetin_(params.not)

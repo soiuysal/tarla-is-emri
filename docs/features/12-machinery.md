@@ -23,12 +23,13 @@
 ## 12.2 Manager screen
 - Profile photo (`makine_foto`): resized on the phone to 320 px and stored in `Makineler.foto` (≤40,000 characters, like driver photos); shown as a round avatar beside each list row (first letter if none) and large on the card. `''` removes it.
 - Ruhsat (`makine_ruhsat`): photo (resized to 2000 px) or PDF (≤5 MB) saved to the Drive folder "Makine Ruhsatları" under `TARIM_KLASOR_ID`; `Makineler.ruhsat_dosya_id` holds the file id. Shown for Traktör and Römork. Removing or replacing only changes the link; old files stay in Drive. A ruhsat carries personal data: manager only, never cached, and the folder inherits the Tarım folder's sharing.
-- Saving a new machine opens its card, so photo and ruhsat can be added at once.
+- The new-machine form has "Fotoğraf ekle" at the very top (`yonetici-makine-liste.js`): the picture is shrunk and previewed, and sent with `makine_foto` right after `makine_kaydet` returns the id. If that upload fails the card still opens with a toast, and the photo can be added from the card. Saving then opens the card, so ruhsat and manuals can be added at once.
 - Actions on the card (upload, remove, invalidate, approve) refresh it in place: no loading screen, scroll position kept (`detayTazele`).
 - Manuals (`makine_kilavuz`, tab `Makine_Belgeleri`): any number per machine, all kinds; PDF (≤20 MB) or page photo, saved to the Drive folder "Makine Kılavuzları" under `TARIM_KLASOR_ID`, named `Kilavuz <id> <machine> - <file name>`. "Kaldır" only hides the row (`aktif = Hayır`); the file stays. Bigger files: upload to Drive and paste the link in Düzenle (`kitapcik_dosya_id`, shown in the same section). Manager only. The folder is the intended source for later manual-to-plan extraction and a chatbot.
 - "Makineler" button left of "Şoförler"; full-screen, same container as the drivers screen. Nothing is cached on the device.
 - List grouped Traktörler / Römorklar / Ekipmanlar / Satılanlar; machine detail has Saat geçmişi, Bakım planı, Bakım defteri; Servisler as the third tab.
 - One `istemci_islem_id` per opened form, so a retry does not write twice. Manager writes are not queued offline (like other manager writes, 8.4).
+- `Servisler.kisiler` holds the contact persons, one line per person `Ad|Telefon|Rol` (role optional, up to 10, `|` and line breaks in input become spaces; editable by hand in the Sheet). The service form has the service's own number plus "Kişi ekle" rows; the card lists each person with a call link. Manager only: the driver screen gets just the service name and its own number (12.7).
 - `Servisler.sofor_gorebilir` marks the contacts drivers may see (12.7), the agreed exception to "phones never go to drivers" (owner 2026-12-11).
 
 ## 12.3 Upcoming maintenance (`makineler/BakimDurumu.gs`)
