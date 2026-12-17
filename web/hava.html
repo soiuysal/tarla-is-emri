@@ -23,31 +23,40 @@
   </section>
   <section id="hava-ozet-bolumu">
     <h2>Tarımsal hava özeti</h2>
-    <ul id="hava-ozet-liste"></ul>
+    <div class="hava-ozet-kart">
+      <h3>Bu hafta</h3>
+      <ul id="hava-hafta-liste"></ul>
+      <h3>Dikkat edilmesi gerekenler</h3>
+      <ul id="hava-ozet-liste"></ul>
+    </div>
+  </section>
+  <section id="hava-ilac-bolumu" class="gizli">
+    <div class="hava-kart">
+      <button type="button" id="hava-ilac-bar" aria-expanded="false" aria-controls="hava-ilac-panel">
+        <span class="hava-ilac-bar-ust"><strong>İlaçlama uygunluğu</strong><span class="hava-ilac-ok" aria-hidden="true">▾</span></span>
+        <span id="hava-ilac-ozet"></span>
+      </button>
+      <div id="hava-ilac-panel" hidden>
+        <div id="hava-saat-cetveli" aria-hidden="true"></div>
+        <div class="hava-ilac-yontem" data-yontem="pulverizator">
+          <h3>Pülverizatör <span class="hava-en-uygun"></span></h3>
+          <div class="hava-serit" role="group" aria-label="Pülverizatör saatlik uygunluk"></div>
+          <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+        </div>
+        <div class="hava-ilac-yontem" data-yontem="drone">
+          <h3>Drone <span class="hava-en-uygun"></span></h3>
+          <div class="hava-serit" role="group" aria-label="Drone saatlik uygunluk"></div>
+          <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
+        </div>
+        <p id="hava-ilac-not">✓ uygun · ! dikkat · ✕ uygun değil. Bu sınırlar başlangıç önerisidir; ilacın etiketi her zaman önce gelir.</p>
+      </div>
+    </div>
   </section>
   <section id="hava-saatlik-bolumu">
     <h2>Saatlik hava</h2>
     <div id="hava-bos-mesaj" class="gizli">Hava verisi alınamadı.</div>
     <div id="hava-grafikler-kutu" class="gizli">
       <div class="hava-kart">
-        <button type="button" id="hava-ilac-bar" aria-expanded="false" aria-controls="hava-ilac-panel">
-          <span class="hava-ilac-bar-ust"><strong>İlaçlama uygunluğu</strong><span class="hava-ilac-ok" aria-hidden="true">▾</span></span>
-          <span id="hava-ilac-ozet"></span>
-        </button>
-        <div id="hava-ilac-panel" hidden>
-          <div id="hava-saat-cetveli" aria-hidden="true"></div>
-          <div class="hava-ilac-yontem" data-yontem="pulverizator">
-            <h3>Pülverizatör <span class="hava-en-uygun"></span></h3>
-            <div class="hava-serit" role="group" aria-label="Pülverizatör saatlik uygunluk"></div>
-            <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
-          </div>
-          <div class="hava-ilac-yontem" data-yontem="drone">
-            <h3>Drone <span class="hava-en-uygun"></span></h3>
-            <div class="hava-serit" role="group" aria-label="Drone saatlik uygunluk"></div>
-            <p class="hava-ilac-neden">Nedenini görmek için bir saate dokunun.</p>
-          </div>
-          <p id="hava-ilac-not">✓ uygun · ! dikkat · ✕ uygun değil. Bu sınırlar başlangıç önerisidir; ilacın etiketi her zaman önce gelir.</p>
-        </div>
         <canvas id="hava-sicaklik-grafik"></canvas>
         <canvas id="hava-nem-grafik"></canvas>
         <div id="hava-ruzgar-oklar-kutu">

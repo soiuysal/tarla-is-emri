@@ -29,8 +29,8 @@ var HavaSayfa = (function () {
   // Nem yuzdedir: eksen hep 0-100, gunler ve saatler gozle karsilastirilsin.
   var NEM_EKSENI = { enAz: 0, enCok: 100 };
 
-  // Uygunluk seridi (HTML) grafiklerle ayni saat eksenine otursun diye butun
-  // grafiklerin y ekseni ayni genislikte (hava.css .hava-serit / #hava-ruzgar-oklar margin-left ile ayni sayi).
+  // Ruzgar yonu oklari grafikle ayni saat eksenine otursun diye butun grafiklerin
+  // y ekseni ayni genislikte (hava.css #hava-ruzgar-oklar margin-left ile ayni sayi).
   var Y_EKSEN_GENISLIK = 56;
   var SERIT_SIMGESI = { uygun: '✓', dikkat: '!', uygun_degil: '✕', bilinmiyor: '–' };
 
@@ -68,7 +68,7 @@ var HavaSayfa = (function () {
       b.addEventListener('click', function () {
         seciliTarih = b.getAttribute('data-tarih');
         kartSecimGuncelle(kutu);
-        saatlikGrafikleriGuncelle();
+        secimiCiz();
       });
     });
   }
@@ -249,12 +249,26 @@ var HavaSayfa = (function () {
     document.getElementById('hava-ilac-panel').hidden = !acik;
   }
 
-  // 7 gunluk tahminin altindaki ozet: uretici onlem alabilsin diye onemli hava olaylari.
+  function listeDoldur(id, maddeler, bosMetin) {
+    document.getElementById(id).innerHTML = maddeler.length
+      ? maddeler.map(function (m) { return '<li>' + m + '</li>'; }).join('')
+      : '<li class="hava-ozet-yok">' + bosMetin + '</li>';
+  }
+
+  // 7 gunluk tahminin altindaki ozet: "Bu hafta" (sicaklik, yagis, ruzgar, ilaclamaya uygun gunler) ve
+  // "Dikkat edilmesi gerekenler" (don, yogun yagis, dolu, kuvvetli ruzgar, sicak...). Emoji yok.
   function tarimOzetiCiz() {
-    var maddeler = HavaYardimci.tarimOzeti(sonVeri.veri, HavaYardimci.bugununTarihiIstanbul(new Date()));
-    document.getElementById('hava-ozet-liste').innerHTML = maddeler.length ? maddeler.map(function (m) {
-      return '<li><span class="hava-ozet-ikon" aria-hidden="true">' + m.ikon + '</span><span>' + m.metin + '</span></li>';
-    }).join('') : '<li class="hava-ozet-yok">Önümüzdeki 7 günde tarım için dikkat gerektiren bir hava olayı görünmüyor.</li>';
+    var api = sonVeri.veri;
+    var bugun = HavaYardimci.bugununTarihiIstanbul(new Date());
+    var hafta = HavaYardimci.haftaOzeti(api, bugun);
+    // Ilaclamaya uygun gunler: tum saatlik veri uzerinden, gecmis saatler sayilmaz.
+    var tumu = HavaYardimci.saatlikListesi(api, 0, 24 * 8);
+    var simdi = HavaYardimci.suankiSaatIstanbul(new Date());
+    var uygun = function (yontem) { return HavaIlaclama.uygunGunler(HavaIlaclama.uygunluk(tumu, yontem), simdi); };
+    if (hafta.length) hafta.push(HavaYardimci.ilaclamaGunMetni(uygun('pulverizator'), uygun('drone'), bugun));
+    listeDoldur('hava-hafta-liste', hafta, 'Hafta özeti için veri yok.');
+    listeDoldur('hava-ozet-liste', HavaYardimci.tarimOzeti(api, bugun).map(function (m) { return m.metin; }),
+      'Önümüzdeki 7 günde tarım için dikkat gerektiren bir hava olayı görünmüyor.');
   }
 
   function guncellemeNotuCiz(zaman) {
@@ -274,31 +288,41 @@ var HavaSayfa = (function () {
     document.getElementById('hava-grafikler-kutu').classList.add('gizli');
   }
 
-  function saatlikGrafikleriGuncelle() {
-    if (!sonVeri) return;
+  // Secili gunun 24 saati + yagmur icin 6 saat daha ileri (gunun son saatleri icin).
+  function secilenGunListesi() {
+    var apiYaniti = sonVeri.veri;
+    var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
+    var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
+    return HavaYardimci.saatlikListesi(apiYaniti, indeks, 30);
+  }
+
+  function saatlikGrafikleriGuncelle(liste) {
     if (typeof Chart === 'undefined') { bosDurumGoster('Grafikler yüklenemedi.'); return; }
     document.getElementById('hava-bos-mesaj').classList.add('gizli');
     document.getElementById('hava-grafikler-kutu').classList.remove('gizli');
-    var apiYaniti = sonVeri.veri;
     var toplam = document.getElementById('hava-yagis-toplam');
-    toplam.textContent = HavaYardimci.yagisToplamMetni(apiYaniti, seciliTarih);
+    toplam.textContent = HavaYardimci.yagisToplamMetni(sonVeri.veri, seciliTarih);
     toplam.classList.toggle('gizli', !toplam.textContent);
-    var zamanDizisi = apiYaniti.hourly ? apiYaniti.hourly.time : [];
-    var indeks = HavaYardimci.ilkGelecekSaatIndeksi(zamanDizisi, seciliTarih + 'T00:00');
-    // 24 saat gosterilir; yagmur icin 6 saat daha ileriye bakilir (gunun son saatleri icin).
-    var liste = HavaYardimci.saatlikListesi(apiYaniti, indeks, 30);
     var gunSaatleri = liste.slice(0, 24);
     saatlikGrafikleriCiz(gunSaatleri);
     ruzgarOklariCiz(gunSaatleri);
-    saatCetveliCiz(gunSaatleri);
+  }
+
+  // Secili gun ya da veri degisince: ilaclama paneli ve grafikler.
+  function secimiCiz() {
+    if (!sonVeri) return;
+    var liste = secilenGunListesi();
+    saatCetveliCiz(liste.slice(0, 24));
     ilaclamaCiz(liste);
+    document.getElementById('hava-ilac-bolumu').classList.remove('gizli');
+    saatlikGrafikleriGuncelle(liste);
   }
 
   function guncelGorunumuCiz() {
     if (!sonVeri) return;
     gunlukKartlariCiz(HavaYardimci.gunlukListesi(sonVeri.veri));
     tarimOzetiCiz();
-    saatlikGrafikleriGuncelle();
+    secimiCiz();
   }
 
   function veriyiIsle(apiYaniti, zaman) {
@@ -310,6 +334,7 @@ var HavaSayfa = (function () {
 
   function veriYokGoster() {
     bosDurumGoster('Hava verisi alınamadı.');
+    document.getElementById('hava-ilac-bolumu').classList.add('gizli'); // grafik yuklenemese de ilaclama paneli calisir, veri yoksa gizli
   }
 
   function baslat() {

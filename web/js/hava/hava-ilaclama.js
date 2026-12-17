@@ -192,6 +192,18 @@ var HavaIlaclama = (function () {
     return en ? { bas: ikiHane(en.bas) + ':00', bit: ikiHane(en.son + 1) + ':00' } : null;
   }
 
+  // Hafta için: en az bir uygun gündüz saati olan günlerin tarihleri (enUygunAralik kuralları).
+  function uygunGunler(sonuclar, enErkenSaatStr) {
+    var gruplar = {};
+    var sira = [];
+    sonuclar.forEach(function (r) {
+      var gun = r.saat.slice(0, 10);
+      if (!gruplar[gun]) { gruplar[gun] = []; sira.push(gun); }
+      gruplar[gun].push(r);
+    });
+    return sira.filter(function (gun) { return enUygunAralik(gruplar[gun], enErkenSaatStr) !== null; });
+  }
+
   function enUygunMetni(aralik) {
     return aralik ? 'En uygun: ' + aralik.bas + '–' + aralik.bit : 'Bu gün uygun saat yok';
   }
@@ -207,6 +219,7 @@ var HavaIlaclama = (function () {
     deltaT: deltaT,
     uygunluk: ilaclamaUygunlugu,
     enUygunAralik: enUygunAralik,
+    uygunGunler: uygunGunler,
     enUygunMetni: enUygunMetni,
     nedenMetni: nedenMetni,
     ozet: ilaclamaOzeti

@@ -561,11 +561,6 @@ test('tarimOzeti: dolu (96/99), saganak (95), kar; gun tek bir hava olayi kurali
   assert.strictEqual(o[3].metin, 'Kar yağışı: Cmt');
 });
 
-test('tarimOzeti: her madde bir ikon tasir', () => {
-  const o = HavaYardimci.tarimOzeti(yediGun([[-2, 8, 0, 3, 20]]), '2026-12-17');
-  assert.ok(o[0].ikon.length > 0);
-});
-
 test('saatlikListesi: cig noktasi ve o gunun gun dogumu/batimi saate eklenir; yoksa null', () => {
   const veri = { hourly: {
     time: ['2026-12-17T07:00', '2026-12-18T07:00'], temperature_2m: [5, 6], windspeed_10m: [3, 3], windgusts_10m: [5, 5],
@@ -578,4 +573,47 @@ test('saatlikListesi: cig noktasi ve o gunun gun dogumu/batimi saate eklenir; yo
   const eski = HavaYardimci.saatlikListesi({ hourly: { time: ['2026-12-17T07:00'], temperature_2m: [5], windspeed_10m: [3], windgusts_10m: [5], winddirection_10m: [0], precipitation: [0] } }, 0, 1);
   assert.strictEqual(eski[0].donNoktasi, null);
   assert.strictEqual(eski[0].gunDogumu, null);
+});
+
+test('tarimOzeti: maddelerde emoji/ikon yok (yalniz tur ve metin)', () => {
+  const o = HavaYardimci.tarimOzeti(yediGun([[-2, 8, 0, 3, 20]]), '2026-12-17');
+  assert.deepStrictEqual(Object.keys(o[0]).sort(), ['metin', 'tur']);
+});
+
+test('haftaOzeti: sicaklik, yagis ve ruzgar satirlari gun adlariyla', () => {
+  const o = HavaYardimci.haftaOzeti(yediGun([[-2.4, 8, 0, 3, 20], [3, 12, 4.2, 61, 35.4], [5, 17, 0, 3, 20]]), '2026-12-17');
+  assert.deepStrictEqual(o, [
+    'Sıcaklık: en düşük -2° (Bugün), en yüksek 17° (Cmt).',
+    'Yağış: toplam 4,2 mm; yağışlı günler: Yarın 4 mm.',
+    'Rüzgar: en kuvvetli ani rüzgar 35 km/s (Yarın).'
+  ]);
+});
+
+test('haftaOzeti: 1 mm altinda yagis belirgin sayilmaz', () => {
+  const o = HavaYardimci.haftaOzeti(yediGun([[8, 16, 0.4, 61, 20], [8, 16, 0.3, 3, 20]]), '2026-12-17');
+  assert.strictEqual(o[1], 'Yağış: belirgin yağış beklenmiyor.');
+});
+
+test('haftaOzeti: veri yoksa bos liste', () => {
+  assert.deepStrictEqual(HavaYardimci.haftaOzeti({}, '2026-12-17'), []);
+});
+
+test('ilaclamaGunMetni: uygun gunleri yontem basina yazar, hic yoksa tek cumle', () => {
+  assert.strictEqual(HavaYardimci.ilaclamaGunMetni(['2026-12-19', '2026-12-21'], [], '2026-12-17'),
+    'İlaçlamaya uygun günler: Pülverizatör Cmt, Pzt; Drone yok.');
+  assert.strictEqual(HavaYardimci.ilaclamaGunMetni([], ['2026-12-18'], '2026-12-17'),
+    'İlaçlamaya uygun günler: Pülverizatör yok; Drone Yarın.');
+  assert.strictEqual(HavaYardimci.ilaclamaGunMetni([], [], '2026-12-17'),
+    'İlaçlama: bu hafta pülverizatör ve drone için uygun gün görünmüyor.');
+});
+
+test('uygunGunler: en az bir uygun gunduz saati olan gunler (gecmis saatler sayilmaz)', () => {
+  const r = sonucDizisi([
+    ['2026-12-17T08:00', 'uygun'], ['2026-12-17T09:00', 'dikkat'],
+    ['2026-12-18T10:00', 'dikkat'], ['2026-12-18T11:00', 'uygun_degil'],
+    ['2026-12-19T03:00', 'uygun'], // gece: sayilmaz
+    ['2026-12-20T12:00', 'uygun']
+  ]);
+  assert.deepStrictEqual(HavaIlaclama.uygunGunler(r), ['2026-12-17', '2026-12-20']);
+  assert.deepStrictEqual(HavaIlaclama.uygunGunler(r, '2026-12-17T10:00'), ['2026-12-20']);
 });

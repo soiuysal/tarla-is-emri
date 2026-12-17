@@ -138,17 +138,18 @@ var HavaYardimci = (function () {
   var SAGANAK_KODLARI = [95];
   var KAR_KODLARI = [71, 73, 75, 77, 85, 86];
   var KUVVETLI_RUZGAR_HAMLE_KMS = 50;
+  var YAGISLI_GUN_MM = 1; // hafta özetinde bundan az yağış belirgin sayılmaz
   var TARIM_KURALLARI = [
-    { tur: 'don', ikon: '❄️', baslik: 'Don riski', uygun: function (g) { return g.minSicaklik <= 0; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
-    { tur: 'zemin-donu', ikon: '🧊', baslik: 'Zemin donu ihtimali', uygun: function (g) { return g.minSicaklik > 0 && g.minSicaklik <= 2; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
-    { tur: 'dolu', ikon: '🧊', baslik: 'Dolu ihtimali', uygun: function (g) { return DOLU_KODLARI.indexOf(g.kod) > -1; } },
-    { tur: 'saganak', ikon: '⛈️', baslik: 'Gök gürültülü sağanak', uygun: function (g) { return SAGANAK_KODLARI.indexOf(g.kod) > -1; } },
-    { tur: 'asiri-yagis', ikon: '🌧️', baslik: 'Aşırı yağış', uygun: function (g) { return g.yagisMm >= 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
-    { tur: 'yogun-yagis', ikon: '🌧️', baslik: 'Yoğun yağış', uygun: function (g) { return g.yagisMm >= 10 && g.yagisMm < 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
-    { tur: 'kuvvetli-ruzgar', ikon: '💨', baslik: 'Kuvvetli rüzgar', uygun: function (g) { return g.enYuksekHamle >= KUVVETLI_RUZGAR_HAMLE_KMS; }, deger: function (g) { return 'ani ' + yuvarla(g.enYuksekHamle) + ' km/s'; } },
-    { tur: 'asiri-sicak', ikon: '🔥', baslik: 'Aşırı sıcak', uygun: function (g) { return g.maksSicaklik >= 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
-    { tur: 'yuksek-sicak', ikon: '🌡️', baslik: 'Yüksek sıcaklık', uygun: function (g) { return g.maksSicaklik >= 30 && g.maksSicaklik < 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
-    { tur: 'kar', ikon: '❄️', baslik: 'Kar yağışı', uygun: function (g) { return KAR_KODLARI.indexOf(g.kod) > -1; } }
+    { tur: 'don', baslik: 'Don riski', uygun: function (g) { return g.minSicaklik <= 0; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
+    { tur: 'zemin-donu', baslik: 'Zemin donu ihtimali', uygun: function (g) { return g.minSicaklik > 0 && g.minSicaklik <= 2; }, deger: function (g) { return yuvarla(g.minSicaklik) + '°'; } },
+    { tur: 'dolu', baslik: 'Dolu ihtimali', uygun: function (g) { return DOLU_KODLARI.indexOf(g.kod) > -1; } },
+    { tur: 'saganak', baslik: 'Gök gürültülü sağanak', uygun: function (g) { return SAGANAK_KODLARI.indexOf(g.kod) > -1; } },
+    { tur: 'asiri-yagis', baslik: 'Aşırı yağış', uygun: function (g) { return g.yagisMm >= 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
+    { tur: 'yogun-yagis', baslik: 'Yoğun yağış', uygun: function (g) { return g.yagisMm >= 10 && g.yagisMm < 20; }, deger: function (g) { return yuvarla(g.yagisMm) + ' mm'; } },
+    { tur: 'kuvvetli-ruzgar', baslik: 'Kuvvetli rüzgar', uygun: function (g) { return g.enYuksekHamle >= KUVVETLI_RUZGAR_HAMLE_KMS; }, deger: function (g) { return 'ani ' + yuvarla(g.enYuksekHamle) + ' km/s'; } },
+    { tur: 'asiri-sicak', baslik: 'Aşırı sıcak', uygun: function (g) { return g.maksSicaklik >= 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
+    { tur: 'yuksek-sicak', baslik: 'Yüksek sıcaklık', uygun: function (g) { return g.maksSicaklik >= 30 && g.maksSicaklik < 35; }, deger: function (g) { return yuvarla(g.maksSicaklik) + '°'; } },
+    { tur: 'kar', baslik: 'Kar yağışı', uygun: function (g) { return KAR_KODLARI.indexOf(g.kod) > -1; } }
   ];
 
   function yuvarla(x) { return Math.round(x) || 0; } // -0 yazılmasın
@@ -159,17 +160,62 @@ var HavaYardimci = (function () {
     return fark === 1 ? 'Yarın' : gunAdiKisa(tarih);
   }
 
-  // Madde listesi [{ tur, ikon, metin }]; hiçbir olay yoksa boş dizi.
-  function tarimOzeti(apiYaniti, bugun) {
-    var enYuksekHamle = {};
+  // En yüksek ani rüzgar (km/s) gün tarihine göre: { '2026-12-17': 36.2 }.
+  function gunlukEnYuksekHamle(apiYaniti) {
+    var sonuc = {};
     var h = apiYaniti && apiYaniti.hourly;
     if (h && h.time && h.windgusts_10m) {
       h.time.forEach(function (saat, i) {
         var gun = saat.slice(0, 10);
         var hamle = h.windgusts_10m[i];
-        if (typeof hamle === 'number' && !(enYuksekHamle[gun] >= hamle)) enYuksekHamle[gun] = hamle;
+        if (typeof hamle === 'number' && !(sonuc[gun] >= hamle)) sonuc[gun] = hamle;
       });
     }
+    return sonuc;
+  }
+
+  // "Bu hafta" satırları: sıcaklık, yağış, rüzgar (düz cümle, gün adlarıyla). Veri yoksa boş dizi.
+  function haftaOzeti(apiYaniti, bugun) {
+    var hamleler = gunlukEnYuksekHamle(apiYaniti);
+    var gunler = gunlukListesi(apiYaniti).map(function (g) {
+      return Object.assign({ enYuksekHamle: hamleler[g.tarih] }, g);
+    });
+    if (!gunler.length) return [];
+    var enDusuk = gunler[0];
+    var enYuksek = gunler[0];
+    var enKuvvetliRuzgar = null;
+    var toplamYagis = 0;
+    var yagisliGunler = [];
+    gunler.forEach(function (g) {
+      if (g.minSicaklik < enDusuk.minSicaklik) enDusuk = g;
+      if (g.maksSicaklik > enYuksek.maksSicaklik) enYuksek = g;
+      if (typeof g.enYuksekHamle === 'number' && (!enKuvvetliRuzgar || g.enYuksekHamle > enKuvvetliRuzgar.enYuksekHamle)) enKuvvetliRuzgar = g;
+      toplamYagis += g.yagisMm || 0;
+      if (g.yagisMm >= YAGISLI_GUN_MM) yagisliGunler.push(gunEtiketi(g.tarih, bugun) + ' ' + yuvarla(g.yagisMm) + ' mm');
+    });
+    var satirlar = ['Sıcaklık: en düşük ' + yuvarla(enDusuk.minSicaklik) + '° (' + gunEtiketi(enDusuk.tarih, bugun) +
+      '), en yüksek ' + yuvarla(enYuksek.maksSicaklik) + '° (' + gunEtiketi(enYuksek.tarih, bugun) + ').'];
+    satirlar.push(yagisliGunler.length
+      ? 'Yağış: toplam ' + mmStr(toplamYagis) + ' mm; yağışlı günler: ' + yagisliGunler.join(', ') + '.'
+      : 'Yağış: belirgin yağış beklenmiyor.');
+    if (enKuvvetliRuzgar) {
+      satirlar.push('Rüzgar: en kuvvetli ani rüzgar ' + yuvarla(enKuvvetliRuzgar.enYuksekHamle) + ' km/s (' + gunEtiketi(enKuvvetliRuzgar.tarih, bugun) + ').');
+    }
+    return satirlar;
+  }
+
+  // İlaçlamaya uygun günler (HavaIlaclama.uygunGunler çıktıları) tek satırda.
+  function ilaclamaGunMetni(pulverizatorGunleri, droneGunleri, bugun) {
+    if (!pulverizatorGunleri.length && !droneGunleri.length) return 'İlaçlama: bu hafta pülverizatör ve drone için uygun gün görünmüyor.';
+    function parca(ad, gunler) {
+      return ad + ' ' + (gunler.length ? gunler.map(function (g) { return gunEtiketi(g, bugun); }).join(', ') : 'yok');
+    }
+    return 'İlaçlamaya uygun günler: ' + parca('Pülverizatör', pulverizatorGunleri) + '; ' + parca('Drone', droneGunleri) + '.';
+  }
+
+  // Madde listesi [{ tur, metin }]; hiçbir olay yoksa boş dizi.
+  function tarimOzeti(apiYaniti, bugun) {
+    var enYuksekHamle = gunlukEnYuksekHamle(apiYaniti);
     var gunler = gunlukListesi(apiYaniti).map(function (g) {
       return Object.assign({ enYuksekHamle: enYuksekHamle[g.tarih] }, g);
     });
@@ -180,7 +226,7 @@ var HavaYardimci = (function () {
       var metni = eslesen.map(function (g) {
         return gunEtiketi(g.tarih, bugun) + (kural.deger ? ' ' + kural.deger(g) : '');
       }).join(', ');
-      maddeler.push({ tur: kural.tur, ikon: kural.ikon, metin: kural.baslik + ': ' + metni });
+      maddeler.push({ tur: kural.tur, metin: kural.baslik + ': ' + metni });
     });
     return maddeler;
   }
@@ -273,6 +319,8 @@ var HavaYardimci = (function () {
     gunlukNemOrtalamasi: gunlukNemOrtalamasi,
     ruzgarOkAcisi: ruzgarOkAcisi,
     tarimOzeti: tarimOzeti,
+    haftaOzeti: haftaOzeti,
+    ilaclamaGunMetni: ilaclamaGunMetni,
     suankiSaatIstanbul: suankiSaatIstanbul,
     gunAdiKisa: gunAdiKisa,
     gunAy: gunAy,
