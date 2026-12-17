@@ -36,6 +36,7 @@ var HavaIlaclama = (function () {
   var GUNDOGUMU_SONRASI_CIG_DK = 120; // cig penceresi gun dogumundan 2 saat sonrasina kadar
   var GUNDUZ_BASLANGIC = 5;
   var GUNDUZ_BITIS = 21;
+  var EN_FAZLA_NEDEN = 2; // ciftci icin kisa: en ciddi iki neden
   var DURUM_SIRASI = { uygun: 0, dikkat: 1, uygun_degil: 2 };
   var DURUM_ETIKETI = { uygun: 'Uygun', dikkat: 'Dikkat', uygun_degil: 'Uygun değil', bilinmiyor: 'Veri yok' };
 
@@ -81,20 +82,22 @@ var HavaIlaclama = (function () {
   function nemOlcutu(nem, s) {
     if (!sayi(nem)) return null;
     var n = Math.round(nem);
-    if (nem < s.degilEnAz) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok düşük' };
-    if (nem > s.degilEnCok) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok yüksek: ilaç kurumayabilir, yağış ya da çiğ olabilir' };
+    if (nem < s.degilEnAz) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok düşük: damlalar havada buharlaşır' };
+    if (nem > s.degilEnCok) return { durum: 'uygun_degil', neden: 'nem %' + n + ' çok yüksek: ilaç kurumaz, yağış olabilir' };
     if (nem < s.uygunEnAz) return { durum: 'dikkat', neden: 'nem %' + n + ' biraz düşük' };
-    if (nem > s.uygunEnCok) return { durum: 'dikkat', neden: 'nem %' + n + ' yüksek: ilaç kurumayabilir' };
+    if (nem > s.uygunEnCok) return { durum: 'dikkat', neden: 'nem %' + n + ' yüksek: ilaç geç kurur' };
     return null;
   }
 
+  // Delta T (sicaklik - islak termometre) kullaniciya gosterilmez: dusukse hava doygun (damla
+  // havada kalir), yuksekse kuru (damla yaprağa varmadan buharlasir).
   function deltaTOlcutu(sicaklik, nem, s) {
     var dt = deltaT(sicaklik, nem);
     if (dt === null) return null;
-    var onek = 'Delta T ' + ondalik(dt) + '°: ';
-    if (dt < s.uygunEnAz) return { durum: 'dikkat', neden: onek + 'damlalar buharlaşmaz, sürüklenme riski' };
-    if (dt > s.degilEnCok) return { durum: 'uygun_degil', neden: onek + 'damlalar çok çabuk buharlaşır' };
-    if (dt > s.uygunEnCok) return { durum: 'dikkat', neden: onek + 'damlalar çok çabuk buharlaşır' };
+    if (dt < s.uygunEnAz) return { durum: 'dikkat', neden: 'hava çok doygun: damlalar havada kalır' };
+    var neden = 'hava çok kuru: damlalar yaprağa varmadan buharlaşır';
+    if (dt > s.degilEnCok) return { durum: 'uygun_degil', neden: neden };
+    if (dt > s.uygunEnCok) return { durum: 'dikkat', neden: neden };
     return null;
   }
 
@@ -103,7 +106,7 @@ var HavaIlaclama = (function () {
     return typeof str === 'string' ? Date.parse(str.slice(0, 16) + ':00Z') / 60000 : NaN;
   }
 
-  // Gece / gun dogumundan sonraki ilk saat (sicaklik terslenmesi) ve cig: [bulgular].
+  // Gece / gun dogumundan sonraki ilk saat (sicaklik terslenmesi = inversiyon; kullaniciya "havada asili kalir" denir) ve cig: [bulgular].
   // Gun dogumu verisi yoksa gece kurali atlanir; cig yalniz sabah 9'dan once denetlenir.
   function zamanOlcutleri(h) {
     var bulgular = [];
@@ -113,9 +116,9 @@ var HavaIlaclama = (function () {
     var gb = dakika(h.gunBatimi);
     var cigPenceresi;
     if (!isNaN(gd) && !isNaN(gb)) {
-      if (t < gd) bulgular.push({ durum: 'dikkat', neden: 'gün doğmadan önce: sıcaklık terslenmesi (inversiyon) riski' });
-      else if (t < gd + GUNDOGUMU_SONRASI_GECE_DK) bulgular.push({ durum: 'dikkat', neden: 'gün doğumundan sonraki ilk saat: çiğ ve sıcaklık terslenmesi riski' });
-      else if (t >= gb) bulgular.push({ durum: 'dikkat', neden: 'gün battıktan sonra: sıcaklık terslenmesi (inversiyon) riski' });
+      if (t < gd) bulgular.push({ durum: 'dikkat', neden: 'gün doğmadan önce: ilaç havada asılı kalıp sürüklenebilir' });
+      else if (t < gd + GUNDOGUMU_SONRASI_GECE_DK) bulgular.push({ durum: 'dikkat', neden: 'gün doğumundan sonraki ilk saat: çiğ var, ilaç havada asılı kalabilir' });
+      else if (t >= gb) bulgular.push({ durum: 'dikkat', neden: 'gün battıktan sonra: ilaç havada asılı kalıp sürüklenebilir' });
       cigPenceresi = t < gd + GUNDOGUMU_SONRASI_CIG_DK || t >= gb;
     } else {
       cigPenceresi = parseInt(h.saat.slice(11, 13), 10) < 9;
@@ -125,8 +128,8 @@ var HavaIlaclama = (function () {
     var fark = sayi(h.sicaklik) && sayi(h.donNoktasi) ? h.sicaklik - h.donNoktasi
       : sayi(h.nem) ? (100 - h.nem) / 5 : null;
     if (fark === null) return bulgular;
-    if (fark <= CIG_DEGIL_FARK) bulgular.push({ durum: 'uygun_degil', neden: 'çiğ riski: yaprak ıslak olabilir' });
-    else if (fark <= CIG_DIKKAT_FARK) bulgular.push({ durum: 'dikkat', neden: 'çiğ ihtimali: yaprak nemli kalabilir' });
+    if (fark <= CIG_DEGIL_FARK) bulgular.push({ durum: 'uygun_degil', neden: 'çiğ düşmüş olabilir: yaprak ıslak' });
+    else if (fark <= CIG_DIKKAT_FARK) bulgular.push({ durum: 'dikkat', neden: 'çiğ ihtimali: yaprak nemli olabilir' });
     return bulgular;
   }
 
@@ -136,7 +139,7 @@ var HavaIlaclama = (function () {
       var mm = saatler[i + k].yagisMm;
       if (sayi(mm) && mm >= YAGMUR_ESIGI_MM) {
         var durum = k < YAGMUR_DEGIL_SAAT ? 'uygun_degil' : 'dikkat';
-        return { durum: durum, neden: k === 0 ? 'şu saatte yağış var' : k + ' saat sonra yağmur bekleniyor' };
+        return { durum: durum, neden: k === 0 ? 'şu saatte yağış var' : k + ' saat sonra yağmur: ilaç yıkanabilir' };
       }
     }
     return null;
@@ -196,7 +199,7 @@ var HavaIlaclama = (function () {
   function nedenMetni(sonuc) {
     var bas = sonuc.saat.slice(11, 16) + ' · ';
     if (sonuc.durum === 'uygun' || sonuc.durum === 'bilinmiyor') return bas + DURUM_ETIKETI[sonuc.durum];
-    return bas + DURUM_ETIKETI[sonuc.durum] + ': ' + sonuc.nedenler.join('; ');
+    return bas + DURUM_ETIKETI[sonuc.durum] + ': ' + sonuc.nedenler.slice(0, EN_FAZLA_NEDEN).join('; ');
   }
 
   return {
