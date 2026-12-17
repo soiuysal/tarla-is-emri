@@ -18,9 +18,11 @@ var AYNA_EYLEM_SEKMELERI = {
   makine_kaydet: AYNA_MAKINE_SEKMELERI, servis_kaydet: AYNA_MAKINE_SEKMELERI,
   bakim_plani_kaydet: AYNA_MAKINE_SEKMELERI, bakim_kaydi_ekle: AYNA_MAKINE_SEKMELERI,
   bakim_kaydi_gecersiz: AYNA_MAKINE_SEKMELERI,
-  // ayar_telefon / ayar_foto / ayar_kod yok: kopyalanan Soforler sutunlarini (ad, aktif, kisi_id) degistirmezler.
   sofor_kod_yenile: ['Soforler'], sofor_ekle: ['Soforler'], sofor_guncelle: ['Soforler']
 };
+// Kopyalanan sutunlara dokunmayan yazma eylemleri (telefon, foto, kod; makine foto/ruhsat/kilavuz dosyasi).
+// Her yazma eylemi ya yukaridaki haritada ya burada olmali (test/ayna-eylem-kapsami.test.js).
+var AYNA_ETKISIZ_EYLEMLER = ['ayar_telefon', 'ayar_foto', 'ayar_kod', 'makine_foto', 'makine_ruhsat', 'makine_kilavuz'];
 
 // Elle duzenlenen sekmenin degisimi baska sekmeleri de etkiler.
 var AYNA_DUZENLEME_SEKMELERI = {

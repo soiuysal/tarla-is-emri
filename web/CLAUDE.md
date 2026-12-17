@@ -21,6 +21,7 @@ Read `docs/features/11-ui-guidelines.md` before any UI change. Do not restyle un
 - Driver files (`index.html`, `sw.js`, everything under `web/js/` except `finans/` and the lazy manager bridges) must never contain the words "finans" or "supabase" (`finans/test/gizlilik.test.mjs`).
 - When any file in `sw.js` `ONBELLEK_DOSYALARI` changes, bump `ONBELLEK_ADI` (`tarla-is-emri-vNN`).
 - Location is sent only while the page is visible and the toggle is on; only the last position is stored.
+- Job and field lists may come from Supabase (`Veritabani`, 13): a new field the screen reads from `durum`/`tarlalar` must also exist in `api.durum`/`api.tarlalar` (see `apps-script/CLAUDE.md`).
 
 ## Test & deploy
 - Local preview: launch config `web-yerel` (python http.server, port 8765); mock data via `?mock=1` where supported. `node --test "test/*.test.js"` (repo root) for `olcum.js`.
