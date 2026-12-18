@@ -5,6 +5,8 @@ export const veriOrtak = {
   async sezonlariListele() { return structuredClone(S.sezonlar); },
   async sezonGaranti(tarih) { if (!tarih) throw new Error('Sezon için tarih gerekli.'); return 1; },
   async muhatapListele() { return structuredClone(S.muhataplar).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); },
+  async muhatapEkle(ad, tur) { const m = { id: ++S.sonId, ad, tur }; S.muhataplar.push(m); return { ...m }; },
+  async muhatapGuncelle(id, { ad, tur }) { Object.assign(S.muhataplar.find((m) => m.id === id), { ad, tur }); },
   async kategorileriListele() { return structuredClone(KATEGORILER); },
   async mahsulleriListele() {
     const adlar = S.satis.map((x) => x.mahsul);

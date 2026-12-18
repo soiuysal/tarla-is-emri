@@ -1,6 +1,6 @@
 // Sahte defter verisi (yalniz localhost ve ?mock=1): veri-defter.js ile ayni imza. MOCK_DEPO'dan Gorev 2-6 kurallariyla
 // ayni satirlari uretir; odemeleri eski sekmelerin gordugu dizilere yazar (Alimlar, Kira, Krediler, Satislar).
-import { MOCK_DEPO as S, KATEGORILER, mockAlimOzeti } from '../veri-mock.js';
+import { MOCK_DEPO as S, KATEGORILER, mockAlimOzeti, tlYaz } from '../veri-mock.js';
 import { Bicim } from '../ortak/bicim.js';
 
 const yuvarla = (n) => Math.round(n * 100) / 100;
@@ -87,6 +87,17 @@ const TABLO = {
   satis: (id) => ({ ekle: (o) => S.satisTahsilatlari.push({ ...o, satis_id: id }) }),
 };
 
+/** Bir islem_no'nun iptal edilmemis odeme/tahsilat satirlari: {kaynak, kaynak_id, yon, satir}. */
+function islemSatirlari(no) {
+  const r = [];
+  for (const o of S.odemeler) if (o.islem_no === no && !o.iptal) r.push({ kaynak: 'alim', kaynak_id: o.alim_id, yon: 'cikis', satir: o });
+  for (const k of S.kira) for (const o of k.odemeler) if (o.islem_no === no && !o.iptal) r.push({ kaynak: 'kira', kaynak_id: k.id, yon: 'cikis', satir: o });
+  for (const o of S.krediOdemeleri) if (o.islem_no === no && !o.iptal) r.push({ kaynak: 'kredi', kaynak_id: o.kredi_id, yon: 'cikis', satir: o });
+  for (const o of S.satisTahsilatlari) if (o.islem_no === no && !o.iptal) r.push({ kaynak: 'satis', kaynak_id: o.satis_id, yon: 'giris', satir: o });
+  return r;
+}
+const pesinAlim = (no) => S.alimlar.find((a) => a.islem_no === no && !a.iptal);
+
 export const defterVeri = {
   async yukumlulukler({ muhatapId, yon, sadeceAcik = true } = {}) {
     return mockYukumlulukler().filter((y) => (!muhatapId || y.muhatap_id === muhatapId) && (!yon || y.yon === yon) && (!sadeceAcik || y.kalan > 0))
@@ -127,6 +138,45 @@ export const defterVeri = {
     S.kalemler.push({ id: ++S.sonId, alim_id: id, kategori_id: t.kategori_id, personel_id: t.personel_id ?? null, mahsul: t.mahsul ?? null, aciklama: t.aciklama || null, tutar: t.tutar });
     S.odemeler.push({ id: ++S.sonId, alim_id: id, tarih: t.tarih, tutar: t.tutar, yontem: t.yontem, islem_no: islemNo, iptal: false });
     return id;
+  },
+  /** SQL islem_getir (029). */
+  async islemGetir(no) {
+    const satirlar = islemSatirlari(no), a = pesinAlim(no);
+    if (!satirlar.length) throw new Error('İşlem bulunamadı.');
+    const ilk = satirlar[0].satir;
+    const k = a && S.kalemler.find((x) => x.alim_id === a.id);
+    return { tur: a ? 'pesin' : 'odeme', yon: satirlar[0].yon, tarih: ilk.tarih, yontem: ilk.yontem, not: ilk.notlar ?? null,
+      satirlar: satirlar.map((x) => ({ kaynak: x.kaynak, kaynak_id: x.kaynak_id, tutar: x.satir.tutar })),
+      pesin: k ? { kategori_id: k.kategori_id, personel_id: k.personel_id ?? null, muhatap_id: a.muhatap_id, mahsul: k.mahsul ?? null, aciklama: k.aciklama ?? null,
+        tutar: k.tutar, tarih: ilk.tarih, yontem: ilk.yontem, not: a.notlar ?? null } : null };
+  },
+  /** SQL islem_duzelt (029): yerinde; `not` anahtari varsa (null bile) notu ezer; tutar yalniz tek satirli islemde. */
+  async islemDuzelt(no, t) {
+    if (pesinAlim(no)) throw new Error('Bu işlem bir peşin harcama; peşin harcamayı düzenle.');
+    const satirlar = islemSatirlari(no);
+    if (!satirlar.length) throw new Error('İşlem bulunamadı.');
+    if (t.yontem && !YONTEMLER.includes(t.yontem)) throw new Error('Ödeme şekli geçersiz.');
+    const tutarVar = t.tutar != null && t.tutar !== '';
+    if (tutarVar) {
+      if (satirlar.length > 1) throw new Error('Bu ödeme birden çok borcu kapatıyor; tutarını değiştirmek için iptal edip yeniden gir.');
+      if (!(Number(t.tutar) > 0)) throw new Error('Tutar sıfırdan büyük olmalı.');
+      const [s] = satirlar, y = mockYukumlulukler().find((x) => x.kod === `${s.kaynak}:${s.kaynak_id}`);
+      if (y && Number(t.tutar) > y.kalan + s.satir.tutar + 0.0001) throw new Error('Tutar, kalan tutarı aşıyor.');
+    }
+    for (const { satir: o } of satirlar) {
+      if (t.tarih) o.tarih = t.tarih;
+      if (t.yontem) o.yontem = t.yontem;
+      if ('not' in t) o.notlar = t.not || null;
+      if (tutarVar) o.tutar = Number(t.tutar);
+    }
+    return no;
+  },
+  /** SQL pesin_harcama_duzelt (029): iptal et ve yeniden yaz; yeni kayit gecmezse eskisi geri gelir. */
+  async pesinHarcamaDuzelt(no, t) {
+    if (!pesinAlim(no)) throw new Error('Bu işlem peşin harcama değil.');
+    const eskiler = [...islemSatirlari(no).map((x) => x.satir), pesinAlim(no)];
+    eskiler.forEach((o) => { o.iptal = true; });
+    try { return await defterVeri.pesinHarcamaKaydet(t); } catch (e) { eskiler.forEach((o) => { o.iptal = false; }); throw e; }
   },
   /** SQL islem_iptal (027): odemeler, sonra ayni islem_no'lu pesin harcama alimi. */
   async islemIptal(islemNo) {

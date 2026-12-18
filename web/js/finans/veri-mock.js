@@ -2,10 +2,14 @@
 // Maliyet raporu rakamlari SQL testlerindeki elle hesapli ornek sezondan alinmistir (ornek veri).
 import { Bicim } from './ortak/bicim.js';
 import { satisHesapla } from './satis-hesap.js';
+import { birimNormal } from './ortak/birim.js';
 
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const gunEkle = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
 const yuvarla = (n) => Math.round(n * 100) / 100;
+/** SQL tl_yaz: 12345.5 -> '12.345,50' (hata iletilerinde). */
+export const tlYaz = (n) => { const [t, k] = Math.abs(yuvarla(n)).toFixed(2).split('.'); return `${t.replace(/\B(?=(\d{3})+$)/g, '.')},${k}`; };
+const krediBorcu = (k) => yuvarla(k.tutar + (k.vade_tarihi ? yuvarla(k.tutar * k.faiz_yillik_yuzde / 100 * gunFarki(k.kullanim_tarihi, k.vade_tarihi) / 365) : 0));
 const satisSutunlari = (x) => { const h = satisHesapla(x); return { brut_tutar: h.brut, stopaj_tutari: h.stopaj, net_tutar: h.net }; };
 
 const tahsilTarihi = (x) => {
@@ -105,8 +109,6 @@ const a3 = ekle({ tarih: '2026-11-25', muhatap_id: 1, odeme_sekli: 'nakit' },
 S.odemeler.push({ id: ++S.sonId, alim_id: a3, tarih: '2026-11-25', tutar: 60000, yontem: 'havale' });
 
 export const veri = {
-  async muhatapEkle(ad, tur) { const m = { id: ++S.sonId, ad, tur }; S.muhataplar.push(m); return { ...m }; },
-
   async alimlariListele() {
     return S.alimlar.filter((a) => !a.iptal).map((a) => ({
       ...ozetSatiri(a),
@@ -125,6 +127,24 @@ export const veri = {
     for (const k of t.kalemler) if (!k.kategori_id) throw new Error('Kategori seçilmeli.');
     return ekle({ tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: t.odeme_sekli || 'nakit', vade_tarihi: t.vade_tarihi || null,
       faiz_yillik_yuzde: t.faiz_yillik_yuzde || 0, urun_borcu_kg: t.urun_borcu_kg ?? null }, t.kalemler.map((k) => ({ ...k })));
+  },
+  /** SQL alim_duzelt: iptal et ve yeniden yaz; odemeler yeni alima tasinir, odenenin altina inilemez. */
+  async alimDuzelt(id, t) {
+    const eski = S.alimlar.find((a) => a.id === id);
+    if (!eski) throw new Error('Alım bulunamadı.');
+    if (eski.iptal) throw new Error('İptal edilmiş alım düzenlenemez.');
+    if (eski.islem_no) throw new Error('Bu kayıt bir peşin harcama; peşin harcamayı düzenle.');
+    const yeniId = await veri.alimKaydet(t);
+    const yeni = S.alimlar.find((a) => a.id === yeniId);
+    const toplam = kalemToplami(yeni) + vadeFaizi(yeni), od = odenen(eski);
+    if (od > toplam + 0.0001) {
+      S.alimlar = S.alimlar.filter((a) => a.id !== yeniId); S.kalemler = S.kalemler.filter((k) => k.alim_id !== yeniId);
+      throw new Error(`${tlYaz(od)} TL ödenmiş; yeni toplam ${tlYaz(toplam)} TL bundan az olamaz.`);
+    }
+    yeni.duzeltilen_alim_id = id;
+    S.odemeler.filter((o) => o.alim_id === id && !o.iptal).forEach((o) => { o.alim_id = yeniId; });
+    eski.iptal = true;
+    return yeniId;
   },
   async alimIptal(id) { S.alimlar.find((a) => a.id === id).iptal = true; },
   async odemeleriListele(alimId) { return S.odemeler.filter((o) => o.alim_id === alimId && !o.iptal).map((o) => ({ ...o, notlar: o.notlar || null })); },
@@ -146,6 +166,18 @@ export const veri = {
     });
   },
   async girdiEkle(g) { const y = { id: ++S.sonId, ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu }; S.girdiler.push(y); return { ...y }; },
+  /** SQL girdi_dogrula (028): birim listeden, stoklu ise kg/L/adet; alimi olan girdinin birimi/stoklusu degismez. */
+  async girdiGuncelle(girdiId, g) {
+    const x = S.girdiler.find((y) => y.id === girdiId);
+    if (!x) throw new Error('Girdi bulunamadı.');
+    const birim = birimNormal(g.birim), stoklu = !!g.stoklu, birimDegisti = birim !== birimNormal(x.birim);
+    if (birimDegisti && !['kg', 'L', 'adet', 'da', 'saat'].includes(birim)) throw new Error('Birim listeden seçilmeli (kg, L, adet, da, saat).');
+    if (stoklu && !['kg', 'L', 'adet'].includes(birim) && (birimDegisti || !x.stoklu)) throw new Error('Stoklu girdinin birimi kg, L ya da adet olmalı.');
+    if ((birimDegisti || stoklu !== x.stoklu) && (S.kalemler.some((k) => k.girdi_id === girdiId) || S.hareketler.some((h) => h.girdi_id === girdiId))) {
+      throw new Error('Bu girdinin alımı var; birimi değiştirilemez.');
+    }
+    Object.assign(x, { ad: g.ad, kategori: g.kategori || null, birim: birimDegisti ? birim : x.birim, stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null });
+  },
   async fiyatGecmisi(girdiId) {
     return S.kalemler.filter((k) => k.girdi_id === girdiId && k.taban_miktar).map((k) => {
       const a = S.alimlar.find((x) => x.id === k.alim_id);
@@ -197,7 +229,11 @@ export const veri = {
       kira_alani_da: tarlalar.reduce((t, x) => t + x.kira_alani_da, 0), odemeler: [] });
     return id;
   },
-  async kiraTutariniGuncelle(kiraId, tutar) { S.kira.find((k) => k.id === kiraId).anlasilan_tutar = tutar; },
+  async kiraTutariniGuncelle(kiraId, tutar) {
+    const k = S.kira.find((x) => x.id === kiraId), od = k.odemeler.filter((o) => !o.iptal).reduce((s, o) => s + o.tutar, 0);
+    if (tutar != null && od > tutar) throw new Error(`${tlYaz(od)} TL ödenmiş; anlaşılan tutar ${tlYaz(tutar)} TL bundan az olamaz.`);
+    k.anlasilan_tutar = tutar;
+  },
   async kiraOdemeEkle(kiraId, tarih, tutar, yontem) {
     if (!['havale', 'nakit', 'urunle'].includes(yontem)) throw new Error('Geçersiz ödeme yöntemi.');
     const k = S.kira.find((x) => x.id === kiraId);
@@ -275,6 +311,15 @@ export const veri = {
       masraf_tutari: k.masraf_tutari || 0, kullanim_amaci: k.kullanim_amaci || null, notlar: k.notlar || null, iptal: false };
     S.krediler.push(yeni); return yeni.id;
   },
+  /** SQL krediler_odenen_koru (029): borc (tutar + faiz) odenenin altina inemez. */
+  async krediGuncelle(krediId, k) {
+    const x = S.krediler.find((y) => y.id === krediId);
+    const yeni = { ...x, banka: k.banka, tutar: k.tutar, faiz_yillik_yuzde: k.faiz_yillik_yuzde, kullanim_tarihi: k.kullanim_tarihi, vade_tarihi: k.vade_tarihi || null,
+      masraf_tutari: k.masraf_tutari || 0, kullanim_amaci: k.kullanim_amaci || null, notlar: k.notlar || null };
+    const od = S.krediOdemeleri.filter((o) => o.kredi_id === krediId && !o.iptal).reduce((s, o) => s + o.tutar, 0);
+    if (od > krediBorcu(yeni) + 0.0001) throw new Error(`${tlYaz(od)} TL ödenmiş; yeni borç ${tlYaz(krediBorcu(yeni))} TL bundan az olamaz.`);
+    Object.assign(x, yeni);
+  },
   async krediIptal(krediId) { const k = S.krediler.find((x) => x.id === krediId); if (k) k.iptal = true; },
 
   async satislariListele() {
@@ -288,6 +333,15 @@ export const veri = {
     const yeni = { id: ++S.sonId, mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat, stopaj_yuzde: s.stopaj_yuzde || 0,
       diger_kesinti: s.diger_kesinti || 0, beklenen_tahsilat: s.beklenen_tahsilat, tahsil_tarihi: null, notlar: s.notlar || null, iptal: false };
     S.satislar.push(yeni); return yeni.id;
+  },
+  /** SQL satislar_odenen_koru (029): net tutar tahsil edilenin altina inemez. */
+  async satisGuncelle(satisId, s) {
+    const x = S.satislar.find((y) => y.id === satisId);
+    const yeni = { ...x, mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat, stopaj_yuzde: s.stopaj_yuzde || 0,
+      diger_kesinti: s.diger_kesinti || 0, beklenen_tahsilat: s.beklenen_tahsilat, notlar: s.notlar || null };
+    const tahsil = S.satisTahsilatlari.filter((t) => t.satis_id === satisId && !t.iptal).reduce((a, t) => a + t.tutar, 0), net = satisSutunlari(yeni).net_tutar;
+    if (tahsil > net + 0.0001) throw new Error(`${tlYaz(tahsil)} TL tahsil edilmiş; yeni net tutar ${tlYaz(net)} TL bundan az olamaz.`);
+    Object.assign(x, yeni);
   },
   /** SQL satis_tahsil_et ile ayni: tarih verilirse kalan alacak o gun tahsil edilir, null ise tahsilatlar iptal edilir. */
   async satisTahsilEt(satisId, tarih) {

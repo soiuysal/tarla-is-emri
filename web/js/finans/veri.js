@@ -24,10 +24,6 @@ async function zenginlestir(alimlar) {
 }
 
 const gercek = {
-  async muhatapEkle(ad, tur) {
-    return al(await db().from('muhataplar').insert({ ad, tur }).select('id, ad, tur').single());
-  },
-
   async alimlariListele(sezonId) {
     return zenginlestir(al(await db().from('alim_ozeti').select('*').eq('sezon_id', sezonId).order('tarih', { ascending: false })));
   },
@@ -37,6 +33,10 @@ const gercek = {
   },
   async alimKaydet(taslak) {
     return al(await db().rpc('alim_kaydet', { p_taslak: taslak }));
+  },
+  /** Iptal et ve yeniden yaz (alim_duzelt): yeni alimin id'sini doner. */
+  async alimDuzelt(alimId, taslak) {
+    return al(await db().rpc('alim_duzelt', { p_alim_id: alimId, p_taslak: taslak }));
   },
   async alimIptal(alimId) {
     al(await db().from('alimlar').update({ iptal: true }).eq('id', alimId));
@@ -58,6 +58,10 @@ const gercek = {
   },
   async girdiEkle({ ad, kategori, birim, stoklu }) {
     return al(await db().from('girdiler').insert({ ad, kategori: kategori || null, birim, stoklu: !!stoklu }).select('id, ad, kategori, birim, stoklu').single());
+  },
+  /** g: {ad, kategori, birim, stoklu, ambalaj_miktari}. Alimi olan girdinin birimini veritabani kilitler (028). */
+  async girdiGuncelle(girdiId, g) {
+    al(await db().from('girdiler').update({ ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null }).eq('id', girdiId));
   },
   async fiyatGecmisi(girdiId) {
     const gecmis = al(await db().from('girdi_fiyat_gecmisi').select('alim_id, tarih, muhatap_id, birim_fiyat').eq('girdi_id', girdiId).order('tarih', { ascending: false }));
@@ -187,6 +191,11 @@ const gercek = {
     return al(await db().from('krediler').insert({ banka: k.banka, tutar: k.tutar, faiz_yillik_yuzde: k.faiz_yillik_yuzde, kullanim_tarihi: k.kullanim_tarihi,
       vade_tarihi: k.vade_tarihi || null, masraf_tutari: k.masraf_tutari || 0, kullanim_amaci: k.kullanim_amaci || null, notlar: k.notlar || null }).select('id').single()).id;
   },
+  /** Tutar odenenin altina indirilemez (krediler_odenen_koru, 029). */
+  async krediGuncelle(krediId, k) {
+    al(await db().from('krediler').update({ banka: k.banka, tutar: k.tutar, faiz_yillik_yuzde: k.faiz_yillik_yuzde, kullanim_tarihi: k.kullanim_tarihi,
+      vade_tarihi: k.vade_tarihi || null, masraf_tutari: k.masraf_tutari || 0, kullanim_amaci: k.kullanim_amaci || null, notlar: k.notlar || null }).eq('id', krediId));
+  },
   async krediIptal(krediId) {
     al(await db().from('krediler').update({ iptal: true }).eq('id', krediId));
   },
@@ -212,6 +221,11 @@ const gercek = {
   async satisEkle(sezonId, s) {
     return al(await db().from('satislar').insert({ sezon_id: sezonId, mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat,
       stopaj_yuzde: s.stopaj_yuzde || 0, diger_kesinti: s.diger_kesinti || 0, beklenen_tahsilat: s.beklenen_tahsilat, notlar: s.notlar || null }).select('id').single()).id;
+  },
+  /** Net tutar tahsil edilenin altina indirilemez (satislar_odenen_koru, 029). */
+  async satisGuncelle(satisId, s) {
+    al(await db().from('satislar').update({ mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat,
+      stopaj_yuzde: s.stopaj_yuzde || 0, diger_kesinti: s.diger_kesinti || 0, beklenen_tahsilat: s.beklenen_tahsilat, notlar: s.notlar || null }).eq('id', satisId));
   },
   /** tarih verilirse tahsil edildi olarak isaretler; null verilirse geri alir. */
   async satisTahsilEt(satisId, tarih) {

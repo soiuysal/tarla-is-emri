@@ -19,6 +19,12 @@ const gercek = {
   async muhatapListele() {
     return al(await db().from('muhataplar').select('id, ad, tur').order('ad'));
   },
+  async muhatapEkle(ad, tur) {
+    return al(await db().from('muhataplar').insert({ ad, tur }).select('id, ad, tur').single());
+  },
+  async muhatapGuncelle(id, { ad, tur }) {
+    al(await db().from('muhataplar').update({ ad, tur }).eq('id', id));
+  },
   async kategorileriListele() {
     return al(await db().from('gider_kategorileri').select('id, ad, ust_kategori, personel_mi, maliyete_girer').eq('aktif', true).order('ad'));
   },

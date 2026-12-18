@@ -1,6 +1,6 @@
-// Muhatap secici: mevcut listeden secim ya da yerinde yeni muhatap ekleme (veri.muhatapEkle).
+// Muhatap secici: mevcut listeden secim ya da yerinde yeni muhatap ekleme (veriOrtak.muhatapEkle).
 import { el, alan } from './ortak/ui.js';
-import { veri } from './veri.js';
+import { veriOrtak } from './ortak/veri-ortak.js';
 
 const TUR_AD = { tedarikci: 'Tedarikçi', mal_sahibi: 'Mal sahibi', sofor: 'Şoför', isci: 'İşçi', kurum: 'Kurum', diger: 'Diğer', alici: 'Alıcı', hissedar: 'Hissedar' };
 
@@ -22,7 +22,7 @@ export async function muhatapSecici(muhataplar, varsayilanTur, suz = () => true,
     async degerAl() {
       if (secici.value === YENI) {
         if (!ad.value.trim()) throw new Error('Yeni muhatabın adını yaz.');
-        const m = await veri.muhatapEkle(ad.value.trim(), tur.value);
+        const m = await veriOrtak.muhatapEkle(ad.value.trim(), tur.value);
         // ayni form tekrar kaydedilirse ikinci kez olusturulmasin
         secici.insertBefore(el('option', { value: m.id }, m.ad), secici.lastChild); secici.value = m.id; yeniKap.hidden = true;
         return m.id;
