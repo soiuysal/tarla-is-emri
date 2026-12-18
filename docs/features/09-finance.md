@@ -60,6 +60,12 @@
 - `kira` (024): `kira_odemeleri.islem_no` groups payments (`kira_odemesi_ekle` adds one, `kira_islem_iptal` cancels all with the same `islem_no`); allowed methods are havale, nakit, kart, cek and urunle. The old check `kira_odemeleri_yontem_check` was widened; the Kira tab keeps its subset.
 - `kira_defteri` view rows: a contract is an expected outflow (`beklenen`, `anlasilan_tutar`, obligation `kira:<id>`, description "Kira" or "Muvafakatname" plus season name) only when `anlasilan_tutar` is set; there is no due date in slice 1. Each payment is a `kira_odeme` row under `kira:<id>` even when the contract has no amount. A payment "ürünle" settles the rent but is not cash out (reports read its `yontem`). Cancelled contracts and their payments are not listed.
 
+## 9.9 Ledger (defter) (025)
+- `defter_hareketleri` = `union all` of the sub-door views (`stok_defteri`, `kira_defteri`, `kredi_defteri`, `urun_defteri`); all share the 18-column row shape listed in `docs/superpowers/plans/2026-12-18-finans-tek-defter-dilim-1.md` ("Ledger row shape"). Adding a sub-door = adding one view to the union.
+- Obligation = a `beklenen` row; settlement = a `gerceklesen` row with the same `yukumluluk` code. Loan disbursement and fee rows have no code. Cancelled sources and payments are never in the ledger.
+- `yukumlulukler`: one row per obligation (`kod`, `yon` borc/alacak, `muhatap_ad`, `toplam`, `kapanan`, `kalan`, `vade_durumu`). `kapanan` sums all settlements whatever the `yontem`; in-kind (`urunle`) and mahsup settle but are never cash (reports read `yontem`). `vade_durumu`: kapandi, vadesiz, gecikti (before `bugun()`), yaklasiyor (up to 14 days, as `alim_ozeti`), bekliyor.
+- `odeme_kaydet(taslak)` is the only multi-obligation entry: validates every item against `yukumlulukler` first (direction, kg debt, same person, amount above 0 and within `kalan`), then calls the sub-door functions under one new `islem_no`; the sub-door triggers stay the last guard. `islem_iptal(islem_no)` cancels all rows of that `islem_no` across sub-doors (error "İşlem bulunamadı." when none).
+
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.
 - Opened from the manager side menu (row "Finans", 06 6.0); every state of the page shows "← Fieldmate" back to `index.html`.
