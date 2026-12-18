@@ -8,6 +8,11 @@ const gunEkle = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString
 const yuvarla = (n) => Math.round(n * 100) / 100;
 const satisSutunlari = (x) => { const h = satisHesapla(x); return { brut_tutar: h.brut, stopaj_tutari: h.stopaj, net_tutar: h.net }; };
 
+const tahsilTarihi = (x) => {
+  const t = S.satisTahsilatlari.filter((o) => o.satis_id === x.id && !o.iptal);
+  return t.length && t.reduce((s, o) => s + o.tutar, 0) >= satisSutunlari(x).net_tutar ? t.map((o) => o.tarih).sort().pop() : null;
+};
+
 const KATEGORILER = [
   ['Tohum', 'Girdi'], ['Gübre', 'Girdi'], ['İlaç', 'Girdi'], ['Mazot', 'Girdi'],
   ['İşçilik - şoför/operatör', 'Personel', true], ['İşçilik - yevmiyeli', 'Personel', true], ['Yemek ve iaşe', 'Personel'],
@@ -44,8 +49,11 @@ const S = {
   satislar: [
     { id: 95, mahsul: 'Kanola', tarih: '2026-12-01', alici_id: 6, miktar_ton: 10, birim_fiyat: 21000, stopaj_yuzde: 1, diger_kesinti: 0, beklenen_tahsilat: '2026-12-16', tahsil_tarihi: null, notlar: 'Örnek satış', iptal: false },
   ],
+  krediOdemeleri: [],
+  satisTahsilatlari: [],
   sonId: 100,
 };
+export const MOCK_DEPO = S;
 
 function vadeFaizi(a) {
   if (a.odeme_sekli !== 'vadeli') return 0;
@@ -288,7 +296,7 @@ export const veri = {
   async krediIptal(krediId) { const k = S.krediler.find((x) => x.id === krediId); if (k) k.iptal = true; },
 
   async satislariListele() {
-    return structuredClone(S.satislar.filter((x) => !x.iptal)).map((x) => ({ ...x, ...satisSutunlari(x), alici_ad: S.muhataplar.find((m) => m.id === x.alici_id)?.ad || '-' }))
+    return structuredClone(S.satislar.filter((x) => !x.iptal)).map((x) => ({ ...x, ...satisSutunlari(x), tahsil_tarihi: tahsilTarihi(x), alici_ad: S.muhataplar.find((m) => m.id === x.alici_id)?.ad || '-' }))
       .sort((a, b) => b.tarih.localeCompare(a.tarih));
   },
   async satisEkle(sezonId, s) {
@@ -296,7 +304,15 @@ export const veri = {
       diger_kesinti: s.diger_kesinti || 0, beklenen_tahsilat: s.beklenen_tahsilat, tahsil_tarihi: null, notlar: s.notlar || null, iptal: false };
     S.satislar.push(yeni); return yeni.id;
   },
-  async satisTahsilEt(satisId, tarih) { const x = S.satislar.find((s) => s.id === satisId); if (x) x.tahsil_tarihi = tarih || null; },
+  /** SQL satis_tahsil_et ile ayni: tarih verilirse kalan alacak o gun tahsil edilir, null ise tahsilatlar iptal edilir. */
+  async satisTahsilEt(satisId, tarih) {
+    const x = S.satislar.find((s) => s.id === satisId);
+    if (!x) return;
+    const aktif = S.satisTahsilatlari.filter((t) => t.satis_id === satisId && !t.iptal);
+    if (!tarih) { aktif.forEach((t) => { t.iptal = true; }); return; }
+    const kalan = yuvarla(satisSutunlari(x).net_tutar - aktif.reduce((s, t) => s + t.tutar, 0));
+    if (kalan > 0) S.satisTahsilatlari.push({ id: ++S.sonId, satis_id: satisId, tarih, tutar: kalan, yontem: 'havale', iptal: false });
+  },
   async satisIptal(satisId) { const x = S.satislar.find((s) => s.id === satisId); if (x) x.iptal = true; },
   async sonYedek() { return new Date(Date.now() - 3 * 3600 * 1000).toISOString(); },
 };

@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { yeniVeritabani, sor } from './yardimci.mjs';
 
-async function hazirla() {
-  const db = await yeniVeritabani();
+async function hazirla(secenek) {
+  const db = await yeniVeritabani(secenek);
   const [a] = await sor(db, "insert into muhataplar (ad, tur) values ('Trakya Birlik', 'alici') returning id");
   const [s] = await sor(db, "select sezon_garanti('2027-07-10') id");
   return { db, alici: a.id, sezon: s.id };
@@ -22,7 +22,7 @@ test('brüt, stopaj ve net tutar veritabanında hesaplanır: 100 ton × 8.500, %
 });
 
 test('tahsil tarihi girilince kayıt tahsil edilmiş sayılır; tarih satıştan önce olamaz', async () => {
-  const h = await hazirla();
+  const h = await hazirla({ sonGoc: '021' }); // 022'den sonra tahsil_tarihi tahsilattan türer
   const [r] = await sor(h.db, SATIS(h));
   await h.db.exec(`update satislar set tahsil_tarihi = '2027-08-20' where id = ${r.id}`);
   assert.ok((await sor(h.db, 'select tahsil_tarihi from satislar'))[0].tahsil_tarihi);

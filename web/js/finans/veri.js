@@ -225,7 +225,7 @@ const gercek = {
   },
   /** tarih verilirse tahsil edildi olarak isaretler; null verilirse geri alir. */
   async satisTahsilEt(satisId, tarih) {
-    al(await db().from('satislar').update({ tahsil_tarihi: tarih || null }).eq('id', satisId));
+    al(await db().rpc('satis_tahsil_et', { p_satis_id: satisId, p_tarih: tarih || null }));
   },
   async satisIptal(satisId) {
     al(await db().from('satislar').update({ iptal: true }).eq('id', satisId));
