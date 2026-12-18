@@ -114,10 +114,6 @@ export const veri = {
       ozet: S.kalemler.filter((k) => k.alim_id === a.id).map((k) => k.aciklama).filter(Boolean).join(', '),
     })).sort((a, b) => b.tarih.localeCompare(a.tarih));
   },
-  async borcluAlimlariListele() {
-    return (await this.alimlariListele()).filter((a) => a.borc > 0 && a.odeme_sekli !== 'urunle')
-      .sort((a, b) => (a.vade_tarihi || '9999').localeCompare(b.vade_tarihi || '9999'));
-  },
   async alimKalemleri(alimId) {
     return S.kalemler.filter((k) => k.alim_id === alimId).map((k) => ({
       ...k, gider_kategorileri: { ad: KATEGORILER.find((c) => c.id === k.kategori_id)?.ad },
@@ -254,17 +250,6 @@ export const veri = {
       m[anahtar] = onceki;
     }
     return Object.values(m);
-  },
-  async borcYaslandirma(bugun) {
-    const b = bugun || Bicim.bugunIso();
-    const kovalar = { vadesiz: [0, 0], gecikmis: [0, 0], '0-14 gun': [0, 0], '15-60 gun': [0, 0], '60+ gun': [0, 0] };
-    for (const a of S.alimlar.filter((x) => !x.iptal)) {
-      const o = ozetSatiri(a);
-      if (o.borc <= 0) continue;
-      const k = !a.vade_tarihi ? 'vadesiz' : a.vade_tarihi < b ? 'gecikmis' : gunFarki(b, a.vade_tarihi) <= 14 ? '0-14 gun' : gunFarki(b, a.vade_tarihi) <= 60 ? '15-60 gun' : '60+ gun';
-      kovalar[k][0] += 1; kovalar[k][1] += o.borc;
-    }
-    return Object.entries(kovalar).map(([kova, [alim_sayisi, borc]]) => ({ kova, alim_sayisi, borc }));
   },
   async vadeKiyasi(alimId) {
     const a = S.alimlar.find((x) => x.id === alimId);

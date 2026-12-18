@@ -30,8 +30,8 @@
 - Unused stock is not charged to the crop; it is shown as "stokta bekleyen para".
 
 ## 9.4 Navigation
-- Shell `web/js/finans/ortak/kabuk.js` (`basla`, `yenile`, table `EKRANLAR`); `uygulama.js` only imports and calls `basla`. Hash routes `#<kod>`; unknown hash opens the home screen (`alimlar` until Task 12 switches it to `durum`).
-- Bottom bar: Durum, Nakit, Cari, Paneller (`aria-current`; a panel screen marks "Paneller"). "Paneller" lists the old screens grouped: Stok (Alımlar, Girdiler, Envanter), Kira, Satış ve destek (Satışlar), Kredi, Kâr-zarar (Maliyet), plus temporary Özet and Ödemeler (retire in the ledger slice).
+- Shell `web/js/finans/ortak/kabuk.js` (`basla`, `yenile`, table `EKRANLAR`); `uygulama.js` only imports and calls `basla`. Hash routes `#<kod>`; unknown hash opens the home screen `durum`. Old bookmarks are redirected before routing (`YONLENDIR`, `history.replaceState`, so Back does not bounce): `#ozet` → `#durum`, `#odemeler` → `#nakit`. The old Özet and Ödemeler screens (and `veri.js` `borcYaslandirma`, `borcluAlimlariListele`) are removed; the SQL `borc_yaslandirma` stays (append-only migrations).
+- Bottom bar: Durum, Nakit, Cari, Paneller (`aria-current`; a panel screen marks "Paneller"). "Paneller" lists the old screens grouped: Stok (Alımlar, Girdiler, Envanter), Kira, Satış ve destek (Satışlar), Kredi, Kâr-zarar (Maliyet).
 - Durum, Nakit and Cari load `rapor/ekran-*.js`; until they exist the shell shows "Bu ekran henüz hazır değil.".
 - "+ Kaydet" (bottom right) lazy-loads `defter/kaydet.js` and calls `kaydetAc({}, yenile)`; if the module is missing it shows "Bu bölüm henüz hazır değil.".
 - Header: back link, screen name, season select, "Çıkış". Styles: `css/finans-ortak.css` (shell, buttons, legacy `.dugme*`), `finans-rapor.css`, `finans-defter.css`; all colours from `tema.css`.

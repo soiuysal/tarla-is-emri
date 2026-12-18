@@ -18,10 +18,9 @@ export const EKRANLAR = [
   { kod: 'satislar', ad: 'Satışlar', grup: 'panel', panel: 'Satış ve destek', modul: '../ekran-satislar.js' },
   { kod: 'krediler', ad: 'Krediler', grup: 'panel', panel: 'Kredi', modul: '../ekran-krediler.js' },
   { kod: 'maliyet', ad: 'Maliyet', grup: 'panel', panel: 'Kâr-zarar', modul: '../ekran-maliyet.js' },
-  // Gecici: Gorev 15'te kalkar (yerini Nakit/Cari alir).
-  { kod: 'ozet', ad: 'Özet', grup: 'panel', panel: 'Eski ekranlar', modul: '../ekran-ozet.js' },
-  { kod: 'odemeler', ad: 'Ödemeler', grup: 'panel', panel: 'Eski ekranlar', modul: '../ekran-odemeler.js' },
 ];
+// Eski adresler (yer imleri): yonlendirme, Geri dugmesi sekmeyip durmasin diye replaceState.
+const YONLENDIR = { ozet: 'durum', odemeler: 'nakit' };
 const PANELLER = { kod: 'paneller', ad: 'Paneller' };
 const ALT_BAR = ['durum', 'nakit', 'cari', 'paneller'];
 const ANA_EKRAN = 'durum';
@@ -59,6 +58,7 @@ function altBariIsaretle(kod) {
 }
 
 async function ekranAc(kod) {
+  if (YONLENDIR[kod]) kod = YONLENDIR[kod];
   if (!ekranBul(kod)) kod = ANA_EKRAN;
   const e = ekranBul(kod);
   aktifKod = kod;

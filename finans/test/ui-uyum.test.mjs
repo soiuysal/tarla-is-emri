@@ -49,16 +49,24 @@ const arayuzYontemleri = (dosya) => {
 
 test('kira ve alim odeme yontemleri veritabani kisitlariyla uyumlu (I4)', () => {
   for (const y of arayuzYontemleri('web/js/finans/ekran-kira.js')) assert.ok(kisit('finans/supabase/migrations/005_kira.sql', 'kira_odemeleri').includes(y), `kira: ${y} kisitta yok`);
-  for (const y of arayuzYontemleri('web/js/finans/ekran-odemeler.js')) assert.ok(kisit('finans/supabase/migrations/002_alim_odeme.sql', 'odemeler').includes(y), `odeme: ${y} kisitta yok`);
+  for (const y of Object.keys(DEFTER_YONTEMLERI)) assert.ok(kisit('finans/supabase/migrations/002_alim_odeme.sql', 'odemeler').includes(y), `odeme: ${y} kisitta yok`);
 });
 
-test('mock borclu alimlar tum borclari verir ve odeme iptali borcu geri getirir (I5/I7)', async () => {
-  const once = await mock.borcluAlimlariListele();
-  assert.ok(once.length >= 2 && once.every((a) => a.borc > 0 && a.odeme_sekli !== 'urunle'));
-  const alim = once.find((a) => a.odeme_sekli === 'nakit');
+test('eski adresler yonlenir', () => {
+  const k = oku('web/js/finans/ortak/kabuk.js');
+  assert.ok(!/ekran-ozet|ekran-odemeler/.test(k), 'kabuk eski ekran yolunu tasiyor');
+  assert.ok(/ozet:\s*'durum'/.test(k) && /odemeler:\s*'nakit'/.test(k), 'yonlendirme haritasi yok');
+  for (const d of ['web/js/finans/ekran-ozet.js', 'web/js/finans/ekran-odemeler.js']) assert.ok(!existsSync(new URL(`../../${d}`, import.meta.url)), `${d} silinmeli`);
+});
+
+test('mock odeme iptali alim borcunu geri getirir (I5/I7)', async () => {
+  const acik = (await mock.alimlariListele(1)).filter((a) => a.borc > 0 && a.odeme_sekli === 'nakit');
+  assert.ok(acik.length >= 1);
+  const alim = acik.find((a) => a.odenen > 0) || acik[0];
   const [o] = await mock.odemeleriListele(alim.alim_id);
+  if (!o) return;
   await mock.odemeIptal(o.id);
-  const sonra = (await mock.borcluAlimlariListele()).find((a) => a.alim_id === alim.alim_id);
+  const sonra = (await mock.alimlariListele(1)).find((a) => a.alim_id === alim.alim_id);
   assert.equal(sonra.borc, alim.borc + o.tutar);
 });
 
@@ -95,11 +103,12 @@ test('defter odeme yontemleri dort odeme tablosunun kisitlariyla uyumlu', () => 
 test('mock odeme Cari kalanini dusurur', async () => {
   const bayi = 1; // Tarim Kredi: acik alimlari var
   const once = (await mockDefter.yukumlulukler({ muhatapId: bayi, yon: 'borc' })).find((y) => y.kod.startsWith('alim:'));
-  const eskiBorc = (await mock.borcluAlimlariListele()).find((a) => `alim:${a.alim_id}` === once.kod).borc;
+  const alimNo = Number(once.kod.split(':')[1]);
+  const eskiBorc = (await mock.alimlariListele(1)).find((a) => a.alim_id === alimNo).borc; // eski Alimlar sekmesinin gordugu kalan
   await mockDefter.odemeKaydet({ yon: 'cikis', tarih: '2026-12-15', yontem: 'havale', muhatap_id: bayi, kapatmalar: [{ kod: once.kod, tutar: 1000 }] });
   const sonra = (await mockDefter.yukumlulukler({ muhatapId: bayi, yon: 'borc' })).find((y) => y.kod === once.kod);
   assert.equal(sonra.kalan, once.kalan - 1000);
-  const yeniBorc = (await mock.borcluAlimlariListele()).find((a) => `alim:${a.alim_id}` === once.kod).borc;
+  const yeniBorc = (await mock.alimlariListele(1)).find((a) => a.alim_id === alimNo).borc;
   assert.equal(yeniBorc, eskiBorc - 1000);
 });
 

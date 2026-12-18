@@ -31,10 +31,6 @@ const gercek = {
   async alimlariListele(sezonId) {
     return zenginlestir(al(await db().from('alim_ozeti').select('*').eq('sezon_id', sezonId).order('tarih', { ascending: false })));
   },
-  /** Tum sezonlardaki borclu (urunle olmayan) alimlar: borc sezon sinirini asar. */
-  async borcluAlimlariListele() {
-    return zenginlestir(al(await db().from('alim_ozeti').select('*').gt('borc', 0).neq('odeme_sekli', 'urunle').order('vade_tarihi', { ascending: true, nullsFirst: false })));
-  },
   async alimKalemleri(alimId) {
     return al(await db().from('alim_kalemleri')
       .select('id, aciklama, miktar, birim, birim_fiyat, tutar, mahsul, gider_kategorileri(ad), girdiler(ad)').eq('alim_id', alimId).order('id'));
@@ -146,9 +142,6 @@ const gercek = {
   },
   async personelOzeti(sezonId) {
     return al(await db().rpc('personel_ozeti', { p_sezon_id: sezonId }));
-  },
-  async borcYaslandirma(bugun) {
-    return al(await db().rpc('borc_yaslandirma', { p_bugun: bugun ?? null }));
   },
   async vadeKiyasi(alimId) {
     const r = al(await db().rpc('vade_kiyasi', { p_alim_id: alimId }));
