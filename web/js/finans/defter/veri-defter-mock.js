@@ -15,18 +15,29 @@ function satir(o) {
 }
 const tl = (o) => satir({ ...o, tl_karsilik: o.miktar });
 
+/** SQL krediler_muhatap_bagla: bankayi 'kurum' muhatabi olarak bulur, yoksa ekler (buyuk/kucuk harf ve bosluk onemsiz). */
+function bankaMuhatabi(k) {
+  const anahtar = String(k.banka).trim().toLowerCase();
+  let m = S.muhataplar.find((x) => x.tur === 'kurum' && x.ad.trim().toLowerCase() === anahtar);
+  if (!m) { m = { id: ++S.sonId, ad: String(k.banka).trim(), tur: 'kurum' }; S.muhataplar.push(m); }
+  k.muhatap_id = m.id;
+  return m.id;
+}
+
 /** Iptal edilmemis kaynaklarin tum defter satirlari (beklenen + gerceklesen). */
 function tumSatirlar() {
   const r = [];
   for (const a of S.alimlar.filter((x) => !x.iptal)) {
     const ozet = mockAlimOzeti(a), kod = `alim:${a.id}`;
-    const kal = S.kalemler.find((k) => k.alim_id === a.id);
-    const urunle = a.odeme_sekli === 'urunle';
-    r.push(satir({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih: a.vade_tarihi || null, muhatap_id: a.muhatap_id, ne: 'alim',
-      mahsul: kal?.mahsul || null, birim: urunle ? 'kg' : 'TL', miktar: urunle ? (a.urun_borcu_kg || 0) : ozet.odenecek_toplam,
-      tl_karsilik: urunle ? null : ozet.odenecek_toplam, aciklama: S.kalemler.filter((k) => k.alim_id === a.id).map((k) => k.aciklama).filter(Boolean).join(', ') }));
+    const aciklama = S.kalemler.filter((k) => k.alim_id === a.id).map((k) => k.aciklama || S.girdiler.find((g) => g.id === k.girdi_id)?.ad).filter(Boolean).join(', ') || 'Alım';
+    if (a.odeme_sekli === 'urunle') {
+      if (a.urun_borcu_kg > 0) r.push(satir({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih: null, muhatap_id: a.muhatap_id, ne: 'alim', mahsul: a.urun_borcu_adi || null, birim: 'kg', miktar: a.urun_borcu_kg, tl_karsilik: null, aciklama }));
+    } else {
+      const tarih = a.odeme_sekli === 'vadeli' ? a.vade_tarihi : a.odeme_sekli === 'nakit' ? a.tarih : null;
+      r.push(tl({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih, muhatap_id: a.muhatap_id, ne: 'alim', miktar: ozet.odenecek_toplam, aciklama }));
+    }
     for (const o of S.odemeler.filter((x) => x.alim_id === a.id && !x.iptal)) {
-      r.push(tl({ kaynak: 'alim_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, muhatap_id: a.muhatap_id, ne: 'alim', mahsul: kal?.mahsul || null, miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null, aciklama: o.notlar || null }));
+      r.push(tl({ kaynak: 'alim_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, muhatap_id: a.muhatap_id, ne: 'alim', miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null, aciklama: o.notlar || null }));
     }
   }
   for (const k of S.kira.filter((x) => x.anlasilan_tutar != null)) {
@@ -35,11 +46,12 @@ function tumSatirlar() {
     for (const o of k.odemeler.filter((x) => !x.iptal)) r.push(tl({ kaynak: 'kira_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, muhatap_id: k.muhatap_id, ne: 'kira', miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null }));
   }
   for (const k of S.krediler.filter((x) => !x.iptal)) {
-    const kod = `kredi:${k.id}`;
-    r.push(tl({ kaynak: 'kredi', kaynak_id: k.id, yukumluluk: kod, durum: 'beklenen', tarih: k.vade_tarihi || null, ne: 'kredi', miktar: k.tutar, aciklama: k.banka }));
-    r.push(tl({ kaynak: 'kredi', kaynak_id: k.id, durum: 'gerceklesen', yon: 'giris', tarih: k.kullanim_tarihi, ne: 'kredi_kullanimi', miktar: k.tutar, aciklama: k.kullanim_amaci }));
-    if (k.masraf_tutari > 0) r.push(tl({ kaynak: 'kredi', kaynak_id: k.id, tarih: k.kullanim_tarihi, ne: 'kredi_masrafi', miktar: k.masraf_tutari, aciklama: k.banka }));
-    for (const o of S.krediOdemeleri.filter((x) => x.kredi_id === k.id && !x.iptal)) r.push(tl({ kaynak: 'kredi_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, ne: 'kredi', miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null }));
+    const kod = `kredi:${k.id}`, mid = bankaMuhatabi(k);
+    const faiz = k.vade_tarihi ? yuvarla(k.tutar * k.faiz_yillik_yuzde / 100 * gunFarki(k.kullanim_tarihi, k.vade_tarihi) / 365) : 0;
+    r.push(tl({ kaynak: 'kredi', kaynak_id: k.id, yukumluluk: kod, durum: 'beklenen', tarih: k.vade_tarihi || null, muhatap_id: mid, ne: 'kredi', miktar: yuvarla(k.tutar + faiz), aciklama: k.banka }));
+    r.push(tl({ kaynak: 'kredi', kaynak_id: k.id, durum: 'gerceklesen', yon: 'giris', tarih: k.kullanim_tarihi, muhatap_id: mid, ne: 'kredi_kullanimi', miktar: k.tutar, aciklama: k.kullanim_amaci }));
+    if (k.masraf_tutari > 0) r.push(tl({ kaynak: 'kredi', kaynak_id: k.id, tarih: k.kullanim_tarihi, muhatap_id: mid, ne: 'kredi_masrafi', miktar: k.masraf_tutari, aciklama: k.banka }));
+    for (const o of S.krediOdemeleri.filter((x) => x.kredi_id === k.id && !x.iptal)) r.push(tl({ kaynak: 'kredi_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, muhatap_id: mid, ne: 'kredi', miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null }));
   }
   for (const x of S.satislar.filter((y) => !y.iptal)) {
     const kod = `satis:${x.id}`;
@@ -58,7 +70,7 @@ export function mockYukumlulukler(bugun = Bicim.bugunIso()) {
     const kapanan = yuvarla(satirlar.filter((s) => s.durum === 'gerceklesen' && s.yukumluluk === b.yukumluluk).reduce((t, s) => t + (s.birim === 'TL' ? s.miktar : 0), 0));
     const kalan = yuvarla(b.miktar - kapanan);
     let durum = 'bekliyor';
-    if (kalan <= 0) durum = 'odendi';
+    if (kalan <= 0) durum = 'kapandi';
     else if (!b.tarih) durum = 'vadesiz';
     else if (b.tarih < bugun) durum = 'gecikti';
     else if (gunFarki(bugun, b.tarih) <= 14) durum = 'yaklasiyor';
