@@ -8,6 +8,7 @@ import { veri as mock } from '../../web/js/finans/veri-mock.js';
 import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
 import { defterVeri as mockDefter } from '../../web/js/finans/defter/veri-defter-mock.js';
 import { raporVeri as mockRapor } from '../../web/js/finans/rapor/veri-rapor-mock.js';
+import { nakitListesi } from '../../web/js/finans/rapor/durum-hesap.js';
 import { YONTEMLER as DEFTER_YONTEMLERI } from '../../web/js/finans/defter/kaydet-hesap.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -25,8 +26,8 @@ test('kabuk her ekran modulu icin literal yol kullanir', () => {
   for (const y of yollar) {
     assert.match(y, /^'\.{1,2}\/[^']+\.js'$/, `literal degil: ${y}`);
     const gercek = join(KOK, 'web/js/finans/ortak', y.slice(1, -1));
-    // Task 13-14 modulleri (ekran-nakit, ekran-cari) henuz yok; onlarin yalniz yol bicimi denetlenir.
-    if (!/ekran-(nakit|cari)\.js/.test(y)) assert.ok(existsSync(gercek), `dosya yok: ${y}`);
+    // Task 14 modulu (ekran-cari) henuz yok; onun yalniz yol bicimi denetlenir.
+    if (!/ekran-cari\.js/.test(y)) assert.ok(existsSync(gercek), `dosya yok: ${y}`);
   }
 });
 
@@ -101,4 +102,19 @@ test('mock odeme Cari kalanini dusurur', async () => {
   assert.equal(sonra.kalan, once.kalan - 1000);
   const yeniBorc = (await mock.borcluAlimlariListele()).find((a) => `alim:${a.alim_id}` === once.kod).borc;
   assert.equal(yeniBorc, eskiBorc - 1000);
+});
+
+test('nakit ekrani kg kaydi listelemez', async () => {
+  const bugun = '2026-12-18', sezon = { baslangic: '2026-09-01', bitis: '2027-08-31' };
+  const y = (kod, o) => ({ kod, birim: 'TL', kalan: 100, yon: 'borc', vade_tarihi: null, ...o });
+  const liste = [y('a', { vade_tarihi: '2027-01-10' }), y('b', { birim: 'kg', vade_tarihi: '2026-12-01' }), y('c', { vade_tarihi: '2026-11-01' }),
+    y('d'), y('e', { vade_tarihi: '2027-09-05' }), y('f', { kalan: 0, vade_tarihi: '2026-12-20' }), y('g', { vade_tarihi: '2026-12-20' }), y('h', { birim: 'kg' })];
+  const r = nakitListesi(liste, sezon, bugun);
+  assert.deepEqual(r.tarihli.map((x) => x.kod), ['c', 'g', 'a']);
+  assert.deepEqual(r.tarihli.map((x) => x.gecikti), [true, false, false]);
+  assert.deepEqual(r.tarihsiz.map((x) => x.kod), ['d']);
+  const mockListe = nakitListesi(await mockDefter.yukumlulukler({ sadeceAcik: true }), { baslangic: '2000-01-01', bitis: '2099-12-31' }, bugun);
+  assert.ok([...mockListe.tarihli, ...mockListe.tarihsiz].every((x) => x.birim === 'TL'));
+  // onceki sezonun gecikmisi, bugunun sezonunda gorunur; baska sezonda gorunmez
+  assert.equal(nakitListesi([y('c', { vade_tarihi: '2026-11-01' })], { baslangic: '2027-09-01', bitis: '2028-08-31' }, bugun).tarihli.length, 0);
 });

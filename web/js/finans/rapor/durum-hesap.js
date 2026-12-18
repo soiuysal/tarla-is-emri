@@ -49,3 +49,18 @@ export function yedekSatiri(sonYedekIso, simdiMs) {
   if (saat > 48) return { metin: `Son yedek ${Math.floor(saat / 24)} gün önce alındı. Yedek betiğini kontrol et.`, uyari: true };
   return { metin: `Son yedek: ${Math.round(saat)} saat önce.`, uyari: false };
 }
+
+/**
+ * Nakit listesi: acik TL kalemler. sezon = { baslangic, bitis } ISO. Doner { tarihli, tarihsiz }.
+ * tarihli: etkin tarih (vade < bugun ? bugun : vade) sezon icinde olanlar; gecikmisler basta (sonra vade, kod); her satira `gecikti` ve `etkin` eklenir.
+ * tarihsiz: vadesiz TL kalemler (sezondan bagimsiz). kg kalemler ve kalan <= 0 olanlar listelenmez (026 ay kurali ile ayni).
+ */
+export function nakitListesi(yukumlulukler, sezon, bugun) {
+  const acik = yukumlulukler.filter((y) => y.birim === 'TL' && n(y.kalan) > 0);
+  const tarihli = acik.filter((y) => y.vade_tarihi).map((y) => {
+    const gecikti = String(y.vade_tarihi) < bugun;
+    return { ...y, gecikti, etkin: gecikti ? bugun : String(y.vade_tarihi) };
+  }).filter((y) => y.etkin >= sezon.baslangic && y.etkin <= sezon.bitis)
+    .sort((a, b) => a.etkin.localeCompare(b.etkin) || Number(b.gecikti) - Number(a.gecikti) || String(a.vade_tarihi).localeCompare(String(b.vade_tarihi)) || String(a.kod).localeCompare(String(b.kod)));
+  return { tarihli, tarihsiz: acik.filter((y) => !y.vade_tarihi).sort((a, b) => String(a.kod).localeCompare(String(b.kod))) };
+}

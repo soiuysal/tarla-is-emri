@@ -8,3 +8,15 @@
 .durum-aylar li strong { grid-column: 1 / -1; }
 .durum-acik { color: var(--kirmizi); font-weight: 700; }
 .durum-yedek { font-size: .8rem; }
+
+/* Nakit */
+.nakit-aylar, .nakit-liste { list-style: none; margin: 0; padding: 0; }
+.nakit-aylar li { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--kenarlik); font-variant-numeric: tabular-nums; }
+.nakit-aylar li strong { grid-column: 1 / -1; }
+.nakit-aylar li span { text-align: right; }
+.nakit-bu-ay { background: var(--gri-acik); }
+.nakit-etiket, .nakit-gecikti { margin-left: 8px; font-size: .75rem; font-weight: 700; }
+.nakit-gecikti { margin-left: 0; color: var(--kirmizi); }
+.nakit-kalem { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--kenarlik); }
+.nakit-kalem-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.nakit-tutar { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
