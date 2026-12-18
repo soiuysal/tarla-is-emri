@@ -5,6 +5,7 @@ import { defterVeri } from '../defter/veri-defter.js';
 import { kaydetAc } from '../defter/kaydet.js';
 import { YONTEMLER } from '../defter/kaydet-hesap.js';
 import { Bicim } from '../ortak/bicim.js';
+import { kisiDuzenleAc, islemDuzenleAc } from './cari-duzenle.js';
 import { cariSirala, iptalOnayMetni, hareketAciklamasi } from './durum-hesap.js';
 
 const KOVA_AD = { vadesiz: 'Vadesiz', gecikmis: 'Gecikmiş', '0-14 gun': '0–14 gün', '15-60 gun': '15–60 gün', '60+ gun': '60+ gün' };
@@ -50,8 +51,10 @@ async function ayrintiAc(k, yenile) {
   const hareket = (h) => el('li', { class: 'nakit-kalem' },
     el('div', { class: 'nakit-kalem-metin' }, el('strong', {}, Bicim.tarihStr(h.tarih)), el('span', {}, [yontemAd(h.yontem), hareketAciklamasi(h, yukler)].filter(Boolean).join(' · '))),
     el('span', { class: 'nakit-tutar' }, (h.yon === 'giris' ? '+' : '') + (h.birim === 'kg' ? `${Bicim.sayiStr(h.miktar, 0)} kg` : Bicim.paraStr(h.miktar))),
-    h.islem_no ? el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => iptalEt(h, () => pencere.kapat(), yenile) }, 'İptal et') : el('span'));
+    h.islem_no ? el('span', {}, el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => islemDuzenleAc(h, () => pencere.kapat(), yenile).catch((e) => bildirim(e.message, 'hata')) }, 'Düzenle'), ' ',
+      el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => iptalEt(h, () => pencere.kapat(), yenile) }, 'İptal et')) : el('span'));
   const govde = el('div', { class: 'cari-ayrinti' },
+    k.muhatapId == null ? null : el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => kisiDuzenleAc(k, () => pencere.kapat(), yenile).catch((e) => bildirim(e.message, 'hata')) }, 'Kişiyi düzenle'),
     el('h4', {}, 'Açık kalemler'), acik.length ? el('ul', { class: 'nakit-liste' }, acik.map(kalem)) : el('p', { class: 'bos' }, 'Açık kalem yok.'),
     k.muhatapId == null ? null : el('h4', {}, 'Son hareketler'),
     k.muhatapId == null ? null : (hareketler.length ? el('ul', { class: 'nakit-liste' }, hareketler.map(hareket)) : el('p', { class: 'bos' }, 'Hareket yok.')));

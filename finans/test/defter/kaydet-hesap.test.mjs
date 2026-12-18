@@ -78,3 +78,17 @@ test('baslangic kisisi: muhatapId null + kod Kişi seçilmemiş secer', () => {
   assert.equal(baslangicKisisi(KISILI, secenek, { muhatapId: 8 }), null);
   assert.equal(baslangicKisisi(KISILI, secenek, {}), null);
 });
+
+test('yontemSecenekleri: kaynak tablolarin ortak yontemleri', async () => {
+  const { yontemSecenekleri } = await import('../../../web/js/finans/defter/kaydet-hesap.js');
+  assert.deepEqual(yontemSecenekleri(['kira']), ['nakit', 'havale', 'kart', 'cek', 'urunle']);
+  assert.deepEqual(yontemSecenekleri(['alim']), ['nakit', 'havale', 'kart', 'cek', 'mahsup']);
+  assert.deepEqual(yontemSecenekleri(['alim', 'kira']), ['nakit', 'havale', 'kart', 'cek']);
+  assert.deepEqual(yontemSecenekleri(['kredi']), ['nakit', 'havale', 'kart', 'cek']);
+  assert.deepEqual(yontemSecenekleri(['satis']), ['nakit', 'havale', 'kart', 'cek']);
+  assert.deepEqual(yontemSecenekleri([]), ['nakit', 'havale', 'kart', 'cek']);
+});
+test('yontemSecenekleri: mevcut yontem listede yoksa eklenir', async () => {
+  const { yontemSecenekleri } = await import('../../../web/js/finans/defter/kaydet-hesap.js');
+  assert.deepEqual(yontemSecenekleri(['alim', 'kira'], 'urunle'), ['nakit', 'havale', 'kart', 'cek', 'urunle']);
+});

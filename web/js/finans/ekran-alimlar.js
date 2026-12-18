@@ -5,10 +5,10 @@ import { veriOrtak } from './ortak/veri-ortak.js';
 import { durum } from './ortak/durum.js';
 import { Bicim } from './ortak/bicim.js';
 import { muhatapSecici } from './muhatap.js';
+import { kisiSuzgeci } from './ortak/kisi-suzgec.js';
 import { taslagiDogrula, kalemTutariHesapla, vadeFaiziHesapla, vadeKiyasiOnizleme } from './alim-taslagi.js';
 
 const VADE_AYLARI = [1, 2, 3, 6, 12];
-const PERSONEL_TURLERI = ['sofor', 'isci'];
 
 export const ekran = {
   ad: 'Alımlar',
@@ -65,7 +65,7 @@ async function yeniAlimFormu(ayar, yenile) {
   const [girdiler, kategoriler, muhataplar] = await Promise.all([veri.girdileriListele(), veriOrtak.kategorileriListele(), veriOrtak.muhatapListele()]);
   const secenekler = (liste, bosEtiket) => [el('option', { value: '' }, bosEtiket), ...liste.map((x) => el('option', { value: x.id }, x.ad))];
   const tarih = el('input', { type: 'date', value: Bicim.bugunIso() });
-  const muhatap = await muhatapSecici(muhataplar, 'tedarikci', (m) => !['mal_sahibi', 'alici', 'hissedar'].includes(m.tur));
+  const muhatap = await muhatapSecici(muhataplar, kisiSuzgeci('tedarikci').varsayilanTur, kisiSuzgeci('tedarikci').suz, 'Muhatap', { hepsiniGoster: true });
   const sekil = el('select', {}, Object.entries(ODEME_SEKLI_AD).filter(([k]) => k !== 'mahsup').map(([k, v]) => el('option', { value: k }, v)));
   const vadeSec = el('select', {}, [...VADE_AYLARI.map((a) => el('option', { value: String(a) }, `${a} ay`)), el('option', { value: 'tarih' }, 'Belirli tarih…')]);
   const vade = el('input', { type: 'date' }), faiz = el('input', { type: 'number', step: '0.01', min: '0', value: '0' });
@@ -139,7 +139,7 @@ async function yeniAlimFormu(ayar, yenile) {
 async function kalemSatiri({ girdiler, kategoriler, muhataplar, mahsuller, secenekler, guncelle, kaldir }) {
   const girdi = el('select', {}, secenekler(girdiler, '— girdi (isteğe bağlı) —'));
   const kategori = el('select', {}, secenekler(kategoriler, '— kategori —'));
-  const personelSec = await muhatapSecici(muhataplar, 'sofor', (m) => PERSONEL_TURLERI.includes(m.tur), 'Personel');
+  const personelSec = await muhatapSecici(muhataplar, kisiSuzgeci('personel').varsayilanTur, kisiSuzgeci('personel').suz, 'Personel', { hepsiniGoster: true });
   const personel = personelSec.secici;
   let personelId = null;
   const aciklama = el('input', { type: 'text', placeholder: 'Açıklama' });

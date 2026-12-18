@@ -2,6 +2,21 @@
 
 export const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', cek: 'Çek' };
 
+// Odeme tablolarinin yontem kisitlari (check): odemeler, kira_odemeleri, kredi_odemeleri, satis_tahsilatlari.
+const KAYNAK_YONTEMLERI = {
+  alim: ['nakit', 'havale', 'kart', 'cek', 'mahsup'],
+  kira: ['nakit', 'havale', 'kart', 'cek', 'urunle'],
+  kredi: ['nakit', 'havale', 'kart', 'cek'],
+  satis: ['nakit', 'havale', 'kart', 'cek'],
+};
+
+/** Duzenleme formunda sunulacak yontemler: islemin satir kaynaklarinin ortak yontemleri; mevcut yontem hep listelenir. */
+export function yontemSecenekleri(kaynaklar, mevcut = null) {
+  const liste = (kaynaklar || []).map((k) => KAYNAK_YONTEMLERI[k]).filter(Boolean);
+  const ortak = liste.length ? liste[0].filter((y) => liste.every((l) => l.includes(y))) : ['nakit', 'havale', 'kart', 'cek'];
+  return mevcut && !ortak.includes(mevcut) ? [...ortak, mevcut] : ortak;
+}
+
 const yuvarla = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /**
