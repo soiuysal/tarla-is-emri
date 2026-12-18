@@ -41,7 +41,7 @@ const S = {
   ],
   alimlar: [], kalemler: [], odemeler: [], sayimlar: [], hareketler: [],
   kira: [
-    { id: 1, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 100000, baslangic: '2026-09-01', bitis: '2027-08-31', kira_alani_da: 100, odemeler: [{ id: 1, tarih: '2026-10-10', tutar: 40000, yontem: 'havale' }] },
+    { id: 1, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 100000, baslangic: '2026-09-01', bitis: '2027-08-31', kira_alani_da: 100, odemeler: [{ id: 1, tarih: '2026-10-10', tutar: 40000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000001' }] },
     { id: 2, muhatap_id: 4, tur: 'muvafakatname', anlasilan_tutar: null, baslangic: '2026-09-01', bitis: gunEkle(Bicim.bugunIso(), 30), kira_alani_da: 50, odemeler: [] },
   ],
   oranlar: [{ gecerliTarih: '2026-10-01', yillikYuzde: 25 }],
@@ -103,10 +103,10 @@ ekle({ tarih: '2026-11-20', muhatap_id: 1, odeme_sekli: 'vadeli', vade_tarihi: '
   [{ girdi_id: 1, kategori_id: kat('Gübre'), aciklama: 'DAP 18-46-0, buğday ekimi', miktar: 10, birim: 'ton', taban_miktar: 10000, birim_fiyat: 49000, tutar: 490000, mahsul: 'Buğday' }]);
 const a2 = ekle({ tarih: '2026-11-16', muhatap_id: 2, odeme_sekli: 'nakit' },
   [{ kategori_id: kat('İşçilik - şoför/operatör'), personel_id: 2, aciklama: 'Şoför ücreti – ekim dönemi', miktar: 6, birim: 'gün', birim_fiyat: 3000, tutar: 18000, mahsul: 'Buğday' }]);
-S.odemeler.push({ id: ++S.sonId, alim_id: a2, tarih: '2026-11-16', tutar: 18000, yontem: 'nakit' });
+S.odemeler.push({ id: ++S.sonId, alim_id: a2, tarih: '2026-11-16', tutar: 18000, yontem: 'nakit', islem_no: 'a0000000-0000-4000-8000-000000000002' });
 const a3 = ekle({ tarih: '2026-11-25', muhatap_id: 1, odeme_sekli: 'nakit' },
   [{ girdi_id: 4, kategori_id: kat('Tohum'), aciklama: 'Buğday tohumu', miktar: 5000, birim: 'kg', taban_miktar: 5000, birim_fiyat: 20, tutar: 100000, mahsul: 'Buğday' }]);
-S.odemeler.push({ id: ++S.sonId, alim_id: a3, tarih: '2026-11-25', tutar: 60000, yontem: 'havale' });
+S.odemeler.push({ id: ++S.sonId, alim_id: a3, tarih: '2026-11-25', tutar: 60000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000003' });
 
 export const veri = {
   async alimlariListele() {

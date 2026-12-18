@@ -99,3 +99,13 @@ test('pesinHarcamaDuzelt: eski iptal, yeni kayit, acik borc kalmaz', async () =>
   await assert.rejects(defterVeri.pesinHarcamaDuzelt(yeniNo, { tutar: 0, yontem: 'nakit', tarih: '2026-12-02', kategori_id: 4 }), /Tutar sıfırdan büyük/);
   assert.equal(S.alimlar.find((a) => a.id === yeniId).iptal, false);
 });
+
+test('ornek odemelerin hepsi islem_no tasir; hareketlere yansir ve islemGetir calisir', async () => {
+  const hepsi = [...S.odemeler, ...S.kira.flatMap((k) => k.odemeler), ...S.krediOdemeleri, ...S.satisTahsilatlari];
+  assert.ok(hepsi.length >= 3 && hepsi.every((o) => o.islem_no));
+  const h = mockHareketler().filter((x) => x.kaynak === 'alim_odeme' || x.kaynak === 'kira_odeme');
+  assert.ok(h.length && h.every((x) => x.islem_no));
+  const i = await defterVeri.islemGetir(h[0].islem_no);
+  assert.equal(i.tur, 'odeme');
+  assert.equal(i.satirlar.length, 1);
+});
