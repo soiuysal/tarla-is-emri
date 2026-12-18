@@ -44,6 +44,13 @@
 - Closed 2026-12-08: database answers carry `apikey`/`authorization`, so `web/sw.js` never caches them (pinned by `test/sw.test.js`).
 - Remaining, accepted: the root-scoped service worker still caches the finance page, its code and the CDN library (no data, no secret; the anon key is public by design) on the device that opens `finans.html`, i.e. the manager's. A driver phone only gets them if someone opens the finance page on it. Stronger options if ever needed: a pass-through service worker of its own for the finance page (needs the page under its own folder and the Supabase redirect URL changed by the owner), or a separate site.
 
+## 9.8 Sub-doors (single ledger, slice 1)
+- Finance is split into sub-doors: `ortak`, `defter`, `rapor`, `plan`, `stok`, `kira`, `kredi`, `urun`. Browser code lives in `web/js/finans/<door>/`, tests in `finans/test/<door>/`, migrations stay one global sequence named `NNN_<door>_<topic>.sql` (020 = `ortak`). Spec: `docs/superpowers/specs/2026-12-17-finans-tek-defter-design.md`.
+- Table ownership: `ortak` = `sezonlar`, `muhataplar`, `ayarlar`, `yoneticiler`, `gider_kategorileri`, `tarlalar` and the field-detail tables; `defter` = `finansman_oranlari`; `plan` = `mazot_katsayilari`, `mahsul_satis_tarihleri`; `stok` = `girdiler`, `girdi_dozlari`, `alimlar`, `alim_kalemleri`, `odemeler`, `sayimlar`, `stok_hareketleri`, `kullanim_dagitimlari`; `kira` = `kira_*`; `kredi` = `krediler`, `kredi_odemeleri`; `urun` = `satislar`, `satis_tahsilatlari`.
+- `ortak` tables are shared reference data, readable by every sub-door.
+- Farm and permission helpers (020): `finans_ciftlik()` returns the pilot farm id, read from `ayarlar` key `ciftlik_id` (copied from `isletme.ciftlikler` kod `pilot` at migration time); it is not security definer, so a non-manager gets null. `finans_kapisi(ciftlik_id, door)` = `yonetici_mi()` and the farm is the pilot farm; `door` (`finans.defter`, `finans.kredi`, ...) is unused until roles R4.
+- Rule for every new table: column `ciftlik_id uuid not null default finans_ciftlik()`, RLS policy `yonetici_mi() and finans_kapisi(ciftlik_id, '<door>')` for both using and with check, no DELETE grant, no `anon` access. Test helper: `tabloKurallariniDogrula(db, table, door)` in `finans/test/yardimci.mjs`; `yeniVeritabani({ sonGoc })` and `goclerUygula` apply migrations up to / from a number.
+
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.
 - Opened from the manager side menu (row "Finans", 06 6.0); every state of the page shows "← Fieldmate" back to `index.html`.
