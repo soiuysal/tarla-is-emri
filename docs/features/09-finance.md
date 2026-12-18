@@ -81,6 +81,8 @@
 - `rapor_yaslandirma(yon, bugun)`: TL only, always five buckets `vadesiz`, `gecikmis`, `0-14 gun`, `15-60 gun`, `60+ gun`. Supersedes 006 `borc_yaslandirma` (kept, migrations are append-only).
 - `rapor_panel_ozeti(bugun)`: open obligations by source, unit and crop, with count, `kalan`, overdue count, nearest due date.
 - Acceptance: Cari TL borc total = ageing borc total = dated `beklenen_giden` + undated TL borc; same for alacak. Tests: `finans/test/rapor/026_rapor.test.mjs` (fixture `fikstur.mjs`).
+- Browser side (`web/js/finans/rapor/`): `veri-rapor.js` (RPC data module, numbers coerced with `Number`, `p_bugun` null = server Istanbul today; mock `veri-rapor-mock.js` applies the same rules to `mockHareketler`/`mockYukumlulukler`), pure helpers in `durum-hesap.js` (`durumOzeti`, `nakitOzeti`, `panelSatiri`, `yedekSatiri`), screen `ekran-durum.js` (the shell home screen).
+- Durum shows no profit figure in slice 1: four cards (season gelen/giden, ödenecek, alınacak; tap goes to Nakit / Cari), "Önümüzdeki 3 ay" (this month and next two, actual + expected; "Kasa" negative is written with the word "açık"), one tappable line per panel source, and the backup line (warning after 48 h).
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

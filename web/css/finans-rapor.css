@@ -1,1 +1,10 @@
 /* Finans raporlari (Durum, Nakit, Cari): Gorev 12-14'te doldurulur. Renkler yalniz tema.css degiskenlerinden. */
+
+/* Durum */
+.durum-kart { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
+.durum-bolum { margin-bottom: 16px; }
+.durum-aylar { list-style: none; margin: 0; padding: 0; }
+.durum-aylar li { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--kenarlik); font-variant-numeric: tabular-nums; }
+.durum-aylar li strong { grid-column: 1 / -1; }
+.durum-acik { color: var(--kirmizi); font-weight: 700; }
+.durum-yedek { font-size: .8rem; }

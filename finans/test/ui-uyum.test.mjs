@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { veri as mock } from '../../web/js/finans/veri-mock.js';
 import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
 import { defterVeri as mockDefter } from '../../web/js/finans/defter/veri-defter-mock.js';
+import { raporVeri as mockRapor } from '../../web/js/finans/rapor/veri-rapor-mock.js';
 import { YONTEMLER as DEFTER_YONTEMLERI } from '../../web/js/finans/defter/kaydet-hesap.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -24,12 +25,12 @@ test('kabuk her ekran modulu icin literal yol kullanir', () => {
   for (const y of yollar) {
     assert.match(y, /^'\.{1,2}\/[^']+\.js'$/, `literal degil: ${y}`);
     const gercek = join(KOK, 'web/js/finans/ortak', y.slice(1, -1));
-    // Task 12-14 modulleri henuz yok; yalniz eski ekranlar ve rapor/ yolu bicimi denetlenir.
-    if (!/\.\.\/rapor\//.test(y)) assert.ok(existsSync(gercek), `dosya yok: ${y}`);
+    // Task 13-14 modulleri (ekran-nakit, ekran-cari) henuz yok; onlarin yalniz yol bicimi denetlenir.
+    if (!/ekran-(nakit|cari)\.js/.test(y)) assert.ok(existsSync(gercek), `dosya yok: ${y}`);
   }
 });
 
-const CIFTLER = [['web/js/finans/veri.js', mock], ['web/js/finans/ortak/veri-ortak.js', mockOrtak], ['web/js/finans/defter/veri-defter.js', mockDefter]];
+const CIFTLER = [['web/js/finans/veri.js', mock], ['web/js/finans/ortak/veri-ortak.js', mockOrtak], ['web/js/finans/defter/veri-defter.js', mockDefter], ['web/js/finans/rapor/veri-rapor.js', mockRapor]];
 for (const [dosya, sahteNesne] of CIFTLER) {
   test(`${dosya} ve mock'u ayni yontemleri sunar`, () => {
     const gercek = [...oku(dosya).matchAll(/^  async (\w+)\(/gm)].map((m) => m[1]).sort();

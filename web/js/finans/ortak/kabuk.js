@@ -24,8 +24,7 @@ export const EKRANLAR = [
 ];
 const PANELLER = { kod: 'paneller', ad: 'Paneller' };
 const ALT_BAR = ['durum', 'nakit', 'cari', 'paneller'];
-// Durum/Nakit/Cari (Gorev 12-14) gelene kadar acilis ekrani Alimlar; Gorev 12 'durum' yapar.
-const ANA_EKRAN = 'alimlar';
+const ANA_EKRAN = 'durum';
 const YOK_MESAJI = 'Bu ekran henüz hazır değil.';
 const MODUL_YOK = /Failed to fetch|Importing a module script failed|error loading dynamically|404|Cannot find module/i;
 
