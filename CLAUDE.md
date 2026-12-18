@@ -68,6 +68,7 @@ Read the matching doc before changing a feature. Each feature is a door: its cod
 - This root file stays ≤100 lines: only project summary, commands, hard rules and the index. Details never go here.
 - When a `docs/superpowers` spec/plan is implemented, distil its lasting rules into the feature doc; the spec stays as history.
 - Known issues: list in the feature doc's "Known issues" and in `docs/roadmap.md`. Phase/status changes go to `docs/roadmap.md`.
+- `docs/roadmap.md` is synced to the owner's claude.ai chat Project: update it in the same commit whenever a feature completes or a decision changes, and never put prices, rent, owners, tokens or data files in it (repo may be public).
 - Folder rules (≤30 lines) go in that folder's `CLAUDE.md`. Docs in English, short bullets, file/function references, no code blocks.
 
 ## More context (read only when needed)
