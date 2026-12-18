@@ -5,7 +5,13 @@
 **Goal:** Before slice 1 goes live:
 - every finance record can be corrected;
 - purchase-line units are picked from a list, and the stock quantity is computed from them;
-- the person picker in "+ Kaydet → Peşin harcama" is filtered and lets you add someone new.
+- the person picker is filtered by context and lets you add someone new.
+
+**Trimmed on 2026-12-18 (owner's yes in chat, "Evet başla"), goal "uygulanabilir ve optimize":** v2-a rebuilds the purchase entry ("Harcama gir"), the peşin harcama form and the girdi catalogue (the Girdiler tab disappears; an item is created inline). So 1b builds only what survives v2:
+- the database rules (Tasks 1–3) and the data layer with mocks (Task 5), unchanged;
+- `birim.js` and the person filter as shared helpers that v2-a uses;
+- "Düzenle" only on screens v2-a keeps: Krediler, Satışlar and the Cari detail (person, payments).
+- **Moved to v2-a:** unit select and "stoğa girecek" line in the purchase form, purchase "Düzenle", peşin harcama form and its edit, girdi edit and the girdi unit list. The old forms stay as they are until v2-a replaces them; the database already rejects Iso's 50 kg mistake.
 
 **Architecture:** The durable part lives in the database, so the screen redesign (v2) can reuse it:
 - two new migrations: `028_birim.sql` (units) and `029_duzenleme.sql` (edit functions and guards);
@@ -292,13 +298,13 @@ test('pesin_harcama_duzelt: eski iptal, yeni kayit, borc kalmaz', async () => {
 
 ---
 
-### Task 4: Unit helper and the purchase and girdi forms
+### Task 4: Unit helper (`birim.js`)
 
 **Files:**
 - Create: `web/js/finans/birim.js`
-- Modify: `web/js/finans/ekran-alimlar.js` (`kalemSatiri`, around lines 139–200)
-- Modify: `web/js/finans/ekran-girdiler.js` (`yeniGirdi`)
 - Test: `finans/test/birim.test.mjs`
+
+No form changes here: the purchase form and girdi form are rebuilt in v2-a ("Harcama gir") and use this helper there.
 
 **Interfaces:**
 - Produces (from `birim.js`):
@@ -314,7 +320,7 @@ test('pesin_harcama_duzelt: eski iptal, yeni kayit, borc kalmaz', async () => {
     - `null` or a non-stock unit → `['kg','ton','L','adet','da','saat','çuval','bidon','kutu','paket']`.
   - `stokMiktari(miktar, birim, taban, paketBoyu) → number|null`: `miktar × birimCarpani`, or null.
 
-- [ ] **Step 1: Write the failing test** `finans/test/birim.test.mjs`. Its assertions are the same values as the Task 1 `birim: carpan` test, plus the following:
+- [ ] **Step 1: Write the failing test** `finans/test/birim.test.mjs`. To keep JS and SQL in step, put the carpan cases in one exported array in the test folder (`finans/test/birim-ornekleri.mjs`) and use it from this test and from the Task 1 SQL test (add the loop there too). Plus:
 
 ```js
 assert.deepEqual(alimBirimleri('kg'), ['kg','ton','çuval','paket']);
@@ -324,20 +330,9 @@ assert.equal(stokMiktari(5, 'çuval', 'kg', null), null);
 ```
 
 - [ ] **Step 2: Run it and confirm it fails.** Run: `cd finans && node --test test/birim.test.mjs`. Expected: FAIL.
-
-- [ ] **Step 3: Implement `birim.js`, then the forms.**
-  - **Purchase line:**
-    - The unit becomes a `<select>` built from `alimBirimleri(girdi?.birim)`, and it is rebuilt when the girdi changes.
-    - When a package unit is picked, show the field `Bir <birim> kaç <taban>?`, prefilled from `girdi.ambalaj_miktari`.
-    - Replace the "Taban miktar" input with the read-only line `= <stokMiktari> <taban> stoğa girecek`, shown only for a stoklu girdi.
-    - Send `paket_boyu` in the line taslak, and leave `taban_miktar` out (the DB computes it).
-    - The word "taban" must not appear in any visible text.
-  - **New girdi:** the unit becomes a `<select>` of `TABAN_BIRIMLERI`. When "Stoklu" is checked, the options narrow to `STOK_BIRIMLERI`.
-  - Also update `alim-taslagi.js` if it validates `taban_miktar`. Keep `finans/test/alim-taslagi.test.mjs` green by changing its expectations only where they asserted the removed field.
-
+- [ ] **Step 3: Implement `birim.js`.**
 - [ ] **Step 4: Run the finans suite and confirm it passes.** Expected: all pass.
-
-- [ ] **Step 5: Commit** with the message `Finans: birim listeden, paket boyu, stoga girecek miktar`.
+- [ ] **Step 5: Commit** with the message `Finans: birim yardimcisi (JS, SQL ile ayni kurallar)`.
 
 ---
 
@@ -378,44 +373,42 @@ assert.equal(stokMiktari(5, 'çuval', 'kg', null), null);
 
 ---
 
-### Task 6: "Düzenle" buttons and the person picker
+### Task 6: "Düzenle" on surviving screens and the person picker
 
 **Files:**
+- Create: `web/js/finans/ortak/kisi-suzgec.js` (pure)
 - Modify:
-  - `web/js/finans/ekran-alimlar.js` (`ayrinti`, `yeniAlimFormu`)
   - `web/js/finans/ekran-krediler.js` (`yeniKrediFormu`)
   - `web/js/finans/ekran-satislar.js` (`yeniSatisFormu`)
-  - `web/js/finans/ekran-girdiler.js` (`yeniGirdi`)
   - `web/js/finans/rapor/ekran-cari.js` (`ayrintiAc`)
-  - `web/js/finans/defter/kaydet-form.js` (`odemeFormu`, `pesinFormu`)
   - `web/js/finans/muhatap.js` (`muhatapSecici`)
-- Test: `finans/test/ui-uyum.test.mjs` (extend, if it holds the UI string checks); otherwise check in the browser (Task 7).
+- Test: `finans/test/kisi-suzgec.test.mjs`; the screens are checked in the browser (Task 7).
 
 **Interfaces:**
 - Consumes: everything Task 5 produces.
 - Produces:
-  - `muhatapSecici(muhataplar, varsayilanTur, suz, etiket, secenek = {})`. `secenek` is `{ hepsiniGoster?: boolean, ekle?: (ad, tur) => Promise<{id, ad}> }`, and the function returns an extra method `suzgecDegistir(suz, varsayilanTur)`.
+  - `kisiSuzgeci(baglam) → { suz(m) → boolean, varsayilanTur }` in `ortak/kisi-suzgec.js`, for `baglam` in:
+    - `'personel'`: `sofor`, `isci` (default `sofor`);
+    - `'tedarikci'`: `tedarikci`, `kurum`, `diger` (default `tedarikci`);
+    - `'alici'`: `alici`, `kurum`, `diger`, `tedarikci` (default `alici`);
+    - `'mal_sahibi'`: `mal_sahibi` (default `mal_sahibi`).
+  - `muhatapSecici(muhataplar, varsayilanTur, suz, etiket, secenek = {})`. `secenek` is `{ hepsiniGoster?: boolean }`; it returns an extra method `suzgecDegistir(suz, varsayilanTur)`.
     - When `hepsiniGoster` is set, an option `Hepsini göster` lists every person.
-    - The existing `+ Yeni ekle…` option is relabelled `+ Yeni kişi…`.
+    - The existing `+ Yeni ekle…` option is relabelled `+ Yeni kişi…`; it creates the person through `veriOrtak.muhatapEkle`.
 
-- [ ] **Step 1: Turn each existing "new" form into an edit form.**
-  - **Pattern:** each form function takes an optional `mevcut` record. When it is given, the title becomes "… düzenle", the fields are prefilled, and saving calls the matching Task 5 update function.
-  - **Buttons:** add a `Düzenle` button:
-    - in the purchase detail (`ayrinti`), loading lines with `veri.alimKalemleri`;
-    - on each loan row and each sale row;
-    - on each girdi row. For a girdi that already has a purchase, the unit and "Stoklu" are disabled, with the hint `Alımı olan girdinin birimi değişmez.`.
-- [ ] **Step 2: Add two buttons to the Cari detail.**
-  - **`Kişiyi düzenle`** (name and kind) at the top.
+- [ ] **Step 1: Write the failing test** for `kisiSuzgeci` (each context's included and excluded kinds, default kind), run it, see it fail, implement it.
+- [ ] **Step 2: Upgrade `muhatapSecici`** and switch its callers (`ekran-alimlar.js` supplier and line personnel, `ekran-satislar.js` buyer, `ekran-kira.js` owner) to `kisiSuzgeci(...)` with `hepsiniGoster: true`. No other change to those forms.
+- [ ] **Step 3: Turn the loan and sale "new" forms into edit forms.**
+  - Each form function takes an optional `mevcut` record. When it is given, the title becomes "… düzenle", the fields are prefilled, and saving calls `veri.krediGuncelle` / `veri.satisGuncelle`.
+  - Add a `Düzenle` button on each loan row and each sale row.
+- [ ] **Step 4: Add two buttons to the Cari detail.**
+  - **`Kişiyi düzenle`** (name and kind) at the top, saving through `veriOrtak.muhatapGuncelle`.
   - **`Düzenle`** beside each `İptal et`. It calls `islemGetir`, then:
-    - for `tur === 'pesin'`, opens `pesinFormu({ mevcut: r.pesin, islemNo })` (new signature `pesinFormu(secenek = {})`; with `islemNo` saving calls `pesinHarcamaDuzelt(islemNo, taslak)`);
+    - for `tur === 'pesin'`, shows `Peşin harcama "Harcama gir" ekranından düzeltilecek.` (v2-a wires the form);
     - otherwise, opens a small form (Tarih, Ödeme şekli, Not, and Tutar only when `satirlar.length === 1`) that calls `islemDuzelt`.
     - On success it shows `Kaydedildi.` and refreshes.
-- [ ] **Step 3: Switch `pesinFormu` to `muhatapSecici`** with `hepsiniGoster: true` and `ekle: veriOrtak.muhatapEkle`.
-  - **Filter:** when the chosen category is `personel_mi`, show `sofor` and `isci` (default kind `sofor`); otherwise show `tedarikci`, `kurum` and `diger` (default kind `tedarikci`).
-  - **Category change:** changing the category calls `suzgecDegistir`.
-  - **Borç öde and Para girdi:** leave `odemeFormu` unchanged. It lists only people with open items, by design.
-- [ ] **Step 4: Run all three suites and confirm they pass.** Run: `cd finans && npm test`, then from the root `node --test "test/*.test.js"` and `node --test "apps-script/test/*.test.js"`. Expected: all pass, including `gizlilik`.
-- [ ] **Step 5: Commit** with the message `Finans: Duzenle dugmeleri ve suzulen kisi secici`.
+- [ ] **Step 5: Run all three suites and confirm they pass.** Run: `cd finans && npm test`, then from the root `node --test "test/*.test.js"` and `node --test "apps-script/test/*.test.js"`. Expected: all pass, including `gizlilik`.
+- [ ] **Step 6: Commit** with the message `Finans: Duzenle (kredi, satis, cari) ve suzulen kisi secici`.
 
 ---
 
@@ -430,11 +423,8 @@ assert.equal(stokMiktari(5, 'çuval', 'kg', null), null);
 
 - [ ] **Step 1: Write the docs.**
 - [ ] **Step 2: Check `?mock=1` in the browser, at 375 px and on desktop.** Each check below must work and show no console errors:
-  - a purchase with `20 bidon × 5 L` shows `= 100 L stoğa girecek`;
-  - editing that purchase to 10 bidon updates the stock;
-  - lowering a paid purchase below what was paid shows the message;
-  - editing a payment's date in Cari;
-  - editing a peşin harcama amount;
-  - a personnel expense lists only drivers and workers, `Hepsini göster` lists everyone, and `+ Yeni kişi…` adds and selects someone;
-  - a girdi with a purchase has its unit locked.
+  - editing a loan and a sale; lowering a loan below what was paid shows the message;
+  - editing a payment's date in Cari, and its amount when it closed one debt;
+  - editing a person's name in Cari;
+  - the purchase supplier list hides drivers and owners, `Hepsini göster` lists everyone, and `+ Yeni kişi…` adds and selects someone.
 - [ ] **Step 3: Commit** with the message `Finans 1b: belgeler`. Then report to Iso in plain Turkish, with screenshots. Merge, push, live apply (now 020–029) and `clasp` each still wait for his explicit yes.
