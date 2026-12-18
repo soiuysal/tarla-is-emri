@@ -6,6 +6,8 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { veri as mock } from '../../web/js/finans/veri-mock.js';
 import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
+import { defterVeri as mockDefter } from '../../web/js/finans/defter/veri-defter-mock.js';
+import { YONTEMLER as DEFTER_YONTEMLERI } from '../../web/js/finans/defter/kaydet-hesap.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const oku = (g) => readFileSync(join(KOK, g), 'utf8');
@@ -27,7 +29,7 @@ test('kabuk her ekran modulu icin literal yol kullanir', () => {
   }
 });
 
-const CIFTLER = [['web/js/finans/veri.js', mock], ['web/js/finans/ortak/veri-ortak.js', mockOrtak]];
+const CIFTLER = [['web/js/finans/veri.js', mock], ['web/js/finans/ortak/veri-ortak.js', mockOrtak], ['web/js/finans/defter/veri-defter.js', mockDefter]];
 for (const [dosya, sahteNesne] of CIFTLER) {
   test(`${dosya} ve mock'u ayni yontemleri sunar`, () => {
     const gercek = [...oku(dosya).matchAll(/^  async (\w+)\(/gm)].map((m) => m[1]).sort();
@@ -74,4 +76,28 @@ test('mock krediler ve satislar: ekleme, iptal ve tahsilat (hesapli sutunlar SQL
   assert.equal((await mock.satislariListele(1)).find((x) => x.id === sid).tahsil_tarihi, '2027-08-20');
   await mock.satisTahsilEt(sid, null);
   assert.equal((await mock.satislariListele(1)).find((x) => x.id === sid).tahsil_tarihi, null);
+});
+
+test('defter odeme yontemleri dort odeme tablosunun kisitlariyla uyumlu', () => {
+  const kisitlar = {
+    odemeler: kisit('finans/supabase/migrations/002_alim_odeme.sql', 'odemeler'),
+    kira_odemeleri: [...oku('finans/supabase/migrations/024_kira_defter.sql').match(/add constraint kira_odemeleri_yontem_check\s+check \(yontem in \(([^)]*)\)\)/)[1].matchAll(/'(\w+)'/g)].map((x) => x[1]),
+    kredi_odemeleri: kisit('finans/supabase/migrations/021_kredi_defter.sql', 'kredi_odemeleri'),
+    satis_tahsilatlari: kisit('finans/supabase/migrations/022_urun_defter.sql', 'satis_tahsilatlari'),
+  };
+  for (const [tablo, izinli] of Object.entries(kisitlar)) {
+    assert.ok(izinli.length >= 4, `${tablo}: kisit okunamadi`);
+    for (const y of Object.keys(DEFTER_YONTEMLERI)) assert.ok(izinli.includes(y), `${tablo}: ${y} kisitta yok`);
+  }
+});
+
+test('mock odeme Cari kalanini dusurur', async () => {
+  const bayi = 1; // Tarim Kredi: acik alimlari var
+  const once = (await mockDefter.yukumlulukler({ muhatapId: bayi, yon: 'borc' })).find((y) => y.kod.startsWith('alim:'));
+  const eskiBorc = (await mock.borcluAlimlariListele()).find((a) => `alim:${a.alim_id}` === once.kod).borc;
+  await mockDefter.odemeKaydet({ yon: 'cikis', tarih: '2026-12-15', yontem: 'havale', muhatap_id: bayi, kapatmalar: [{ kod: once.kod, tutar: 1000 }] });
+  const sonra = (await mockDefter.yukumlulukler({ muhatapId: bayi, yon: 'borc' })).find((y) => y.kod === once.kod);
+  assert.equal(sonra.kalan, once.kalan - 1000);
+  const yeniBorc = (await mock.borcluAlimlariListele()).find((a) => `alim:${a.alim_id}` === once.kod).borc;
+  assert.equal(yeniBorc, eskiBorc - 1000);
 });

@@ -1,1 +1,21 @@
-/* Finans defteri ve "+ Kaydet" formu: Gorev 11'de doldurulur. Renkler yalniz tema.css degiskenlerinden. */
+/* Finans defteri ve "+ Kaydet" formu. Renkler yalniz tema.css degiskenlerinden. */
+.kaydet-arka { position:fixed; inset:0; background:color-mix(in srgb, var(--metin) 45%, transparent); display:flex; align-items:flex-end; justify-content:center; z-index:40; }
+.kaydet-sayfa { background:var(--zemin); width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:16px 16px 0 0; padding:16px 16px 0; }
+.kaydet-ust { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.kaydet-ust h3 { margin:0; }
+.kaydet-kapat { min-width:44px; min-height:44px; border:none; background:transparent; font-size:1.6rem; color:var(--metin-ikincil); cursor:pointer; }
+.kaydet-secim { display:flex; flex-direction:column; gap:10px; padding-bottom:16px; }
+.kaydet-modlar { display:flex; gap:6px; margin-bottom:12px; }
+.kaydet-mod { flex:1; min-height:44px; border:1.5px solid var(--kenarlik); border-radius:10px; background:var(--zemin); color:var(--metin); font:inherit; font-weight:600; cursor:pointer; }
+.kaydet-mod.secili { background:var(--marka); color:var(--marka-yazi); border-color:var(--marka); }
+.kaydet-kalemler { margin-bottom:12px; display:flex; flex-direction:column; gap:8px; }
+.kaydet-kalem { display:flex; align-items:center; gap:8px; border:1px solid var(--kenarlik); border-radius:10px; padding:8px; }
+.kaydet-kalem-ad { display:flex; align-items:center; gap:8px; flex:1; min-width:0; min-height:44px; }
+.kaydet-kalem-ad small { display:block; color:var(--metin-ikincil); }
+.kaydet-kalem input[type="text"] { width:7.5rem; min-height:44px; text-align:right; font:inherit; padding:8px; border:1px solid var(--kenarlik); border-radius:8px; }
+.kaydet-kalem input[type="checkbox"] { width:22px; height:22px; flex:none; }
+.kaydet-bilgi { color:var(--tehlike); font-weight:600; margin:-6px 0 10px; }
+.kaydet-bilgi:empty { display:none; }
+.kaydet-alt { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; background:var(--zemin); border-top:1px solid var(--kenarlik); padding:10px 0 14px; margin-top:8px; }
+.kaydet-toplam { font-weight:700; flex:1; }
+.kaydet-alt .buton { flex:none; }

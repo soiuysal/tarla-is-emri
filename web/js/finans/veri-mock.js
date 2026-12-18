@@ -54,6 +54,7 @@ const S = {
   sonId: 100,
 };
 export const MOCK_DEPO = S;
+export const mockAlimOzeti = (a) => ozetSatiri(a); // defter mock'u icin (Gorev 11)
 
 function vadeFaizi(a) {
   if (a.odeme_sekli !== 'vadeli') return 0;
