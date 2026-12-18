@@ -35,6 +35,7 @@
 ## 9.5 Backup (`finans/YedekFinans.gs`)
 - Daily; reads everything before writing anything; aborts if the total row count drops below 50% of the previous backup; strips `tc_no`; keeps 4 copies.
 - Table list `YEDEK_TABLOLARI_` must be updated when a table is added.
+- Ledger payment tables `kredi_odemeleri` and `satis_tahsilatlari` are in the list (added with the single-ledger slice 1).
 
 ## 9.6 Tests & mock
 - `cd finans && npm test`: PGlite applies `auth_stub.sql` + all migrations in order (`yardimci.mjs`), plus purchase-draft, formatting, rent/loan/sales calculations, UI consistency and the privacy scan.

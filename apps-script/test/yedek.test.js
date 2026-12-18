@@ -13,3 +13,8 @@ test('yedek listesinde yeni tarla tablolari var', () => {
   const liste = JSON.parse(JSON.stringify(g.YEDEK_TABLOLARI_));
   ['tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari'].forEach((t) => assert.ok(liste.includes(t), t));
 });
+
+test('yedek listesinde defter tablolari var', () => {
+  const liste = JSON.parse(JSON.stringify(g.YEDEK_TABLOLARI_));
+  ['kredi_odemeleri', 'satis_tahsilatlari'].forEach((t) => assert.ok(liste.includes(t), t));
+});
