@@ -8,6 +8,11 @@ export const CARPAN_ORNEKLERI = [
   { birim: 'çuval', taban: 'kg', paket: null, carpan: null },
   { birim: 'çuval', taban: 'kg', paket: 0, carpan: null },
   { birim: 'bidon', taban: 'L', paket: 5, carpan: 5 },
+  { birim: 'Çuval', taban: 'kg', paket: 50, carpan: 50 },
+  { birim: 'ÇUVAL', taban: 'kg', paket: 50, carpan: 50 },
+  { birim: 'Bidon', taban: 'L', paket: 5, carpan: 5 },
+  { birim: 'KUTU', taban: 'adet', paket: 12, carpan: 12 },
+  { birim: 'Paket', taban: 'adet', paket: 10, carpan: 10 },
   { birim: 'L', taban: 'kg', paket: null, carpan: null },
   { birim: 'ton', taban: 'L', paket: null, carpan: null },
 ];

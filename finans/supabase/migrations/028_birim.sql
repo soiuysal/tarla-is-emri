@@ -5,7 +5,7 @@
 create or replace function birim_normal(p text) returns text
   language sql immutable
   as $$
-    select case lower(btrim(p))
+    select case lower(btrim(p))  -- Ç/İ kucuk harfe cevrilmeyebilir; 'ÇUVAL' ayrica yazildi
       when 'lt' then 'L'
       when 'l' then 'L'
       when 'litre' then 'L'
@@ -13,6 +13,11 @@ create or replace function birim_normal(p text) returns text
       when 'kg' then 'kg'
       when 'ad' then 'adet'
       when 'adet' then 'adet'
+      when 'çuval' then 'çuval'
+      when 'ÇUVAL' then 'çuval'
+      when 'bidon' then 'bidon'
+      when 'kutu' then 'kutu'
+      when 'paket' then 'paket'
       else btrim(p)
     end
   $$;
@@ -62,6 +67,8 @@ begin
 end $$;
 create trigger girdiler_dogrula before insert or update on girdiler
   for each row execute function girdi_dogrula();
+revoke all on function girdi_dogrula() from public, anon;
+grant execute on function girdi_dogrula() to authenticated, service_role;
 
 alter table alim_kalemleri
   add column paket_boyu numeric(12, 3) check (paket_boyu is null or paket_boyu > 0);

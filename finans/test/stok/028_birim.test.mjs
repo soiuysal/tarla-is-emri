@@ -85,3 +85,18 @@ test('birim: alimi olan girdinin birimi ve stoklu durumu degismez', async () => 
   await assert.rejects(sor(db, 'update girdiler set stoklu = false where id = $1', [g]), /alımı var; birimi değiştirilemez/);
   await sor(db, "update girdiler set ad = 'Üre 2' where id = $1", [g]);
 });
+
+test('birim R9: 028 oncesi eski kayitlar duzenlenebilir kalir', async () => {
+  const db = await yeniVeritabani({ sonGoc: '027' });
+  const t = await temel(db);
+  const g = await girdi(db, 'Torbalı', 'torba');
+  const r = await alim(db, t, { girdi_id: g, miktar: 3, birim: 'torba', taban_miktar: 3 });
+  const alimId = r[0].id;
+  await sor(db, "update alim_kalemleri set birim = 'parti' where alim_id = $1", [alimId]);
+  await goclerUygula(db, { ilkGoc: '028' });
+  await sor(db, "update girdiler set ad = 'Torbalı 2' where id = $1", [g]);
+  await sor(db, "update alim_kalemleri set aciklama = 'not' where alim_id = $1", [alimId]);
+  await sor(db, 'update alimlar set iptal = true where id = $1', [alimId]);
+  const [x] = await sor(db, 'select iptal from alimlar where id = $1', [alimId]);
+  assert.equal(x.iptal, true);
+});
