@@ -227,3 +227,31 @@ test('pesin_harcama_duzelt: eski iptal, yeni kayit, borc kalmaz', async () => {
   await assert.rejects(sor(h.db, 'select pesin_harcama_duzelt($1, $2::jsonb)', [no, j({ tarih: '2026-11-02', tutar: 1, yontem: 'nakit', kategori_id: h.kategori })]),
     /peşin harcama değil/);
 });
+
+test('islem_duzelt: not null notu siler, not anahtari yoksa not kalir', async () => {
+  const h = await hazir();
+  const { no } = await krediOdemesi(h);
+  await sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [no, j({ not: 'ilk' })]);
+  await sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [no, j({ yontem: 'nakit' })]);
+  assert.equal((await sor(h.db, 'select notlar from kredi_odemeleri'))[0].notlar, 'ilk');
+  await sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [no, '{"not": null}']);
+  assert.equal((await sor(h.db, 'select notlar from kredi_odemeleri'))[0].notlar, null);
+});
+
+test('pesin_harcama_duzelt: ikinci adim basarisizsa eski kayit ve defter degismez', async () => {
+  const h = await hazir();
+  const p = await pesin(h, 500);
+  const [pn] = await sor(h.db, 'select islem_no from alimlar where id = $1', [p]);
+  const durum = async () => ({
+    alim: (await sor(h.db, 'select iptal from alimlar where id = $1', [p]))[0].iptal,
+    odeme: await sor(h.db, 'select iptal from odemeler order by id'),
+    defter: await sor(h.db, 'select count(*)::int c, coalesce(sum(tl_karsilik), 0)::float s from defter_hareketleri'),
+  });
+  const once = await durum();
+  assert.equal(once.alim, false);
+  for (const kotu of [{ kategori_id: 999999 }, { tutar: 0 }]) {
+    await assert.rejects(sor(h.db, 'select pesin_harcama_duzelt($1, $2::jsonb)', [pn.islem_no,
+      j({ tarih: '2026-11-02', tutar: 700, yontem: 'nakit', kategori_id: h.kategori, ...kotu })]));
+    assert.deepEqual(await durum(), once);
+  }
+});
