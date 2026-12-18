@@ -92,12 +92,26 @@
 - Nakit screen (`rapor/ekran-nakit.js`): cards "Gereken ek para" and "En sıkışık ay" (`nakitOzeti`), hint that the starting cash is zero, 12 month rows (past months show only actual gelen/giden; the current month, marked "Bu ay", and later months add expected; negative Kasa carries the word "açık"), then "Ödenecekler ve alınacaklar" built by `nakitListesi(yukumlulukler, sezon, bugun)`: open TL items only (kg never listed); effective date = vade, or today when overdue; kept when it falls inside the season, so overdue items show only in the season containing today and items due after the season end are left out; overdue first with a "Gecikti" label, then by vade; undated items go to "Tarihi belli olmayanlar" regardless of season. Each row has "Öde" (borç) or "Tahsil et" (alacak) → `kaydetAc({ yon, muhatapId, kod }, yenile)`, which preselects person and item.
 - Cari screen (`rapor/ekran-cari.js`): two bucket rows "Ödenecek"/"Alınacak" from `rapor_yaslandirma` (Vadesiz, Gecikmiş, 0–14, 15–60, 60+ gün; amount + count), then people from `cariSirala(rapor_cari rows)` (people with overdue TL first, then larger TL total, then name; kg lines `{miktar} kg {mahsul} (ürünle)`). Tap opens a dialog with open items ("Öde"/"Tahsil et" via `kaydetAc`) and the last 10 movements; rows with `islem_no` have "İptal et" (confirm, then `islem_iptal`, which reopens the items; a collection asks "Bu tahsilat iptal edilsin mi? Bağlı olduğu alacaklar yeniden açılır."). A movement shows its obligation's `aciklama` (`hareketAciklamasi`, from the person's `yukumlulukler` with closed ones), else its own note. The "Kişi seçilmemiş" group shows only its open items (no movements). Empty: "Kimseye borç ya da alacak yok."
 
+## 9.11 Düzeltme (corrections, slice 1b) (028, 029)
+- Files: `028_birim.sql`, `029_duzenleme.sql`, JS mirror `web/js/finans/ortak/birim.js` (shared cases in `finans/test/birim-ornekleri.mjs`, so SQL and JS cannot drift). Function details are under 9.9 "Editing"; this section lists the rules.
+- Nothing is deleted. A correction keeps the old row (cancelled or edited in place with `guncelleme_zamani`).
+- Units (028): the stock quantity (`taban_miktar`) is computed from quantity x unit (`birim_normal`, `birim_carpani`, `paket_boyu`) and is read-only; the database rejects a line whose stock quantity disagrees (`girdiler_dogrula`). Girdi base units: kg, L, adet, da, saat; a stoklu girdi must be kg, L or adet. Purchase-line units: kg, ton, L, adet, da, saat, çuval, bidon, kutu, paket; the package units need `alim_kalemleri.paket_boyu`, prefilled from `girdiler.ambalaj_miktari`.
+- Old free-text units are normalized once (lt, l, litre to L; kilo, Kg to kg; ad, Adet to adet). Any other unit stays as it is; only a change of unit must come from the list, so old rows stay editable.
+- Purchase edit is cancel-and-replace (`alim_duzelt`); payments move to the new purchase. Payment and tahsilat edit is in place by `islem_no` (`islem_duzelt`); the amount can change only for a single-row operation. A peşin harcama is edited by cancel-and-re-record (`pesin_harcama_duzelt`), so its purchase and payment stay equal.
+- A loan, sale or rent contract cannot go below what was already paid or collected (guard triggers `krediler_odenen_koru`, `satislar_odenen_koru`, `kira_sozlesmeleri_odenen_koru`). Amounts in messages use `tl_yaz`, not `to_char`, so the format does not depend on the session locale.
+- Person edit (name, kind) lives in the Cari detail; the tarla screens keep their own person card.
+- Built: Düzenle on Krediler, Satışlar and Cari (person, payments); shared helpers `birim.js` and `kisi-suzgec.js`. Moved to v2-a (not built): purchase form unit select and "stoğa girecek" line, purchase Düzenle, peşin harcama form and its edit, girdi edit and girdi unit list. Until then the old forms stay, and the database already rejects a wrong stock quantity.
+
 ## Known issues
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
 - The old panel tabs (Alımlar, Girdiler, Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
 - kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
 - Cari detail shows one "İptal et" per ledger row of a multi-item payment; all of them cancel the same operation (`islem_no`).
 - Loan repayments made via "+ Kaydet" (`kredi_odemeleri`) are not shown in the old Krediler panel until slice 6; they are in Durum, Nakit and Cari.
+- A purchase dated before a later sayım cannot be corrected at all (inherited 004 guard); cancel-and-replace hits it.
+- A stoklu girdi with an unknown legacy unit that has a purchase stays on that unit (9.11, old units are not forced).
+- `odemeler` has no rule that the payment date is on or after the purchase date.
+- Peşin harcama edit and purchase Düzenle wait for v2-a (the old forms stay until then).
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

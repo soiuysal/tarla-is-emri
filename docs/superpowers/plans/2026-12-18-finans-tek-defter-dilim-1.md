@@ -415,7 +415,7 @@
 
 - [ ] **Step 1:** Show Iso the screenshots and the "Calls made" list in plain Turkish; ask for approval to merge.
 - [ ] **Step 2 (yes needed):** Merge `finans-tek-defter-1` into main after comparing with the current main (other sessions share the deployment), rerun all suites on main.
-- [ ] **Step 3 (yes needed):** Apply 020–027 to live Supabase in order (Supabase MCP `apply_migration`, one by one), then `get_advisors` (security) shows no new security warning except `function_search_path_mutable`, same as 001–026; open `finans.html` live: Durum loads with the real (empty) data.
+- [ ] **Step 3 (yes needed):** Apply 020–029 to live Supabase in order (Supabase MCP `apply_migration`, one by one), then `get_advisors` (security) shows no new security warning except `function_search_path_mutable`, same as 001–026; open `finans.html` live: Durum loads with the real (empty) data.
 - [ ] **Step 4 (yes needed):** `cd apps-script && clasp push`, `clasp deploy -i <existing id>` (backup list), from the main checkout (`reference_clasp_dagitim`).
 - [ ] **Step 5 (yes needed):** `git push` main (GitHub Pages deploys `web/**`).
 - [ ] **Step 6:** Record in `docs/roadmap.md` what is live, and what Iso tried on his phone.
