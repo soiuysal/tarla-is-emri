@@ -22,3 +22,4 @@ Container-bound Apps Script (V8) on the "Tarım Operasyon" Sheet, managed with `
 - `node --test "apps-script/test/*.test.js"` (from repo root; a bare folder path fails on Node 24). `yukle.js` loads listed `.gs` files into a `vm`; `duman.test.js` runs all `.gs` against a fake in-memory Sheet. Add a test for every new action.
 - Deploy: `cd apps-script && clasp push`, then `clasp deploy -i <existing deploymentId>`. Never create a new deployment: `API_URL` must not change. Explain each step to the owner in Turkish.
 - When a finance table is added, update `YEDEK_TABLOLARI_` in `finans/YedekFinans.gs`.
+- Supabase read copy (13): a new write action goes in `AYNA_EYLEM_SEKMELERI` or `AYNA_ETKISIZ_EYLEMLER` (`ayna/AynaItme.gs`, test `ayna-eylem-kapsami`). A field added to the `durum`/`tarlalar` response also needs a new migration updating `api.durum`/`api.tarlalar` and its column in `AYNA_SEKMELERI` (parity: `finans/test/ayna-esitlik.test.mjs`).

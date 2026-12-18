@@ -33,6 +33,11 @@
 - `finans/test/ayna-esitlik.test.mjs`: one fake Sheet (`apps-script/test/sahte-sheet.js`), every tab pushed with its own `aynaSatirlari_` into PGlite; `api.durum` / `api.tarlalar` must deep-equal `eylemDurum_` / `eylemTarlalar_` for two drivers, the manager, `tumu` and date ranges. Ignored: `sunucu_zamani` (durum), `kopya_guncel` (both), `surum` (tarlalar); `okuma_kaynagi` must match. The fixture holds duplicate `Is_Turleri` / `Girdiler` keys to prove last-row-wins on both sides.
 - The test replaces the fake `Utilities.formatDate` with a real time-zone one so "today" is the Istanbul day at any hour. Change it together with any rule in `EylemDurum.gs`, `EylemTarlalar.gs` or `019_api_okuma.sql`.
 
+## 13.5 Changing other features without breaking the copy
+- Every write action is either in `AYNA_EYLEM_SEKMELERI` (tabs it pushes) or in `AYNA_ETKISIZ_EYLEMLER` (touches no copied column: phone, photo, code, machine photo/registration/manual). `apps-script/test/ayna-eylem-kapsami.test.js` fails on an unlisted one; otherwise Supabase readers would see the change only at the next 5-minute check.
+- A new field in the `durum` / `tarlalar` response needs its column in `AYNA_SEKMELERI` and a new migration replacing `api.durum` / `api.tarlalar`; the parity test catches fields present in its fixture. New Sheet columns, screens and other read actions need nothing.
+- Finance shares the Supabase project, and drivers now hold sessions there: `finans/test/paylasilan-proje.test.mjs` requires every `public` policy to use `yonetici_mi()`, every `public` view to be `security_invoker`, no `security definer` function other than `yonetici_mi` executable by `authenticated`, a non-manager session to see zero `public` rows, and migration numbers to be unique and consecutive.
+
 ## Known issues
 - The write-time push is synchronous inside the driver's request (one slow fetch at most per 5 minutes thanks to the breaker). A push that keeps failing fast (e.g. a duplicate key in `Tarlalar`) is retried on every write, costing two quick calls each time. `Konumlar` is pushed whole on every location ping.
 - The nightly compare is exact: if the database ever stores extra keys in `veri`, every row shows as different until the push format is aligned.
