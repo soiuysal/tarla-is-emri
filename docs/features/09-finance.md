@@ -66,6 +66,15 @@
 - `yukumlulukler`: one row per obligation (`kod`, `yon` borc/alacak, `muhatap_ad`, `toplam`, `kapanan`, `kalan`, `vade_durumu`). `kapanan` sums all settlements whatever the `yontem`; in-kind (`urunle`) and mahsup settle but are never cash (reports read `yontem`). `vade_durumu`: kapandi, vadesiz, gecikti (before `bugun()`), yaklasiyor (up to 14 days, as `alim_ozeti`), bekliyor.
 - `odeme_kaydet(taslak)` is the only multi-obligation entry: validates every item against `yukumlulukler` first (direction, kg debt, same person, amount above 0 and within `kalan`), then calls the sub-door functions under one new `islem_no`; the sub-door triggers stay the last guard. `islem_iptal(islem_no)` cancels all rows of that `islem_no` across sub-doors (error "İşlem bulunamadı." when none).
 
+## 9.10 Reports (Durum, Nakit, Cari) (026)
+- `rapor_*` are plain invoker SQL functions that read only `defter_hareketleri`, `yukumlulukler`, `sezonlar`, `muhataplar`; every one takes `p_bugun` (default `bugun()`) so tests pin the day. All reports therefore add up to the same totals.
+- `rapor_nakit_aylik(sezon, bugun)`: 12 rows, first day of each season month. `gelen`/`giden` = `gerceklesen` TL rows dated in the month with `yontem` not `urunle`/`mahsup` (loan disbursement and fee count as cash). `beklenen_*` = open TL `kalan` of dated obligations at `greatest(vade_tarihi, bugun)`. `net = gelen + beklenen_gelen - giden - beklenen_giden`; `kumulatif` is the running sum.
+- Nakit rules: each season starts at 0 TL (no bank balance is recorded); overdue items fall into the current month, even from an earlier season; obligations without a date (rent without instalments, loan without vade) are in no month and are listed separately under "Tarihi belli olmayanlar"; a season that ended before `bugun` shows only actuals; kg (in-kind) debts never appear.
+- `rapor_cari(bugun)`: open obligations only, one row per person x unit x crop (`mahsul` only on kg rows), `'Kişi seçilmemiş'` when no person; `borc`, `alacak`, overdue parts, nearest due date.
+- `rapor_yaslandirma(yon, bugun)`: TL only, always five buckets `vadesiz`, `gecikmis`, `0-14 gun`, `15-60 gun`, `60+ gun`. Supersedes 006 `borc_yaslandirma` (kept, migrations are append-only).
+- `rapor_panel_ozeti(bugun)`: open obligations by source, unit and crop, with count, `kalan`, overdue count, nearest due date.
+- Acceptance: Cari TL borc total = ageing borc total = dated `beklenen_giden` + undated TL borc; same for alacak. Tests: `finans/test/rapor/026_rapor.test.mjs` (fixture `fikstur.mjs`).
+
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.
 - Opened from the manager side menu (row "Finans", 06 6.0); every state of the page shows "← Fieldmate" back to `index.html`.
