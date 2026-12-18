@@ -92,3 +92,13 @@ export function vadeRozeti(vadeDurumu) {
 }
 
 export const ODEME_SEKLI_AD = { nakit: 'Nakit', vadeli: 'Vadeli', urunle: 'Ürünle', mahsup: 'Mahsup' };
+
+/** Evet/Vazgec onayi (window.confirm yerine). Evet -> true, Vazgec -> false. */
+export function onayIste(mesaj, evetMetni = 'Evet') {
+  return new Promise((coz) => {
+    iletisim('Onay', el('p', {}, mesaj), [
+      { ad: 'Vazgeç', tur: '', tikla: () => { coz(false); } },
+      { ad: evetMetni, tur: 'birincil', tikla: () => { coz(true); } },
+    ]);
+  });
+}

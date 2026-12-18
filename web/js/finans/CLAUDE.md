@@ -2,7 +2,7 @@
 
 Manager-only finance pages (`web/finans.html`). Full context: `docs/features/09-finance.md`.
 
-- ES modules, no build. `uygulama.js` lazy-loads `ekran-*.js`.
+- ES modules, no build. `uygulama.js` calls `ortak/kabuk.js` (shell + navigation), which lazy-loads screens.
 - Sub-door folders: `ortak/` (shared: `bicim.js`, `ui.js`, `oturum.js`, `durum.js`, `veri-ortak.js`), `defter/`, `rapor/`. New code goes into a sub-door folder; folder files are checked by `test/boyut.test.js` (target 300, hard 400 lines).
 - One data module per sub-door (`veri-ortak.js`, ...), each with its own mock (`veri-ortak-mock.js`). All database access goes through these modules. On `localhost` with `?mock=1` they swap in the mock; keep the mock in step (`finans/test/ui-uyum.test.mjs` compares method lists).
 - Root `ekran-*.js` and `veri.js` are legacy: they stay until their slice moves them into a sub-door. Lists shared by all doors (sezon, muhatap, kategori, mahsul, son yedek) come from `veriOrtak`, not `veri`.

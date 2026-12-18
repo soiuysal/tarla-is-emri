@@ -1,7 +1,7 @@
 // Arayuz ile veritabani/veri katmani arasindaki uyum denetimleri (mock'un gizledigi hatalari yakalar).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { veri as mock } from '../../web/js/finans/veri-mock.js';
@@ -12,7 +12,19 @@ const oku = (g) => readFileSync(join(KOK, g), 'utf8');
 
 test('sezonGaranti tarihsiz cagrilamaz; uygulama bugunun tarihini gecirir (C1)', async () => {
   await assert.rejects(() => mockOrtak.sezonGaranti(), /tarih gerekli/);
-  assert.match(oku('web/js/finans/uygulama.js'), /sezonGaranti\(Bicim\.bugunIso\(\)\)/);
+  assert.match(oku('web/js/finans/ortak/kabuk.js'), /sezonGaranti\(Bicim\.bugunIso\(\)\)/);
+});
+
+test('kabuk her ekran modulu icin literal yol kullanir', () => {
+  const kaynak = oku('web/js/finans/ortak/kabuk.js');
+  const yollar = [...kaynak.matchAll(/modul:\s*(.+?)\s*[,}]/g)].map((m) => m[1]);
+  assert.ok(yollar.length >= 9, 'ekran tablosu bos');
+  for (const y of yollar) {
+    assert.match(y, /^'\.{1,2}\/[^']+\.js'$/, `literal degil: ${y}`);
+    const gercek = join(KOK, 'web/js/finans/ortak', y.slice(1, -1));
+    // Task 12-14 modulleri henuz yok; yalniz eski ekranlar ve rapor/ yolu bicimi denetlenir.
+    if (!/\.\.\/rapor\//.test(y)) assert.ok(existsSync(gercek), `dosya yok: ${y}`);
+  }
 });
 
 const CIFTLER = [['web/js/finans/veri.js', mock], ['web/js/finans/ortak/veri-ortak.js', mockOrtak]];

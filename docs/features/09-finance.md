@@ -29,8 +29,13 @@
 3. Opportunity cost of money: payment day → crop sale, at the rate valid on the payment day (`paranin-maliyeti.js`).
 - Unused stock is not charged to the crop; it is shown as "stokta bekleyen para".
 
-## 9.4 Tabs
-Özet, Alımlar (term chosen in months 1/2/3/6/12 or a date), Ödemeler, Girdiler, Envanter, Kira, Krediler (loans + cost-of-money rate), Satışlar (revenue, withholding, collection, expected sale dates), Maliyet. Later: Planlama (plan vs actual like the Excel cash flow); linking actual collection dates to opportunity cost.
+## 9.4 Navigation
+- Shell `web/js/finans/ortak/kabuk.js` (`basla`, `yenile`, table `EKRANLAR`); `uygulama.js` only imports and calls `basla`. Hash routes `#<kod>`; unknown hash opens the home screen (`alimlar` until Task 12 switches it to `durum`).
+- Bottom bar: Durum, Nakit, Cari, Paneller (`aria-current`; a panel screen marks "Paneller"). "Paneller" lists the old screens grouped: Stok (Alımlar, Girdiler, Envanter), Kira, Satış ve destek (Satışlar), Kredi, Kâr-zarar (Maliyet), plus temporary Özet and Ödemeler (retire in the ledger slice).
+- Durum, Nakit and Cari load `rapor/ekran-*.js`; until they exist the shell shows "Bu ekran henüz hazır değil.".
+- "+ Kaydet" (bottom right) lazy-loads `defter/kaydet.js` and calls `kaydetAc({}, yenile)`; if the module is missing it shows "Bu bölüm henüz hazır değil.".
+- Header: back link, screen name, season select, "Çıkış". Styles: `css/finans-ortak.css` (shell, buttons, legacy `.dugme*`), `finans-rapor.css`, `finans-defter.css`; all colours from `tema.css`.
+- `ortak/ui.js` `onayIste(mesaj, evetMetni)` is the confirm dialog (no `window.confirm`).
 
 ## 9.5 Backup (`finans/YedekFinans.gs`)
 - Daily; reads everything before writing anything; aborts if the total row count drops below 50% of the previous backup; strips `tc_no`; keeps 4 copies.

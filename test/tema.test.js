@@ -9,7 +9,7 @@ const HEX = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
 const renkler = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').split('{').slice(1)
   .flatMap((blok) => blok.split('}')[0].match(HEX) || []);
 
-const STILLER = ['css/ortak.css', 'css/sofor.css', 'css/isler.css', 'css/konum.css', 'css/tarlalar.css', 'css/makineler.css', 'css/kabuk.css', 'css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css'];
+const STILLER = ['css/ortak.css', 'css/sofor.css', 'css/isler.css', 'css/konum.css', 'css/tarlalar.css', 'css/makineler.css', 'css/kabuk.css', 'css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css', 'css/finans-ortak.css', 'css/finans-rapor.css', 'css/finans-defter.css'];
 for (const dosya of [...STILLER, 'css/hava.css']) {
   test(dosya + ': renk kodu yok, hepsi tema degiskeni', () => {
     const kalan = renkler(oku(dosya)).filter((r) => !(dosya === 'css/hava.css' && HAVA_GRAFIK.includes(r)));
@@ -26,7 +26,7 @@ test('kullanilan her tema degiskeni tanimli', () => {
 });
 
 test('tema.css her sayfada diger stillerin onunde ve onbellekte', () => {
-  for (const sayfa of ['index.html', 'hava.html']) {
+  for (const sayfa of ['index.html', 'hava.html', 'finans.html']) {
     const html = oku(sayfa);
     assert.ok(html.includes('css/tema.css'), sayfa);
     assert.ok(html.indexOf('css/tema.css') < html.indexOf('.css">', html.indexOf('css/tema.css') + 12), sayfa);
