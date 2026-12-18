@@ -5,7 +5,7 @@
 create or replace function birim_normal(p text) returns text
   language sql immutable
   as $$
-    select case lower(btrim(p))  -- Ç/İ kucuk harfe cevrilmeyebilir; 'ÇUVAL' ayrica yazildi
+    select case lower(btrim(p))
       when 'lt' then 'L'
       when 'l' then 'L'
       when 'litre' then 'L'
@@ -14,7 +14,6 @@ create or replace function birim_normal(p text) returns text
       when 'ad' then 'adet'
       when 'adet' then 'adet'
       when 'çuval' then 'çuval'
-      when 'ÇUVAL' then 'çuval'
       when 'bidon' then 'bidon'
       when 'kutu' then 'kutu'
       when 'paket' then 'paket'

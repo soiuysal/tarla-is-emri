@@ -120,3 +120,110 @@ test('tl_yaz: Turk bicimi', async () => {
   const [r] = await sor(h.db, 'select tl_yaz(1234567.5) a, tl_yaz(0) b, tl_yaz(999.999) c, tl_yaz(1000) d');
   assert.deepEqual([r.a, r.b, r.c, r.d], ['1.234.567,50', '0,00', '1.000,00', '1.000,00']);
 });
+
+// ---- islem_getir / islem_duzelt / pesin_harcama_duzelt ----
+const j = (x) => JSON.stringify(x);
+const iki_borc = async (h) => {
+  const a = await kaydet(h, taslak(h, { tutar: 1000 }));
+  const b = await kaydet(h, taslak(h, { tutar: 2000 }));
+  const [r] = await sor(h.db, 'select odeme_kaydet($1::jsonb) as no', [j({
+    yon: 'cikis', tarih: '2026-11-10', yontem: 'havale', muhatap_id: h.bayi,
+    kapatmalar: [{ kod: 'alim:' + a, tutar: 1000 }, { kod: 'alim:' + b, tutar: 500 }] })]);
+  return { a, b, no: r.no };
+};
+const pesin = async (h, tutar = 500) => (await sor(h.db, 'select pesin_harcama_kaydet($1::jsonb) as id', [j(
+  { tarih: '2026-11-02', tutar, yontem: 'nakit', kategori_id: h.kategori, aciklama: 'Yakıt', not: 'fiş 12' })]))[0].id;
+const krediOdemesi = async (h) => {
+  const [kr] = await sor(h.db, `insert into krediler (banka, tutar, faiz_yillik_yuzde, kullanim_tarihi, vade_tarihi)
+    values ('Banka B', 100000, 0, '2026-11-01', '2027-11-01') returning id`);
+  const [r] = await sor(h.db, `select kredi_odemesi_ekle($1, '2026-12-01', 10000, 'havale', null, null) as id,
+    (select islem_no from kredi_odemeleri order by id desc limit 1) as no`, [kr.id]);
+  const [o] = await sor(h.db, 'select id, islem_no from kredi_odemeleri where kredi_id = $1', [kr.id]);
+  return { kr: kr.id, odeme: o.id, no: o.islem_no };
+};
+const getir = async (h, no) => (await sor(h.db, 'select islem_getir($1) as r', [no]))[0].r;
+
+test('islem_getir: odeme ve pesin harcama', async () => {
+  const h = await hazir();
+  const { a, b, no } = await iki_borc(h);
+  const o = await getir(h, no);
+  assert.equal(o.tur, 'odeme');
+  assert.equal(o.yon, 'cikis');
+  assert.equal(o.yontem, 'havale');
+  assert.equal(o.pesin, null);
+  assert.equal(o.satirlar.length, 2);
+  assert.ok(o.satirlar.every((s) => s.kaynak === 'alim'));
+  assert.deepEqual(o.satirlar.map((s) => String(s.kaynak_id)).sort(), [String(a), String(b)].sort());
+  const p = await pesin(h);
+  const [pn] = await sor(h.db, 'select islem_no from alimlar where id = $1', [p]);
+  const g = await getir(h, pn.islem_no);
+  assert.equal(g.tur, 'pesin');
+  assert.equal(g.pesin.kategori_id, h.kategori);
+  assert.equal(g.pesin.tutar, 500);
+  assert.equal(g.pesin.tarih, '2026-11-02');
+  assert.equal(g.pesin.yontem, 'nakit');
+  assert.equal(g.pesin.aciklama, 'Yakıt');
+  assert.equal(g.pesin.not, 'fiş 12');
+  await assert.rejects(getir(h, '00000000-0000-0000-0000-000000000000'), /İşlem bulunamadı/);
+  await sor(h.db, 'select islem_iptal($1)', [no]);
+  await assert.rejects(getir(h, no), /İşlem bulunamadı/);
+});
+
+test('islem_duzelt: tek satirda tarih, yontem, not ve tutar degisir', async () => {
+  const h = await hazir();
+  const { kr, odeme, no } = await krediOdemesi(h);
+  const [once] = await sor(h.db, 'select guncelleme_zamani gz, olusturma_zamani oz from kredi_odemeleri where id = $1', [odeme]);
+  const [ik] = await sor(h.db, "select kalan::float k from yukumlulukler where kod = $1", ['kredi:' + kr]);
+  const [r] = await sor(h.db, 'select islem_duzelt($1, $2::jsonb) as no', [no, j({ tarih: '2027-01-05', yontem: 'nakit', not: 'x', tutar: 8000 })]);
+  assert.equal(r.no, no);
+  const rows = await sor(h.db, 'select id, tarih::text t, yontem, notlar, tutar::float tu, guncelleme_zamani gz, olusturma_zamani oz from kredi_odemeleri');
+  assert.equal(rows.length, 1);
+  assert.equal(String(rows[0].id), String(odeme));
+  assert.deepEqual([rows[0].t, rows[0].yontem, rows[0].notlar, rows[0].tu], ['2027-01-05', 'nakit', 'x', 8000]);
+  assert.ok(new Date(rows[0].gz) > new Date(rows[0].oz));
+  const [sk] = await sor(h.db, "select kalan::float k from yukumlulukler where kod = $1", ['kredi:' + kr]);
+  assert.equal(sk.k - ik.k, 2000);
+});
+
+test('islem_duzelt: cok satirli islemde tutar degismez', async () => {
+  const h = await hazir();
+  const { no } = await iki_borc(h);
+  await assert.rejects(sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [no, j({ tutar: 1 })]), /birden çok borcu kapatıyor/);
+  await sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [no, j({ tarih: '2026-11-12', yontem: 'kart', not: 'yeni' })]);
+  const rows = await sor(h.db, 'select tarih::text t, yontem, notlar from odemeler where islem_no = $1', [no]);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((r) => r.t === '2026-11-12' && r.yontem === 'kart' && r.notlar === 'yeni'));
+});
+
+test('islem_duzelt: kurallar gecerli', async () => {
+  const h = await hazir();
+  const { no } = await krediOdemesi(h);
+  await assert.rejects(sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [no, j({ tutar: 999999 })]), /aşıyor/);
+  const [o] = await sor(h.db, 'select tutar::float t, tarih::text d from kredi_odemeleri');
+  assert.deepEqual([o.t, o.d], [10000, '2026-12-01']);
+  const p = await pesin(h);
+  const [pn] = await sor(h.db, 'select islem_no from alimlar where id = $1', [p]);
+  await assert.rejects(sor(h.db, 'select islem_duzelt($1, $2::jsonb)', [pn.islem_no, j({ not: 'x' })]),
+    /peşin harcama; peşin harcamayı düzenle/);
+  await assert.rejects(sor(h.db, 'select islem_duzelt($1, $2::jsonb)', ['00000000-0000-0000-0000-000000000000', j({})]),
+    /İşlem bulunamadı/);
+});
+
+test('pesin_harcama_duzelt: eski iptal, yeni kayit, borc kalmaz', async () => {
+  const h = await hazir();
+  const p = await pesin(h, 500);
+  const [pn] = await sor(h.db, 'select islem_no from alimlar where id = $1', [p]);
+  const [r] = await sor(h.db, 'select pesin_harcama_duzelt($1, $2::jsonb) as id', [pn.islem_no, j(
+    { tarih: '2026-11-02', tutar: 700, yontem: 'nakit', kategori_id: h.kategori })]);
+  assert.notEqual(String(r.id), String(p));
+  assert.equal((await alimSatiri(h, p)).iptal, true);
+  assert.equal((await sor(h.db, 'select count(*)::int c from odemeler where not iptal'))[0].c, 1);
+  assert.equal((await sor(h.db, "select count(*)::int c from yukumlulukler where kod like 'alim:%' and kalan > 0"))[0].c, 0);
+  const [t] = await sor(h.db, 'select sum(tutar)::float t from odemeler where not iptal');
+  assert.equal(t.t, 700);
+  const [d] = await sor(h.db, "select count(*)::int c from defter_hareketleri where tl_karsilik = 700 and durum = 'gerceklesen'");
+  assert.ok(d.c >= 1);
+  const { no } = await iki_borc(h);
+  await assert.rejects(sor(h.db, 'select pesin_harcama_duzelt($1, $2::jsonb)', [no, j({ tarih: '2026-11-02', tutar: 1, yontem: 'nakit', kategori_id: h.kategori })]),
+    /peşin harcama değil/);
+});
