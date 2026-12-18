@@ -13,7 +13,7 @@ const TAKMA_AD = {
 export function birimNormal(s) {
   if (s === null || s === undefined) return null;
   const t = String(s).trim();
-  return TAKMA_AD[t.toLocaleLowerCase('tr')] || t;
+  return TAKMA_AD[t.toLowerCase()] || t;
 }
 
 // 1 alim birimi kac taban birim eder? Cevrilemezse null.

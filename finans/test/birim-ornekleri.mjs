@@ -15,4 +15,9 @@ export const CARPAN_ORNEKLERI = [
   { birim: 'Paket', taban: 'adet', paket: 10, carpan: 10 },
   { birim: 'L', taban: 'kg', paket: null, carpan: null },
   { birim: 'ton', taban: 'L', paket: null, carpan: null },
+  { birim: 'KILO', taban: 'kg', paket: null, carpan: 1 },
+  { birim: 'kilo', taban: 'kg', paket: null, carpan: 1 },
+  { birim: 'LITRE', taban: 'L', paket: null, carpan: 1 },
+  { birim: 'Lt', taban: 'L', paket: null, carpan: 1 },
+  { birim: 'BIDON', taban: 'L', paket: 5, carpan: 5 },
 ];
