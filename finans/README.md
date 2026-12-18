@@ -38,3 +38,7 @@ cd finans && npm install && npm test
 ## Haftalık yedek
 
 `apps-script/YedekFinans.gs` (kuruldu; mahsul eşitlemesi `MahsulYenile.gs` de aynı `SUPABASE_URL` ve anahtarı kullanır): Script Properties'e `SUPABASE_SERVICE_KEY` ve `YEDEK_SHEET_ID` Iso tarafından elle girilir. Son yedek zamanı `ayarlar.son_yedek_zamani` olarak yazılır ve finans Özet ekranı 8 günden eskiyse uyarır.
+
+## Canlıya alma sırası (tek defter, dilim 1)
+
+`017`–`019` canlıdadır. Ardından `supabase/migrations/020` … `026` dosyaları SQL Editor'de **numara sırasıyla** çalıştırılır. Göçlerden sonra Apps Script yedek listesi (`YEDEK_TABLOLARI_`) için `clasp push` yapılır ve **aynı dağıtım** (mevcut deployment kimliği) güncellenir.
