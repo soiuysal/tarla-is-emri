@@ -90,7 +90,7 @@ test('saatlikListesi: baslangictan istenen sayida saat doner', () => {
     windgusts_10m: [8, 9, 10], precipitation: [0, 0.2, 1]
   }}, 1, 2);
   assert.strictEqual(liste.length, 2);
-  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', ruzgarYonuDerece: 90, yagisMm: 0.2, nem: null, donNoktasi: null, sicaklik80: null, yagisOlasiligi: null, gunDogumu: null, gunBatimi: null });
+  assert.deepStrictEqual(liste[0], { saat: '2026-12-09T11:00', sicaklik: 11, ruzgarHizi: 6, ruzgarHamlesi: 9, ruzgarYonu: 'D', ruzgarYonuDerece: 90, yagisMm: 0.2, nem: null, donNoktasi: null, sicaklik80: null, yagisOlasiligi: null, havaKodu: null, ikon: null, gunDogumu: null, gunBatimi: null });
 });
 
 test('saatlikListesi: dizi sonuna yakinken tanimsiz eleman uretmez', () => {
@@ -691,4 +691,30 @@ test('uygunluk: terselme ve zayif ruzgar birlikte degilse ayri yazilir; birlesik
   assert.strictEqual(digeriyle.nedenler.filter((n) => n.includes('asılı kalıp')).length, 1); // tek birlesik cumle, tekrar yok
   assert.ok(digeriyle.nedenler.includes('üst hava alttan sıcak ve rüzgar 1 km/s çok zayıf: ilaç havada asılı kalıp uzağa taşınır'));
   assert.ok(digeriyle.nedenler.some((n) => n.startsWith('nem %86')));
+});
+
+test('saatIkonu: gunduz kodun simgesi, gece acik/az bulutlu icin ay, parcali icin bulut', () => {
+  const gd = '2026-12-18T08:32', gb = '2026-12-18T17:48';
+  assert.strictEqual(HavaYardimci.saatIkonu(0, '2026-12-18T12:00', gd, gb), '☀️');
+  assert.strictEqual(HavaYardimci.saatIkonu(3, '2026-12-18T16:00', gd, gb), '☁️');
+  assert.strictEqual(HavaYardimci.saatIkonu(0, '2026-12-18T22:00', gd, gb), '🌙');
+  assert.strictEqual(HavaYardimci.saatIkonu(1, '2026-12-18T06:00', gd, gb), '🌙');
+  assert.strictEqual(HavaYardimci.saatIkonu(2, '2026-12-18T22:00', gd, gb), '☁️');
+  assert.strictEqual(HavaYardimci.saatIkonu(63, '2026-12-18T22:00', gd, gb), '🌧️');
+});
+
+test('saatIkonu: gun dogumu/batimi yoksa gunduz sayilir; kod yoksa null', () => {
+  assert.strictEqual(HavaYardimci.saatIkonu(0, '2026-12-18T23:00', null, null), '☀️');
+  assert.strictEqual(HavaYardimci.saatIkonu(null, '2026-12-18T12:00', null, null), null);
+  assert.strictEqual(HavaYardimci.saatIkonu(undefined, '2026-12-18T12:00', null, null), null);
+});
+
+test('saatlikListesi: hava kodunu ve saate uygun simgeyi tasir; eski onbellekte kod yoksa null', () => {
+  const temel = { time: ['2026-12-18T12:00', '2026-12-18T22:00'], temperature_2m: [9, 5], windspeed_10m: [3, 2],
+    winddirection_10m: [90, 90], windgusts_10m: [5, 4], precipitation: [0, 0] };
+  const yeni = HavaYardimci.saatlikListesi({ hourly: Object.assign({ weathercode: [1, 0] }, temel),
+    daily: { time: ['2026-12-18'], sunrise: ['2026-12-18T08:32'], sunset: ['2026-12-18T17:48'] } }, 0, 2);
+  assert.deepStrictEqual(yeni.map(s => [s.havaKodu, s.ikon]), [[1, '🌤️'], [0, '🌙']]);
+  const eski = HavaYardimci.saatlikListesi({ hourly: temel }, 0, 1);
+  assert.deepStrictEqual([eski[0].havaKodu, eski[0].ikon], [null, null]);
 });
