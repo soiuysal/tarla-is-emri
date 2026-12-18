@@ -1,8 +1,9 @@
 // Alimlar: liste, ayrinti, "Yeni alim" formu (vade faizi onizlemesi ve vade kiyasi kutusu ile).
-import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu, vadeRozeti, ODEME_SEKLI_AD } from './ui.js';
+import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu, vadeRozeti, ODEME_SEKLI_AD } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { veriOrtak } from './ortak/veri-ortak.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 import { muhatapSecici } from './muhatap.js';
 import { taslagiDogrula, kalemTutariHesapla, vadeFaiziHesapla, vadeKiyasiOnizleme } from './alim-taslagi.js';
 
@@ -61,7 +62,7 @@ function kiyasKutusu(r) {
 }
 
 async function yeniAlimFormu(ayar, yenile) {
-  const [girdiler, kategoriler, muhataplar] = await Promise.all([veri.girdileriListele(), veri.kategorileriListele(), veri.muhatapListele()]);
+  const [girdiler, kategoriler, muhataplar] = await Promise.all([veri.girdileriListele(), veriOrtak.kategorileriListele(), veriOrtak.muhatapListele()]);
   const secenekler = (liste, bosEtiket) => [el('option', { value: '' }, bosEtiket), ...liste.map((x) => el('option', { value: x.id }, x.ad))];
   const tarih = el('input', { type: 'date', value: Bicim.bugunIso() });
   const muhatap = await muhatapSecici(muhataplar, 'tedarikci', (m) => !['mal_sahibi', 'alici', 'hissedar'].includes(m.tur));

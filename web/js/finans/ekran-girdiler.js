@@ -1,7 +1,7 @@
 // Girdi katalogu: ad, kategori, birim, stoklu mu, guncel (son alim) fiyat; satirdan fiyat gecmisi.
-import { el, bosalt, iletisim, alan, tablo, bildirim } from './ui.js';
+import { el, bosalt, iletisim, alan, tablo, bildirim } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { Bicim } from './bicim.js';
+import { Bicim } from './ortak/bicim.js';
 
 export const ekran = {
   ad: 'Girdiler',

@@ -1,7 +1,7 @@
 // Veri katmani: Supabase'e ince sarmalayici. Tum fonksiyonlar Promise doner, hata firlatirsa mesaj Turkcedir
 // (Postgres'in Turkce raise exception iletileri oldugu gibi gecer). Mock modu (yalniz localhost ve ?mock=1)
 // ayni arayuzu sahte veriyle saglar.
-import { MOCK, istemci } from './oturum.js';
+import { MOCK, istemci } from './ortak/oturum.js';
 
 function al({ data, error }) {
   if (error) throw new Error(error.message || 'Beklenmeyen bir hata oluştu.');
@@ -24,19 +24,6 @@ async function zenginlestir(alimlar) {
 }
 
 const gercek = {
-  async sezonlariListele() {
-    return al(await db().from('sezonlar').select('id, ad, baslangic, bitis').order('baslangic', { ascending: false }));
-  },
-  async sezonGaranti(tarih) {
-    if (!tarih) throw new Error('Sezon için tarih gerekli.');
-    return al(await db().rpc('sezon_garanti', { p_tarih: tarih }));
-  },
-  async kategorileriListele() {
-    return al(await db().from('gider_kategorileri').select('id, ad, ust_kategori, personel_mi, maliyete_girer').eq('aktif', true).order('ad'));
-  },
-  async muhatapListele() {
-    return al(await db().from('muhataplar').select('id, ad, tur').order('ad'));
-  },
   async muhatapEkle(ad, tur) {
     return al(await db().from('muhataplar').insert({ ad, tur }).select('id, ad, tur').single());
   },
@@ -229,10 +216,6 @@ const gercek = {
   },
   async satisIptal(satisId) {
     al(await db().from('satislar').update({ iptal: true }).eq('id', satisId));
-  },
-  async sonYedek() {
-    const r = al(await db().from('ayarlar').select('deger').eq('anahtar', 'son_yedek_zamani'));
-    return r[0]?.deger ?? null;
   },
 };
 

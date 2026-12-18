@@ -5,20 +5,23 @@ import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { veri as mock } from '../../web/js/finans/veri-mock.js';
+import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const oku = (g) => readFileSync(join(KOK, g), 'utf8');
 
 test('sezonGaranti tarihsiz cagrilamaz; uygulama bugunun tarihini gecirir (C1)', async () => {
-  await assert.rejects(() => mock.sezonGaranti(), /tarih gerekli/);
+  await assert.rejects(() => mockOrtak.sezonGaranti(), /tarih gerekli/);
   assert.match(oku('web/js/finans/uygulama.js'), /sezonGaranti\(Bicim\.bugunIso\(\)\)/);
 });
 
-test('veri.js ve veri-mock.js ayni yontemleri sunar', () => {
-  const gercek = [...oku('web/js/finans/veri.js').matchAll(/^  async (\w+)\(/gm)].map((m) => m[1]).sort();
-  const sahte = Object.keys(mock).sort();
-  assert.deepEqual(sahte, gercek);
-});
+const CIFTLER = [['web/js/finans/veri.js', mock], ['web/js/finans/ortak/veri-ortak.js', mockOrtak]];
+for (const [dosya, sahteNesne] of CIFTLER) {
+  test(`${dosya} ve mock'u ayni yontemleri sunar`, () => {
+    const gercek = [...oku(dosya).matchAll(/^  async (\w+)\(/gm)].map((m) => m[1]).sort();
+    assert.deepEqual(Object.keys(sahteNesne).sort(), gercek);
+  });
+}
 
 const kisit = (dosya, tablo) => {
   const m = oku(dosya).match(new RegExp(`create table ${tablo} \\([\\s\\S]*?yontem text not null check \\(yontem in \\(([^)]*)\\)\\)`));

@@ -1,7 +1,7 @@
 // Odemeler: ustte borc yaslandirma, altta vade takvimi (borclu alimlar, vadeye gore), "Odeme gir".
-import { el, bosalt, iletisim, alan, tablo, bildirim, vadeRozeti, ODEME_SEKLI_AD } from './ui.js';
+import { el, bosalt, iletisim, alan, tablo, bildirim, vadeRozeti, ODEME_SEKLI_AD } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { Bicim } from './bicim.js';
+import { Bicim } from './ortak/bicim.js';
 
 const KOVA_AD = { vadesiz: 'Vadesiz', gecikmis: 'Gecikmiş', '0-14 gun': '0–14 gün', '15-60 gun': '15–60 gün', '60+ gun': '60+ gün' };
 const KOVA_RENK = { gecikmis: 'kirmizi', '0-14 gun': 'sari' };

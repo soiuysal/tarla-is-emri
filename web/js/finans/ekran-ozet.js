@@ -1,8 +1,9 @@
 // Ozet: sezon sayilari, yaklasan vadeler, stok degeri ve son yedek uyarisi.
-import { el, bosalt, tablo } from './ui.js';
+import { el, bosalt, tablo } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { veriOrtak } from './ortak/veri-ortak.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 
 const kart = (etiket, deger, tur = '') => el('div', { class: 'kart ' + tur }, el('div', { class: 'etiket' }, etiket), el('div', { class: 'deger' }, deger));
 
@@ -10,7 +11,7 @@ export const ekran = {
   ad: 'Özet',
   async goster(kap) {
     const [alimlar, borclular, stok, yedek] = await Promise.all([
-      veri.alimlariListele(durum.sezonId), veri.borcluAlimlariListele(), veri.stokOzeti(), veri.sonYedek()]);
+      veri.alimlariListele(durum.sezonId), veri.borcluAlimlariListele(), veri.stokOzeti(), veriOrtak.sonYedek()]);
     const toplamAlim = alimlar.reduce((s, a) => s + a.kalem_toplami, 0);
     const odenen = alimlar.reduce((s, a) => s + a.odenen, 0);
     const kalan = borclular.reduce((s, a) => s + a.borc, 0); // borc sezon sinirini asar (tum sezonlar)

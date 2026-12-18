@@ -1,5 +1,5 @@
 // Muhatap secici: mevcut listeden secim ya da yerinde yeni muhatap ekleme (veri.muhatapEkle).
-import { el, alan } from './ui.js';
+import { el, alan } from './ortak/ui.js';
 import { veri } from './veri.js';
 
 const TUR_AD = { tedarikci: 'Tedarikçi', mal_sahibi: 'Mal sahibi', sofor: 'Şoför', isci: 'İşçi', kurum: 'Kurum', diger: 'Diğer', alici: 'Alıcı', hissedar: 'Hissedar' };

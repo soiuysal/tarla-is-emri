@@ -16,6 +16,8 @@ function turkceSayi(n, hane) {
   return (eksi ? '-' : '') + binlikle(tam) + (ondalik ? ',' + ondalik : '');
 }
 
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
 export const Bicim = {
   /** 1234.5 -> "1.234,50 TL"; bos/gecersiz -> "-" */
   paraStr(v) {
@@ -55,6 +57,13 @@ export const Bicim = {
     const sonGun = new Date(Date.UTC(yil, ayNo + 1, 0)).getUTCDate();
     const gun = Math.min(Number(m[3]), sonGun);
     return `${String(yil).padStart(4, '0')}-${String(ayNo + 1).padStart(2, '0')}-${String(gun).padStart(2, '0')}`;
+  },
+
+  /** "2026-11-01" -> "Kasım 2026"; bos/gecersiz -> "-" */
+  ayStr(iso) {
+    const m = /^(\d{4})-(\d{2})/.exec(String(iso ?? ''));
+    const ad = m && AYLAR[Number(m[2]) - 1];
+    return ad ? `${ad} ${m[1]}` : '-';
   },
 
   /** Bugun, Europe/Istanbul takviminde, "YYYY-AA-GG" */

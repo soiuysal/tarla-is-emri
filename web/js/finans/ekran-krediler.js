@@ -1,8 +1,8 @@
 // Krediler: alinan krediler (banka, tutar, faiz, masraf, kullanim yeri) ve "paranin maliyeti" orani.
-import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu } from './ui.js';
+import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 import { krediMaliyeti, ortalamaKrediFaizi, krediTaslagiDogrula } from './kredi-hesap.js';
 import { oranFormu } from './paranin-maliyeti.js';
 

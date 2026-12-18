@@ -1,6 +1,6 @@
 // Sahte veri: yalniz localhost'ta ve ?mock=1 iken yuklenir (veri.js). Gercek arayuzle ayni imza.
 // Maliyet raporu rakamlari SQL testlerindeki elle hesapli ornek sezondan alinmistir (ornek veri).
-import { Bicim } from './bicim.js';
+import { Bicim } from './ortak/bicim.js';
 import { satisHesapla } from './satis-hesap.js';
 
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -13,7 +13,7 @@ const tahsilTarihi = (x) => {
   return t.length && t.reduce((s, o) => s + o.tutar, 0) >= satisSutunlari(x).net_tutar ? t.map((o) => o.tarih).sort().pop() : null;
 };
 
-const KATEGORILER = [
+export const KATEGORILER = [
   ['Tohum', 'Girdi'], ['Gübre', 'Girdi'], ['İlaç', 'Girdi'], ['Mazot', 'Girdi'],
   ['İşçilik - şoför/operatör', 'Personel', true], ['İşçilik - yevmiyeli', 'Personel', true], ['Yemek ve iaşe', 'Personel'],
   ['Makine bakım-onarım ve yedek parça', 'Makine'], ['Biçerdöver ve hizmet alımı', 'Hizmet'], ['Nakliye', 'Hizmet'],
@@ -104,10 +104,6 @@ const a3 = ekle({ tarih: '2026-11-25', muhatap_id: 1, odeme_sekli: 'nakit' },
 S.odemeler.push({ id: ++S.sonId, alim_id: a3, tarih: '2026-11-25', tutar: 60000, yontem: 'havale' });
 
 export const veri = {
-  async sezonlariListele() { return structuredClone(S.sezonlar); },
-  async sezonGaranti(tarih) { if (!tarih) throw new Error('Sezon için tarih gerekli.'); return 1; },
-  async kategorileriListele() { return structuredClone(KATEGORILER); },
-  async muhatapListele() { return structuredClone(S.muhataplar).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); },
   async muhatapEkle(ad, tur) { const m = { id: ++S.sonId, ad, tur }; S.muhataplar.push(m); return { ...m }; },
 
   async alimlariListele() {
@@ -314,5 +310,4 @@ export const veri = {
     if (kalan > 0) S.satisTahsilatlari.push({ id: ++S.sonId, satis_id: satisId, tarih, tutar: kalan, yontem: 'havale', iptal: false });
   },
   async satisIptal(satisId) { const x = S.satislar.find((s) => s.id === satisId); if (x) x.iptal = true; },
-  async sonYedek() { return new Date(Date.now() - 3 * 3600 * 1000).toISOString(); },
 };

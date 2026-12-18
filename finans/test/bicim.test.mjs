@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Bicim } from '../../web/js/finans/bicim.js';
+import { Bicim } from '../../web/js/finans/ortak/bicim.js';
 
 test('paraStr: Turkce binlik ve ondalik, TL eki', () => {
   assert.equal(Bicim.paraStr(1234.5), '1.234,50 TL');
@@ -49,4 +49,11 @@ test('ayEkle: tarihe ay ekler, ay sonuna sikistirir', () => {
 test('ayEkle: bos veya gecersiz tarih bos doner', () => {
   assert.equal(Bicim.ayEkle('', 1), '');
   assert.equal(Bicim.ayEkle(null, 1), '');
+});
+
+test('ayStr ay ve yil verir', () => {
+  assert.equal(Bicim.ayStr('2026-11-01'), 'Kasım 2026');
+  assert.equal(Bicim.ayStr('2027-08-31'), 'Ağustos 2027');
+  assert.equal(Bicim.ayStr(''), '-');
+  assert.equal(Bicim.ayStr('abc'), '-');
 });

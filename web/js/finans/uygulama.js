@@ -1,10 +1,11 @@
 // Finans sayfasi: acilis, giris, yonetici denetimi, sekmeler, sezon secimi.
 // Her ekran modulu `export const ekran = { ad, goster(kapsayici) }` verir ve sekme acilinca yuklenir.
-import { el, bosalt, hataKutusu, yukleniyor, bildirim } from './ui.js';
-import { girisBaglantisiGonder, oturumuAl, cikis, yoneticiMi, MOCK } from './oturum.js';
+import { el, bosalt, hataKutusu, yukleniyor, bildirim } from './ortak/ui.js';
+import { girisBaglantisiGonder, oturumuAl, cikis, yoneticiMi, MOCK } from './ortak/oturum.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { veriOrtak } from './ortak/veri-ortak.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 
 const SEKMELER = [
   { kod: 'ozet', ad: 'Özet', modul: './ekran-ozet.js' },
@@ -58,8 +59,8 @@ function sekmeleriKur() {
 }
 
 async function sezonSeciciKur() {
-  durum.sezonId = await veri.sezonGaranti(Bicim.bugunIso());
-  durum.sezonlar = await veri.sezonlariListele();
+  durum.sezonId = await veriOrtak.sezonGaranti(Bicim.bugunIso());
+  durum.sezonlar = await veriOrtak.sezonlariListele();
   const secici = $('sezon-secici');
   bosalt(secici);
   for (const s of durum.sezonlar) secici.append(el('option', { value: s.id, selected: s.id === durum.sezonId }, s.ad));

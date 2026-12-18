@@ -1,5 +1,5 @@
 // Satis hesaplari: brut / stopaj / net (veritabanindaki hesapli sutunlarla ayni formul), tahsilat tarihi, dogrulama.
-import { Bicim } from './bicim.js';
+import { Bicim } from './ortak/bicim.js';
 
 const yuvarla = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 

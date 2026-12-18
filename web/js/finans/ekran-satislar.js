@@ -1,8 +1,9 @@
 // Satislar: ne zaman, kime, kac ton, kaca satildi; stopaj ve kesintiler; net tutar ve tahsilat durumu.
-import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu } from './ui.js';
+import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { veriOrtak } from './ortak/veri-ortak.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 import { muhatapSecici } from './muhatap.js';
 import { satisHesapla, tahsilatTarihiHesapla, tahsilatDurumu, satisTaslagiDogrula, TAHSILAT_SECENEKLERI } from './satis-hesap.js';
 import { satisTarihleriFormu } from './paranin-maliyeti.js';
@@ -63,7 +64,7 @@ function iptalSor(x, yenile) {
 }
 
 async function yeniSatisFormu(ayar, yenile) {
-  const muhataplar = await veri.muhatapListele();
+  const muhataplar = await veriOrtak.muhatapListele();
   const mahsul = el('select', {}, [el('option', { value: '' }, '— seç —'), ...(ayar.mahsuller || []).map((m) => el('option', { value: m }, m))]);
   const tarih = el('input', { type: 'date', value: Bicim.bugunIso() });
   const alici = await muhatapSecici(muhataplar, 'alici', (m) => !['mal_sahibi', 'sofor', 'isci', 'hissedar'].includes(m.tur), 'Alıcı');
