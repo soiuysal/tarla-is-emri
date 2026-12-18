@@ -2,6 +2,7 @@
 // carpan: 1 birim taban birimin kaci eder; null = cevrilemez.
 export const CARPAN_ORNEKLERI = [
   { birim: 'ton', taban: 'kg', paket: null, carpan: 1000 },
+  { birim: 'Ton', taban: 'kg', paket: null, carpan: 1000 },
   { birim: 'kg', taban: 'kg', paket: null, carpan: 1 },
   { birim: 'Lt', taban: 'L', paket: null, carpan: 1 },
   { birim: 'çuval', taban: 'kg', paket: 50, carpan: 50 },

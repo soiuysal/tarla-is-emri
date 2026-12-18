@@ -1,9 +1,9 @@
 // Duzenleme veri katmani mock'lari: SQL 028/029 kurallari ve Turkce iletileriyle ayni olmali.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { veri, MOCK_DEPO as S } from '../../web/js/finans/veri-mock.js';
-import { veriOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
-
+import { veri, MOCK_DEPO as S } from '../../../web/js/finans/veri-mock.js';
+import { veriOrtak } from '../../../web/js/finans/ortak/veri-ortak-mock.js';
+import { defterVeri } from '../../../web/js/finans/defter/veri-defter-mock.js';
 const taslak = (tutar, ekstra = {}) => ({ tarih: '2026-12-01', muhatap_id: 1, odeme_sekli: 'nakit',
   kalemler: [{ kategori_id: 4, aciklama: 'Deneme', miktar: 1, birim: 'adet', birim_fiyat: tutar, tutar }], ...ekstra });
 
@@ -70,4 +70,13 @@ test('veriOrtak.muhatapEkle ve muhatapGuncelle ayni listeyi kullanir', async () 
   await veriOrtak.muhatapGuncelle(m.id, { ad: 'Bayi B', tur: 'kurum' });
   assert.deepEqual(S.muhataplar.find((x) => x.id === m.id), { id: m.id, ad: 'Bayi B', tur: 'kurum' });
   assert.equal(veri.muhatapEkle, undefined);
+});
+
+test('mock islemDuzelt: urunle yalniz kira odemesinde, mahsup yalniz alim odemesinde kabul', async () => {
+  const kira = S.kira[0];
+  kira.odemeler.push({ id: ++S.sonId, tarih: '2026-12-02', tutar: 100, yontem: 'urunle', iptal: false, islem_no: 'mock-urunle-1' });
+  await defterVeri.islemDuzelt('mock-urunle-1', { tarih: '2026-12-03', yontem: 'urunle' });
+  await assert.rejects(defterVeri.islemDuzelt('mock-urunle-1', { yontem: 'mahsup' }), /Ödeme şekli geçersiz/);
+  S.krediOdemeleri.push({ id: ++S.sonId, kredi_id: S.krediler?.[0]?.id ?? 1, tarih: '2026-12-05', tutar: 10, yontem: 'havale', iptal: false, islem_no: 'mock-kredi-1' });
+  await assert.rejects(defterVeri.islemDuzelt('mock-kredi-1', { yontem: 'urunle' }), /Ödeme şekli geçersiz/);
 });

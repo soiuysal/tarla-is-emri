@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kisiSuzgeci } from '../../web/js/finans/ortak/kisi-suzgec.js';
+import { kisiSuzgeci } from '../../../web/js/finans/ortak/kisi-suzgec.js';
 
 const TURLER = ['sofor', 'isci', 'tedarikci', 'kurum', 'diger', 'alici', 'mal_sahibi', 'hissedar'];
 const dahil = (baglam) => TURLER.filter((t) => kisiSuzgeci(baglam).suz({ tur: t }));

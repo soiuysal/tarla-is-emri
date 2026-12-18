@@ -9,6 +9,7 @@ create or replace function birim_normal(p text) returns text
       when 'lt' then 'L'
       when 'l' then 'L'
       when 'litre' then 'L'
+      when 'ton' then 'ton'
       when 'kilo' then 'kg'
       when 'kg' then 'kg'
       when 'ad' then 'adet'

@@ -5,7 +5,7 @@ export const STOK_BIRIMLERI = ['kg', 'L', 'adet'];
 export const PAKET_BIRIMLERI = ['çuval', 'bidon', 'kutu', 'paket'];
 
 const TAKMA_AD = {
-  lt: 'L', l: 'L', litre: 'L', kilo: 'kg', kg: 'kg', ad: 'adet', adet: 'adet',
+  lt: 'L', l: 'L', litre: 'L', kilo: 'kg', kg: 'kg', ton: 'ton', ad: 'adet', adet: 'adet',
   'çuval': 'çuval', bidon: 'bidon', kutu: 'kutu', paket: 'paket',
 };
 

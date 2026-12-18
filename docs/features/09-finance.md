@@ -112,6 +112,9 @@
 - A stoklu girdi with an unknown legacy unit that has a purchase stays on that unit (9.11, old units are not forced).
 - `odemeler` has no rule that the payment date is on or after the purchase date.
 - Peşin harcama edit and purchase Düzenle wait for v2-a (the old forms stay until then).
+- Changing a loan's use date or a sale's date can leave earlier payments dated before it (no guard on the parent edit).
+- `alim_duzelt` can move payments onto a purchase dated later than them (same gap as the missing payment-date rule above).
+- Migrations 028 and 029 must go live together with v2-a, not before: the old Alımlar form has no package-size field and the old Girdiler form allows units the new rules reject.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

@@ -255,3 +255,39 @@ test('pesin_harcama_duzelt: ikinci adim basarisizsa eski kayit ve defter degisme
     assert.deepEqual(await durum(), once);
   }
 });
+
+// ---- son inceleme: I1 tahsil_tarihi, I2 banka yeniden baglama ----
+test('satis net tutari degisince tahsil_tarihi yenilenir', async () => {
+  const h = await hazir();
+  const [s] = await sor(h.db, `insert into satislar (sezon_id, mahsul, tarih, alici_id, miktar_ton, birim_fiyat, beklenen_tahsilat)
+    values ($1, 'Buğday', '2026-11-01', $2, 20, 3000, '2026-12-01') returning id`, [h.sezon, h.bayi]);
+  const tarih = async () => (await sor(h.db, 'select tahsil_tarihi::text as t from satislar where id = $1', [s.id]))[0].t;
+  await sor(h.db, "insert into satis_tahsilatlari (satis_id, tarih, tutar, yontem) values ($1, '2026-11-20', 60000, 'havale')", [s.id]);
+  assert.equal(await tarih(), '2026-11-20');
+  await sor(h.db, 'update satislar set miktar_ton = 25 where id = $1', [s.id]);
+  assert.equal(await tarih(), null);
+  await sor(h.db, 'update satislar set miktar_ton = 20 where id = $1', [s.id]);
+  assert.equal(await tarih(), '2026-11-20');
+  // kismen tahsil edilmis satis, net tam tahsilata indirilince kapanir
+  const [s2] = await sor(h.db, `insert into satislar (sezon_id, mahsul, tarih, alici_id, miktar_ton, birim_fiyat, beklenen_tahsilat)
+    values ($1, 'Buğday', '2026-11-01', $2, 20, 3000, '2026-12-01') returning id`, [h.sezon, h.bayi]);
+  await sor(h.db, "insert into satis_tahsilatlari (satis_id, tarih, tutar, yontem) values ($1, '2026-11-21', 50000, 'havale')", [s2.id]);
+  assert.equal((await sor(h.db, 'select tahsil_tarihi from satislar where id = $1', [s2.id]))[0].tahsil_tarihi, null);
+  await sor(h.db, 'update satislar set birim_fiyat = 2500 where id = $1', [s2.id]);
+  assert.equal((await sor(h.db, 'select tahsil_tarihi::text as t from satislar where id = $1', [s2.id]))[0].t, '2026-11-21');
+});
+
+test('kredi duzenlenince banka adi ayni kaldikca kisi yeniden baglanmaz', async () => {
+  const h = await hazir();
+  const [kr] = await sor(h.db, `insert into krediler (banka, tutar, faiz_yillik_yuzde, kullanim_tarihi, vade_tarihi)
+    values ('Ziraat Bankası', 100000, 0, '2026-11-01', '2027-11-01') returning id, muhatap_id`);
+  await sor(h.db, "update muhataplar set ad = 'Ziraat Gelibolu' where id = $1", [kr.muhatap_id]);
+  await sor(h.db, "update krediler set banka = 'Ziraat Bankası', tutar = 90000 where id = $1", [kr.id]);
+  const [son] = await sor(h.db, 'select muhatap_id from krediler where id = $1', [kr.id]);
+  assert.equal(String(son.muhatap_id), String(kr.muhatap_id));
+  assert.equal((await sor(h.db, "select count(*)::int n from muhataplar where tur = 'kurum'"))[0].n, 1);
+  // banka gercekten degisirse yeniden baglanir
+  await sor(h.db, "update krediler set banka = 'Halkbank' where id = $1", [kr.id]);
+  const [b] = await sor(h.db, 'select m.ad from krediler k join muhataplar m on m.id = k.muhatap_id where k.id = $1', [kr.id]);
+  assert.equal(b.ad, 'Halkbank');
+});

@@ -2,6 +2,7 @@
 // ayni satirlari uretir; odemeleri eski sekmelerin gordugu dizilere yazar (Alimlar, Kira, Krediler, Satislar).
 import { MOCK_DEPO as S, KATEGORILER, mockAlimOzeti, tlYaz } from '../veri-mock.js';
 import { Bicim } from '../ortak/bicim.js';
+import { yontemSecenekleri } from './kaydet-hesap.js';
 
 const yuvarla = (n) => Math.round(n * 100) / 100;
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -155,7 +156,7 @@ export const defterVeri = {
     if (pesinAlim(no)) throw new Error('Bu işlem bir peşin harcama; peşin harcamayı düzenle.');
     const satirlar = islemSatirlari(no);
     if (!satirlar.length) throw new Error('İşlem bulunamadı.');
-    if (t.yontem && !YONTEMLER.includes(t.yontem)) throw new Error('Ödeme şekli geçersiz.');
+    if (t.yontem && !yontemSecenekleri(satirlar.map((x) => x.kaynak)).includes(t.yontem)) throw new Error('Ödeme şekli geçersiz.');
     const tutarVar = t.tutar != null && t.tutar !== '';
     if (tutarVar) {
       if (satirlar.length > 1) throw new Error('Bu ödeme birden çok borcu kapatıyor; tutarını değiştirmek için iptal edip yeniden gir.');

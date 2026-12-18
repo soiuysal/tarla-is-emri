@@ -35,7 +35,7 @@ const S = {
   girdiler: [
     { id: 1, ad: 'DAP 18-46-0', kategori: 'Gübre', birim: 'kg', stoklu: true },
     { id: 2, ad: 'Üre %46', kategori: 'Gübre', birim: 'kg', stoklu: true },
-    { id: 3, ad: 'Mazot', kategori: 'Mazot', birim: 'l', stoklu: true },
+    { id: 3, ad: 'Mazot', kategori: 'Mazot', birim: 'L', stoklu: true },
     { id: 4, ad: 'Buğday tohumu', kategori: 'Tohum', birim: 'kg', stoklu: true },
     { id: 5, ad: 'Biçerdöver hizmeti', kategori: 'Hizmet', birim: 'da', stoklu: false },
   ],

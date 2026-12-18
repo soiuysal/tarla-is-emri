@@ -32,12 +32,11 @@ export async function islemDuzenleAc(h, kapat, yenile) {
   const sekil = el('select', {}, yontemSecenekleri(i.satirlar.map((s) => s.kaynak), i.yontem).map((y) => el('option', { value: y }, yontemAd(y))));
   sekil.value = i.yontem;
   const not = el('input', { type: 'text', value: i.not ?? '' });
-  const urunle = i.yontem === 'urunle'; // tutari kg; burada degistirilmez
-  const tek = i.satirlar.length === 1 && !urunle;
+  const tek = i.satirlar.length === 1; // urunle kira odemesinin de tutari TL; tek satirsa duzeltilebilir
   const tutar = tek ? el('input', { type: 'number', step: '0.01', min: '0', value: i.satirlar[0].tutar }) : null;
   iletisim(i.yon === 'giris' ? 'Tahsilatı düzenle' : 'Ödemeyi düzenle', el('div', {},
     el('div', { class: 'iki-sutun' }, alan('Tarih', tarih), alan('Ödeme şekli', sekil)), alan('Not', not),
-    tek ? alan('Tutar (TL)', tutar) : urunle ? null : el('p', { class: 'ipucu' }, 'Bu işlem birden çok kalemi kapatıyor; tutarını değiştirmek için iptal edip yeniden gir.')), [
+    tek ? alan('Tutar (TL)', tutar) : el('p', { class: 'ipucu' }, 'Bu işlem birden çok kalemi kapatıyor; tutarını değiştirmek için iptal edip yeniden gir.')), [
     { ad: 'Vazgeç' },
     { ad: 'Kaydet', tur: 'birincil', tikla: async () => {
       if (!tarih.value) throw new Error('Tarih gerekli.');

@@ -69,6 +69,10 @@ begin
     raise exception '% TL tahsil edilmiş; yeni net tutar % TL bundan az olamaz.',
       tl_yaz(v_tahsil), tl_yaz(new.net_tutar);
   end if;
+  -- Net tutar degisince tahsil_tarihi eskimesin (ic guncelleme net_tutari degistirmez, dongu yok).
+  if new.net_tutar is distinct from old.net_tutar then
+    perform satis_tahsil_tarihi_yenile(new.id);
+  end if;
   return new;
 end $$;
 create trigger satislar_odenen_koru after update on satislar
@@ -88,6 +92,22 @@ begin
 end $$;
 create trigger kira_sozlesmeleri_odenen_koru after update on kira_sozlesmeleri
   for each row execute function kira_sozlesmeleri_odenen_koru();
+
+-- Kredi duzenlenirken banka adi ayni kaldiysa kisiyi yeniden baglama
+-- ("Kisiyi duzenle" ile yeniden adlandirilmis kisi bosta kalmasin). Gerisi 021 ile ayni.
+create or replace function krediler_muhatap_bagla() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' and new.banka is not distinct from old.banka then
+    return new;
+  end if;
+  select id into new.muhatap_id from muhataplar
+   where tur = 'kurum' and lower(btrim(ad)) = lower(btrim(new.banka))
+   order by id limit 1;
+  if new.muhatap_id is null then
+    insert into muhataplar (ad, tur) values (btrim(new.banka), 'kurum') returning id into new.muhatap_id;
+  end if;
+  return new;
+end $$;
 
 revoke all on function alim_duzelt(bigint, jsonb) from public, anon;
 revoke all on function krediler_odenen_koru() from public, anon;
