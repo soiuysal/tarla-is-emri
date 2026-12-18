@@ -18,7 +18,7 @@ export const ekran = {
     const bugun = Bicim.bugunIso();
     const ciz = (liste) => {
       const brut = liste.reduce((s, x) => s + x.brut_tutar, 0), net = liste.reduce((s, x) => s + x.net_tutar, 0);
-      const bekleyen = liste.filter((x) => !x.tahsil_tarihi).reduce((s, x) => s + x.net_tutar, 0);
+      const bekleyen = liste.reduce((s, x) => s + x.kalan, 0); // kismi tahsilat dusulmus kalan (Durum/Cari ile ayni)
       bosalt(kap).append(
         el('div', { class: 'kart-satiri' }, kart('Brüt satış', Bicim.paraStr(brut)), kart('Net (kesintilerden sonra)', Bicim.paraStr(net)),
           kart('Tahsil edilmemiş', Bicim.paraStr(bekleyen), bekleyen > 0 ? 'sari' : '')),

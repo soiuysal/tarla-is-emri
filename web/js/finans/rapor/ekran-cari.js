@@ -5,7 +5,7 @@ import { defterVeri } from '../defter/veri-defter.js';
 import { kaydetAc } from '../defter/kaydet.js';
 import { YONTEMLER } from '../defter/kaydet-hesap.js';
 import { Bicim } from '../ortak/bicim.js';
-import { cariSirala } from './durum-hesap.js';
+import { cariSirala, iptalOnayMetni, hareketAciklamasi } from './durum-hesap.js';
 
 const KOVA_AD = { vadesiz: 'Vadesiz', gecikmis: 'Gecikmiş', '0-14 gun': '0–14 gün', '15-60 gun': '15–60 gün', '60+ gun': '60+ gün' };
 const yontemAd = (y) => YONTEMLER[y] || ODEME_SEKLI_AD[y] || y || '-';
@@ -26,13 +26,15 @@ function kisiKarti(k, ac) {
 }
 
 async function iptalEt(h, kapat, yenile) {
-  if (!(await onayIste('Bu ödeme iptal edilsin mi? Bağlı olduğu borçlar yeniden açılır.', 'İptal et'))) return;
+  if (!(await onayIste(iptalOnayMetni(h), 'İptal et'))) return;
   try { await defterVeri.islemIptal(h.islem_no); } catch (e) { bildirim(e.message || 'İptal edilemedi.', 'hata'); return; }
-  kapat(); bildirim('Ödeme iptal edildi.'); await yenile();
+  kapat(); bildirim(h.yon === 'giris' ? 'Tahsilat iptal edildi.' : 'Ödeme iptal edildi.'); await yenile();
 }
 
 async function ayrintiAc(k, yenile) {
-  let acik = await defterVeri.yukumlulukler({ muhatapId: k.muhatapId ?? undefined, sadeceAcik: true });
+  // Kapananlar da gelir: hareket satiri bagli oldugu kalemin aciklamasini gosterir (odeme satirinda yalniz not var).
+  const yukler = await defterVeri.yukumlulukler({ muhatapId: k.muhatapId ?? undefined, sadeceAcik: false });
+  let acik = yukler.filter((y) => y.kalan > 0);
   let hareketler = [];
   if (k.muhatapId == null) acik = acik.filter((y) => y.muhatap_id == null);
   else hareketler = (await defterVeri.hareketler({ muhatapId: k.muhatapId })).slice(0, 10);
@@ -46,7 +48,7 @@ async function ayrintiAc(k, yenile) {
       kg ? el('span') : el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => { pencere.kapat(); kaydetAc({ yon: borc ? 'cikis' : 'giris', muhatapId: y.muhatap_id ?? undefined, kod: y.kod }, yenile); } }, borc ? 'Öde' : 'Tahsil et'));
   };
   const hareket = (h) => el('li', { class: 'nakit-kalem' },
-    el('div', { class: 'nakit-kalem-metin' }, el('strong', {}, Bicim.tarihStr(h.tarih)), el('span', {}, [yontemAd(h.yontem), h.aciklama].filter(Boolean).join(' · '))),
+    el('div', { class: 'nakit-kalem-metin' }, el('strong', {}, Bicim.tarihStr(h.tarih)), el('span', {}, [yontemAd(h.yontem), hareketAciklamasi(h, yukler)].filter(Boolean).join(' · '))),
     el('span', { class: 'nakit-tutar' }, (h.yon === 'giris' ? '+' : '') + (h.birim === 'kg' ? `${Bicim.sayiStr(h.miktar, 0)} kg` : Bicim.paraStr(h.miktar))),
     h.islem_no ? el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => iptalEt(h, () => pencere.kapat(), yenile) }, 'İptal et') : el('span'));
   const govde = el('div', { class: 'cari-ayrinti' },

@@ -32,3 +32,23 @@ test('bos aciklama Alim olur; kg satiri yalniz kg doluysa', async () => {
   assert.ok(!y.some((x) => x.kod === 'alim:9001'));
   assert.equal(y.find((x) => x.kod === 'alim:9002').aciklama, 'Alım');
 });
+
+test('mock odemeKaydet kisisiz kalemi muhatap_id null ile kapatir, baska kisiyi reddeder', async () => {
+  S.alimlar.push({ id: 9101, iptal: false, tarih: '2026-12-02', muhatap_id: null, odeme_sekli: 'nakit', vade_tarihi: null, faiz_yillik_yuzde: 0 });
+  S.kalemler.push({ id: 9102, alim_id: 9101, kategori_id: 4, aciklama: 'Kisisiz', tutar: 300 });
+  const t = { yon: 'cikis', tarih: '2026-12-03', yontem: 'nakit', not: null, kapatmalar: [{ kod: 'alim:9101', tutar: 100 }] };
+  await assert.rejects(defterVeri.odemeKaydet({ ...t, muhatap_id: 1 }), /başka bir kişiye ait/);
+  await defterVeri.odemeKaydet({ ...t, muhatap_id: null });
+  assert.equal(mockYukumlulukler().find((x) => x.kod === 'alim:9101').kalan, 200);
+});
+
+test('mock pesin harcama iptali alimi da iptal eder', async () => {
+  const id = await defterVeri.pesinHarcamaKaydet({ tarih: '2026-12-04', yontem: 'nakit', tutar: 750, kategori_id: 4, muhatap_id: 1, aciklama: 'Mazot' });
+  const o = S.odemeler.find((x) => x.alim_id === id);
+  assert.equal(S.alimlar.find((a) => a.id === id).islem_no, o.islem_no);
+  assert.equal(await defterVeri.islemIptal(o.islem_no), 2);
+  assert.equal(S.alimlar.find((a) => a.id === id).iptal, true);
+  assert.ok(!mockYukumlulukler().some((y) => y.kod === `alim:${id}` && y.kalan > 0));
+  assert.ok(!mockHareketler().some((h) => h.yukumluluk === `alim:${id}`));
+  await assert.rejects(defterVeri.islemIptal(o.islem_no), /İşlem bulunamadı/);
+});

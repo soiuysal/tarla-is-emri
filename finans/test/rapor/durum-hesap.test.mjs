@@ -1,7 +1,7 @@
 // Durum saf yardimcilari: Gorev 7 rakamlari (fikstur.mjs, bugun = 2026-12-15) duz dizi olarak.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { durumOzeti, nakitOzeti, panelSatiri, yedekSatiri } from '../../../web/js/finans/rapor/durum-hesap.js';
+import { durumOzeti, nakitOzeti, panelSatiri, yedekSatiri, iptalOnayMetni, hareketAciklamasi } from '../../../web/js/finans/rapor/durum-hesap.js';
 import { raporVeri as mock } from '../../../web/js/finans/rapor/veri-rapor-mock.js';
 
 const BUGUN = '2026-12-15';
@@ -52,10 +52,13 @@ test('panelSatiri: Gorev 7 panel satirlari', () => {
     { metin: 'Satış: 53.300,00 TL tahsil edilecek, en yakın 10.01.2027', hedef: 'satislar' });
 });
 
-test('yedekSatiri: yok, 48 saati asan, taze', () => {
+test('yedekSatiri: yok, 8 gunu asan, birkac gunluk, taze (yedek haftalik)', () => {
   const simdi = Date.parse('2026-12-15T12:00:00Z'), once = (saat) => new Date(simdi - saat * 3600000).toISOString();
   assert.deepEqual(yedekSatiri(null, simdi), { metin: 'Henüz yedek alınmamış.', uyari: true });
-  assert.deepEqual(yedekSatiri(once(49), simdi), { metin: 'Son yedek 2 gün önce alındı. Yedek betiğini kontrol et.', uyari: true });
+  assert.deepEqual(yedekSatiri(once(9 * 24), simdi), { metin: 'Son yedek 9 gün önce alındı. Yedek betiğini kontrol et.', uyari: true });
+  assert.deepEqual(yedekSatiri(once(3 * 24), simdi), { metin: 'Son yedek: 3 gün önce.', uyari: false });
+  assert.deepEqual(yedekSatiri(once(49), simdi), { metin: 'Son yedek: 2 gün önce.', uyari: false });
+  assert.deepEqual(yedekSatiri(once(8 * 24), simdi), { metin: 'Son yedek: 8 gün önce.', uyari: false });
   assert.deepEqual(yedekSatiri(once(5), simdi), { metin: 'Son yedek: 5 saat önce.', uyari: false });
 });
 
@@ -75,4 +78,17 @@ test('mock raporVeri: 12 ay, bes kova ve ayni TL toplamlari', async () => {
   assert.ok(borc > 0);
   const panel = await mock.panelOzeti('2026-12-15');
   assert.ok(panel.every((r) => r.birim === 'kg' || r.mahsul === null));
+});
+
+test('Cari iptal onayi: tahsilat icin alacak metni', () => {
+  assert.equal(iptalOnayMetni({ yon: 'giris' }), 'Bu tahsilat iptal edilsin mi? Bağlı olduğu alacaklar yeniden açılır.');
+  assert.equal(iptalOnayMetni({ yon: 'cikis' }), 'Bu ödeme iptal edilsin mi? Bağlı olduğu borçlar yeniden açılır.');
+});
+
+test('Cari hareket aciklamasi yukumlulugun aciklamasini kullanir', () => {
+  const yukler = [{ kod: 'alim:3', aciklama: 'Gübre, Mazot' }, { kod: 'kira:1', aciklama: null }];
+  assert.equal(hareketAciklamasi({ yukumluluk: 'alim:3', aciklama: 'not' }, yukler), 'Gübre, Mazot');
+  assert.equal(hareketAciklamasi({ yukumluluk: 'kira:1', aciklama: 'not' }, yukler), 'not');
+  assert.equal(hareketAciklamasi({ yukumluluk: null, aciklama: 'Kredi kullanımı' }, yukler), 'Kredi kullanımı');
+  assert.equal(hareketAciklamasi({ yukumluluk: 'satis:9', aciklama: null }, yukler), null);
 });

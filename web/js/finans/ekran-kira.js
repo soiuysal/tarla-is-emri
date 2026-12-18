@@ -8,7 +8,7 @@ import { Bicim } from './ortak/bicim.js';
 import { kiraDurumu, kiraSozlesmesiDogrula, kiraOdemesiDogrula } from './kira-hesap.js';
 
 const TUR_AD = { kira: 'Kira', muvafakatname: 'Muvafakatname' };
-const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', urunle: 'Ürünle (ürün karşılığı)' };
+const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', cek: 'Çek', urunle: 'Ürünle (ürün karşılığı)' };
 const para = (n) => (n == null ? 'Belirsiz' : Bicim.paraStr(n));
 
 export const ekran = {

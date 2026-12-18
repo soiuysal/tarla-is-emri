@@ -106,6 +106,7 @@ export const defterVeri = {
       const y = yukler.find((x) => x.kod === k.kod);
       if (!y || y.yon !== yon) throw new Error('Yükümlülük bulunamadı.');
       if (y.birim !== 'TL') throw new Error('Ürün borcu para ile kapatılamaz.');
+      if (t.muhatap_id != null && y.muhatap_id !== t.muhatap_id) throw new Error('Seçilen kayıtlar başka bir kişiye ait.');
       if (!(k.tutar > 0)) throw new Error('Tutar sıfırdan büyük olmalı.');
       if (k.tutar > y.kalan + 0.0001) throw new Error('Tutar, kalan tutarı aşıyor.');
     }
@@ -121,14 +122,15 @@ export const defterVeri = {
     if (!t.tarih) throw new Error('Tarih gerekli.');
     if (!t.kategori_id) throw new Error('Kategori seçilmeli.');
     if (!t.personel_id && KATEGORILER.find((c) => c.id === t.kategori_id)?.personel_mi) throw new Error('Personel seçilmeli.');
-    const id = ++S.sonId;
-    S.alimlar.push({ id, iptal: false, faiz_yillik_yuzde: 0, tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: 'nakit', vade_tarihi: null });
+    const id = ++S.sonId, islemNo = yeniNo();
+    S.alimlar.push({ id, iptal: false, faiz_yillik_yuzde: 0, tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: 'nakit', vade_tarihi: null, islem_no: islemNo });
     S.kalemler.push({ id: ++S.sonId, alim_id: id, kategori_id: t.kategori_id, personel_id: t.personel_id ?? null, mahsul: t.mahsul ?? null, aciklama: t.aciklama || null, tutar: t.tutar });
-    S.odemeler.push({ id: ++S.sonId, alim_id: id, tarih: t.tarih, tutar: t.tutar, yontem: t.yontem, islem_no: yeniNo(), iptal: false });
+    S.odemeler.push({ id: ++S.sonId, alim_id: id, tarih: t.tarih, tutar: t.tutar, yontem: t.yontem, islem_no: islemNo, iptal: false });
     return id;
   },
+  /** SQL islem_iptal (027): odemeler, sonra ayni islem_no'lu pesin harcama alimi. */
   async islemIptal(islemNo) {
-    const hepsi = [...S.odemeler, ...S.kira.flatMap((k) => k.odemeler), ...S.krediOdemeleri, ...S.satisTahsilatlari].filter((o) => o.islem_no === islemNo && !o.iptal);
+    const hepsi = [...S.odemeler, ...S.kira.flatMap((k) => k.odemeler), ...S.krediOdemeleri, ...S.satisTahsilatlari, ...S.alimlar].filter((o) => o.islem_no === islemNo && !o.iptal);
     if (!hepsi.length) throw new Error('İşlem bulunamadı.');
     hepsi.forEach((o) => { o.iptal = true; });
     return hepsi.length;

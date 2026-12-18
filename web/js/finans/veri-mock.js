@@ -278,8 +278,11 @@ export const veri = {
   async krediIptal(krediId) { const k = S.krediler.find((x) => x.id === krediId); if (k) k.iptal = true; },
 
   async satislariListele() {
-    return structuredClone(S.satislar.filter((x) => !x.iptal)).map((x) => ({ ...x, ...satisSutunlari(x), tahsil_tarihi: tahsilTarihi(x), alici_ad: S.muhataplar.find((m) => m.id === x.alici_id)?.ad || '-' }))
-      .sort((a, b) => b.tarih.localeCompare(a.tarih));
+    return structuredClone(S.satislar.filter((x) => !x.iptal)).map((x) => {
+      const h = satisSutunlari(x);
+      const tahsil_edilen = yuvarla(S.satisTahsilatlari.filter((o) => o.satis_id === x.id && !o.iptal).reduce((s, o) => s + o.tutar, 0));
+      return { ...x, ...h, tahsil_tarihi: tahsilTarihi(x), tahsil_edilen, kalan: yuvarla(h.net_tutar - tahsil_edilen), alici_ad: S.muhataplar.find((m) => m.id === x.alici_id)?.ad || '-' };
+    }).sort((a, b) => b.tarih.localeCompare(a.tarih));
   },
   async satisEkle(sezonId, s) {
     const yeni = { id: ++S.sonId, mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat, stopaj_yuzde: s.stopaj_yuzde || 0,

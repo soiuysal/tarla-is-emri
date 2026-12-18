@@ -42,14 +42,16 @@ export function kaydetAc(secenek = {}, sonra) {
       try {
         bildirim(await f.kaydet());
         kapat();
-        if (sonra) await sonra();
       } catch (e) {
         hata.textContent = e.message || String(e); hata.classList.remove('gizli'); kaydet.disabled = false;
+        return;
       }
+      // Kayit tamam; yenileme hatasi kayit hatasi gibi gosterilmez (sayfa kapandi), ayrica bildirilir.
+      try { if (sonra) await sonra(); } catch { bildirim('Ekran yenilenemedi.', 'hata'); }
     };
     const modlar = giris ? null : el('div', { class: 'kaydet-modlar', role: 'tablist' }, Object.entries(MOD_AD).map(([m, ad]) =>
       el('button', { type: 'button', role: 'tab', class: 'kaydet-mod' + (m === mod ? ' secili' : ''), 'aria-selected': String(m === mod), onclick: () => form(yon, m) }, ad)));
-    sayfa.replaceChildren(baslik(giris ? 'Para girdi' : 'Para çıktı'), modlar, f.kok, hata,
+    sayfa.replaceChildren(baslik(giris ? 'Para girdi' : 'Para çıktı'), ...(modlar ? [modlar] : []), f.kok, hata,
       el('div', { class: 'kaydet-alt' }, toplam, kaydet));
   }
 

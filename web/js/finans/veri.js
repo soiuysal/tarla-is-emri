@@ -196,8 +196,18 @@ const gercek = {
       .eq('sezon_id', sezonId).eq('iptal', false).order('tarih', { ascending: false }));
     const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
     const sayi = (v) => Number(v);
-    return satirlar.map((x) => ({ ...x, alici_ad: muhatap[x.alici_id] || '-', miktar_ton: sayi(x.miktar_ton), birim_fiyat: sayi(x.birim_fiyat), stopaj_yuzde: sayi(x.stopaj_yuzde),
-      diger_kesinti: sayi(x.diger_kesinti), brut_tutar: sayi(x.brut_tutar), stopaj_tutari: sayi(x.stopaj_tutari), net_tutar: sayi(x.net_tutar) }));
+    // Kismi tahsilat (+ Kaydet) Durum/Cari ile ayni kalani versin: iptal edilmemis tahsilatlarin toplami (022).
+    const tahsilat = {};
+    if (satirlar.length) {
+      const t = al(await db().from('satis_tahsilatlari').select('satis_id, tutar').in('satis_id', satirlar.map((x) => x.id)).eq('iptal', false));
+      for (const r of t) tahsilat[r.satis_id] = Math.round(((tahsilat[r.satis_id] || 0) + sayi(r.tutar)) * 100) / 100;
+    }
+    return satirlar.map((x) => {
+      const net = sayi(x.net_tutar), tahsil_edilen = tahsilat[x.id] || 0;
+      return { ...x, alici_ad: muhatap[x.alici_id] || '-', miktar_ton: sayi(x.miktar_ton), birim_fiyat: sayi(x.birim_fiyat), stopaj_yuzde: sayi(x.stopaj_yuzde),
+        diger_kesinti: sayi(x.diger_kesinti), brut_tutar: sayi(x.brut_tutar), stopaj_tutari: sayi(x.stopaj_tutari), net_tutar: net,
+        tahsil_edilen, kalan: Math.round((net - tahsil_edilen) * 100) / 100 };
+    });
   },
   async satisEkle(sezonId, s) {
     return al(await db().from('satislar').insert({ sezon_id: sezonId, mahsul: s.mahsul, tarih: s.tarih, alici_id: s.alici_id, miktar_ton: s.miktar_ton, birim_fiyat: s.birim_fiyat,

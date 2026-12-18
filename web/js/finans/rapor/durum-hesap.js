@@ -42,11 +42,13 @@ export function panelSatiri(r) {
   }
 }
 
-/** Yedek 48 saatten eskiyse uyari (yedek gunluk, 9.5). */
+/** Yedek 8 gunden eskiyse uyari (yedek haftalik, pazar 03:00, 9.5). 48 saate kadar saat, sonra gun. */
 export function yedekSatiri(sonYedekIso, simdiMs) {
   if (!sonYedekIso) return { metin: 'Henüz yedek alınmamış.', uyari: true };
   const saat = Math.max(0, (simdiMs - Date.parse(sonYedekIso)) / 3600000);
-  if (saat > 48) return { metin: `Son yedek ${Math.floor(saat / 24)} gün önce alındı. Yedek betiğini kontrol et.`, uyari: true };
+  const gun = Math.floor(saat / 24);
+  if (saat > 8 * 24) return { metin: `Son yedek ${gun} gün önce alındı. Yedek betiğini kontrol et.`, uyari: true };
+  if (saat >= 48) return { metin: `Son yedek: ${gun} gün önce.`, uyari: false };
   return { metin: `Son yedek: ${Math.round(saat)} saat önce.`, uyari: false };
 }
 
@@ -86,4 +88,15 @@ export function cariSirala(satirlar) {
     }
   }
   return [...gruplar.values()].sort((a, b) => Number(b.gecikti) - Number(a.gecikti) || (b.odenecek + b.alinacak) - (a.odenecek + a.alinacak) || a.ad.localeCompare(b.ad, 'tr'));
+}
+
+/** Cari "İptal et" onayi: tahsilat (giris) alacaklari, odeme borclari yeniden acar. */
+export const iptalOnayMetni = (h) => (h.yon === 'giris'
+  ? 'Bu tahsilat iptal edilsin mi? Bağlı olduğu alacaklar yeniden açılır.'
+  : 'Bu ödeme iptal edilsin mi? Bağlı olduğu borçlar yeniden açılır.');
+
+/** Cari hareket satirinin aciklamasi: bagli yukumlulugun aciklamasi (yukler: sadeceAcik false), yoksa satirin kendi aciklamasi. */
+export function hareketAciklamasi(h, yukler) {
+  const y = h.yukumluluk ? yukler.find((x) => x.kod === h.yukumluluk) : null;
+  return y?.aciklama || h.aciklama || null;
 }

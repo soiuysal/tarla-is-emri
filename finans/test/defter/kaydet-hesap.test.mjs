@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dagit, odemeTaslagiDogrula, pesinTaslagiDogrula, YONTEMLER } from '../../../web/js/finans/defter/kaydet-hesap.js';
+import { dagit, odemeTaslagiDogrula, pesinTaslagiDogrula, YONTEMLER, KISI_YOK, kisiSecenekleri, kisininKalemleri, baslangicKisisi, secilenMuhatap } from '../../../web/js/finans/defter/kaydet-hesap.js';
 
 const ACIK = [
   { kod: 'alim:1', kalan: 20000, vade_tarihi: '2027-01-20' },
@@ -12,6 +12,13 @@ test('dagit en eski vadeden baslar', () => {
   assert.deepEqual(dagit(30000, ACIK), { kapatmalar: [{ kod: 'alim:4', tutar: 7000 }, { kod: 'alim:1', tutar: 20000 }, { kod: 'kira:1', tutar: 3000 }], artan: 0 });
   assert.equal(dagit(100000, ACIK).artan, 23000);
   assert.deepEqual(dagit(0, ACIK), { kapatmalar: [], artan: 0 });
+});
+
+test('dagit once secili kodu kapatir, sonra eski vadeden', () => {
+  assert.deepEqual(dagit(30000, ACIK, 'alim:1'), { kapatmalar: [{ kod: 'alim:1', tutar: 20000 }, { kod: 'alim:4', tutar: 7000 }, { kod: 'kira:1', tutar: 3000 }], artan: 0 });
+  assert.deepEqual(dagit(5000, ACIK, 'kira:1'), { kapatmalar: [{ kod: 'kira:1', tutar: 5000 }], artan: 0 });
+  assert.deepEqual(dagit(5000, ACIK, 'yok:9'), { kapatmalar: [{ kod: 'alim:4', tutar: 5000 }], artan: 0 });
+  assert.deepEqual(dagit(5000, ACIK, null), dagit(5000, ACIK));
 });
 
 test('dagit iki haneye yuvarlar', () => {
@@ -43,3 +50,31 @@ test('pesin taslak', () => {
 });
 
 test('YONTEMLER dort sekil', () => assert.deepEqual(Object.keys(YONTEMLER), ['nakit', 'havale', 'kart', 'cek']));
+
+const KISILI = [
+  { kod: 'alim:1', kalan: 100, muhatap_id: 7 },
+  { kod: 'alim:2', kalan: 50, muhatap_id: null },
+  { kod: 'alim:3', kalan: 20, muhatap_id: null },
+];
+const MUH = [{ id: 7, ad: 'Bayi A' }, { id: 8, ad: 'Sahip B' }];
+
+test('Kişi seçilmemiş secenegi yalniz kisisiz acik kalem varsa', () => {
+  assert.deepEqual(kisiSecenekleri(KISILI, MUH), [[7, 'Bayi A'], [KISI_YOK, 'Kişi seçilmemiş']]);
+  assert.deepEqual(kisiSecenekleri(KISILI.slice(0, 1), MUH), [[7, 'Bayi A']]);
+  assert.deepEqual(kisininKalemleri(KISILI, KISI_YOK).map((y) => y.kod), ['alim:2', 'alim:3']);
+  assert.deepEqual(kisininKalemleri(KISILI, '7').map((y) => y.kod), ['alim:1']);
+  assert.deepEqual(kisininKalemleri(KISILI, '').map((y) => y.kod), []);
+  assert.equal(secilenMuhatap(KISI_YOK), null);
+  assert.equal(secilenMuhatap('7'), 7);
+  assert.equal(secilenMuhatap(''), null);
+});
+
+test('baslangic kisisi: muhatapId null + kod Kişi seçilmemiş secer', () => {
+  const secenek = kisiSecenekleri(KISILI, MUH);
+  assert.equal(baslangicKisisi(KISILI, secenek, { muhatapId: null, kod: 'alim:2' }), KISI_YOK);
+  assert.equal(baslangicKisisi(KISILI, secenek, { kod: 'alim:2' }), KISI_YOK);
+  assert.equal(baslangicKisisi(KISILI, secenek, { muhatapId: 7 }), '7');
+  assert.equal(baslangicKisisi(KISILI, secenek, { muhatapId: null, kod: 'alim:1' }), '7');
+  assert.equal(baslangicKisisi(KISILI, secenek, { muhatapId: 8 }), null);
+  assert.equal(baslangicKisisi(KISILI, secenek, {}), null);
+});

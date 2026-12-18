@@ -14,6 +14,8 @@ h3 { margin:0 0 12px; }
 .ust-bar select { font:inherit; padding:4px; }
 .ust-bar .ekran-adi { font-size:1.05rem; }
 .ust-sag { margin-left:auto; display:flex; gap:8px; align-items:center; font-size:.85rem; }
+.ust-bar .ekran-adi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ust-bar .sezon { white-space:nowrap; }
 .ana-donus { display:inline-flex; align-items:center; min-height:48px; color:inherit; font-weight:700; text-decoration:none; }
 .orta-kutu .ana-donus { margin-bottom:8px; }
 
@@ -88,6 +90,14 @@ th.sag, td.sag { text-align:right; font-variant-numeric:tabular-nums; white-spac
 .baslik-satiri h2 { margin:0; }
 @media (max-width:600px) {
   #ekran { padding:10px 10px calc(150px + env(safe-area-inset-bottom)); }
+  /* Ust cubuk tek satir: ekran adi ucta "…" ile kisalir, sezon secici ve Cikis kuculur. */
+  .ust-bar { flex-wrap:nowrap; gap:8px; padding:4px 10px; }
+  .ust-bar > * { flex:none; }
+  .ust-bar .ekran-adi { flex:1 1 auto; font-size:.95rem; }
+  .ust-bar select { font-size:.85rem; padding:2px; max-width:7.5rem; }
+  .sezon-etiket { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .ust-sag { margin-left:0; }
+  .ust-sag .buton { padding:0 10px; font-size:.85rem; }
   .orta-kutu { margin:4vh 12px; }
   .iki-sutun, .uc-sutun { grid-template-columns:1fr; }
 }

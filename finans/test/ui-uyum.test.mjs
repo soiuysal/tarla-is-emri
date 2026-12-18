@@ -6,7 +6,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { veri as mock } from '../../web/js/finans/veri-mock.js';
 import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
-import { defterVeri as mockDefter } from '../../web/js/finans/defter/veri-defter-mock.js';
+import { defterVeri as mockDefter, mockYukumlulukler } from '../../web/js/finans/defter/veri-defter-mock.js';
 import { raporVeri as mockRapor } from '../../web/js/finans/rapor/veri-rapor-mock.js';
 import { nakitListesi, cariSirala } from '../../web/js/finans/rapor/durum-hesap.js';
 import { YONTEMLER as DEFTER_YONTEMLERI } from '../../web/js/finans/defter/kaydet-hesap.js';
@@ -47,8 +47,11 @@ const arayuzYontemleri = (dosya) => {
   return [...m[1].matchAll(/(\w+):\s*'/g)].map((x) => x[1]);
 };
 
+const kiraKisiti = () => [...oku('finans/supabase/migrations/024_kira_defter.sql').match(/add constraint kira_odemeleri_yontem_check\s+check \(yontem in \(([^)]*)\)\)/)[1].matchAll(/'(\w+)'/g)].map((x) => x[1]);
+
 test('kira ve alim odeme yontemleri veritabani kisitlariyla uyumlu (I4)', () => {
-  for (const y of arayuzYontemleri('web/js/finans/ekran-kira.js')) assert.ok(kisit('finans/supabase/migrations/005_kira.sql', 'kira_odemeleri').includes(y), `kira: ${y} kisitta yok`);
+  // Eski Kira sekmesi 024 kisitinin tamamini sunmali: eksik yontem, duzenlemede sessizce nakite doner.
+  assert.deepEqual(arayuzYontemleri('web/js/finans/ekran-kira.js').sort(), kiraKisiti().sort());
   for (const y of Object.keys(DEFTER_YONTEMLERI)) assert.ok(kisit('finans/supabase/migrations/002_alim_odeme.sql', 'odemeler').includes(y), `odeme: ${y} kisitta yok`);
 });
 
@@ -64,7 +67,7 @@ test('mock odeme iptali alim borcunu geri getirir (I5/I7)', async () => {
   assert.ok(acik.length >= 1);
   const alim = acik.find((a) => a.odenen > 0) || acik[0];
   const [o] = await mock.odemeleriListele(alim.alim_id);
-  if (!o) return;
+  assert.ok(o, 'mock veride odemesi olan nakit alim yok');
   await mock.odemeIptal(o.id);
   const sonra = (await mock.alimlariListele(1)).find((a) => a.alim_id === alim.alim_id);
   assert.equal(sonra.borc, alim.borc + o.tutar);
@@ -90,7 +93,7 @@ test('mock krediler ve satislar: ekleme, iptal ve tahsilat (hesapli sutunlar SQL
 test('defter odeme yontemleri dort odeme tablosunun kisitlariyla uyumlu', () => {
   const kisitlar = {
     odemeler: kisit('finans/supabase/migrations/002_alim_odeme.sql', 'odemeler'),
-    kira_odemeleri: [...oku('finans/supabase/migrations/024_kira_defter.sql').match(/add constraint kira_odemeleri_yontem_check\s+check \(yontem in \(([^)]*)\)\)/)[1].matchAll(/'(\w+)'/g)].map((x) => x[1]),
+    kira_odemeleri: kiraKisiti(),
     kredi_odemeleri: kisit('finans/supabase/migrations/021_kredi_defter.sql', 'kredi_odemeleri'),
     satis_tahsilatlari: kisit('finans/supabase/migrations/022_urun_defter.sql', 'satis_tahsilatlari'),
   };
@@ -154,4 +157,24 @@ test('mock islemIptal odemeyi iptal eder ve borcu yeniden acar', async () => {
   const sonra = (await mockDefter.yukumlulukler({ muhatapId: bayi })).find((x) => x.kod === y.kod).kalan;
   assert.equal(sonra, arada + 10);
   assert.equal((await mockDefter.hareketler({ muhatapId: bayi })).filter((h) => h.islem_no === no).length, 0);
+});
+
+test('Satislar paneli kismi tahsilattan sonra Durum ile ayni kalani verir', async () => {
+  const sid = await mock.satisEkle(1, { mahsul: 'Arpa', tarih: '2026-12-02', alici_id: 6, miktar_ton: 10, birim_fiyat: 7000, stopaj_yuzde: 2, diger_kesinti: 0, beklenen_tahsilat: '2027-01-15' });
+  await mockDefter.odemeKaydet({ yon: 'giris', tarih: '2026-12-10', yontem: 'havale', muhatap_id: 6, kapatmalar: [{ kod: `satis:${sid}`, tutar: 25000 }] });
+  const s = (await mock.satislariListele(1)).find((x) => x.id === sid);
+  const y = mockYukumlulukler().find((x) => x.kod === `satis:${sid}`);
+  assert.equal(s.tahsil_edilen, 25000);
+  assert.equal(s.kalan, y.kalan);
+  assert.equal(s.kalan, s.net_tutar - 25000);
+  assert.equal(s.tahsil_tarihi, null);
+});
+
+test('veri.js satislariListele tahsil_edilen ve kalan dondurur; Satislar karti kalani toplar', () => {
+  const v = oku('web/js/finans/veri.js');
+  const govde = v.slice(v.indexOf('async satislariListele('), v.indexOf('async satisEkle('));
+  assert.match(govde, /from\('satis_tahsilatlari'\)/);
+  assert.match(govde, /\.eq\('iptal', false\)[\s\S]*tahsil_edilen[\s\S]*kalan/);
+  const ekran = oku('web/js/finans/ekran-satislar.js');
+  assert.match(ekran, /reduce\(\(s, x\) => s \+ x\.kalan, 0\)/);
 });
