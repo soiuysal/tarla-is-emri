@@ -41,3 +41,9 @@ test('yeniVeritabani sonGoc ile durur', async () => {
   const [b] = await sor(db, "select count(*)::int as n from pg_namespace where nspname = 'isletme'");
   assert.equal(b.n, 1);
 });
+
+test('020 pilot ciftlik yoksa hata verir', async () => {
+  const db = await yeniVeritabani({ sonGoc: '019' });
+  await db.exec("delete from isletme.ciftlikler where kod = 'pilot'");
+  await assert.rejects(goclerUygula(db, { ilkGoc: '020' }), /Pilot ciftlik bulunamadi/);
+});

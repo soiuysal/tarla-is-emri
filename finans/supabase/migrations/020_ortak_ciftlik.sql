@@ -9,6 +9,9 @@ create function finans_ciftlik() returns uuid
   language sql stable
   as $$ select deger::uuid from public.ayarlar where anahtar = 'ciftlik_id' $$;
 
+-- Pilot ciftlik yoksa uygulama yuksek sesle dursun (sessiz null kalmasin).
+do $$ begin if finans_ciftlik() is null then raise exception 'Pilot ciftlik bulunamadi'; end if; end $$;
+
 -- p_kapi: izin kapisi (finans.defter, finans.kredi, ...). Roller R4'te bu govde
 -- isletme.izin_kapsami'ni kullanacak; simdilik yalniz yonetici + pilot ciftlik.
 create function finans_kapisi(p_ciftlik uuid, p_kapi text) returns boolean
