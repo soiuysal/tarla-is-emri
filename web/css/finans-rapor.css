@@ -20,3 +20,12 @@
 .nakit-kalem { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--kenarlik); }
 .nakit-kalem-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .nakit-tutar { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Cari */
+.cari-kovalar, .cari-liste { list-style: none; margin: 0; padding: 0; }
+.cari-kovalar { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.cari-kova { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--kenarlik); border-radius: 8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cari-gecikmis strong { color: var(--kirmizi); }
+.cari-kisi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--kenarlik); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.cari-tutar, .cari-kg { font-variant-numeric: tabular-nums; }
+.cari-ayrinti { max-height: 60vh; overflow-y: auto; }

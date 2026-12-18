@@ -8,7 +8,7 @@ import { veri as mock } from '../../web/js/finans/veri-mock.js';
 import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
 import { defterVeri as mockDefter } from '../../web/js/finans/defter/veri-defter-mock.js';
 import { raporVeri as mockRapor } from '../../web/js/finans/rapor/veri-rapor-mock.js';
-import { nakitListesi } from '../../web/js/finans/rapor/durum-hesap.js';
+import { nakitListesi, cariSirala } from '../../web/js/finans/rapor/durum-hesap.js';
 import { YONTEMLER as DEFTER_YONTEMLERI } from '../../web/js/finans/defter/kaydet-hesap.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -26,8 +26,7 @@ test('kabuk her ekran modulu icin literal yol kullanir', () => {
   for (const y of yollar) {
     assert.match(y, /^'\.{1,2}\/[^']+\.js'$/, `literal degil: ${y}`);
     const gercek = join(KOK, 'web/js/finans/ortak', y.slice(1, -1));
-    // Task 14 modulu (ekran-cari) henuz yok; onun yalniz yol bicimi denetlenir.
-    if (!/ekran-cari\.js/.test(y)) assert.ok(existsSync(gercek), `dosya yok: ${y}`);
+    assert.ok(existsSync(gercek), `dosya yok: ${y}`);
   }
 });
 
@@ -117,4 +116,33 @@ test('nakit ekrani kg kaydi listelemez', async () => {
   assert.ok([...mockListe.tarihli, ...mockListe.tarihsiz].every((x) => x.birim === 'TL'));
   // onceki sezonun gecikmisi, bugunun sezonunda gorunur; baska sezonda gorunmez
   assert.equal(nakitListesi([y('c', { vade_tarihi: '2026-11-01' })], { baslangic: '2027-09-01', bitis: '2028-08-31' }, bugun).tarihli.length, 0);
+});
+
+test('cari kisi sirasi', async () => {
+  const r = (muhatap_id, muhatap_ad, o) => ({ muhatap_id, muhatap_ad, birim: 'TL', mahsul: null, borc: 0, alacak: 0, gecikmis_borc: 0, gecikmis_alacak: 0, ...o });
+  const sirali = cariSirala([
+    r(1, 'Zeki', { borc: 500 }), r(2, 'Ayşe', { borc: 900 }), r(3, 'Bora', { alacak: 100, gecikmis_alacak: 100 }),
+    r(4, 'Çiğdem', { borc: 900 }), r(null, 'Kişi seçilmemiş', { borc: 50, gecikmis_borc: 50 }),
+    r(2, 'Ayşe', { birim: 'kg', mahsul: 'Buğday', borc: 12000 }), r(5, 'Dilek', { birim: 'kg', mahsul: 'Arpa', alacak: 300 })]);
+  assert.deepEqual(sirali.map((p) => p.ad), ['Bora', 'Kişi seçilmemiş', 'Ayşe', 'Çiğdem', 'Zeki', 'Dilek']);
+  assert.deepEqual(sirali.map((p) => p.gecikti), [true, true, false, false, false, false]);
+  const ayse = sirali.find((p) => p.muhatapId === 2);
+  assert.equal(ayse.odenecek, 900);
+  assert.deepEqual(ayse.kg, [{ miktar: 12000, mahsul: 'Buğday', yon: 'borc' }]);
+  assert.deepEqual(sirali.find((p) => p.muhatapId === 5).kg, [{ miktar: 300, mahsul: 'Arpa', yon: 'alacak' }]);
+  assert.equal(sirali.filter((p) => p.muhatapId === null).length, 1);
+});
+
+test('mock islemIptal odemeyi iptal eder ve borcu yeniden acar', async () => {
+  const bayi = 1;
+  const y = (await mockDefter.yukumlulukler({ muhatapId: bayi, yon: 'borc' })).find((x) => x.kod.startsWith('alim:') && x.birim === 'TL');
+  const no = await mockDefter.odemeKaydet({ yon: 'cikis', tarih: '2026-12-15', yontem: 'nakit', muhatap_id: bayi, kapatmalar: [{ kod: y.kod, tutar: 10 }] });
+  const hareket = (await mockDefter.hareketler({ muhatapId: bayi })).filter((h) => h.islem_no === no);
+  assert.equal(hareket.length, 1);
+  assert.ok((await mockDefter.hareketler({ muhatapId: bayi })).every((h) => h.muhatap_id === bayi));
+  const arada = (await mockDefter.yukumlulukler({ muhatapId: bayi })).find((x) => x.kod === y.kod).kalan;
+  await mockDefter.islemIptal(no);
+  const sonra = (await mockDefter.yukumlulukler({ muhatapId: bayi })).find((x) => x.kod === y.kod).kalan;
+  assert.equal(sonra, arada + 10);
+  assert.equal((await mockDefter.hareketler({ muhatapId: bayi })).filter((h) => h.islem_no === no).length, 0);
 });
