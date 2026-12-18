@@ -234,6 +234,16 @@ var HavaYardimci = (function () {
     return idx > -1 ? idx : 0;
   }
 
+  // Saatin simgesi: gunes dogmadan once ve battiktan sonra acik/az bulutlu icin ay,
+  // parcali bulutlu icin duz bulut (gece gunes simgesi yaniltir). Kod yoksa null.
+  function saatIkonu(kod, saat, gunDogumu, gunBatimi) {
+    if (typeof kod !== 'number') return null;
+    var gece = !!(gunDogumu && gunBatimi && (saat < gunDogumu || saat >= gunBatimi));
+    if (gece && (kod === 0 || kod === 1)) return '🌙';
+    if (gece && kod === 2) return '☁️';
+    return ikon(kod);
+  }
+
   function saatlikListesi(apiYaniti, baslangicIndeksi, saatSayisi) {
     var h = apiYaniti && apiYaniti.hourly;
     if (!h || !h.time) return [];
@@ -241,6 +251,9 @@ var HavaYardimci = (function () {
     return h.time.slice(baslangicIndeksi, baslangicIndeksi + saatSayisi).map(function (saat, k) {
       var i = baslangicIndeksi + k;
       var gunIndeksi = d && d.time ? d.time.indexOf(saat.slice(0, 10)) : -1;
+      var gunDogumu = gunIndeksi > -1 && d.sunrise ? d.sunrise[gunIndeksi] : null;
+      var gunBatimi = gunIndeksi > -1 && d.sunset ? d.sunset[gunIndeksi] : null;
+      var havaKodu = h.weathercode ? h.weathercode[i] : null; // eski onbellekte yok
       return {
         saat: saat,
         sicaklik: h.temperature_2m[i],
@@ -253,8 +266,10 @@ var HavaYardimci = (function () {
         donNoktasi: h.dew_point_2m ? h.dew_point_2m[i] : null,
         sicaklik80: h.temperature_80m ? h.temperature_80m[i] : null, // terselme tespiti; eski onbellekte yok
         yagisOlasiligi: h.precipitation_probability ? h.precipitation_probability[i] : null, // %
-        gunDogumu: gunIndeksi > -1 && d.sunrise ? d.sunrise[gunIndeksi] : null,
-        gunBatimi: gunIndeksi > -1 && d.sunset ? d.sunset[gunIndeksi] : null
+        havaKodu: havaKodu,
+        ikon: saatIkonu(havaKodu, saat, gunDogumu, gunBatimi),
+        gunDogumu: gunDogumu,
+        gunBatimi: gunBatimi
       };
     });
   }
@@ -314,6 +329,7 @@ var HavaYardimci = (function () {
     mmStr: mmStr,
     yagisToplamMetni: yagisToplamMetni,
     ilkGelecekSaatIndeksi: ilkGelecekSaatIndeksi,
+    saatIkonu: saatIkonu,
     saatlikListesi: saatlikListesi,
     gunlukNemOrtalamasi: gunlukNemOrtalamasi,
     ruzgarOkAcisi: ruzgarOkAcisi,

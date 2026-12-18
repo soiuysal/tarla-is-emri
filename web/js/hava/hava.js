@@ -205,6 +205,16 @@ var HavaSayfa = (function () {
     }).join('');
   }
 
+  // Iki saatte bir (cift saatler) hava simgesi, sicaklik grafigiyle ayni 24 hucre.
+  function saatSimgeleriCiz(saatler) {
+    document.getElementById('hava-simgeler').innerHTML = saatler.map(function (s) {
+      var saatNo = Number(s.saat.slice(11, 13));
+      if (!s.ikon || saatNo % 2 !== 0) return '<span class="hava-simge-hucre"></span>';
+      return '<span class="hava-simge-hucre" role="img" aria-label="' + saatEtiketi(s.saat) + ' · ' +
+        HavaYardimci.metin(s.havaKodu) + '">' + s.ikon + '</span>';
+    }).join('');
+  }
+
   // Saat cetveli: seritler ve oklarla ayni 24 hucre, 3 saatte bir etiket.
   function saatCetveliCiz(saatler) {
     document.getElementById('hava-saat-cetveli').innerHTML = saatler.map(function (s, i) {
@@ -313,6 +323,7 @@ var HavaSayfa = (function () {
     var gunSaatleri = liste.slice(0, 24);
     saatlikGrafikleriCiz(gunSaatleri);
     ruzgarOklariCiz(gunSaatleri);
+    saatSimgeleriCiz(gunSaatleri);
   }
 
   // Secili gun ya da veri degisince: ilaclama paneli ve grafikler.

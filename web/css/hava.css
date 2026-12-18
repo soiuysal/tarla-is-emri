@@ -169,6 +169,10 @@ h2 {
 /* 24 saatlik uygunluk seridi (kendi kartinda; grafiklerle hizalanmasi gerekmez). */
 .hava-serit { display: flex; }
 
+/* Iki saatte bir hava simgesi: sicaklik grafigiyle ayni hiza (56px sol, 6px sag), 24 hucre. */
+#hava-simgeler { display: flex; margin-left: 56px; margin-right: 6px; }
+.hava-simge-hucre { flex: 1 1 0; min-width: 0; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; white-space: nowrap; overflow: visible; }
+
 /* Ruzgar yonu oklari: grafiklerle ayni hiza (56px sol, 6px sag). */
 #hava-ruzgar-oklar-kutu { margin-bottom: 2px; }
 .hava-ok-not { font-size: 12px; color: var(--viz-ink-ikincil); margin: 0 0 2px; }
