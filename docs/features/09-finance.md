@@ -129,7 +129,7 @@
 
 ## 9.14 Ana sayfa report (032, v2-a)
 - `rapor_ana_sayfa(sezon_id, bugun default null)` returns one jsonb for the whole home screen: `harcama {toplam, odenen, odenecek, yatirim, kalemler[{ana_kalem, tutar}]}`, `odemeler` / `alacaklar` (open TL obligations of every season due by today + 30 days, overdue first, with `gecikti`), `tarihsiz {borc, alacak}` (open TL counts without a date) and `son_yedek` (`ayarlar` key `son_yedek_zamani`). Pure SQL with CTEs, no loops.
-- Spending counts on the expense date, paid or not: season purchase lines by `ana_kalem`, term interest and loan cost (`kredi_borcu - tutar + masraf_tutari`, loans used in the season) as "Faiz ve banka", rent contracts as "Kira". "Yatırım" is returned only as `yatirim`. Paid: payments spread over lines by line amount (investment share dropped), rent capped at the contract, loan cost only after the principal. Tests: `finans/test/rapor/032_ana_sayfa.test.mjs`.
+- Spending counts on the expense date, paid or not: season purchase lines by `ana_kalem`, term interest and loan cost (`kredi_borcu - tutar + masraf_tutari`, loans used in the season) as "Faiz ve banka", rent contracts (muvafakatname too) as "Kira". "Yatırım" is returned only as `yatirim`. Paid: base = lines + term interest; interest is split by line share (investment lines' share goes to `yatirim`); each row is paid in proportion (payments x row / base), so a fully paid purchase leaves nothing to pay, rent capped at the contract, loan cost only after the principal. Tests: `finans/test/rapor/032_ana_sayfa.test.mjs`.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

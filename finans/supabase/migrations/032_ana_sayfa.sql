@@ -15,28 +15,34 @@ create or replace function rapor_ana_sayfa(p_sezon_id bigint, p_bugun date defau
       from alimlar al
      where al.sezon_id = p_sezon_id and not al.iptal
   ),
-  -- Odenen tutar, kalemlere kalem tutari oraninda paylasilir; yatirim kalemlerine dusen pay toplama girmez.
+  -- Her alimda taban = kalemler + faiz. Faiz, kalem tutari oraninda kalemlere bolunur: yatirim kaleminin faizi yatirima,
+  -- digerleri "Faiz ve banka"ya yazilir. Odenen tutar her satira satir tutari / taban oraninda dagilir (tam odenen alim 0 kalir).
   satir as (
     select coalesce(gk.ana_kalem, 'Genel') as ana_kalem, k.tutar,
-           case when a.kalemler > 0 then a.odenen * k.tutar / a.kalemler else 0 end as odenen
+           coalesce(a.odenen * k.tutar / nullif(a.kalemler + a.faiz, 0), 0) as odenen
       from a
       join alim_kalemleri k on k.alim_id = a.id
       join gider_kategorileri gk on gk.id = k.kategori_id
     union all
-    select 'Faiz ve banka', a.faiz, 0 from a where a.faiz > 0
+    select case when gk.ana_kalem = 'Yatırım' then 'Yatırım' else 'Faiz ve banka' end,
+           a.faiz * k.tutar / a.kalemler,
+           coalesce(a.odenen * (a.faiz * k.tutar / a.kalemler) / nullif(a.kalemler + a.faiz, 0), 0)
+      from a
+      join alim_kalemleri k on k.alim_id = a.id
+      join gider_kategorileri gk on gk.id = k.kategori_id
+     where a.faiz > 0 and a.kalemler > 0
     union all
     select 'Kira', ks.anlasilan_tutar,
            least(ks.anlasilan_tutar, coalesce((select sum(ko.tutar) from kira_odemeleri ko where ko.kira_id = ks.id and not ko.iptal), 0))
       from kira_sozlesmeleri ks
      where ks.sezon_id = p_sezon_id and not ks.iptal and ks.anlasilan_tutar > 0
     union all
-    select 'Faiz ve banka', kredi_borcu(kr.id) - kr.tutar + kr.masraf_tutari,
-           greatest(0, least(kredi_borcu(kr.id) - kr.tutar + kr.masraf_tutari,
-                             coalesce((select sum(ko.tutar) from kredi_odemeleri ko where ko.kredi_id = kr.id and not ko.iptal), 0) - kr.tutar))
+    select 'Faiz ve banka', m.maliyet,
+           greatest(0, least(m.maliyet, coalesce((select sum(ko.tutar) from kredi_odemeleri ko where ko.kredi_id = kr.id and not ko.iptal), 0) - kr.tutar))
       from krediler kr
       join sezonlar s on s.id = p_sezon_id and kr.kullanim_tarihi between s.baslangic and s.bitis
-     where not kr.iptal and kr.tutar + coalesce(kr.masraf_tutari, 0) > 0
-       and kredi_borcu(kr.id) - kr.tutar + kr.masraf_tutari > 0
+      cross join lateral (select kredi_borcu(kr.id) - kr.tutar + kr.masraf_tutari as maliyet) m
+     where not kr.iptal and m.maliyet > 0
   ),
   grup as (
     select ana_kalem, sum(tutar) as tutar, sum(odenen) as odenen

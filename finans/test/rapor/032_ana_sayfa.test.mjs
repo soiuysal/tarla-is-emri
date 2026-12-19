@@ -148,3 +148,25 @@ test('ana sayfa: bugun bos ise Istanbul gunu, yetki', async () => {
   assert.equal(y.a, false);
   assert.equal(y.b, true);
 });
+
+test('ana sayfa: faizli alim tam odenince kalan 0', async () => {
+  const h = await hazir();
+  const duz = await h.alim({ tarih: '2026-10-01', odeme_sekli: 'vadeli', vade_tarihi: '2027-04-01', faiz_yillik_yuzde: 10,
+    kalemler: [kalem(h.tohum, 50000)] });
+  await h.ode(duz, '2026-10-02', 50000 + X);
+  const karma = await h.alim({ tarih: '2026-10-01', odeme_sekli: 'vadeli', vade_tarihi: '2027-04-01', faiz_yillik_yuzde: 10,
+    kalemler: [kalem(h.gubre, 100), kalem(h.yatirim, 300)] });
+  const faiz = yuvarla(400 * 0.1 * 182 / 365); // 19,95
+  await h.ode(karma, '2026-10-02', yuvarla(400 + faiz));
+  const r = (await h.rapor()).harcama;
+  assert.equal(yuvarla(r.odenecek), 0);
+  assert.equal(yuvarla(r.yatirim), yuvarla(300 + faiz * 300 / 400));
+  assert.equal(yuvarla(r.toplam), yuvarla(50000 + X + 100 + faiz * 100 / 400));
+});
+
+test('ana sayfa: kredi anaparadan az odenirse 0', async () => {
+  const h = await hazir();
+  const k = await kaynaklar(h);
+  await sor(h.db, "select kredi_odemesi_ekle($1, '2026-12-05', 60000, 'havale', null, null)", [k.kredi]);
+  assert.equal(yuvarla((await h.rapor()).harcama.odenen), 0);
+});
