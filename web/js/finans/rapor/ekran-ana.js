@@ -1,6 +1,7 @@
 // Ana sayfa (v2-a): tek veri cagrisi (raporVeri.anaSayfa). Sezon harcamasi, halka ve aciklamasi, yatirim satiri,
 // yaklasan odemeler ve alacaklar ("Öde" / "Tahsil et"), "+ Harcama gir" / "+ Gelir gir" ve yedek satiri.
-import { el, bosalt, bildirim } from '../ortak/ui.js';
+import { el, bildirim } from '../ortak/ui.js';
+import { yenile } from '../ortak/kabuk.js';
 import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';
 import { raporVeri } from './veri-rapor.js';
@@ -59,7 +60,6 @@ export const ekran = {
   async goster(kap) {
     const bugun = Bicim.bugunIso();
     const v = await raporVeri.anaSayfa(durum.sezonId, bugun);
-    const yenile = async () => { bosalt(kap); await ekran.goster(kap); };
     const ye = yedekSatiri(v.son_yedek, Date.now());
     kap.append(
       harcamaBolumu(v.harcama),

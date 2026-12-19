@@ -79,7 +79,7 @@
 - Editing (029, part 1): `alim_duzelt(id, taslak)` corrects a purchase by cancel-and-replace in one transaction: old row `iptal`, new row's `alimlar.duzeltilen_alim_id` points back, non-cancelled `odemeler` move to the new purchase. Refused for a cancelled purchase and for a peşin harcama (`islem_no` set). If payments exceed the new total it raises with both amounts; stock, average cost and sayım guards run through the existing triggers. AFTER UPDATE triggers `krediler_odenen_koru`, `satislar_odenen_koru`, `kira_sozlesmeleri_odenen_koru` stop a loan, sale net or rent amount from going below what was paid/collected. `tl_yaz(numeric)` formats amounts as `1.234,50` for error messages. Part 2: `islem_getir(islem_no)` returns an operation's non-cancelled rows (`tur` `odeme`|`pesin`, `satirlar`, `pesin` detail). `islem_duzelt(islem_no, taslak)` edits payments/tahsilat in place (date, method, note; amount only when the operation has one row, otherwise it asks to cancel and re-enter); refused for a peşin harcama; existing validation triggers enforce remaining debt. `pesin_harcama_duzelt(islem_no, taslak)` cancels the old purchase+payment and records a new one (`pesin_harcama_kaydet` shape), returning the new purchase id. Tests: `finans/test/defter/029_duzenleme.test.mjs`.
 - Editing UI (slice 1b): `Düzenle` on Krediler and Satışlar rows (the "new" forms take an optional `mevcut` record and call `veri.krediGuncelle` / `satisGuncelle`). Cari detail (`rapor/cari-duzenle.js`): `Kişiyi düzenle` (name, kind via `veriOrtak.muhatapGuncelle`) and `Düzenle` beside `İptal et` (date, method, note, amount only for single-row operations; methods offered by `yontemSecenekleri` in `defter/kaydet-hesap.js` = intersection of the source tables' allowed methods; peşin harcama only shows a hint until v2-a). Person picker: `muhatapSecici` is filtered by `kisiSuzgeci(baglam)` (`ortak/kisi-suzgec.js`: personel, tedarikci, alici, mal_sahibi), has `Hepsini göster` and `+ Yeni kişi…`. Tests: `finans/test/kisi-suzgec.test.mjs`.
 
-## 9.10 Reports (Durum, Nakit, Cari) (026)
+## 9.10 Reports (Nakit, Cari) (026)
 - `rapor_*` are plain invoker SQL functions that read only `defter_hareketleri`, `yukumlulukler`, `sezonlar`, `muhataplar`; every one takes `p_bugun` (default `bugun()`) so tests pin the day. Reports add up to the same totals for obligations due within the selected season; an item due in a later season shows in Cari and ageing now and in that later season's Nakit months.
 - `rapor_nakit_aylik(sezon, bugun)`: 12 rows, first day of each season month. `gelen`/`giden` = `gerceklesen` TL rows dated in the month with `yontem` not `urunle`/`mahsup` (loan disbursement and fee count as cash). `beklenen_*` = open TL `kalan` of dated obligations at `greatest(vade_tarihi, bugun)`. `net = gelen + beklenen_gelen - giden - beklenen_giden`; `kumulatif` is the running sum.
 - Nakit rules: each season starts at 0 TL (no bank balance is recorded); overdue items fall into the current month, even from an earlier season; obligations without a date (rent without instalments, loan without vade) are in no month and are listed separately under "Tarihi belli olmayanlar"; a season that ended before `bugun` shows only actuals; kg (in-kind) debts never appear.
@@ -100,28 +100,16 @@
 - Purchase edit is cancel-and-replace (`alim_duzelt`); payments move to the new purchase. Payment and tahsilat edit is in place by `islem_no` (`islem_duzelt`); the amount can change only for a single-row operation. A peşin harcama is edited by cancel-and-re-record (`pesin_harcama_duzelt`), so its purchase and payment stay equal.
 - A loan, sale or rent contract cannot go below what was already paid or collected (guard triggers `krediler_odenen_koru`, `satislar_odenen_koru`, `kira_sozlesmeleri_odenen_koru`). Amounts in messages use `tl_yaz`, not `to_char`, so the format does not depend on the session locale.
 - Person edit (name, kind) lives in the Cari detail; the tarla screens keep their own person card.
-- Built: Düzenle on Krediler, Satışlar and Cari (person, payments); shared helpers `birim.js` and `kisi-suzgec.js`. Moved to v2-a (not built): purchase form unit select and "stoğa girecek" line, purchase Düzenle, peşin harcama form and its edit, girdi edit and girdi unit list. Until then the old forms stay, and the database already rejects a wrong stock quantity.
+- Built: Düzenle on Krediler, Satışlar and Cari (person, payments); shared helpers `birim.js` and `kisi-suzgec.js`. Purchase form unit select, "stoğa girecek" line, purchase Düzenle, peşin edit, girdi edit and the girdi unit list are built in v2-a (9.15, 9.17).
 
 ## 9.12 Harcama gir, database side (030, v2-a)
+- Sections 9.12–9.18 together are v2-a "Ana sayfa, Harcama gir, Gelir gir" (migrations 030–032 and the screens). Built and tested on branch `claude/finans-v2-5fade1`, not live; 028–032 go live together.
 - File: `030_harcama.sql`; tests `finans/test/defter/030_harcama.test.mjs`.
 - `gider_kategorileri.ana_kalem` (default Genel) groups categories for the home ring; backfilled by name (data only, no UI).
 - `alimlar.odeme_kanali` (`kart`|`kooperatif`) + `alacakli_id`: such a purchase is vadeli with 0 interest; `stok_defteri` shows the debt under `coalesce(alacakli_id, muhatap_id)` (bank in Cari and upcoming lists), while the dealer stays on the purchase for price history. Plain-Turkish checks run in `harcama_kanal_hazirla` before insert.
 - `harcama_kaydet(taslak)`: `alim_kaydet` shape plus `odeme_kanali`, `alacakli_id`, `pesin: {yontem}`. With `pesin` the purchase is nakit, gets an `islem_no`, and one payment of the full total shares it.
 - `harcama_duzelt(alim_id, taslak)`: peşin record is cancelled and rewritten; not peşin to not peşin goes through `alim_duzelt` (payments move); not peşin to peşin is refused. New row sets `duzeltilen_alim_id`.
 - `harcama_getir(alim_id | islem_no)` fills the edit form; `harcama_formu_verisi()` returns inputs (last 3 prices with dealer), categories, people, crops (from `tarlalar`) and last terms per dealer in one call.
-
-## Known issues
-- Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
-- The old panel tabs (Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
-- kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
-- Cari detail shows one "İptal et" per ledger row of a multi-item payment; all of them cancel the same operation (`islem_no`).
-- Loan repayments made via "Öde" (`kredi_odemeleri`) are not shown in the old Krediler panel until slice 6; they are in the home screen lists, Nakit and Cari.
-- A purchase dated before a later sayım cannot be corrected at all (inherited 004 guard); cancel-and-replace hits it.
-- A stoklu girdi with an unknown legacy unit that has a purchase stays on that unit (9.11, old units are not forced).
-- `odemeler` has no rule that the payment date is on or after the purchase date.
-- Changing a loan's use date or a sale's date can leave earlier payments dated before it (no guard on the parent edit).
-- `alim_duzelt` can move payments onto a purchase dated later than them (same gap as the missing payment-date rule above).
-- Migrations 028 and 029 must go live together with v2-a, not before: the old Alımlar form has no package-size field and the old Girdiler form allows units the new rules reject.
 
 ## 9.13 Gelir gir, database side (031, v2-a)
 - File: `031_gelir.sql`; tests `finans/test/urun/031_gelir.test.mjs`. Table `gelirler` (door `finans.urun`, `tur` destek|diger, no DELETE) holds money actually received; view `gelir_defteri` gives one gerçekleşen giriş TL row per non-cancelled row (`kaynak 'gelir'`, no `yukumluluk`), unioned into `defter_hareketleri`, so Nakit counts it and `yukumlulukler` is unchanged. `islem_iptal` also cancels `gelirler` by `islem_no` (`gelir_islem_iptal`). `gelirler` is in `YEDEK_TABLOLARI_`.
@@ -135,6 +123,7 @@
 - One data call (`harcamaFormuVerisi`), plus `harcamaGetir` when editing. Questions: Ne aldın / ne için? (search over inputs and categories, "+ Yeni kalem: <ad>"), Ne kadar? (unit list from the input's unit, pack size, "= … stoğa girecek"; optional for a service), Kaça? (total TL with VAT, computed unit price, "geçen sefer"), Hangi ürün için?, Kime? (only for a personnel category), then Kimden?, Ne zaman?, Nasıl ödedin?.
 - Payment: Peşin needs a method (Nakit preselected on tap); Vadeli has due-date choices and an optional "Vade farkı % (yıllık)"; Kartla / Kooperatif ask the bank or cooperative, default "Hasatta", and show no interest field; Ürünle asks crop and kg.
 - Prefill (V15): picking an input fills unit and pack size from its last purchase, sets "Kimden?" if empty, and the total becomes quantity × last price while the total is untouched and the unit matches. Picking a dealer fills its last terms unless the payment was already chosen; editing never overrides the record's terms.
+- The crop is asked per line and stored per line.
 - A new item (V9) asks once: what kind (categories grouped by main category), "Depoya girsin" (default yes for Tohum, Gübre, İlaç, Mazot), and its unit. The girdi is created only after validation passes, just before saving, and the line then points to it so a retry does not create it twice.
 - Unit price is sent only when the server check (028, unrounded `abs(tutar - miktar × birim_fiyat) <= 0,01`) passes; the screen does the same check in whole numbers (quantity rounded to 3 decimals like the column). Otherwise it stays empty and the price history computes it from total / quantity. Validation messages never say "taban" or "kategori".
 - Old v1 cash purchases (`nakit`, no `islem_no`, `pesin` null from `harcama_getir`) open as Peşin without method chips and with the paid line; while Peşin stays selected the draft has no `pesin` key, so `harcama_duzelt` takes the `alim_duzelt` path (payments move, paid guard kept). `eskiNakitMi` in `harcama-hesap.js`.
@@ -156,9 +145,34 @@
 - `rapor/ekran-ana.js` (route `#ana`, the shell home): one data call, `raporVeri.anaSayfa(sezonId, bugun)` (9.14; pinned by `ui-uyum.test.mjs`). Pure helpers in `rapor/ana-sayfa-hesap.js` (tests `finans/test/rapor/ana-sayfa-hesap.test.mjs`); ring drawing in `rapor/halka.js`; styles `.ana-*`, `.halka-*` in `finans-rapor.css`.
 - Order: "Bu sezon harcama" + total, `harcamaAltSatiri` ("ödendi … · ödenecek …"), ring with legend, "Yatırım (makine) bu sezon: <para> — grafiğe dahil değil" (only when above 0), "Yaklaşan ödemeler" ("Tümü ›" → `#cari`), "Yaklaşan alacaklar" ("Tümü ›" → `#nakit`), the buttons "+ Harcama gir" / "+ Gelir gir" (sticky above the bottom bar), the backup line.
 - Ring (V3): `halkaDilimleri` (six largest + "Diğer", whole percentages adding to 100), `halkaYollari` (stroke arcs, a single slice draws a full ring from two half arcs), `halkaAyiricilari` (2 px surface-coloured gap between slices). Inline SVG, viewBox 0 0 120 120, no chart library. The legend lists every slice with amount and %, each row a 48 px button, so the chart is never the only way to read it. Slice colours go by rank (`.halka-renk-a`…`f`, "Diğer" grey), derived from theme tokens with `color-mix` (no hex outside `tema.css`).
-- Tapping a slice or legend row (`halkaHedefi`): "Kira" → Kira panel, "Faiz ve banka" → Krediler, any other main category → Harcama panel filtered by it, "Diğer" → Harcama unfiltered.
+- Tapping a slice or legend row (`halkaHedefi`): "Kira" → Kira panel, "Faiz ve banka" → Krediler (the main interest source; it does not list purchase term interest, which is visible only in the Harcama detail), any other main category → Harcama panel filtered by it, "Diğer" → Harcama unfiltered.
 - Upcoming lists: rows from `rapor_ana_sayfa` (overdue first with "Gecikti", then due within 30 days), grouped by week by `yaklasanGrupla` when more than ten; each row has "Öde" / "Tahsil et" → `odemeAc` with person and item preselected, then the screen reloads. Undated items are only counted after "Tümü ›" ("+N tarihsiz"). Empty: "Önümüzdeki 30 günde ödenecek bir şey yok." / "… alınacak bir şey yok."
+- Refresh after a save or payment uses the shell `yenile` (`ortak/kabuk.js`), which re-routes the active screen; the Nakit screen does the same. A refresh therefore never redraws a screen the user has left.
 - Empty season (no spending slices): "Bu sezon henüz harcama yok." instead of total and ring; the upcoming lists (all seasons), both buttons and the backup line still show.
+
+## Known issues
+- Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
+- The old panel tabs (Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
+- kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
+- Cari detail shows one "İptal et" per ledger row of a multi-item payment; all of them cancel the same operation (`islem_no`).
+- Loan repayments made via "Öde" (`kredi_odemeleri`) are not shown in the old Krediler panel until slice 6; they are in the home screen lists, Nakit and Cari.
+- A purchase dated before a later sayım cannot be corrected at all (inherited 004 guard); cancel-and-replace hits it.
+- A stoklu girdi with an unknown legacy unit that has a purchase stays on that unit (9.11, old units are not forced).
+- `odemeler` has no rule that the payment date is on or after the purchase date.
+- Changing a loan's use date or a sale's date can leave earlier payments dated before it (no guard on the parent edit).
+- `alim_duzelt` can move payments onto a purchase dated later than them (same gap as the missing payment-date rule above).
+- Migrations 028–032 must go live together with v2-a, not before: the old Alımlar form has no package-size field and the old Girdiler form allows units the new rules reject.
+- Home ring tap on "Faiz ve banka" opens Krediler, which does not list purchase term interest; that interest is visible only in the Harcama detail.
+- Home ring: slices with zero or negative amounts are dropped, while the total may still count them. The last two ring colours are both grey (proper chart tokens need a `sw.js` bump later).
+- Purchase interest is split by line share and payments are spread pro rata over lines and interest, so the per-category "paid" figure is proportional, not chronological. An overpayment (normally refused earlier) would show a negative "ödenecek"; tiny numeric residue is possible (the client shows 2 decimals).
+- An old v1 cash purchase (no `islem_no`) edited with Peşin selected keeps its separate payment rows instead of the shared v2 `islem_no`.
+- Harcama gir: the same new item name on two lines creates two girdis; a new girdi name is not normalized (no Unicode NFC or inner-space collapse); the search list stays open on blur and has no `aria-selected`; `.hg-bilgi` text is below the 14 px guideline; amounts with three or more decimals are an untested edge.
+- Kalemler and Harcama: an inactive category is classified as Genel in the chips; `alimi_var` ignores cancelled purchases and stock moves while the 028 trigger still refuses, so the user may see the Turkish refusal message on a unit change.
+- The Harcama panel loads with five queries, four deep.
+- Gelir: the database does not lock `iptal` or `islem_no` on a direct `gelirler` update (the client whitelists the fields). "Gelir gir" has no Kalemler-style duplicate check.
+- Mock: mahsul list is hard-coded; the seed hook lives in `veri-defter.js`.
+- Button class families `.buton` (new) and `.dugme` (legacy) still coexist; `.hg-cip` stays because the `.cip` styles live in the driver door and are not loaded by `finans.html`.
+- Home wording "+N tarihsiz" is to be confirmed with Iso.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

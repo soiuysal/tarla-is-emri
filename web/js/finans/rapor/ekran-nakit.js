@@ -1,5 +1,6 @@
 // Nakit: sezonun 12 ayi (gelen, giden, kasa), "gereken ek para" ve odenecek/alinacak listesi ("Ode" / "Tahsil et").
 import { el } from '../ortak/ui.js';
+import { yenile } from '../ortak/kabuk.js';
 import { raporVeri } from './veri-rapor.js';
 import { defterVeri } from '../defter/veri-defter.js';
 import { odemeAc } from '../defter/kaydet.js';
@@ -45,7 +46,6 @@ function kalem(y, yenile) {
 export const ekran = {
   ad: 'Nakit',
   async goster(kap) {
-    const yenile = async () => { kap.replaceChildren(); await this.goster(kap); };
     const bugun = Bicim.bugunIso();
     const [aylar, acik] = await Promise.all([raporVeri.nakitAylik(durum.sezonId, bugun), defterVeri.yukumlulukler({ sadeceAcik: true })]);
     const sezon = durum.sezonlar.find((s) => s.id === durum.sezonId) || { baslangic: String(aylar[0]?.ay ?? bugun), bitis: Bicim.ayEkle(String(aylar[aylar.length - 1]?.ay ?? bugun), 1) };

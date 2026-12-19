@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { MOCK_DEPO as S } from '../../../web/js/finans/veri-mock.js';
 import { defterVeri } from '../../../web/js/finans/defter/veri-defter-mock.js';
 import { raporVeri } from '../../../web/js/finans/rapor/veri-rapor-mock.js';
+import { halkaDilimleri } from '../../../web/js/finans/rapor/ana-sayfa-hesap.js';
 import { Bicim } from '../../../web/js/finans/ortak/bicim.js';
 
 const BUGUN = '2026-12-19';
@@ -127,4 +128,9 @@ test('baska sezonun alimi ve kirasi sezon toplamina girmez; yaklasanlar tum sezo
   assert.ok(s.odemeler.some((x) => x.kod === `alim:${eski}`), 'yaklasanlar tum sezonlar');
   const bu = await alimYap(GUBRE, 100, { tarih: '2026-11-02' });
   assert.equal(S.alimlar.find((a) => a.id === bu).sezon_id, 1);
+});
+
+test('verisi olmayan sezon halka dilimi vermez', async () => {
+  const s = await raporVeri.anaSayfa(998, BUGUN);
+  assert.deepEqual(halkaDilimleri(s.harcama.kalemler), []);
 });

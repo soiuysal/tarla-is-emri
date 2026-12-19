@@ -41,4 +41,4 @@ cd finans && npm install && npm test
 
 ## Canlıya alma sırası (tek defter, dilim 1)
 
-`017`–`019` canlıdadır (020'den önce canlı olmaları şart). Ardından `supabase/migrations/020` … `030` dosyaları SQL Editor'de **numara sırasıyla** çalıştırılır. Göçlerden sonra Apps Script yedek listesi (`YEDEK_TABLOLARI_`) için `clasp push` yapılır ve **aynı dağıtım** (mevcut deployment kimliği) güncellenir.
+`017`–`019` canlıdadır (020'den önce canlı olmaları şart). Ardından `supabase/migrations/020` … `032` dosyaları SQL Editor'de **numara sırasıyla** çalıştırılır. `028`–`032` yeni Ana sayfa ve Harcama gir ekranlarıyla (v2-a) **birlikte** canlıya alınır; eski ekranlarla tek başına çalıştırılmaz. Göçlerden sonra Apps Script yedek listesi (`YEDEK_TABLOLARI_`) için `clasp push` yapılır ve **aynı dağıtım** (mevcut deployment kimliği) güncellenir.
