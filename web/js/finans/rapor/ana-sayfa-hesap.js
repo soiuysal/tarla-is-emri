@@ -10,7 +10,7 @@ const GUN_MS = 86400000;
  */
 export function halkaDilimleri(kalemler, enFazla = 6) {
   const liste = (kalemler || [])
-    .map((k) => ({ ad: k.ad ?? k.ana_kalem, tutar: Number(k.tutar) || 0 }))
+    .map((k) => ({ ad: k.ad ?? k.ana_kalem ?? 'Genel', tutar: Number(k.tutar) || 0 }))
     .filter((k) => k.tutar > 0)
     .sort((a, b) => b.tutar - a.tutar);
   if (!liste.length) return [];
@@ -23,30 +23,37 @@ export function halkaDilimleri(kalemler, enFazla = 6) {
   let eksik = 100 - yuzde.reduce((t, v) => t + v, 0);
   const sira = tam.map((v, i) => ({ i, art: v - Math.floor(v) })).sort((a, b) => b.art - a.art || a.i - b.i);
   for (let j = 0; eksik > 0; j++, eksik--) yuzde[sira[j % sira.length].i] += 1;
+  // Koruma: tabanlar 100'u asarsa (kayan nokta), en kucuk kalanlardan geri al.
+  for (let j = sira.length - 1; eksik < 0 && j >= 0; j--) if (yuzde[sira[j].i] > 0) { yuzde[sira[j].i] -= 1; eksik++; }
   return dilimler.map((k, i) => ({ ad: k.ad, tutar: Math.round(k.tutar * 100) / 100, yuzde: yuzde[i] }));
 }
 
 /**
  * Halka icin SVG yol verisi. Cizim "stroke" ile yapilir: yol halkanin orta yaricapi uzerinde bir yay,
  * kalinlik stroke-width ile verilir. viewBox "0 0 2r 2r", merkez (r, r), saat yonu, 12 yonunden baslar.
- * Tek dilim (360 derece yay cizilmez): iki yari yay ile tam halka.
+ * Acilar tam `tutar` paylarindan hesaplanir (tutar yoksa yuzde); yuvarlanmis yuzde yalnizca aciklama icindir.
+ * Acisi 360 dereceye (neredeyse) esit dilim: iki yari yay ile kapali halka (tek yay hicbir sey cizmez).
  */
 export function halkaYollari(dilimler, { r = 60, kalinlik = 18 } = {}) {
   if (!dilimler || !dilimler.length) return [];
   const rm = r - kalinlik / 2;
   const nokta = (a) => [r + rm * Math.sin(a), r - rm * Math.cos(a)].map((v) => Math.round(v * 1000) / 1000);
-  const toplam = dilimler.reduce((t, d) => t + (Number(d.yuzde) || 0), 0) || 1;
-  if (dilimler.length === 1) {
-    const [x0, y0] = nokta(0), [x1, y1] = nokta(Math.PI);
-    return [{ ad: dilimler[0].ad, d: `M ${x0} ${y0} A ${rm} ${rm} 0 1 1 ${x1} ${y1} A ${rm} ${rm} 0 1 1 ${x0} ${y0}` }];
-  }
+  const pay = (d) => Number(d.tutar) > 0 ? Number(d.tutar) : (Number(d.yuzde) || 0);
+  const toplam = dilimler.reduce((t, d) => t + pay(d), 0) || 1;
   let baslangic = 0;
   return dilimler.map((dm) => {
-    const aci = (2 * Math.PI * (Number(dm.yuzde) || 0)) / toplam;
-    const [x0, y0] = nokta(baslangic), [x1, y1] = nokta(baslangic + aci);
-    const buyuk = aci > Math.PI ? 1 : 0;
+    const aci = (2 * Math.PI * pay(dm)) / toplam;
+    const [x0, y0] = nokta(baslangic);
+    let d;
+    if (aci >= 2 * Math.PI - 1e-6) {
+      const [x1, y1] = nokta(baslangic + Math.PI);
+      d = `M ${x0} ${y0} A ${rm} ${rm} 0 1 1 ${x1} ${y1} A ${rm} ${rm} 0 1 1 ${x0} ${y0}`;
+    } else {
+      const [x1, y1] = nokta(baslangic + aci);
+      d = `M ${x0} ${y0} A ${rm} ${rm} 0 ${aci > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;
+    }
     baslangic += aci;
-    return { ad: dm.ad, d: `M ${x0} ${y0} A ${rm} ${rm} 0 ${buyuk} 1 ${x1} ${y1}` };
+    return { ad: dm.ad, d };
   });
 }
 

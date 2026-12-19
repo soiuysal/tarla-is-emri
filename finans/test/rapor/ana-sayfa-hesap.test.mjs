@@ -46,7 +46,7 @@ test('halkaYollari: tek dilim tam halka, iki yari yay', () => {
 });
 
 test('halkaYollari: cok dilim, her biri tek yay; bos -> []', () => {
-  const y = halkaYollari([{ ad: 'A', tutar: 1, yuzde: 60 }, { ad: 'B', tutar: 1, yuzde: 40 }]);
+  const y = halkaYollari([{ ad: 'A', tutar: 3, yuzde: 60 }, { ad: 'B', tutar: 2, yuzde: 40 }]);
   assert.equal(y.length, 2);
   assert.ok(y.every((p) => (p.d.match(/A/g) || []).length === 1));
   assert.match(y[0].d, / 0 1 1 /); // 60% > yarim: buyuk yay bayragi
@@ -89,4 +89,27 @@ test('yaklasanGrupla: pazar gunu bugun ayni haftada sayilir; yil gecisi', () => 
 test('harcamaAltSatiri', () => {
   assert.equal(harcamaAltSatiri({ odenen: 1234.5, odenecek: 100 }), 'ödendi 1.234,50 TL · ödenecek 100,00 TL');
   assert.equal(harcamaAltSatiri({ odenen: 0, odenecek: 0 }), 'ödendi 0,00 TL · ödenecek 0,00 TL');
+});
+
+test('halkaYollari: %99,7 dilim yuvarlanmis yuzde 100 olsa da bos yay cizmez', () => {
+  const dil = halkaDilimleri([{ ad: 'A', tutar: 997 }, { ad: 'B', tutar: 3 }]);
+  assert.deepEqual(dil.map((x) => x.yuzde), [100, 0]);
+  const y = halkaYollari(dil);
+  const n = y[0].d.match(/M ([\d.-]+) ([\d.-]+) A \S+ \S+ 0 (\d) 1 ([\d.-]+) ([\d.-]+)$/);
+  assert.ok(n, y[0].d);
+  assert.ok(n[1] !== n[4] || n[2] !== n[5]);
+  assert.equal(n[3], '1');
+  assert.equal((y[0].d.match(/A/g) || []).length, 1);
+});
+
+test('halkaDilimleri: bos ana_kalem -> Genel', () => {
+  assert.equal(halkaDilimleri([{ ana_kalem: null, tutar: 5 }])[0].ad, 'Genel');
+});
+
+test('yaklasanGrupla: tarihsiz satirlar en sonda Tarihsiz grubunda; 11 satir gruplanir', () => {
+  const s = Array.from({ length: 10 }, (_, i) => S('2026-12-20', false, i));
+  s.push({ kod: 'T', vade_tarihi: null, kalan: 1, gecikti: false });
+  const g = yaklasanGrupla(s, '2026-12-19');
+  assert.deepEqual(g.map((x) => x.baslik), ['Bu hafta', 'Tarihsiz']);
+  assert.equal(g[1].satirlar[0].kod, 'T');
 });
