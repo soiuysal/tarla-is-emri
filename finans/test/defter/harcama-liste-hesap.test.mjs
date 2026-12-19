@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, KILIT_IPUCU,
+  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, vadeMetni, KILIT_IPUCU,
 } from '../../../web/js/finans/defter/harcama-liste-hesap.js';
 
 const KAT = [{ id: 1, ana_kalem: 'Gübre' }, { id: 2, ana_kalem: 'Mazot' }, { id: 3, ana_kalem: 'Tohum' }, { id: 4, ana_kalem: null }];
@@ -45,4 +45,10 @@ test('birim kilidi: alimi olan kalem kilitli; stoklu ise kg/L/adet; eski birim l
 test('guncelFiyat: son alimin fiyati; yoksa null', () => {
   assert.equal(guncelFiyat({ son_fiyatlar: [] }), null);
   assert.deepEqual(guncelFiyat({ birim: 'kg', son_fiyatlar: [{ tarih: '2026-11-01', birim_fiyat: 12.5, birim: null }] }), { fiyat: 12.5, tarih: '2026-11-01', birim: 'kg' });
+});
+
+test('vadeMetni: vadeli (kart dahil) alimda tarih; nakit ya da tarihsiz null', () => {
+  assert.equal(vadeMetni({ odeme_sekli: 'vadeli', vade_tarihi: '2027-07-15' }), 'vade 15.07.2027');
+  assert.equal(vadeMetni({ odeme_sekli: 'vadeli', vade_tarihi: null }), null);
+  assert.equal(vadeMetni({ odeme_sekli: 'nakit', vade_tarihi: '2027-07-15' }), null);
 });

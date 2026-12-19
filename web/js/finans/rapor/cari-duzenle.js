@@ -30,7 +30,7 @@ export async function islemDuzenleAc(h, kapat, yenile) {
   if (h.kaynak === 'gelir') return gelirDuzenle(h, kapat, yenile);
   let i;
   try { i = await defterVeri.islemGetir(h.islem_no); } catch (e) { bildirim(e.message || 'İşlem açılamadı.', 'hata'); return; }
-  if (i.tur === 'pesin') { kapat(); await harcamaGirAc({ islemNo: h.islem_no }, yenile); return; }
+  if (i.tur === 'pesin') { kapat(); try { await harcamaGirAc({ islemNo: h.islem_no }, yenile); } catch (e) { bildirim(e.message || 'Harcama açılamadı.', 'hata'); } return; }
   const tarih = el('input', { type: 'date', value: i.tarih });
   const sekil = el('select', {}, yontemSecenekleri(i.satirlar.map((s) => s.kaynak), i.yontem).map((y) => el('option', { value: y }, yontemAd(y))));
   sekil.value = i.yontem;

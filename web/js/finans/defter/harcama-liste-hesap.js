@@ -1,4 +1,5 @@
 // Harcama paneli ve Kalemler icin saf yardimcilar (ekranlar ince kalsin): ana kalem suzgeci, kanal rozeti, birim kilidi.
+import { Bicim } from '../ortak/bicim.js';
 import { TABAN_BIRIMLERI, STOK_BIRIMLERI } from '../ortak/birim.js';
 
 export const KILIT_IPUCU = 'Alımı olan kalemin birimi değişmez.';
@@ -46,4 +47,9 @@ export function birimSecenekleri(stoklu, mevcut = null) {
 export function guncelFiyat(girdi) {
   const f = (girdi.son_fiyatlar || [])[0];
   return f && f.birim_fiyat != null ? { fiyat: f.birim_fiyat, tarih: f.tarih, birim: f.birim || girdi.birim } : null;
+}
+
+/** "vade 15.07.2027": yalniz vadeli (kart ve kooperatif dahil) alimda vade tarihi varsa; yoksa null. */
+export function vadeMetni(alim) {
+  return alim.odeme_sekli === 'vadeli' && alim.vade_tarihi ? `vade ${Bicim.tarihStr(alim.vade_tarihi)}` : null;
 }
