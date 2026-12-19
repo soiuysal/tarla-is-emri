@@ -5,6 +5,12 @@ import { TABAN_BIRIMLERI, STOK_BIRIMLERI } from '../ortak/birim.js';
 export const KILIT_IPUCU = 'Alımı olan kalemin birimi değişmez.';
 const ANA_SIRA = ['Tohum', 'Gübre', 'İlaç', 'Mazot', 'İşçilik', 'Makine ve bakım', 'Hizmet ve nakliye', 'Faiz ve banka', 'Yatırım', 'Kira', 'Genel'];
 
+/**
+ * Alim satirinin gorunen adi: aciklama, yoksa girdinin adi, yoksa gider kategorisinin adi ("Harcama gir" girdi ve
+ * kategori satirlarinda aciklama gondermez). k: alim_kalemleri satiri, gomulu girdiler(ad) ve gider_kategorileri(ad) ile.
+ */
+export const kalemAdi = (k) => k?.aciklama || k?.girdiler?.ad || k?.gider_kategorileri?.ad || null;
+
 /** Alimin ana kalemleri: satirlarinin kategorilerinden (alim.kategori_idleri). Kategorisi bilinmeyen 'Genel' sayilir. */
 export function anaKalemleri(alim, kategoriler = []) {
   const ana = new Map(kategoriler.map((k) => [k.id, k.ana_kalem || 'Genel']));

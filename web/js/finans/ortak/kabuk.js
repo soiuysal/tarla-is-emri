@@ -1,6 +1,6 @@
 // Finans kabugu: acilis, giris, yonetici denetimi, alt gezinti (Ana sayfa / Paneller) ve sezon secimi.
 // Her ekran modulu `export const ekran = { ad, goster(kapsayici) }` verir.
-import { el, bosalt, hataKutusu, yukleniyor, bildirim } from './ui.js';
+import { el, bosalt, hataKutusu, yukleniyor, bildirim, acikKatmanlariKapat } from './ui.js';
 import { girisBaglantisiGonder, oturumuAl, cikis, yoneticiMi, MOCK } from './oturum.js';
 import { veriOrtak } from './veri-ortak.js';
 import { durum } from './durum.js';
@@ -9,8 +9,8 @@ import { Bicim } from './bicim.js';
 // modul: yol DOSYA GOVDESINDE literal olmali (test: ui-uyum "kabuk her ekran modulu icin literal yol").
 export const EKRANLAR = [
   { kod: 'ana', ad: 'Ana sayfa', grup: 'ana', modul: '../rapor/ekran-ana.js' },
-  { kod: 'harcama', ad: 'Harcama', grup: 'panel', panel: 'Stok', modul: '../defter/ekran-harcama.js' },
-  { kod: 'kalemler', ad: 'Kalemler', grup: 'panel', panel: 'Stok', modul: '../defter/ekran-kalemler.js' },
+  { kod: 'harcama', ad: 'Harcama', grup: 'panel', panel: 'Harcama', modul: '../defter/ekran-harcama.js' },
+  { kod: 'kalemler', ad: 'Kalemler', grup: 'panel', panel: 'Harcama', modul: '../defter/ekran-kalemler.js' },
   { kod: 'envanter', ad: 'Envanter', grup: 'panel', panel: 'Stok', modul: '../ekran-envanter.js' },
   { kod: 'kira', ad: 'Kira', grup: 'panel', panel: 'Kira', modul: '../ekran-kira.js' },
   { kod: 'satislar', ad: 'Satışlar', grup: 'panel', panel: 'Satış ve destek', modul: '../ekran-satislar.js' },
@@ -62,6 +62,8 @@ async function ekranAc(kod) {
   if (YONLENDIR[kod]) kod = YONLENDIR[kod];
   if (!ekranBul(kod)) kod = ANA_EKRAN;
   const e = ekranBul(kod);
+  // Ekran degisiyorsa eski ekranin acik alt sayfasi/iletisim kutusu kapanir (Geri tusu, adres, Paneller).
+  if (kod !== aktifKod) acikKatmanlariKapat();
   // Harcama suzgeci yalniz ana sayfa halkasindan gelince korunur; Paneller/adres ile gelince "Hepsi".
   if (kod === 'harcama' && kod !== aktifKod && !durum.harcamaKalemiKoru) durum.harcamaKalemi = null;
   durum.harcamaKalemiKoru = false;

@@ -6,7 +6,7 @@ import { durum } from '../ortak/durum.js';
 import { veri } from '../veri.js';
 import { defterVeri } from './veri-defter.js';
 import { harcamaGirAc } from './harcama-gir.js';
-import { anaKalemSecenekleri, harcamaSuz, kanalRozeti, vadeMetni } from './harcama-liste-hesap.js';
+import { anaKalemSecenekleri, harcamaSuz, kanalRozeti, vadeMetni, kalemAdi } from './harcama-liste-hesap.js';
 
 /** Acilis hatasi yakalanir (yakalanmamis reddetme olmasin). */
 function harcamaAc(secenek, sonra) { return harcamaGirAc(secenek, sonra).catch((e) => bildirim(e.message || 'Harcama açılamadı.', 'hata')); }
@@ -30,19 +30,24 @@ export const ekran = {
           el('button', { type: 'button', class: 'dugme birincil', onclick: () => harcamaAc({}, yenile) }, '+ Harcama gir')),
         el('div', { class: 'hg-cipler' }, cip(null, 'Hepsi'), ...secenekler.map((s) => cip(s, s))),
         liste.length
-          ? tablo(['Tarih', 'Kimden', 'Ne', 'Tutar', 'Borç'], liste.map((a) => [
-            Bicim.tarihStr(a.tarih), a.muhatap_ad,
-            el('span', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); ayrinti(a, adlar, yenile); } }, a.ozet || '(kalemsiz)'),
-              kanalRozeti(a, adlar) ? el('small', {}, ' ', kanalRozeti(a, adlar)) : null),
-            Bicim.paraStr(a.odenecek_toplam),
-            a.odeme_sekli === 'urunle' ? `${Bicim.sayiStr(a.urun_borcu_kg || 0, 0)} kg ürün`
-              : el('span', {}, Bicim.paraStr(a.borc), a.borc > 0 ? [' ', vadeRozeti(a.vade_durumu)] : null,
-                vadeMetni(a) ? el('small', { class: 'ipucu' }, ' ', vadeMetni(a)) : null)]), { sagaYasla: [3, 4] })
+          ? el('ul', { class: 'hl-liste' }, liste.map((a) => harcamaSatiri(a, adlar, () => ayrinti(a, adlar, yenile))))
           : el('p', { class: 'bos' }, durum.harcamaKalemi ? `Bu sezonda ${durum.harcamaKalemi} harcaması yok.` : 'Bu sezonda henüz harcama yok.'));
     };
     ciz();
   },
 };
+
+/** Telefonda tasmayan kart satiri: ust satir ne + tutar, alt satir tarih · kimden · kanal + borc durumu. Dokununca ayrinti. */
+function harcamaSatiri(a, adlar, ac) {
+  const borc = a.odeme_sekli === 'urunle' ? el('span', {}, `${Bicim.sayiStr(a.urun_borcu_kg || 0, 0)} kg ürün`)
+    : a.borc > 0 ? el('span', {}, `Borç ${Bicim.paraStr(a.borc)} `, vadeRozeti(a.vade_durumu), vadeMetni(a) ? el('small', {}, ` ${vadeMetni(a)}`) : null)
+      : vadeRozeti('odendi');
+  return el('li', {}, el('button', { type: 'button', class: 'hl-satir', onclick: ac },
+    el('strong', { class: 'hl-ne' }, a.ozet || '(kalemsiz)'),
+    el('span', { class: 'hl-tutar' }, Bicim.paraStr(a.odenecek_toplam)),
+    el('span', { class: 'hl-alt' }, [Bicim.tarihStr(a.tarih), a.muhatap_ad, kanalRozeti(a, adlar)].filter(Boolean).join(' · ')),
+    el('span', { class: 'hl-borc' }, borc)));
+}
 
 function kiyasKutusu(r) {
   const vadeli = r.vadeli_ek_maliyet ?? r.vadeli, pesin = r.pesin_ek_maliyet ?? r.pesin, fark = r.fark;
@@ -60,7 +65,7 @@ async function ayrinti(a, adlar, yenile) {
   const govde = el('div', {},
     el('p', {}, `${Bicim.tarihStr(a.tarih)} · ${a.muhatap_ad} · ${ODEME_SEKLI_AD[a.odeme_sekli] || a.odeme_sekli}`, rozet ? [' · ', el('strong', {}, rozet)] : null, vadeMetni(a) ? ` · ${vadeMetni(a)}` : null),
     tablo(['Kalem', 'Ne için', 'Miktar', 'Tutar'], kalemler.map((k) => [
-      k.aciklama || k.girdiler?.ad || '-', k.gider_kategorileri?.ad || '-', k.miktar != null ? `${Bicim.sayiStr(k.miktar, 2)} ${k.birim || ''}` : '', Bicim.paraStr(k.tutar)]), { sagaYasla: [2, 3] }),
+      kalemAdi(k) || '-', k.gider_kategorileri?.ad || '-', k.miktar != null ? `${Bicim.sayiStr(k.miktar, 2)} ${k.birim || ''}` : '', Bicim.paraStr(k.tutar)]), { sagaYasla: [2, 3] }),
     a.vade_faizi > 0 ? el('p', {}, `Vade farkı: ${Bicim.paraStr(a.vade_faizi)} — ödenecek toplam: ${Bicim.paraStr(a.odenecek_toplam)}`) : null,
     el('h2', {}, 'Ödemeler'),
     odemeler.length ? tablo(['Tarih', 'Tutar', 'Yöntem', ''], odemeler.map((o) => [Bicim.tarihStr(o.tarih), Bicim.paraStr(o.tutar), o.yontem,

@@ -3,6 +3,7 @@
 import { Bicim } from './ortak/bicim.js';
 import { satisHesapla } from './satis-hesap.js';
 import { birimNormal } from './ortak/birim.js';
+import { kalemAdi } from './defter/harcama-liste-hesap.js';
 
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const gunEkle = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
@@ -31,6 +32,7 @@ const S = {
   muhataplar: [
     { id: 1, ad: 'Tarım Kredi Kooperatifi', tur: 'tedarikci' }, { id: 2, ad: 'Ahmet', tur: 'sofor' },
     { id: 3, ad: 'Mehmet Yılmaz', tur: 'mal_sahibi' }, { id: 4, ad: 'Ali Kaya', tur: 'mal_sahibi' }, { id: 5, ad: 'Batuhan', tur: 'sofor' }, { id: 6, ad: 'Trakya Birlik', tur: 'alici' },
+    { id: 7, ad: 'Bayi A', tur: 'tedarikci' },
   ],
   girdiler: [
     { id: 1, ad: 'DAP 18-46-0', kategori: 'Gübre', birim: 'kg', stoklu: true },
@@ -108,21 +110,29 @@ S.odemeler.push({ id: ++S.sonId, alim_id: a2, tarih: '2026-11-16', tutar: 18000,
 const a3 = ekle({ tarih: '2026-11-25', muhatap_id: 1, odeme_sekli: 'nakit' },
   [{ girdi_id: 4, kategori_id: kat('Tohum'), aciklama: 'Buğday tohumu', miktar: 5000, birim: 'kg', taban_miktar: 5000, birim_fiyat: 20, tutar: 100000, mahsul: 'Buğday' }]);
 S.odemeler.push({ id: ++S.sonId, alim_id: a3, tarih: '2026-11-25', tutar: 60000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000003' });
+// "Üre %46" gecmisi (Bayi A, Harcama gir bicimi: aciklama yok): "geçen sefer" ve fiyat gecmisi ornekte gorunsun.
+for (const [no, tarih, ton, fiyat] of [[4, '2026-09-20', 2, 18500], [5, '2026-10-18', 3, 19000]]) {
+  const id = ekle({ tarih, muhatap_id: 7, odeme_sekli: 'nakit' },
+    [{ girdi_id: 2, kategori_id: kat('Gübre'), aciklama: null, miktar: ton, birim: 'ton', taban_miktar: ton * 1000, birim_fiyat: fiyat, tutar: ton * fiyat, mahsul: 'Buğday' }]);
+  S.odemeler.push({ id: ++S.sonId, alim_id: id, tarih, tutar: ton * fiyat, yontem: 'havale', islem_no: `a0000000-0000-4000-8000-00000000000${no}` });
+}
+
+/** alim_kalemleri satiri, PostgREST gomulu adlariyla (girdiler(ad), gider_kategorileri(ad)). */
+const kalemGomulu = (k) => ({ ...k, gider_kategorileri: { ad: KATEGORILER.find((c) => c.id === k.kategori_id)?.ad },
+  girdiler: k.girdi_id ? { ad: S.girdiler.find((g) => g.id === k.girdi_id)?.ad } : null });
 
 export const veri = {
   async alimlariListele() {
     return S.alimlar.filter((a) => !a.iptal).map((a) => ({
       ...ozetSatiri(a),
       muhatap_ad: S.muhataplar.find((m) => m.id === a.muhatap_id)?.ad || '-',
-      ozet: S.kalemler.filter((k) => k.alim_id === a.id).map((k) => k.aciklama).filter(Boolean).join(', '),
+      ozet: S.kalemler.filter((k) => k.alim_id === a.id).map((k) => kalemAdi(kalemGomulu(k))).filter(Boolean).join(', '),
       kategori_idleri: S.kalemler.filter((k) => k.alim_id === a.id && k.kategori_id != null).map((k) => k.kategori_id),
       odeme_kanali: a.odeme_kanali ?? null, alacakli_id: a.alacakli_id ?? null,
     })).sort((a, b) => b.tarih.localeCompare(a.tarih));
   },
   async alimKalemleri(alimId) {
-    return S.kalemler.filter((k) => k.alim_id === alimId).map((k) => ({
-      ...k, gider_kategorileri: { ad: KATEGORILER.find((c) => c.id === k.kategori_id)?.ad },
-      girdiler: k.girdi_id ? { ad: S.girdiler.find((g) => g.id === k.girdi_id)?.ad } : null }));
+    return S.kalemler.filter((k) => k.alim_id === alimId).map(kalemGomulu);
   },
   async alimIptal(id) { S.alimlar.find((a) => a.id === id).iptal = true; },
   async odemeleriListele(alimId) { return S.odemeler.filter((o) => o.alim_id === alimId && !o.iptal).map((o) => ({ ...o, notlar: o.notlar || null })); },

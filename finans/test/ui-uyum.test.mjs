@@ -69,6 +69,9 @@ test('gezinti: alt cubuk Ana sayfa / Paneller, "+ Kaydet" yok, Nakit ve Cari pan
   assert.ok(!/kaydet-dugmesi|kaydetAc/.test(k), 'kabuk + Kaydet tasiyor');
   assert.ok(!oku('web/finans.html').includes('kaydet-dugmesi'), 'finans.html + Kaydet tasiyor');
   for (const kod of ['nakit', 'cari', 'gelirler']) assert.match(k, new RegExp(`kod: '${kod}'[^}]*grup: 'panel'`), `${kod} panelde degil`);
+  for (const kod of ['harcama', 'kalemler']) assert.match(k, new RegExp(`kod: '${kod}'[^}]*panel: 'Harcama'`), `${kod} Harcama grubunda degil`);
+  assert.match(k, /kod: 'envanter'[^}]*panel: 'Stok'/);
+  assert.match(k, /if \(kod !== aktifKod\) acikKatmanlariKapat\(\);/, 'rota degisince acik sayfalar kapanmali');
   assert.ok(!/kaydetAc|pesinFormu/.test(oku('web/js/finans/defter/kaydet.js') + oku('web/js/finans/defter/kaydet-form.js')));
 });
 

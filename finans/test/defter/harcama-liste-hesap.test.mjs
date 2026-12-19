@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, vadeMetni, KILIT_IPUCU,
+  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, vadeMetni, kalemAdi, KILIT_IPUCU,
 } from '../../../web/js/finans/defter/harcama-liste-hesap.js';
 
 const KAT = [{ id: 1, ana_kalem: 'Gübre' }, { id: 2, ana_kalem: 'Mazot' }, { id: 3, ana_kalem: 'Tohum' }, { id: 4, ana_kalem: null }];
@@ -51,4 +51,11 @@ test('vadeMetni: vadeli (kart dahil) alimda tarih; nakit ya da tarihsiz null', (
   assert.equal(vadeMetni({ odeme_sekli: 'vadeli', vade_tarihi: '2027-07-15' }), 'vade 15.07.2027');
   assert.equal(vadeMetni({ odeme_sekli: 'vadeli', vade_tarihi: null }), null);
   assert.equal(vadeMetni({ odeme_sekli: 'nakit', vade_tarihi: '2027-07-15' }), null);
+});
+
+test('kalemAdi: aciklama, yoksa girdi adi, yoksa kategori adi', () => {
+  assert.equal(kalemAdi({ aciklama: 'DAP, ekim', girdiler: { ad: 'DAP' }, gider_kategorileri: { ad: 'Gübre' } }), 'DAP, ekim');
+  assert.equal(kalemAdi({ aciklama: null, girdiler: { ad: 'Üre %46' }, gider_kategorileri: { ad: 'Gübre' } }), 'Üre %46');
+  assert.equal(kalemAdi({ aciklama: '', girdiler: null, gider_kategorileri: { ad: 'Nakliye' } }), 'Nakliye');
+  assert.equal(kalemAdi({ aciklama: null, girdiler: null, gider_kategorileri: null }), null);
 });

@@ -2,6 +2,7 @@
 // (Postgres'in Turkce raise exception iletileri oldugu gibi gecer). Mock modu (yalniz localhost ve ?mock=1)
 // ayni arayuzu sahte veriyle saglar.
 import { MOCK, istemci } from './ortak/oturum.js';
+import { kalemAdi } from './defter/harcama-liste-hesap.js';
 
 function al({ data, error }) {
   if (error) throw new Error(error.message || 'Beklenmeyen bir hata oluştu.');
@@ -17,10 +18,10 @@ async function zenginlestir(alimlar) {
   if (!alimlar.length) return [];
   const ids = alimlar.map((a) => a.alim_id);
   const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
-  const kalemler = al(await db().from('alim_kalemleri').select('alim_id, aciklama, kategori_id').in('alim_id', ids));
+  const kalemler = al(await db().from('alim_kalemleri').select('alim_id, aciklama, kategori_id, girdiler(ad), gider_kategorileri(ad)').in('alim_id', ids));
   const kanal = Object.fromEntries(al(await db().from('alimlar').select('id, odeme_kanali, alacakli_id').in('id', ids)).map((a) => [a.id, a]));
   const ozet = {}, kategoriler = {};
-  for (const k of kalemler) { (ozet[k.alim_id] ||= []).push(k.aciklama); if (k.kategori_id != null) (kategoriler[k.alim_id] ||= []).push(k.kategori_id); }
+  for (const k of kalemler) { (ozet[k.alim_id] ||= []).push(kalemAdi(k)); if (k.kategori_id != null) (kategoriler[k.alim_id] ||= []).push(k.kategori_id); }
   return alimlar.map((a) => ({ ...a, muhatap_ad: muhatap[a.muhatap_id] || '-', ozet: (ozet[a.alim_id] || []).filter(Boolean).join(', '),
     kategori_idleri: kategoriler[a.alim_id] || [], odeme_kanali: kanal[a.alim_id]?.odeme_kanali ?? null, alacakli_id: kanal[a.alim_id]?.alacakli_id ?? null }));
 }

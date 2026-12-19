@@ -1,6 +1,6 @@
 // "Harcama gir": alttan acilan tek sayfa. Ne aldin, ne kadar, kaca (kalem satirlari), kimden, ne zaman, nasil odedin.
 // Tek veri cagrisi (harcama_formu_verisi) + duzenlemede harcama_getir. Hesaplar ve dogrulama harcama-hesap.js'de.
-import { el, alan, bildirim } from '../ortak/ui.js';
+import { el, alan, bildirim, katmanAc } from '../ortak/ui.js';
 import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';
 import { kisiSuzgeci } from '../ortak/kisi-suzgec.js';
@@ -45,9 +45,8 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
   const arka = el('div', { class: 'kaydet-arka' });
   const sayfa = el('div', { class: 'kaydet-sayfa', role: 'dialog', 'aria-modal': 'true', 'aria-label': baslikMetni });
   arka.append(sayfa);
-  const kapat = () => arka.remove();
+  const kapat = katmanAc(arka);
   arka.addEventListener('click', (e) => { if (e.target === arka) kapat(); });
-  document.body.append(arka);
   const baslik = el('div', { class: 'kaydet-ust' }, el('h3', {}, baslikMetni),
     el('button', { type: 'button', class: 'kaydet-kapat', 'aria-label': 'Kapat', onclick: kapat }, '×'));
   sayfa.replaceChildren(baslik, el('div', { class: 'yukleniyor' }, 'Yükleniyor…'));

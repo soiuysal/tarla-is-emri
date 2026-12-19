@@ -1,6 +1,6 @@
 // "Gelir gir": "Ne geldi?" secimi (Urun sattim / Destek geldi / Diger gelir) ve destek-diger gelir formu.
 // Veri: defterVeri.gelirKaydet / gelirGuncelle. Hesap ve dogrulama gelir-hesap.js'de.
-import { el, alan, bildirim } from '../ortak/ui.js';
+import { el, alan, bildirim, katmanAc } from '../ortak/ui.js';
 import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';
 import { veriOrtak } from '../ortak/veri-ortak.js';
@@ -79,9 +79,8 @@ function sayfaKur(baslikMetni) {
   const arka = el('div', { class: 'kaydet-arka' });
   const sayfa = el('div', { class: 'kaydet-sayfa', role: 'dialog', 'aria-modal': 'true', 'aria-label': baslikMetni });
   arka.append(sayfa);
-  const kapat = () => arka.remove();
+  const kapat = katmanAc(arka);
   arka.addEventListener('click', (e) => { if (e.target === arka) kapat(); });
-  document.body.append(arka);
   const baslik = (m) => el('div', { class: 'kaydet-ust' }, el('h3', {}, m),
     el('button', { type: 'button', class: 'kaydet-kapat', 'aria-label': 'Kapat', onclick: kapat }, '×'));
   return { sayfa, kapat, baslik };

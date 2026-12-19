@@ -1,7 +1,7 @@
 // Harcama ve gelir mock'u: 030/031'deki kurallarin ayni iletilerle yansimasi.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOCK_DEPO as S } from '../../../web/js/finans/veri-mock.js';
+import { MOCK_DEPO as S, veri } from '../../../web/js/finans/veri-mock.js';
 import { defterVeri, mockYukumlulukler, mockHareketler } from '../../../web/js/finans/defter/veri-defter-mock.js';
 
 const muhatap = (ad, tur) => { const m = { id: ++S.sonId, ad, tur }; S.muhataplar.push(m); return m.id; };
@@ -172,4 +172,17 @@ test('gelir kontrolleri', async () => {
   await assert.rejects(defterVeri.gelirKaydet({ ...t, yontem: 'senet' }), /Ödeme şekli geçersiz/);
   await assert.rejects(defterVeri.gelirKaydet({ ...t, tarih: '' }), /Tarih gerekli/);
   await assert.rejects(defterVeri.gelirGuncelle(99999, t), /Gelir bulunamadı/);
+});
+
+test('Harcama listesi ozeti: aciklamasiz girdi ve kategori satirlari adlariyla gorunur', async () => {
+  const id = await defterVeri.harcamaKaydet({ tarih: '2026-11-02', muhatap_id: bayi, odeme_sekli: 'nakit',
+    kalemler: [{ girdi_id: 2, kategori_id: GUBRE, aciklama: null, tutar: 100 }, { kategori_id: 10, aciklama: null, tutar: 50 }], pesin: { yontem: 'nakit' } });
+  const a = (await veri.alimlariListele(1)).find((x) => x.alim_id === id);
+  assert.equal(a.ozet, `${S.girdiler.find((g) => g.id === 2).ad}, Nakliye`);
+});
+
+test('ornek veri: Üre %46 icin Bayi A fiyat gecmisi var ("geçen sefer")', async () => {
+  const ure = (await defterVeri.harcamaFormuVerisi()).girdiler.find((g) => g.id === 2);
+  assert.ok(ure.son_fiyatlar.length >= 2);
+  assert.ok(ure.son_fiyatlar.some((f) => f.muhatap_ad === 'Bayi A'));
 });
