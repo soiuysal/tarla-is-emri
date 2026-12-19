@@ -111,6 +111,7 @@
 - `harcama_getir(alim_id | islem_no)` fills the edit form; `harcama_formu_verisi()` returns inputs (last 3 prices with dealer), categories, people, crops (from `tarlalar`) and last terms per dealer in one call.
 
 ## Known issues
+- Editing an old v1 cash purchase that has no `islem_no` opens as Peşin; saving it as Peşin is refused by `harcama_duzelt` with the "Vadeli alımı peşine çevirmek…" message. Choose Vadeli for such records.
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
 - The old panel tabs (Alımlar, Girdiler, Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
 - kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
@@ -130,6 +131,14 @@
 ## 9.14 Ana sayfa report (032, v2-a)
 - `rapor_ana_sayfa(sezon_id, bugun default null)` returns one jsonb for the whole home screen: `harcama {toplam, odenen, odenecek, yatirim, kalemler[{ana_kalem, tutar}]}`, `odemeler` / `alacaklar` (open TL obligations of every season due by today + 30 days, overdue first, with `gecikti`), `tarihsiz {borc, alacak}` (open TL counts without a date) and `son_yedek` (`ayarlar` key `son_yedek_zamani`). Pure SQL with CTEs, no loops.
 - Spending counts on the expense date, paid or not: season purchase lines by `ana_kalem`, term interest and loan cost (`kredi_borcu - tutar + masraf_tutari`, loans used in the season) as "Faiz ve banka", rent contracts (muvafakatname too) as "Kira". "Yatırım" is returned only as `yatirim`. Paid: base = lines + term interest; interest is split by line share (investment lines' share goes to `yatirim`); each row is paid in proportion (payments x row / base), so a fully paid purchase leaves nothing to pay, rent capped at the contract, loan cost only after the principal. Tests: `finans/test/rapor/032_ana_sayfa.test.mjs`.
+
+## 9.15 Harcama gir screen (v2-a)
+- Files: `defter/harcama-gir.js` (sheet, question order, save), `defter/harcama-kalem.js` (one line); pure helpers in `defter/harcama-hesap.js` (tested in `finans/test/defter/harcama-hesap.test.mjs`); styles `.hg-*` in `finans-defter.css`. Entry: `harcamaGirAc({alimId | islemNo}, sonra)`; no id opens a new expense. Buttons are wired in later v2-a steps.
+- One data call (`harcamaFormuVerisi`), plus `harcamaGetir` when editing. Questions: Ne aldın / ne için? (search over inputs and categories, "+ Yeni kalem: <ad>"), Ne kadar? (unit list from the input's unit, pack size, "= … stoğa girecek"; optional for a service), Kaça? (total TL with VAT, computed unit price, "geçen sefer"), Hangi ürün için?, Kime? (only for a personnel category), then Kimden?, Ne zaman?, Nasıl ödedin?.
+- Payment: Peşin needs a method (Nakit preselected on tap); Vadeli has due-date choices and an optional "Vade farkı % (yıllık)"; Kartla / Kooperatif ask the bank or cooperative, default "Hasatta", and show no interest field; Ürünle asks crop and kg.
+- Prefill (V15): picking an input fills unit and pack size from its last purchase, sets "Kimden?" if empty, and the total becomes quantity × last price while the total is untouched and the unit matches. Picking a dealer fills its last terms unless the payment was already chosen; editing never overrides the record's terms.
+- A new item (V9) asks once: what kind (categories grouped by main category), "Depoya girsin" (default yes for Tohum, Gübre, İlaç, Mazot), and its unit. The girdi is created only after validation passes, just before saving, and the line then points to it so a retry does not create it twice.
+- Unit price is sent only when quantity × price matches the total within 0,01 TL; otherwise it stays empty and the price history computes it from total / quantity. Validation messages never say "taban" or "kategori".
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

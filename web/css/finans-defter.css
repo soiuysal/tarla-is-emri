@@ -19,3 +19,26 @@
 .kaydet-alt { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; background:var(--zemin); border-top:1px solid var(--kenarlik); padding:10px 0 14px; margin-top:8px; }
 .kaydet-toplam { font-weight:700; flex:1; }
 .kaydet-alt .buton { flex:none; }
+
+/* "Harcama gir" (defter/harcama-gir.js, harcama-kalem.js). 375 px telefon once. */
+.hg-kalem { border:1px solid var(--kenarlik); border-radius:10px; padding:12px 12px 4px; margin-bottom:12px; }
+.hg-sonuclar { display:flex; flex-direction:column; border:1px solid var(--kenarlik); border-radius:8px; margin:-6px 0 12px; overflow:hidden; }
+.hg-sonuc { min-height:44px; text-align:left; padding:8px 12px; border:none; border-bottom:1px solid var(--kenarlik); background:var(--zemin); color:var(--metin); font:inherit; cursor:pointer; }
+.hg-sonuc:last-child { border-bottom:none; }
+.hg-sonuc small { margin-left:8px; color:var(--metin-ikincil); }
+.hg-sonuc.yeni { color:var(--marka); font-weight:700; }
+.hg-yeni { background:var(--govde-zemin); border-radius:8px; padding:10px; margin-bottom:12px; }
+.hg-yeni > strong { display:block; margin-bottom:8px; }
+.hg-onay { display:flex; align-items:center; gap:10px; min-height:44px; margin-bottom:12px; }
+.hg-onay input { width:22px; height:22px; flex:none; }
+.hg-satir { display:grid; grid-template-columns:minmax(0, 1fr) 7.5rem; gap:8px; }
+.hg-satir input, .hg-satir select { font:inherit; padding:10px; border:1px solid var(--kenarlik); border-radius:8px; min-height:44px; background:var(--zemin); min-width:0; width:100%; }
+.hg-bilgi { display:block; color:var(--metin-ikincil); font-size:.85rem; margin:-8px 0 12px; }
+.hg-bilgi:empty { display:none; }
+.hg-gecen { font-style:italic; }
+.hg-kaldir { width:100%; min-height:40px; margin-bottom:8px; }
+.hg-ekle { width:100%; margin-bottom:16px; }
+.hg-cipler { display:flex; flex-wrap:wrap; gap:8px; }
+.hg-cip { min-height:44px; padding:6px 14px; border:1.5px solid var(--kenarlik); border-radius:20px; background:var(--zemin); color:var(--metin); font:inherit; font-weight:600; cursor:pointer; text-align:left; }
+.hg-cip small { display:block; font-weight:400; font-size:.75rem; }
+.hg-cip.secili { background:var(--marka); color:var(--marka-yazi); border-color:var(--marka); }

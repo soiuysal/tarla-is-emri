@@ -135,3 +135,99 @@ test('stokluVarsayilan', () => {
   for (const a of ['Tohum', 'Gübre', 'İlaç', 'Mazot']) assert.equal(stokluVarsayilan(a), true);
   for (const a of ['Kira', 'Genel', 'İşçilik', undefined]) assert.equal(stokluVarsayilan(a), false);
 });
+
+// ---- Task 7: Harcama gir ekraninin yardimcilari ----
+import {
+  STOK_MIKTARI_MESAJI, tarihSezonu, vadeTarihiBul, vadeSecimi, kosulOnerisi, kayittanOdeme, girdiKategorisi,
+  tutarOnerisi, kalemYap, yeniKalemDogrula,
+} from '../../../web/js/finans/defter/harcama-hesap.js';
+
+test('harcamaDogrula: stok iletisi "taban" demez, tutarsiz kalem reddedilir', () => {
+  const t = harcamaTaslagi({ ...temel, odeme: 'pesin', yontem: 'nakit',
+    kalemler: [{ kategori_id: 1, tutar: 100, girdi_stoklu: true, taban_miktar: null }, { kategori_id: 1, tutar: 0 }] });
+  const h = harcamaDogrula(t, [{ id: 1 }]).hatalar;
+  assert.ok(h.includes(STOK_MIKTARI_MESAJI));
+  assert.ok(h.includes('Her kalemin tutarını gir.'));
+  assert.ok(!h.some((x) => /taban/i.test(x)));
+  const k = harcamaDogrula(harcamaTaslagi({ ...temel, odeme: 'pesin', yontem: 'nakit', kalemler: [{ tutar: 5 }, { kategori_id: 2, tutar: 5 }] }),
+    [{ id: 2, personel_mi: true }]).hatalar;
+  assert.deepEqual(k, ['Kalemin ne tür bir şey olduğunu seç.', 'İşçilik kaleminde kime ödendiğini seç.']);
+});
+
+test('tarihSezonu: listeden ya da Eylul-Agustos kuralindan', () => {
+  const liste = [{ id: 1, baslangic: '2026-09-01', bitis: '2027-08-31' }];
+  assert.equal(tarihSezonu('2027-03-01', liste).id, 1);
+  assert.deepEqual(tarihSezonu('2027-09-02', liste), { baslangic: '2027-09-01', bitis: '2028-08-31' });
+  assert.deepEqual(tarihSezonu('2027-08-31', []), { baslangic: '2026-09-01', bitis: '2027-08-31' });
+  assert.ok(tarihSezonu('', []).bitis);
+});
+
+test('vadeTarihiBul ve vadeSecimi', () => {
+  const z = { bitis: '2027-08-31' };
+  assert.equal(vadeTarihiBul('1', '2027-01-31', z), '2027-02-28');
+  assert.equal(vadeTarihiBul('hasat', '2027-01-31', z), '2027-07-15');
+  assert.equal(vadeTarihiBul('tarih', '2027-01-31', z, '2027-05-05'), '2027-05-05');
+  assert.equal(vadeTarihiBul('tarih', '2027-01-31', z, ''), null);
+  assert.equal(vadeTarihiBul(null, '2027-01-31', z), null);
+  assert.equal(vadeSecimi('2027-07-15', '2027-01-31', z), 'hasat');
+  assert.equal(vadeSecimi('2027-04-30', '2027-01-31', z), '3');
+  assert.equal(vadeSecimi('2027-05-05', '2027-01-31', z), 'tarih');
+  assert.equal(vadeSecimi(null, '2027-01-31', z), null);
+});
+
+test('kosulOnerisi: saticiyla son kosul', () => {
+  const k = [{ muhatap_id: 3, odeme_sekli: 'vadeli', odeme_kanali: 'kart', alacakli_id: 9 },
+    { muhatap_id: 4, odeme_sekli: 'nakit' }, { muhatap_id: 5, odeme_sekli: 'urunle' }, { muhatap_id: 6, odeme_sekli: 'vadeli' }];
+  assert.deepEqual(kosulOnerisi(k, '3'), { odeme: 'kart', alacakli_id: 9 });
+  assert.deepEqual(kosulOnerisi(k, 4), { odeme: 'pesin', alacakli_id: null });
+  assert.equal(kosulOnerisi(k, 5).odeme, 'urunle');
+  assert.equal(kosulOnerisi(k, 6).odeme, 'vadeli');
+  assert.equal(kosulOnerisi(k, 7), null);
+  assert.equal(kosulOnerisi(k, ''), null);
+});
+
+test('kayittanOdeme', () => {
+  assert.equal(kayittanOdeme({ odeme_sekli: 'nakit', pesin: { yontem: 'nakit' } }), 'pesin');
+  assert.equal(kayittanOdeme({ odeme_sekli: 'vadeli', odeme_kanali: 'kooperatif' }), 'kooperatif');
+  assert.equal(kayittanOdeme({ odeme_sekli: 'vadeli' }), 'vadeli');
+  assert.equal(kayittanOdeme({ odeme_sekli: 'urunle' }), 'urunle');
+});
+
+test('girdiKategorisi: ada gore, harf duyarsiz', () => {
+  const kat = [{ id: 1, ad: 'Gübre' }, { id: 2, ad: 'İlaç' }];
+  assert.equal(girdiKategorisi({ kategori: 'gübre' }, kat).id, 1);
+  assert.equal(girdiKategorisi({ kategori: 'ILAÇ' }, kat).id, 2);
+  assert.equal(girdiKategorisi({ kategori: null }, kat), null);
+  assert.equal(girdiKategorisi({ kategori: 'Yok' }, kat), null);
+});
+
+test('tutarOnerisi: ayni birim ve paket boyunda miktar x son fiyat', () => {
+  const o = { birim: 'çuval', paket_boyu: 50, birim_fiyat: 812.5 };
+  assert.equal(tutarOnerisi('4', 'çuval', 50, o), 3250);
+  assert.equal(tutarOnerisi(4, 'çuval', 25, o), null);
+  assert.equal(tutarOnerisi(4, 'kg', null, o), null);
+  assert.equal(tutarOnerisi(4, 'lt', null, { birim: 'L', birim_fiyat: 10 }), 40);
+  assert.equal(tutarOnerisi('', 'kg', null, { birim: 'kg', birim_fiyat: 10 }), null);
+  assert.equal(tutarOnerisi(4, 'kg', null, { birim: 'kg' }), null);
+});
+
+test('kalemYap: stok miktari, birim fiyat yalniz tutuyorsa, bos miktar', () => {
+  const k = kalemYap({ girdi_id: 5, kategori_id: 2, miktar: '4', birim: 'çuval', paket_boyu: '50', tutar: 3250, stoklu: true, taban: 'kg' });
+  assert.equal(k.taban_miktar, 200);
+  assert.equal(k.paket_boyu, 50);
+  assert.equal(k.birim_fiyat, 812.5);
+  assert.equal(k.girdi_stoklu, true);
+  const y = kalemYap({ kategori_id: 2, miktar: 7, birim: 'çuval', paket_boyu: 50, tutar: 1000 });
+  assert.equal(y.birim_fiyat, null); // 142,86 x 7 = 1000,02
+  assert.equal(y.taban_miktar, null);
+  const h = kalemYap({ kategori_id: 3, miktar: '', birim: 'saat', tutar: '1500', mahsul: '' });
+  assert.deepEqual([h.miktar, h.birim, h.birim_fiyat, h.tutar, h.mahsul, h.paket_boyu], [null, null, null, 1500, null, null]);
+  assert.equal(kalemYap({ kategori_id: 3, miktar: 2, birim: 'kg', paket_boyu: 50, tutar: 10 }).paket_boyu, null);
+});
+
+test('yeniKalemDogrula', () => {
+  assert.deepEqual(yeniKalemDogrula({ ad: 'Üre', kategori_id: 1, birim: 'kg', stoklu: true }), []);
+  assert.deepEqual(yeniKalemDogrula({ ad: ' ', kategori_id: null, birim: '' }),
+    ['Yeni kalemin adını yaz.', 'Yeni kalemin ne tür olduğunu seç.', 'Yeni kalemin birimini seç.']);
+  assert.deepEqual(yeniKalemDogrula({ ad: 'X', kategori_id: 1, birim: 'saat', stoklu: true }), ['Stoğa giren kalemin birimi kg, L ya da adet olmalı.']);
+});
