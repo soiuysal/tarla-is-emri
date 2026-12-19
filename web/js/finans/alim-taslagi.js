@@ -8,6 +8,8 @@ export function kalemTutariHesapla(miktar, birimFiyat) {
   return yuvarla((Number(miktar) || 0) * (Number(birimFiyat) || 0));
 }
 
+export const VADE_GEREKLI_MESAJI = 'Vade tarihi gerekli.';
+
 /** kategoriler: [{id, personel_mi}] — personel kategorisi icin personel secimini zorunlu kilar. */
 export function taslagiDogrula(taslak, kategoriler = []) {
   const hatalar = [];
@@ -22,7 +24,7 @@ export function taslagiDogrula(taslak, kategoriler = []) {
     if (tutarGirilmis && Math.abs((Number(k.tutar) || 0) - kalemTutariHesapla(k.miktar, k.birim_fiyat)) > 0.01) ekle('Kalem tutarı miktar × birim fiyata eşit olmalı.');
   }
   if (taslak.odeme_sekli === 'vadeli') {
-    if (!taslak.vade_tarihi) ekle('Vade tarihi gerekli.');
+    if (!taslak.vade_tarihi) ekle(VADE_GEREKLI_MESAJI);
     else if (taslak.vade_tarihi < taslak.tarih) ekle('Vade tarihi alım tarihinden önce olamaz.');
   }
   return { gecerli: hatalar.length === 0, hatalar };

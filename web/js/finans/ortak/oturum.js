@@ -1,5 +1,5 @@
 // Supabase Auth: parolasiz e-posta baglantisi (kayit kapali, yalniz davetli yonetici).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './ayar.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../ayar.js';
 
 export const MOCK = ['localhost', '127.0.0.1'].includes(location.hostname)
   && new URLSearchParams(location.search).has('mock');

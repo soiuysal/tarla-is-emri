@@ -27,7 +27,7 @@
 - Brand: `--marka` (primary actions, selected chips, links), `--marka-acik`, `--vurgu` (active tab underline). Header: `--ust-zemin`, `--ust-yazi`, `--logo-zemin` (the multi-colour logo is never filtered).
 - Status: `--kirmizi` Yapılacak, `--sari` Başlandı / Yarım kaldı, `--yesil` Tamamlandı. Green means done only, never a primary action. Errors and destructive actions `--tehlike`.
 - Text `--metin` / `--metin-ikincil`, surfaces `--zemin` / `--govde-zemin`, lines `--kenarlik`. Body text ≥14 px, never grey on grey (screens are read in sunlight).
-- Outside the theme on purpose: crop colours (`harita.js`), weather chart series (`hava.css`, `hava.js`), driver avatar colours (`sofor-giris.js`), finance pages (`finans.css`).
+- Outside the theme on purpose: crop colours (`harita.js`), weather chart series (`hava.css`, `hava.js`), driver avatar colours (`sofor-giris.js`).
 - Radii: 8 px controls, 10 px cards, 20 px chips.
 - Overlay layers (z-index): map controls 450–470, side menu backdrop 480 and drawer 490 (`#yonetici-gorunumu` is `isolation: isolate` so Leaflet's own controls stay under it), bottom sheets 500/501, full-screen detail, driver login and driver settings 1100, manager form 1150, confirm dialog 1160/1161, toast 1200. A new overlay picks its place from this list.
 
@@ -81,6 +81,6 @@
 ## Known issues
 - Several parallel button classes outside the three above.
 - Emoji remain for weather and crop badges; filter chips are lower than 40 px.
-- Finance pages and app icons (home screen, logo file) are still in the old green.
+- App icons (home screen, logo file) are still in the old green. Finance uses theme tokens; its legacy `.dugme*` classes stay until their slices move to `.buton`.
 - No built-in mock mode for the main app.
 - `yonetici-faaliyet.js` still has one `window.confirm` and shows doses rounded (`sayiStr` instead of `dozStr`).

@@ -14,7 +14,7 @@ function kaynaklar() {
   ['web/js', 'web/css', 'apps-script'].forEach((kok) => {
     fs.readdirSync(path.join(KOK, kok), { recursive: true }).forEach((goreli) => {
       const yol = path.posix.join(kok, goreli.split(path.sep).join('/'));
-      if (/(^|\/)(vendor|node_modules|test)(\/|$)/.test(yol) || yol.startsWith('web/js/finans/')) return;
+      if (/(^|\/)(vendor|node_modules|test)(\/|$)/.test(yol) || /^web\/js\/finans\/[^/]+\.js$/.test(yol)) return;
       if (!/\.(js|gs|css)$/.test(yol)) return;
       sonuc.push(yol);
     });

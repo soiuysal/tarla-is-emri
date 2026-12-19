@@ -15,9 +15,10 @@ async function ortam() {
   o.girdi = girdi;
   o.kaydet = (t) => sor(db, 'select alim_kaydet($1::jsonb) as id', [JSON.stringify(t)]).then((r) => r[0].id);
   /** miktar x birimFiyat tutarli tek stoklu kalem; kategori adi girdinin kategorisiyle ayni */
-  o.giris = (girdiId, tarih, miktar, birimFiyat, katAd = 'Gübre', ek = {}) => o.kaydet({
+  const birimi = async (id) => (await sor(db, 'select birim from girdiler where id = $1', [id]))[0].birim;
+  o.giris = async (girdiId, tarih, miktar, birimFiyat, katAd = 'Gübre', ek = {}) => o.kaydet({
     tarih, muhatap_id: ted.id, odeme_sekli: 'nakit', ...ek,
-    kalemler: [{ girdi_id: girdiId, kategori_id: kat[katAd], miktar, birim: 'kg', taban_miktar: miktar,
+    kalemler: [{ girdi_id: girdiId, kategori_id: kat[katAd], miktar, birim: await birimi(girdiId), taban_miktar: miktar,
                  birim_fiyat: birimFiyat, tutar: miktar * birimFiyat, mahsul: 'Genel' }],
   });
   o.say = (girdiId, tarih, sayilan, acilis = false, maliyet = null) =>
@@ -112,7 +113,7 @@ test('dagitim: doz tanimsiz girdi tek satir Genel', async () => {
 
 test('mazot dagitimi: katsayi x gecis x alan', async () => {
   const o = await ortam();
-  const g = await o.girdi('Mazot', 'Mazot', 'l');
+  const g = await o.girdi('Mazot', 'Mazot', 'L');
   await o.giris(g, '2026-10-05', 10000, 50, 'Mazot');
   await o.db.exec(`insert into mazot_katsayilari (mahsul, islem, litre_da, gecis_sayisi) values
     ('Buğday', 'Pulluk', 1.8, 1), ('Buğday', 'Diskaro', 1.0, 2), ('Ayçiçeği', 'Pulluk', 1.8, 1)`);

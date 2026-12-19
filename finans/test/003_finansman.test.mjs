@@ -128,7 +128,7 @@ test('Genel kalem mahsul alani oraninda, her mahsul kendi satis tarihiyle dagili
 
 test('stoklu girdi kalemi firsat_maliyeti_stoksuz icinde yer almaz', async () => {
   const o = await ortam();
-  const dap = { girdi_id: o.dap, kategori_id: o.kat['Gübre'], miktar: 1, birim: 'parti', taban_miktar: 1000, birim_fiyat: 60000, tutar: 60000, mahsul: 'Buğday' };
+  const dap = { girdi_id: o.dap, kategori_id: o.kat['Gübre'], miktar: 1000, birim: 'kg', taban_miktar: 1000, birim_fiyat: 60, tutar: 60000, mahsul: 'Buğday' };
   const id = await o.alim({}, [dap, o.hizmet(40000)]);
   const odeme = await o.ode(id, '2026-11-20', 100000);
   const r = await o.stoksuz(odeme);

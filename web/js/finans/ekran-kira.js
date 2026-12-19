@@ -1,13 +1,15 @@
 // Kira: mal sahibi bazli ozet (kira_ozeti), satirdan sozlesme ve odemeler, "Odeme gir".
-import { el, bosalt, iletisim, alan, tablo, bildirim } from './ui.js';
+import { el, bosalt, iletisim, alan, tablo, bildirim } from './ortak/ui.js';
 import { muhatapSecici } from './muhatap.js';
+import { kisiSuzgeci } from './ortak/kisi-suzgec.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { veriOrtak } from './ortak/veri-ortak.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 import { kiraDurumu, kiraSozlesmesiDogrula, kiraOdemesiDogrula } from './kira-hesap.js';
 
 const TUR_AD = { kira: 'Kira', muvafakatname: 'Muvafakatname' };
-const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', urunle: 'Ürünle (ürün karşılığı)' };
+const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', cek: 'Çek', urunle: 'Ürünle (ürün karşılığı)' };
 const para = (n) => (n == null ? 'Belirsiz' : Bicim.paraStr(n));
 
 export const ekran = {
@@ -125,8 +127,8 @@ function tutarFormu(s, yenile) {
 }
 
 async function sozlesmeFormu(yenile) {
-  const [muhataplar, tarlalar] = await Promise.all([veri.muhatapListele(), veri.tarlalariListele()]);
-  const sahip = await muhatapSecici(muhataplar, 'mal_sahibi', (m) => m.tur === 'mal_sahibi');
+  const [muhataplar, tarlalar] = await Promise.all([veriOrtak.muhatapListele(), veri.tarlalariListele()]);
+  const sahip = await muhatapSecici(muhataplar, kisiSuzgeci('mal_sahibi').varsayilanTur, kisiSuzgeci('mal_sahibi').suz, 'Muhatap', { hepsiniGoster: true });
   const tur = el('select', {}, Object.entries(TUR_AD).map(([k, v]) => el('option', { value: k }, v)));
   const tutar = el('input', { type: 'number', step: '0.01', min: '0' });
   const bas = el('input', { type: 'date', value: durum.sezonlar.find((x) => x.id === durum.sezonId)?.baslangic || '' });

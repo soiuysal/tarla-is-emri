@@ -49,7 +49,7 @@ test('kalem tutari miktar x birim fiyata esit olmali', async () => {
 });
 
 test('stoklu girdide taban miktar gerekli', async () => {
-  const k = gubreKalemi(); delete k.taban_miktar;
+  const k = gubreKalemi(); delete k.taban_miktar; delete k.miktar; delete k.birim; delete k.birim_fiyat;
   await assert.rejects(kaydet(taslak({}, [k])), /Stoklu girdide taban miktar gerekli\./);
 });
 
@@ -66,7 +66,7 @@ test('sezon_id tarihten turetilir: 31 Agustos ve 1 Eylul farkli sezon', async ()
 
 test('fiyat gecmisi: iki alim iki satir, guncel fiyat sonuncu, birim fiyat = tutar / taban miktar', async () => {
   const [g] = await sor(db, "insert into girdiler (ad, kategori, birim, stoklu) values ('Üre', 'Gübre', 'kg', true) returning id");
-  const k = (tutar, taban) => ({ girdi_id: g.id, kategori_id: ids.kat['Gübre'], miktar: 1, birim: 'parti', taban_miktar: taban, birim_fiyat: tutar, tutar, mahsul: 'Buğday' });
+  const k = (tutar, taban) => ({ girdi_id: g.id, kategori_id: ids.kat['Gübre'], miktar: taban, birim: 'kg', taban_miktar: taban, birim_fiyat: tutar / taban, tutar, mahsul: 'Buğday' });
   await kaydet(taslak({ tarih: '2026-10-01' }, [k(600000, 15000)]));   // 40 TL/kg
   await kaydet(taslak({ tarih: '2026-12-01' }, [k(660000, 15000)]));   // 44 TL/kg
   const gecmis = await sor(db, 'select birim_fiyat::float f from girdi_fiyat_gecmisi where girdi_id = $1 order by tarih', [g.id]);

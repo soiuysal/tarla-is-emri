@@ -10,7 +10,7 @@ export function el(etiket, ozellikler = {}, ...cocuklar) {
     else if (k === 'value') e.value = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of cocuklar.flat()) {
+  for (const c of cocuklar.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
     e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
@@ -40,11 +40,35 @@ export function bildirim(metin, tur = 'bilgi') {
   toastZamani = setTimeout(() => { t.className = 'toast gizli'; }, tur === 'hata' ? 6000 : 3500);
 }
 
-/** Modal iletisim kutusu. govde: Node; dugmeler: [{ad, tur, tikla: async () => kapatsin mi (varsayilan true)}] */
-export function iletisim(baslik, govde, dugmeler) {
+// Acik katmanlar (alt sayfalar ve iletisim kutulari). Rota degisince kabuk hepsini kapatir: eski ekranin
+// formu yeni ekranin ustunde kalmasin (telefonun Geri tusu da rota degistirir).
+const katmanlar = new Set();
+
+/** arka: tum ekrani kaplayan kap; body'ye eklenir. kapanirken: kapaninca bir kez cagrilir. Doner: kapat(). */
+export function katmanAc(arka, kapanirken) {
+  const kapat = () => {
+    if (!katmanlar.delete(kapat)) return;
+    arka.remove();
+    if (kapanirken) kapanirken();
+  };
+  katmanlar.add(kapat);
+  document.body.append(arka);
+  return kapat;
+}
+
+/** Acik tum alt sayfa ve iletisim kutularini kapatir (kabuk, ekran degisirken). */
+export function acikKatmanlariKapat() {
+  for (const kapat of [...katmanlar]) kapat();
+}
+
+/**
+ * Modal iletisim kutusu. govde: Node; dugmeler: [{ad, tur, tikla: async () => kapatsin mi (varsayilan true)}].
+ * kapaninca: kutu nasil kapanirsa kapansin (dugme ya da rota degisimi) bir kez cagrilir.
+ */
+export function iletisim(baslik, govde, dugmeler, { kapaninca } = {}) {
   const arka = el('div', { class: 'iletisim-arka' });
   const hataAlani = el('div', { class: 'iletisim-hata gizli' });
-  const kapat = () => arka.remove();
+  let kapat = () => {};
   let calisiyor = false;
   const butonlar = dugmeler.map((d) => el('button', {
     type: 'button', class: 'dugme ' + (d.tur || ''),
@@ -67,8 +91,8 @@ export function iletisim(baslik, govde, dugmeler) {
   }, d.ad));
   arka.append(el('div', { class: 'iletisim', role: 'dialog', 'aria-modal': 'true' },
     el('h3', {}, baslik), govde, hataAlani, el('div', { class: 'iletisim-dugmeler' }, butonlar)));
-  document.body.append(arka);
-  return { kapat };
+  kapat = katmanAc(arka, kapaninca);
+  return { kapat: () => kapat() };
 }
 
 /** Etiketli form alani. */
@@ -92,3 +116,13 @@ export function vadeRozeti(vadeDurumu) {
 }
 
 export const ODEME_SEKLI_AD = { nakit: 'Nakit', vadeli: 'Vadeli', urunle: 'Ürünle', mahsup: 'Mahsup' };
+
+/** Evet/Vazgec onayi (window.confirm yerine). Evet -> true, Vazgec -> false. */
+export function onayIste(mesaj, evetMetni = 'Evet') {
+  return new Promise((coz) => {
+    iletisim('Onay', el('p', {}, mesaj), [
+      { ad: 'Vazgeç', tur: '', tikla: () => { coz(false); } },
+      { ad: evetMetni, tur: 'birincil', tikla: () => { coz(true); } },
+    ], { kapaninca: () => coz(false) }); // rota degisimiyle kapanirsa Vazgec sayilir
+  });
+}
