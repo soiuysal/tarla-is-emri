@@ -1,6 +1,6 @@
 // "Harcama gir" ekraninin saf hesaplari: taslak, dogrulama, onerme, fiyat gecmisi, kalem arama.
 // Tarayici ve Node'da calisir. Sunucu karsiligi: harcama_kaydet (migration 030).
-import { taslagiDogrula, kalemTutariHesapla } from '../alim-taslagi.js';
+import { taslagiDogrula, kalemTutariHesapla, VADE_GEREKLI_MESAJI } from '../alim-taslagi.js';
 import { Bicim } from '../ortak/bicim.js';
 
 export const ODEME_SECENEKLERI = [
@@ -59,11 +59,16 @@ export function harcamaTaslagi(f) {
 
 export function harcamaDogrula(taslak, kategoriler = []) {
   const r = taslagiDogrula(taslak, kategoriler);
-  const hatalar = r.hatalar.filter((h) => h !== 'Vade tarihi gerekli.');
+  const hatalar = r.hatalar.filter((h) => h !== VADE_GEREKLI_MESAJI);
   const ekle = (m) => { if (!hatalar.includes(m)) hatalar.push(m); };
   if (taslak.odeme_kanali === 'kart' && !taslak.alacakli_id) ekle('Kartın bankasını seç.');
   if (taslak.odeme_kanali === 'kooperatif' && !taslak.alacakli_id) ekle('Kooperatifi seç.');
   if (taslak.odeme_sekli === 'vadeli' && !taslak.vade_tarihi) ekle('Vade tarihini seç.');
+  if (taslak.odeme_sekli === 'urunle') {
+    if (!(Number(taslak.urun_borcu_kg) > 0)) ekle('Ürün miktarını (kg) gir.');
+    if (!String(taslak.urun_borcu_adi ?? '').trim()) ekle('Hangi ürünle ödeneceğini seç.');
+  }
+  if (taslak.pesin && !taslak.pesin.yontem) ekle('Ödeme şeklini seç.');
   return { gecerli: hatalar.length === 0, hatalar };
 }
 
@@ -86,7 +91,7 @@ export function oncekiFiyatMetni(sonFiyatlar) {
 
 export function kalemOnerisi(girdi) {
   const s = girdi.son_fiyatlar && girdi.son_fiyatlar[0];
-  if (s) return { birim: s.birim, paket_boyu: s.paket_boyu, birim_fiyat: s.birim_fiyat, muhatap_id: s.muhatap_id };
+  if (s) return { birim: s.birim ?? girdi.birim, paket_boyu: s.paket_boyu, birim_fiyat: s.birim_fiyat, muhatap_id: s.muhatap_id };
   return { birim: girdi.birim, paket_boyu: girdi.ambalaj_miktari ?? null };
 }
 

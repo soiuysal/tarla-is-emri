@@ -62,12 +62,27 @@ test('harcamaDogrula', () => {
   assert.equal(harcamaDogrula(harcamaTaslagi({ ...temel, odeme: 'kart', alacakli_id: 7, vade_tarihi: '2027-07-15' }), [{ id: 1 }]).gecerli, true);
 });
 
+test('harcamaDogrula: urunle ve pesin yontemi', () => {
+  const kat = [{ id: 1 }];
+  const u = harcamaTaslagi({ ...temel, odeme: 'urunle' });
+  assert.deepEqual(harcamaDogrula(u, kat).hatalar, ['Ürün miktarını (kg) gir.', 'Hangi ürünle ödeneceğini seç.']);
+  assert.deepEqual(harcamaDogrula(harcamaTaslagi({ ...temel, odeme: 'urunle', urun_borcu_adi: 'Buğday', urun_borcu_kg: 0 }), kat).hatalar, ['Ürün miktarını (kg) gir.']);
+  assert.deepEqual(harcamaDogrula(harcamaTaslagi({ ...temel, odeme: 'urunle', urun_borcu_adi: ' ', urun_borcu_kg: 500 }), kat).hatalar, ['Hangi ürünle ödeneceğini seç.']);
+  assert.equal(harcamaDogrula(harcamaTaslagi({ ...temel, odeme: 'urunle', urun_borcu_adi: 'Buğday', urun_borcu_kg: 500 }), kat).gecerli, true);
+  assert.deepEqual(harcamaDogrula(harcamaTaslagi({ ...temel, odeme: 'pesin', yontem: '' }), kat).hatalar, ['Ödeme şeklini seç.']);
+});
+
 test('birimFiyat', () => {
   assert.equal(birimFiyat(1250, 0), null);
   assert.equal(birimFiyat(1000, 3), 333.33);
   assert.equal(birimFiyat('', 3), null);
   assert.equal(birimFiyat(100, null), null);
   assert.equal(birimFiyat(0, 3), null);
+});
+
+test('kalemOnerisi: son fiyatin birimi bos ise girdi birimi', () => {
+  const o = kalemOnerisi({ birim: 'kg', son_fiyatlar: [{ birim: null, paket_boyu: null, birim_fiyat: 5, muhatap_id: 1 }] });
+  assert.equal(o.birim, 'kg');
 });
 
 test('oncekiFiyatMetni ve kalemOnerisi', () => {
