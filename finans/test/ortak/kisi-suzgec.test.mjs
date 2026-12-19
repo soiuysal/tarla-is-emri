@@ -21,6 +21,10 @@ test('mal_sahibi: yalniz mal sahibi', () => {
   assert.deepEqual(dahil('mal_sahibi'), ['mal_sahibi']);
   assert.equal(kisiSuzgeci('mal_sahibi').varsayilanTur, 'mal_sahibi');
 });
+test('kurum: kurum ve diger, varsayilan kurum', () => {
+  assert.deepEqual(dahil('kurum'), ['kurum', 'diger']);
+  assert.equal(kisiSuzgeci('kurum').varsayilanTur, 'kurum');
+});
 test('bilinmeyen baglam hata verir', () => {
   assert.throws(() => kisiSuzgeci('yok'));
 });
