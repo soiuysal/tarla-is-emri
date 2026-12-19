@@ -104,7 +104,7 @@
 - Built: Düzenle on Krediler, Satışlar and Cari (person, payments); shared helpers `birim.js` and `kisi-suzgec.js`. Purchase form unit select, "stoğa girecek" line, purchase Düzenle, peşin edit, girdi edit and the girdi unit list are built in v2-a (9.15, 9.17).
 
 ## 9.12 Harcama gir, database side (030, v2-a)
-- Sections 9.12–9.18 together are v2-a "Ana sayfa, Harcama gir, Gelir gir" (migrations 030–032 and the screens). Built and tested on branch `claude/finans-v2-5fade1`, not live; 028–032 go live together.
+- Sections 9.12–9.18 together are v2-a "Ana sayfa, Harcama gir, Gelir gir" (migrations 030–032 and the screens). Live since 2026-12-19 (028–032 applied together with the screens).
 - File: `030_harcama.sql`; tests `finans/test/defter/030_harcama.test.mjs`.
 - `gider_kategorileri.ana_kalem` (default Genel) groups categories for the home ring; backfilled by name (data only, no UI).
 - `alimlar.odeme_kanali` (`kart`|`kooperatif`) + `alacakli_id`: such a purchase is vadeli with 0 interest; `stok_defteri` shows the debt under `coalesce(alacakli_id, muhatap_id)` (bank in Cari and upcoming lists), while the dealer stays on the purchase for price history. Plain-Turkish checks run in `harcama_kanal_hazirla` before insert.
@@ -167,7 +167,7 @@
 - Home ring: slices with zero or negative amounts are dropped, while the total may still count them. The last two ring colours are both grey (proper chart tokens need a `sw.js` bump later).
 - Purchase interest is split by line share and payments are spread pro rata over lines and interest, so the per-category "paid" figure is proportional, not chronological. An overpayment (normally refused earlier) would show a negative "ödenecek"; tiny numeric residue is possible (the client shows 2 decimals).
 - An old v1 cash purchase (no `islem_no`) edited with Peşin selected keeps its separate payment rows instead of the shared v2 `islem_no`.
-- Before applying 020–032: run a read-only count on live of non-cancelled v1 `nakit` / `mahsup` purchases whose payments are below `alim_odenecek_toplam`, grouped by season. A v1 cash purchase never got a payment row, so each one shows on the home screen as an overdue "Yaklaşan ödemeler" row and in "ödenecek" (`mahsup` has no date: "+N tarihsiz"). Iso decides the cure: one-off payment rows (method nakit, dated on the purchase date) or the rule "a v1 `nakit` purchase without `islem_no` counts as paid". Also check inactive girdiler and category names outside the V4 list (they default to Genel).
+- Go-live check (done 2026-12-19): live had no v1 purchases, no inactive girdiler and only the seed category names, so no data fix was needed. If v1-style data is ever imported, a v1 `nakit` / `mahsup` purchase without a payment row shows as an overdue "Yaklaşan ödemeler" row; the cure is a one-off payment row or the rule "v1 `nakit` without `islem_no` counts as paid".
 - A v1 `mahsup` purchase opens as Vadeli when edited (`kayittanOdeme`), so saving asks for a due date and changes the payment type. Rare.
 - Harcama gir: a new girdi name is not normalized (no Unicode NFC or inner-space collapse); the search list stays open on blur and has no `aria-selected`; `.hg-bilgi` text is below the 14 px guideline; amounts with three or more decimals are an untested edge.
 - Kalemler and Harcama: an inactive category is classified as Genel in the chips; `alimi_var` ignores cancelled purchases and stock moves while the 028 trigger still refuses, so the user may see the Turkish refusal message on a unit change.
