@@ -12,7 +12,7 @@ const aktifOdenen = (liste) => topla(liste.filter((o) => !o.iptal).map((o) => o.
 /** Harcama satirlari: {ana_kalem, tutar, odenen}. */
 function harcamaSatirlari(sezon) {
   const r = [];
-  for (const a of S.alimlar.filter((x) => !x.iptal)) {
+  for (const a of S.alimlar.filter((x) => !x.iptal && (x.sezon_id ?? 1) === sezon.id)) {
     const o = mockAlimOzeti(a), kalemler = S.kalemler.filter((k) => k.alim_id === a.id), taban = o.kalem_toplami + o.vade_faizi, odenen = o.odenen;
     for (const k of kalemler) r.push({ ana_kalem: anaKalemi(k.kategori_id), tutar: k.tutar, odenen: taban > 0 ? odenen * k.tutar / taban : 0 });
     if (o.vade_faizi > 0 && o.kalem_toplami > 0) {
@@ -22,7 +22,7 @@ function harcamaSatirlari(sezon) {
       }
     }
   }
-  for (const k of S.kira.filter((x) => x.anlasilan_tutar > 0)) r.push({ ana_kalem: 'Kira', tutar: k.anlasilan_tutar, odenen: Math.min(k.anlasilan_tutar, aktifOdenen(k.odemeler)) });
+  for (const k of S.kira.filter((x) => x.anlasilan_tutar > 0 && (x.sezon_id ?? 1) === sezon.id)) r.push({ ana_kalem: 'Kira', tutar: k.anlasilan_tutar, odenen: Math.min(k.anlasilan_tutar, aktifOdenen(k.odemeler)) });
   for (const k of S.krediler.filter((x) => !x.iptal && x.kullanim_tarihi >= sezon.baslangic && x.kullanim_tarihi <= sezon.bitis)) {
     const faiz = k.vade_tarihi ? yuvarla(k.tutar * k.faiz_yillik_yuzde / 100 * gunFarki(k.kullanim_tarihi, k.vade_tarihi) / 365) : 0;
     const maliyet = faiz + (k.masraf_tutari || 0);

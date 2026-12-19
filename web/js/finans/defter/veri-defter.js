@@ -67,7 +67,8 @@ const gercek = {
     return { id: Number(r.id), islem_no: r.islem_no };
   },
   async gelirGuncelle(id, g) {
-    al(await db().from('gelirler').update(gelirSatiri(g)).eq('id', id));
+    const r = al(await db().from('gelirler').update(gelirSatiri(g)).eq('id', id).eq('iptal', false).select('id'));
+    if (!r?.length) throw new Error('Gelir bulunamadı.');
   },
   /** Iptal edilmemis gelirler, yeniden eskiye. */
   async gelirleriListele(sezonId) {

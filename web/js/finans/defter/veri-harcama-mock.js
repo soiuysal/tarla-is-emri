@@ -37,14 +37,22 @@ function kanalHazirla(t) {
   return { ...t, odeme_sekli: 'vadeli', faiz_yillik_yuzde: 0 };
 }
 
-/** SQL alim_kaydet (+ kanal sutunlari). */
+/** SQL sezon_garanti (001): sezon Eylul-Agustos; tarihin sezonu yoksa eklenir. */
+export function sezonGaranti(tarih) {
+  const yil = Number(tarih.slice(0, 4)) - (Number(tarih.slice(5, 7)) >= 9 ? 0 : 1), ad = `${yil}-${yil + 1}`;
+  let z = S.sezonlar.find((x) => x.ad === ad);
+  if (!z) { z = { id: ++S.sonId, ad, baslangic: `${yil}-09-01`, bitis: `${yil + 1}-08-31` }; S.sezonlar.push(z); }
+  return z.id;
+}
+
+/** SQL alim_kaydet (+ kanal sutunlari). Sezon, alimlar tetikleyicisi gibi tarihten bulunur. */
 function alimEkle(t) {
   if (!t.kalemler?.length) throw new Error('Alımda en az bir kalem olmalı.');
   const sekil = t.odeme_sekli || 'nakit';
   if (sekil === 'vadeli' && !t.vade_tarihi) throw new Error('Vade tarihi gerekli.');
   for (const k of t.kalemler) if (!k.kategori_id) throw new Error('Kategori seçilmeli.');
   const id = ++S.sonId;
-  S.alimlar.push({ id, iptal: false, tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: sekil, vade_tarihi: t.vade_tarihi || null,
+  S.alimlar.push({ id, iptal: false, sezon_id: sezonGaranti(t.tarih), tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: sekil, vade_tarihi: t.vade_tarihi || null,
     faiz_yillik_yuzde: t.faiz_yillik_yuzde || 0, urun_borcu_adi: t.urun_borcu_adi ?? null, urun_borcu_kg: t.urun_borcu_kg ?? null, notlar: t.not ?? null,
     odeme_kanali: t.odeme_kanali || null, alacakli_id: t.alacakli_id ?? null, islem_no: null });
   for (const k of t.kalemler) S.kalemler.push({ id: ++S.sonId, alim_id: id, ...k });

@@ -79,7 +79,8 @@ test('yaklasanlar: gecikmis once, 30 gun siniri, kart borcu bankada, tarihsizler
   const gec = await alimYap(GUBRE, 111, { vade_tarihi: '2026-12-10' });
   const yakin = await alimYap(GUBRE, 222, { vade_tarihi: '2027-01-10', odeme_kanali: 'kart', alacakli_id: banka });
   const uzak = await alimYap(GUBRE, 333, { vade_tarihi: '2027-03-10' });
-  const t = await alimYap(GUBRE, 5, { odeme_sekli: 'nakit', vade_tarihi: null, tarih: null });
+  const kira = { id: ++S.sonId, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 321, baslangic: '2026-09-01', bitis: '2027-08-31', kira_alani_da: 1, odemeler: [] };
+  S.kira.push(kira);
   const s = await sayfa();
   const kod = (id) => `alim:${id}`;
   const yol = s.odemeler.map((x) => x.kod);
@@ -92,7 +93,8 @@ test('yaklasanlar: gecikmis once, 30 gun siniri, kart borcu bankada, tarihsizler
   assert.equal(y.kalan, 222);
   for (let i = 1; i < s.odemeler.length; i++) assert.ok(s.odemeler[i - 1].vade_tarihi <= s.odemeler[i].vade_tarihi);
   assert.equal(s.tarihsiz.borc - once.tarihsiz.borc, 1);
-  assert.ok(!yol.includes(kod(t)));
+  assert.ok(!yol.includes(`kira:${kira.id}`));
+  S.kira.pop();
 });
 
 test('alacak yaklasanlari satislardan gelir', async () => {
@@ -110,4 +112,19 @@ test('bugun verilmezse Istanbul bugunu kullanilir', async () => {
   const s = await raporVeri.anaSayfa(1);
   assert.ok(Bicim.bugunIso());
   assert.ok(Array.isArray(s.odemeler));
+});
+
+test('baska sezonun alimi ve kirasi sezon toplamina girmez; yaklasanlar tum sezonlardan', async () => {
+  const once = await sayfa();
+  const eski = await alimYap(GUBRE, 7777, { tarih: '2025-11-01', vade_tarihi: '2027-01-05' });
+  const k = { id: ++S.sonId, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 55555, sezon_id: 999, baslangic: '2025-09-01', bitis: '2026-08-31', kira_alani_da: 10, odemeler: [] };
+  S.kira.push(k);
+  const s = await sayfa();
+  S.kira.pop();
+  assert.notEqual(S.alimlar.find((a) => a.id === eski).sezon_id, 1);
+  assert.equal(s.harcama.toplam, once.harcama.toplam);
+  assert.equal(s.harcama.odenecek, once.harcama.odenecek);
+  assert.ok(s.odemeler.some((x) => x.kod === `alim:${eski}`), 'yaklasanlar tum sezonlar');
+  const bu = await alimYap(GUBRE, 100, { tarih: '2026-11-02' });
+  assert.equal(S.alimlar.find((a) => a.id === bu).sezon_id, 1);
 });
