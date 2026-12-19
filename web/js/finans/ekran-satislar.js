@@ -65,7 +65,7 @@ function iptalSor(x, yenile) {
   ]);
 }
 
-async function yeniSatisFormu(ayar, yenile, mevcut = null) {
+export async function yeniSatisFormu(ayar, yenile, mevcut = null) {
   const muhataplar = await veriOrtak.muhatapListele();
   const mahsul = el('select', {}, [el('option', { value: '' }, '— seç —'), ...(ayar.mahsuller || []).map((m) => el('option', { value: m }, m))]);
   if (mevcut) { if (!(ayar.mahsuller || []).includes(mevcut.mahsul)) mahsul.append(el('option', { value: mevcut.mahsul }, mevcut.mahsul)); mahsul.value = mevcut.mahsul; }

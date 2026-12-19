@@ -142,6 +142,12 @@
 - Editing keeps what today's lists lack: an inactive girdi of the record is loaded with one extra call (`defterVeri.girdileriGetir`, edit only) and keeps its id, unit and stock behaviour but is not offered in search; a stored crop or `urun_borcu_adi` outside the active crop list stays as an option.
 - Before anything is created, validation also stops on an empty "Yeni kişinin adı" (`muhatapSecici.eksik`). A payment filled only from dealer A's last terms is cleared when the user switches to a dealer with no history.
 
+## 9.16 Gelir gir screen (v2-a)
+- Files: `defter/gelir-gir.js` (choices sheet "Ne geldi?" and the form), `defter/ekran-gelirler.js` (season income list), pure helpers `defter/gelir-hesap.js` (tested in `finans/test/defter/gelir-hesap.test.mjs`). Entry: `gelirGirAc(sonra)`; editing: `gelirDuzenleAc(gelir, sonra)`; `gelirFormu({tur, mevcut})` returns `{kok, kaydet()}`. Buttons and the list screen are wired in a later v2-a step.
+- Choices: "Ürün sattım" opens the existing sale form (`yeniSatisFormu` exported from `ekran-satislar.js`, V13); "Destek geldi" and "Diğer gelir" open one form: "Hangi destek?" (suggestions) or "Ne için?", "Hangi sezonun?" (default current season), Tutar, Tarih, "Nereye geldi?" (nakit/havale/kart/çek) and optional "Kimden?".
+- If the chosen person has open TL receivables the form shows "Bu kişiden <para> alacağın var." with "Tahsil et", which opens the existing payment form in giriş mode. Validation runs before a new person is created; a double tap saves once.
+- The list shows non-cancelled income of the selected season with "Düzenle" and "İptal et" (`islem_iptal`; the row is kept). In Cari, "Düzenle" on a `kaynak 'gelir'` row opens the same form (`rapor/cari-duzenle.js`).
+
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.
 - Opened from the manager side menu (row "Finans", 06 6.0); every state of the page shows "← Fieldmate" back to `index.html`.

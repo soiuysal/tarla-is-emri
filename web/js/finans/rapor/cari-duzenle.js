@@ -4,6 +4,7 @@ import { veriOrtak } from '../ortak/veri-ortak.js';
 import { defterVeri } from '../defter/veri-defter.js';
 import { YONTEMLER, yontemSecenekleri } from '../defter/kaydet-hesap.js';
 import { TUR_AD } from '../muhatap.js';
+import { gelirDuzenleAc } from '../defter/gelir-gir.js';
 
 const yontemAd = (y) => YONTEMLER[y] || ODEME_SEKLI_AD[y] || y;
 
@@ -25,6 +26,7 @@ export async function kisiDuzenleAc(k, kapat, yenile) {
 
 /** h: hareket satiri ({islem_no}). Pesin harcama burada duzenlenmez; digerleri tarih, sekil, not (ve tek satirsa tutar). */
 export async function islemDuzenleAc(h, kapat, yenile) {
+  if (h.kaynak === 'gelir') return gelirDuzenle(h, kapat, yenile);
   let i;
   try { i = await defterVeri.islemGetir(h.islem_no); } catch (e) { bildirim(e.message || 'İşlem açılamadı.', 'hata'); return; }
   if (i.tur === 'pesin') { bildirim('Peşin harcama "Harcama gir" ekranından düzeltilecek.'); return; }
@@ -46,4 +48,14 @@ export async function islemDuzenleAc(h, kapat, yenile) {
       kapat(); bildirim('Kaydedildi.'); await yenile();
     } },
   ]);
+}
+
+/** Gelir (destek, diger gelir) satiri: gelir formu acilir. h.kaynak_id = gelir no, h.sezon_id = sezonu. */
+async function gelirDuzenle(h, kapat, yenile) {
+  let g;
+  try { g = (await defterVeri.gelirleriListele(h.sezon_id)).find((x) => x.id === Number(h.kaynak_id)); }
+  catch (e) { bildirim(e.message || 'Gelir açılamadı.', 'hata'); return; }
+  if (!g) { bildirim('Gelir bulunamadı.', 'hata'); return; }
+  kapat();
+  await gelirDuzenleAc(g, yenile);
 }
