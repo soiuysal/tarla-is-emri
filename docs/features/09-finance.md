@@ -30,8 +30,8 @@
 - Unused stock is not charged to the crop; it is shown as "stokta bekleyen para".
 
 ## 9.4 Navigation
-- Shell `web/js/finans/ortak/kabuk.js` (`basla`, `yenile`, table `EKRANLAR`); `uygulama.js` only imports and calls `basla`. Hash routes `#<kod>`; unknown hash opens the home screen `durum`. Old bookmarks are redirected before routing (`YONLENDIR`, `history.replaceState`, so Back does not bounce): `#ozet` → `#durum`, `#odemeler` → `#nakit`. The old Özet and Ödemeler screens (and `veri.js` `borcYaslandirma`, `borcluAlimlariListele`) are removed; the SQL `borc_yaslandirma` stays (append-only migrations).
-- Bottom bar: Durum, Nakit, Cari, Paneller (`aria-current`; a panel screen marks "Paneller"). "Paneller" lists the old screens grouped: Stok (Alımlar, Girdiler, Envanter), Kira, Satış ve destek (Satışlar), Kredi, Kâr-zarar (Maliyet).
+- Shell `web/js/finans/ortak/kabuk.js` (`basla`, `yenile`, table `EKRANLAR`); `uygulama.js` only imports and calls `basla`. Hash routes `#<kod>`; unknown hash opens the home screen `durum`. Old bookmarks are redirected before routing (`YONLENDIR`, `history.replaceState`, so Back does not bounce): `#ozet` → `#durum`, `#odemeler` → `#nakit`, `#alimlar` → `#harcama`, `#girdiler` → `#kalemler`. The old Özet and Ödemeler screens (and `veri.js` `borcYaslandirma`, `borcluAlimlariListele`) are removed; the SQL `borc_yaslandirma` stays (append-only migrations).
+- Bottom bar: Durum, Nakit, Cari, Paneller (`aria-current`; a panel screen marks "Paneller"). "Paneller" lists the old screens grouped: Stok (Harcama, Kalemler, Envanter), Kira, Satış ve destek (Satışlar), Kredi, Kâr-zarar (Maliyet).
 - Durum, Nakit and Cari load `rapor/ekran-*.js`; until they exist the shell shows "Bu ekran henüz hazır değil.".
 - "+ Kaydet" (bottom right) lazy-loads `defter/kaydet.js` and calls `kaydetAc({}, yenile)`; if the module is missing it shows "Bu bölüm henüz hazır değil.".
 - Header: back link, screen name, season select, "Çıkış". Styles: `css/finans-ortak.css` (shell, buttons, legacy `.dugme*`), `finans-rapor.css`, `finans-defter.css`; all colours from `tema.css`.
@@ -112,14 +112,13 @@
 
 ## Known issues
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
-- The old panel tabs (Alımlar, Girdiler, Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
+- The old panel tabs (Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
 - kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
 - Cari detail shows one "İptal et" per ledger row of a multi-item payment; all of them cancel the same operation (`islem_no`).
 - Loan repayments made via "+ Kaydet" (`kredi_odemeleri`) are not shown in the old Krediler panel until slice 6; they are in Durum, Nakit and Cari.
 - A purchase dated before a later sayım cannot be corrected at all (inherited 004 guard); cancel-and-replace hits it.
 - A stoklu girdi with an unknown legacy unit that has a purchase stays on that unit (9.11, old units are not forced).
 - `odemeler` has no rule that the payment date is on or after the purchase date.
-- Peşin harcama edit and purchase Düzenle wait for v2-a (the old forms stay until then).
 - Changing a loan's use date or a sale's date can leave earlier payments dated before it (no guard on the parent edit).
 - `alim_duzelt` can move payments onto a purchase dated later than them (same gap as the missing payment-date rule above).
 - Migrations 028 and 029 must go live together with v2-a, not before: the old Alımlar form has no package-size field and the old Girdiler form allows units the new rules reject.
@@ -147,6 +146,11 @@
 - Choices: "Ürün sattım" opens the existing sale form (`yeniSatisFormu` exported from `ekran-satislar.js`, V13); "Destek geldi" and "Diğer gelir" open one form: "Hangi destek?" (suggestions) or "Ne için?", "Hangi sezonun?" (default current season), Tutar, Tarih, "Nereye geldi?" (nakit/havale/kart/çek) and optional "Kimden?".
 - If the chosen person has open TL receivables the form shows "Bu kişiden <para> alacağın var." with "Tahsil et", which opens the existing payment form in giriş mode. Validation runs before a new person is created; a double tap saves once.
 - The list shows non-cancelled income of the selected season with "Düzenle" and "İptal et" (`islem_iptal`; the row is kept). In Cari, "Düzenle" on a `kaynak 'gelir'` row opens the same form (`rapor/cari-duzenle.js`).
+
+## 9.17 Harcama panel and Kalemler (v2-a)
+- `defter/ekran-harcama.js` (route `#harcama`, replaces Alımlar): the season's purchases with "+ Harcama gir", chips by main category (`durum.harcamaKalemi` in `ortak/durum.js`, null = all; the home ring writes it too) and a detail dialog (lines, payments, vade kıyası box, badge `Kartla · Banka B` / `Kooperatif · <ad>`, "Düzenle" → `harcamaGirAc({alimId})`, "Harcamayı iptal et"). The chip filter needs each purchase's main categories and channel, so `veri.alimlariListele` also returns `kategori_idleri`, `odeme_kanali`, `alacakli_id` (two extra selects in `zenginlestir`, no new SQL); the filter maps category ids to `ana_kalem` with the categories of `harcamaFormuVerisi`.
+- `defter/ekran-kalemler.js` (route `#kalemler`, replaces Girdiler; V10): item list from `harcamaFormuVerisi().girdiler` (unit, stoklu, last price), price history per dealer (`veri.fiyatGecmisi`) and "Düzenle" (`veri.girdiGuncelle`): unit select from `TABAN_BIRIMLERI` (`STOK_BIRIMLERI` when stoklu); unit and stoklu are disabled with "Alımı olan kalemin birimi değişmez." when `alimi_var`. No "+ Yeni" button: new items come from "Harcama gir".
+- Pure helpers in `defter/harcama-liste-hesap.js` (tests `finans/test/defter/harcama-liste-hesap.test.mjs`). The old `ekran-alimlar.js`/`ekran-girdiler.js` are deleted; `#alimlar`/`#girdiler` bookmarks redirect. In Cari, "Düzenle" on a peşin row opens `harcamaGirAc({islemNo})` (`rapor/cari-duzenle.js`).
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

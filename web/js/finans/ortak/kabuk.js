@@ -11,8 +11,8 @@ export const EKRANLAR = [
   { kod: 'durum', ad: 'Durum', grup: 'rapor', modul: '../rapor/ekran-durum.js' },
   { kod: 'nakit', ad: 'Nakit', grup: 'rapor', modul: '../rapor/ekran-nakit.js' },
   { kod: 'cari', ad: 'Cari', grup: 'rapor', modul: '../rapor/ekran-cari.js' },
-  { kod: 'alimlar', ad: 'Alımlar', grup: 'panel', panel: 'Stok', modul: '../ekran-alimlar.js' },
-  { kod: 'girdiler', ad: 'Girdiler', grup: 'panel', panel: 'Stok', modul: '../ekran-girdiler.js' },
+  { kod: 'harcama', ad: 'Harcama', grup: 'panel', panel: 'Stok', modul: '../defter/ekran-harcama.js' },
+  { kod: 'kalemler', ad: 'Kalemler', grup: 'panel', panel: 'Stok', modul: '../defter/ekran-kalemler.js' },
   { kod: 'envanter', ad: 'Envanter', grup: 'panel', panel: 'Stok', modul: '../ekran-envanter.js' },
   { kod: 'kira', ad: 'Kira', grup: 'panel', panel: 'Kira', modul: '../ekran-kira.js' },
   { kod: 'satislar', ad: 'Satışlar', grup: 'panel', panel: 'Satış ve destek', modul: '../ekran-satislar.js' },
@@ -20,7 +20,7 @@ export const EKRANLAR = [
   { kod: 'maliyet', ad: 'Maliyet', grup: 'panel', panel: 'Kâr-zarar', modul: '../ekran-maliyet.js' },
 ];
 // Eski adresler (yer imleri): yonlendirme, Geri dugmesi sekmeyip durmasin diye replaceState.
-const YONLENDIR = { ozet: 'durum', odemeler: 'nakit' };
+const YONLENDIR = { ozet: 'durum', odemeler: 'nakit', alimlar: 'harcama', girdiler: 'kalemler' };
 const PANELLER = { kod: 'paneller', ad: 'Paneller' };
 const ALT_BAR = ['durum', 'nakit', 'cari', 'paneller'];
 const ANA_EKRAN = 'durum';

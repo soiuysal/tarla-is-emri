@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, KILIT_IPUCU,
+} from '../../../web/js/finans/defter/harcama-liste-hesap.js';
+
+const KAT = [{ id: 1, ana_kalem: 'Gübre' }, { id: 2, ana_kalem: 'Mazot' }, { id: 3, ana_kalem: 'Tohum' }, { id: 4, ana_kalem: null }];
+const A = [{ alim_id: 10, kategori_idleri: [1, 2] }, { alim_id: 11, kategori_idleri: [3] }, { alim_id: 12, kategori_idleri: [] }, { alim_id: 13, kategori_idleri: [4, 99] }];
+
+test('anaKalemleri: satirlardan tekil ana kalem; bilinmeyen ve bos Genel', () => {
+  assert.deepEqual(anaKalemleri(A[0], KAT).sort(), ['Gübre', 'Mazot']);
+  assert.deepEqual(anaKalemleri(A[3], KAT), ['Genel']);
+  assert.deepEqual(anaKalemleri(A[2], KAT), []);
+});
+
+test('harcamaSuz: ana kalem secilince yalniz o kalemi iceren alimlar; bos secim hepsi', () => {
+  assert.equal(harcamaSuz(A, KAT, null).length, 4);
+  assert.deepEqual(harcamaSuz(A, KAT, 'Gübre').map((a) => a.alim_id), [10]);
+  assert.deepEqual(harcamaSuz(A, KAT, 'Genel').map((a) => a.alim_id), [13]);
+  assert.deepEqual(harcamaSuz(A, KAT, 'Kira'), []);
+});
+
+test('anaKalemSecenekleri: sabit sira, secili listede olmasa da gelir', () => {
+  assert.deepEqual(anaKalemSecenekleri(A, KAT), ['Tohum', 'Gübre', 'Mazot', 'Genel']);
+  assert.deepEqual(anaKalemSecenekleri([], KAT, 'Kira'), ['Kira']);
+});
+
+test('kanalRozeti: kart ve kooperatif, kanal yoksa null', () => {
+  const adlar = new Map([[5, 'Banka B'], [6, 'Kooperatif C']]);
+  assert.equal(kanalRozeti({ odeme_kanali: 'kart', alacakli_id: 5 }, adlar), 'Kartla · Banka B');
+  assert.equal(kanalRozeti({ odeme_kanali: 'kooperatif', alacakli_id: 6 }, adlar), 'Kooperatif · Kooperatif C');
+  assert.equal(kanalRozeti({ odeme_kanali: 'kart', alacakli_id: 9 }, adlar), 'Kartla');
+  assert.equal(kanalRozeti({ odeme_kanali: null }, adlar), null);
+});
+
+test('birim kilidi: alimi olan kalem kilitli; stoklu ise kg/L/adet; eski birim listede kalir', () => {
+  assert.equal(birimKilitli({ alimi_var: true }), true);
+  assert.equal(birimKilitli({ alimi_var: false }), false);
+  assert.deepEqual(birimSecenekleri(true), ['kg', 'L', 'adet']);
+  assert.deepEqual(birimSecenekleri(false), ['kg', 'L', 'adet', 'da', 'saat']);
+  assert.deepEqual(birimSecenekleri(true, 'çuval'), ['kg', 'L', 'adet', 'çuval']);
+  assert.equal(KILIT_IPUCU, 'Alımı olan kalemin birimi değişmez.');
+});
+
+test('guncelFiyat: son alimin fiyati; yoksa null', () => {
+  assert.equal(guncelFiyat({ son_fiyatlar: [] }), null);
+  assert.deepEqual(guncelFiyat({ birim: 'kg', son_fiyatlar: [{ tarih: '2026-11-01', birim_fiyat: 12.5, birim: null }] }), { fiyat: 12.5, tarih: '2026-11-01', birim: 'kg' });
+});

@@ -115,6 +115,8 @@ export const veri = {
       ...ozetSatiri(a),
       muhatap_ad: S.muhataplar.find((m) => m.id === a.muhatap_id)?.ad || '-',
       ozet: S.kalemler.filter((k) => k.alim_id === a.id).map((k) => k.aciklama).filter(Boolean).join(', '),
+      kategori_idleri: S.kalemler.filter((k) => k.alim_id === a.id && k.kategori_id != null).map((k) => k.kategori_id),
+      odeme_kanali: a.odeme_kanali ?? null, alacakli_id: a.alacakli_id ?? null,
     })).sort((a, b) => b.tarih.localeCompare(a.tarih));
   },
   async alimKalemleri(alimId) {

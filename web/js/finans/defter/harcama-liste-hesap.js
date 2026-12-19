@@ -1,0 +1,49 @@
+// Harcama paneli ve Kalemler icin saf yardimcilar (ekranlar ince kalsin): ana kalem suzgeci, kanal rozeti, birim kilidi.
+import { TABAN_BIRIMLERI, STOK_BIRIMLERI } from '../ortak/birim.js';
+
+export const KILIT_IPUCU = 'Alımı olan kalemin birimi değişmez.';
+const ANA_SIRA = ['Tohum', 'Gübre', 'İlaç', 'Mazot', 'İşçilik', 'Makine ve bakım', 'Hizmet ve nakliye', 'Faiz ve banka', 'Yatırım', 'Kira', 'Genel'];
+
+/** Alimin ana kalemleri: satirlarinin kategorilerinden (alim.kategori_idleri). Kategorisi bilinmeyen 'Genel' sayilir. */
+export function anaKalemleri(alim, kategoriler = []) {
+  const ana = new Map(kategoriler.map((k) => [k.id, k.ana_kalem || 'Genel']));
+  const kume = new Set((alim.kategori_idleri || []).map((id) => ana.get(id) ?? 'Genel'));
+  return [...kume];
+}
+
+/** Suzgec dugmeleri: listede gecen ana kalemler (sabit sira) + secili olan (listede olmasa da). */
+export function anaKalemSecenekleri(liste, kategoriler, secili = null) {
+  const var_ = new Set(liste.flatMap((a) => anaKalemleri(a, kategoriler)));
+  if (secili) var_.add(secili);
+  const sira = (x) => { const i = ANA_SIRA.indexOf(x); return i < 0 ? ANA_SIRA.length : i; };
+  return [...var_].sort((a, b) => sira(a) - sira(b) || a.localeCompare(b, 'tr'));
+}
+
+/** anaKalem bossa hepsi. */
+export function harcamaSuz(liste, kategoriler, anaKalem) {
+  return anaKalem ? liste.filter((a) => anaKalemleri(a, kategoriler).includes(anaKalem)) : liste;
+}
+
+/** "Kartla · Banka B" / "Kooperatif · Kooperatif C"; kanal yoksa null. adlar: Map(id -> ad). */
+export function kanalRozeti(alim, adlar) {
+  if (!alim.odeme_kanali) return null;
+  const ad = adlar.get(alim.alacakli_id);
+  const on = alim.odeme_kanali === 'kart' ? 'Kartla' : 'Kooperatif';
+  return ad ? `${on} · ${ad}` : on;
+}
+
+/** Kalem duzenlemede birim ve stoklu kilidi (alimi olan kalem). */
+export const birimKilitli = (girdi) => !!girdi.alimi_var;
+
+/** Birim listesi: stoklu ise kg/L/adet, degilse tum taban birimleri; kilitli kalemin eski birimi de listede kalir. */
+export function birimSecenekleri(stoklu, mevcut = null) {
+  const liste = [...(stoklu ? STOK_BIRIMLERI : TABAN_BIRIMLERI)];
+  if (mevcut && !liste.includes(mevcut)) liste.push(mevcut);
+  return liste;
+}
+
+/** Kalemler listesi satirinda "guncel fiyat": son alimin birim fiyati (formu verisinin son_fiyatlar[0]). */
+export function guncelFiyat(girdi) {
+  const f = (girdi.son_fiyatlar || [])[0];
+  return f && f.birim_fiyat != null ? { fiyat: f.birim_fiyat, tarih: f.tarih, birim: f.birim || girdi.birim } : null;
+}
