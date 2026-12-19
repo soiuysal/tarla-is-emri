@@ -4,7 +4,7 @@ var YEDEK_TABLOLARI_ = ['sezonlar', 'muhataplar', 'tarlalar', 'girdiler', 'girdi
   'gider_kategorileri', 'ayarlar', 'finansman_oranlari', 'mahsul_satis_tarihleri', 'yoneticiler', 'alimlar',
   'alim_kalemleri', 'odemeler', 'sayimlar', 'stok_hareketleri', 'kullanim_dagitimlari', 'kira_sozlesmeleri',
   'kira_tarlalari', 'kira_odemeleri', 'krediler', 'satislar',
-  'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari', 'kredi_odemeleri', 'satis_tahsilatlari'];
+  'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari', 'kredi_odemeleri', 'satis_tahsilatlari', 'gelirler'];
 
 // Kimlik numaralari yedek Sheet'ine kopyalanmaz.
 function yedekGizliAlanlariAt_(satirlar) {
