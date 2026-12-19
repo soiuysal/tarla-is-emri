@@ -15,7 +15,8 @@ test('ornek veri her durumu gosterir', async () => {
   assert.ok(s.harcama.kalemler.length >= 8, `ana kalem: ${s.harcama.kalemler.length}`);
   assert.ok(s.harcama.yatirim > 0);
   assert.ok(S.alimlar.some((a) => a.odeme_kanali === 'kart') && S.alimlar.some((a) => a.odeme_kanali === 'kooperatif'));
-  assert.ok(s.odemeler.some((o) => o.muhatap_ad === 'Banka B') || s.odemeler.some((o) => o.muhatap_ad === 'Kooperatif C'), 'kart/kooperatif borcu bankada gorunmeli');
+  const borclar = (await defterVeri.yukumlulukler({ yon: 'borc' })).map((y) => y.muhatap_ad);
+  assert.ok(borclar.includes('Banka B') && borclar.includes('Kooperatif C'), 'kart/kooperatif borcu bankada ve kooperatifte');
   assert.ok(s.odemeler.some((o) => o.gecikti), 'gecikmis borc yok');
   assert.ok(s.odemeler.length > 10, `yaklasan satir: ${s.odemeler.length}`);
   assert.ok(s.alacaklar.some((a) => !a.gecikti), '30 gun icinde alacak yok');
