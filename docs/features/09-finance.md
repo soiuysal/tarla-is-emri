@@ -111,7 +111,6 @@
 - `harcama_getir(alim_id | islem_no)` fills the edit form; `harcama_formu_verisi()` returns inputs (last 3 prices with dealer), categories, people, crops (from `tarlalar`) and last terms per dealer in one call.
 
 ## Known issues
-- Editing an old v1 cash purchase that has no `islem_no` opens as Peşin; saving it as Peşin is refused by `harcama_duzelt` with the "Vadeli alımı peşine çevirmek…" message. Choose Vadeli for such records.
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
 - The old panel tabs (Alımlar, Girdiler, Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
 - kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
@@ -138,7 +137,10 @@
 - Payment: Peşin needs a method (Nakit preselected on tap); Vadeli has due-date choices and an optional "Vade farkı % (yıllık)"; Kartla / Kooperatif ask the bank or cooperative, default "Hasatta", and show no interest field; Ürünle asks crop and kg.
 - Prefill (V15): picking an input fills unit and pack size from its last purchase, sets "Kimden?" if empty, and the total becomes quantity × last price while the total is untouched and the unit matches. Picking a dealer fills its last terms unless the payment was already chosen; editing never overrides the record's terms.
 - A new item (V9) asks once: what kind (categories grouped by main category), "Depoya girsin" (default yes for Tohum, Gübre, İlaç, Mazot), and its unit. The girdi is created only after validation passes, just before saving, and the line then points to it so a retry does not create it twice.
-- Unit price is sent only when quantity × price matches the total within 0,01 TL; otherwise it stays empty and the price history computes it from total / quantity. Validation messages never say "taban" or "kategori".
+- Unit price is sent only when the server check (028, unrounded `abs(tutar - miktar × birim_fiyat) <= 0,01`) passes; the screen does the same check in whole numbers (quantity rounded to 3 decimals like the column). Otherwise it stays empty and the price history computes it from total / quantity. Validation messages never say "taban" or "kategori".
+- Old v1 cash purchases (`nakit`, no `islem_no`, `pesin` null from `harcama_getir`) open as Peşin without method chips and with the paid line; while Peşin stays selected the draft has no `pesin` key, so `harcama_duzelt` takes the `alim_duzelt` path (payments move, paid guard kept). `eskiNakitMi` in `harcama-hesap.js`.
+- Editing keeps what today's lists lack: an inactive girdi of the record is loaded with one extra call (`defterVeri.girdileriGetir`, edit only) and keeps its id, unit and stock behaviour but is not offered in search; a stored crop or `urun_borcu_adi` outside the active crop list stays as an option.
+- Before anything is created, validation also stops on an empty "Yeni kişinin adı" (`muhatapSecici.eksik`). A payment filled only from dealer A's last terms is cleared when the user switches to a dealer with no history.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.

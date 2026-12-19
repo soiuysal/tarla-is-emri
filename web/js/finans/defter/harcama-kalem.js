@@ -6,7 +6,7 @@ import { alimBirimleri, stokMiktari, birimNormal, PAKET_BIRIMLERI, TABAN_BIRIMLE
 import { kisiSuzgeci } from '../ortak/kisi-suzgec.js';
 import { muhatapSecici } from '../muhatap.js';
 import {
-  kalemAra, kalemOnerisi, oncekiFiyatMetni, birimFiyat, stokluVarsayilan, girdiKategorisi, tutarOnerisi, kalemYap, yeniKalemDogrula,
+  kalemAra, kalemOnerisi, oncekiFiyatMetni, birimFiyat, stokluVarsayilan, girdiKategorisi, tutarOnerisi, kalemYap, yeniKalemDogrula, secenekEkle,
 } from './harcama-hesap.js';
 
 const ENCOK_SONUC = 7;
@@ -61,7 +61,8 @@ export async function kalemSatiri(ctx, ilk = null) {
   const tutarGir = el('input', { type: 'text', inputmode: 'decimal', placeholder: '0,00' });
   const fiyatBilgi = el('small', { class: 'hg-bilgi' });
   const gecenBilgi = el('small', { class: 'hg-bilgi hg-gecen' });
-  const mahsul = el('select', {}, secenek('', 'Genel'), ...(veri.mahsuller || []).map((m) => secenek(m, m)));
+  // Kayittaki mahsul bugun aktif listede olmasa da secenek olarak kalir (duzenleme sessizce "Genel"e cevirmesin).
+  const mahsul = el('select', {}, secenek('', 'Genel'), ...secenekEkle(veri.mahsuller || [], ilk?.mahsul).map((m) => secenek(m, m)));
   const personel = await muhatapSecici(veri.muhataplar, kisiSuzgeci('personel').varsayilanTur, kisiSuzgeci('personel').suz, 'Kime?',
     { hepsiniGoster: true, secili: ilk?.personel_id ?? null });
   personel.alan.hidden = true;
@@ -142,7 +143,7 @@ export async function kalemSatiri(ctx, ilk = null) {
   }
 
   function sonuclariGoster() {
-    const hepsi = kalemAra(ara.value, veri.girdiler, kategoriler);
+    const hepsi = kalemAra(ara.value, veri.girdiler.filter((g) => !g.pasif), kategoriler); // pasif girdi yalniz duzenlenen kayitta
     const yeni = hepsi.find((s) => s.tur === 'yeni');
     const liste = [...hepsi.filter((s) => s.tur !== 'yeni').slice(0, ENCOK_SONUC), ...(yeni ? [yeni] : [])];
     sonuclar.replaceChildren(...liste.map((s) => el('button', {
@@ -200,8 +201,9 @@ export async function kalemSatiri(ctx, ilk = null) {
     kaldirGoster(goster) { kaldirDugme.hidden = !goster; },
     dogrula() {
       if (!secim) return ['Ne aldığını yaz ve listeden seç.'];
-      if (secim.tur === 'yeni') return yeniKalemDogrula({ ad: secim.ad, kategori_id: yeniTur.value, birim: yeniBirim.value, stoklu: yeniStok.checked });
-      return [];
+      const h = secim.tur === 'yeni' ? yeniKalemDogrula({ ad: secim.ad, kategori_id: yeniTur.value, birim: yeniBirim.value, stoklu: yeniStok.checked }) : [];
+      const kisi = personel.alan.hidden ? null : personel.eksik();
+      return kisi ? [...h, kisi] : h;
     },
     /** Alim kalemi; yeni kisi henuz olusmadiysa personel_id '__yeni__' (dogrulama icin dolu sayilir). */
     kalem() {

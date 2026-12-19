@@ -11,6 +11,7 @@ import { YONTEMLER } from './kaydet-hesap.js';
 import { kalemSatiri } from './harcama-kalem.js';
 import {
   ODEME_SECENEKLERI, vadeSecenekleri, harcamaTaslagi, harcamaDogrula, tarihSezonu, vadeTarihiBul, vadeSecimi, kosulOnerisi, kayittanOdeme,
+  eskiNakitMi, eksikGirdiIdleri, secenekEkle,
 } from './harcama-hesap.js';
 
 const KANAL_ETIKETI = { kart: 'Hangi bankanın kartı?', kooperatif: 'Hangi kooperatif?' };
@@ -54,6 +55,12 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
   let v, kayit = null;
   try {
     [v, kayit] = await Promise.all([defterVeri.harcamaFormuVerisi(), duzenle ? defterVeri.harcamaGetir({ alimId, islemNo }) : null]);
+    // Duzenlenen kayitta pasif girdi varsa (form verisi yalniz aktifleri verir) tek ek cagriyla eklenir; aramada gorunmez.
+    const eksik = eksikGirdiIdleri(kayit, v.girdiler);
+    if (eksik.length) {
+      const pasifler = await defterVeri.girdileriGetir(eksik);
+      v.girdiler.push(...pasifler.map((g) => ({ ...g, stoklu: !!g.stoklu, pasif: true, alimi_var: true, son_fiyatlar: [] })));
+    }
   } catch (e) {
     sayfa.replaceChildren(baslik, el('div', { class: 'hata-kutu', role: 'alert' }, e.message || String(e)));
     return;
@@ -91,6 +98,8 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
 
   // ---- Nasil odedin ----
   let odemeDokunuldu = duzenle; // duzenlemede kayittaki kosul esas; saticinin son kosulu ezmez
+  let odemeOnDoldu = false; // odeme yalniz saticinin son kosulundan geldiyse true
+  const eskiNakit = eskiNakitMi(kayit); // v1 nakit alim: Pesin kaldikca pesin anahtari gitmez, odemeler tasinir
   const odeme = dugmeDizisi('Nasıl ödedin?', ODEME_SECENEKLERI, (kod) => { odemeDokunuldu = true; odemeDegisti(kod); });
   const yontem = dugmeDizisi('Nasıl ödendi?', Object.entries(YONTEMLER).map(([kod, ad]) => ({ kod, ad })), () => {});
   const vadeSecenekListesi = () => vadeSecenekleri(tarih.value, sezon()).map((o) => ({ ...o, alt: o.tarih ? Bicim.tarihStr(o.tarih) : null }));
@@ -105,7 +114,8 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
   const kurum = kisiSuzgeci('kurum');
   const alacakli = await muhatapSecici(v.muhataplar, kurum.varsayilanTur, kurum.suz, KANAL_ETIKETI.kart, { hepsiniGoster: true, secili: kayit?.alacakli_id ?? null });
   const alacakliEtiket = alacakli.alan.querySelector('.alan-etiket');
-  const urunAdi = el('select', {}, el('option', { value: '' }, '— seç —'), ...(v.mahsuller || []).map((m) => el('option', { value: m }, m)));
+  const urunAdi = el('select', {}, el('option', { value: '' }, '— seç —'),
+    ...secenekEkle(v.mahsuller || [], kayit?.urun_borcu_adi).map((m) => el('option', { value: m }, m)));
   const urunKg = el('input', { type: 'text', inputmode: 'decimal', placeholder: 'kg' });
   const urunKap = el('div', { class: 'iki-sutun' }, alan('Hangi ürünle?', urunAdi), alan('Kaç kg?', urunKg));
   const vadeKap = el('div', {}, vade.kok, vadeElleKap, faizKap);
@@ -113,7 +123,7 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
 
   function gorunum() {
     const o = odeme.deger();
-    yontem.kok.hidden = o !== 'pesin';
+    yontem.kok.hidden = o !== 'pesin' || eskiNakit;
     vadeKap.hidden = !['vadeli', 'kart', 'kooperatif'].includes(o);
     faizKap.hidden = o !== 'vadeli'; // kart ve kooperatif faizsiz (V6)
     vadeElleKap.hidden = vade.deger() !== 'tarih';
@@ -129,7 +139,12 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
   function kosulUygula() {
     if (odemeDokunuldu) return;
     const o = kosulOnerisi(v.son_kosullar, kimden.secici.value);
-    if (!o) return;
+    if (!o) {
+      // Onceki saticidan gelen on dolum yeni saticiya tasinmaz: bos forma don.
+      if (odemeOnDoldu) { odemeOnDoldu = false; odeme.sec(null); yontem.sec(null); vade.sec(null); gorunum(); }
+      return;
+    }
+    odemeOnDoldu = true;
     odeme.sec(o.odeme);
     if (o.alacakli_id) alacakli.sec(o.alacakli_id);
     odemeDegisti(o.odeme);
@@ -150,7 +165,7 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
     faiz.value = Number(kayit.faiz_yillik_yuzde) ? yaziyaCevir(kayit.faiz_yillik_yuzde) : '';
     urunAdi.value = kayit.urun_borcu_adi ?? '';
     urunKg.value = yaziyaCevir(kayit.urun_borcu_kg);
-    if (o !== 'pesin' && Number(kayit.odenen) > 0) {
+    if ((o !== 'pesin' || eskiNakit) && Number(kayit.odenen) > 0) {
       odenenBilgi.textContent = `Bu alım için ${Bicim.paraStr(kayit.odenen)} ödendi; ödemeler düzeltilen kayda geçer.`;
     }
     odemeDegisti(o);
@@ -163,7 +178,7 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
   const secilen = (m) => (m.secici.value === '__yeni__' ? '__yeni__' : Number(m.secici.value) || null);
   const kanalli = () => ['kart', 'kooperatif'].includes(odeme.deger());
   const taslakYap = ({ muhatapId, alacakliId }) => harcamaTaslagi({
-    tarih: tarih.value, muhatap_id: muhatapId, odeme: odeme.deger(), yontem: yontem.deger(),
+    tarih: tarih.value, muhatap_id: muhatapId, odeme: odeme.deger(), yontem: yontem.deger(), eskiNakit,
     vade_tarihi: vadeTarihiBul(vade.deger(), tarih.value, sezon(), vadeElle.value),
     faiz_yillik_yuzde: Bicim.sayiyiOku(faiz.value) ?? 0, alacakli_id: kanalli() ? alacakliId : null,
     urun_borcu_adi: urunAdi.value, urun_borcu_kg: Bicim.sayiyiOku(urunKg.value), not: kayit?.not ?? null,
@@ -179,7 +194,9 @@ export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra
     try {
       // 1. Dogrula (yeni kisi ve kalem gereksiz yere olusmasin)
       const on = taslakYap({ muhatapId: null, alacakliId: secilen(alacakli) });
-      const hatalar = new Set([...satirlar.flatMap((s) => s.dogrula()), ...(odeme.deger() ? harcamaDogrula(on, v.kategoriler).hatalar : ['Nasıl ödediğini seç.'])]);
+      const hatalar = new Set([...satirlar.flatMap((s) => s.dogrula()), kimden.eksik(), kanalli() ? alacakli.eksik() : null,
+        ...(odeme.deger() ? harcamaDogrula(on, v.kategoriler).hatalar : ['Nasıl ödediğini seç.'])]);
+      hatalar.delete(null);
       if (hatalar.size) throw new Error([...hatalar].join(' '));
       // 2. Yeni kalemler, 3. yeni kisiler
       for (const s of satirlar) await s.girdiOlustur((g) => eskiVeri.girdiEkle(g));

@@ -28,7 +28,7 @@ export function vadeSecenekleri(tarih, sezon) {
 
 const bosDegil = (v) => (v === undefined || v === '' ? null : v);
 
-/** Form durumu -> harcama_kaydet taslagi (anahtarlar alim_kaydet ile ayni). */
+/** Form durumu -> harcama_kaydet taslagi (anahtarlar alim_kaydet ile ayni). f.eskiNakit: v1 nakit alimin duzeltmesi. */
 export function harcamaTaslagi(f) {
   const t = {
     tarih: f.tarih,
@@ -43,7 +43,7 @@ export function harcamaTaslagi(f) {
     t.odeme_sekli = 'nakit';
     t.vade_tarihi = null;
     t.faiz_yillik_yuzde = 0;
-    t.pesin = { yontem: f.yontem };
+    if (!f.eskiNakit) t.pesin = { yontem: f.yontem }; // eski nakit alim: pesin anahtari yok, odemeler alim_duzelt ile tasinir
   } else if (f.odeme === 'kart' || f.odeme === 'kooperatif') {
     t.odeme_kanali = f.odeme;
     t.alacakli_id = bosDegil(f.alacakli_id) ?? null;
@@ -164,6 +164,22 @@ export function kosulOnerisi(sonKosullar = [], muhatapId) {
   return { odeme: ODEME_KODU[k.odeme_sekli] ?? 'vadeli', alacakli_id: null };
 }
 
+/** v1 nakit alim (027 oncesi, islem_no yok): pesin anahtari olmadan nakit olarak duzeltilir (V8 disi, inceleme karari). */
+export function eskiNakitMi(kayit) {
+  return !!kayit && kayit.odeme_sekli === 'nakit' && !kayit.pesin;
+}
+
+/** Duzenlenen kayittaki, form listesinde olmayan (pasif) girdi kodlari. */
+export function eksikGirdiIdleri(kayit, girdiler = []) {
+  const var_ = new Set(girdiler.map((g) => Number(g.id)));
+  return [...new Set((kayit?.kalemler || []).map((k) => k.girdi_id).filter((id) => id != null && !var_.has(Number(id))).map(Number))];
+}
+
+/** Secenek listesi + kayittaki deger (bugunku listede yoksa sona eklenir); bos deger eklenmez. */
+export function secenekEkle(liste = [], deger) {
+  return deger == null || deger === '' || liste.includes(deger) ? [...liste] : [...liste, deger];
+}
+
 /** harcama_getir kaydi -> odeme kodu (ODEME_SECENEKLERI). */
 export function kayittanOdeme(k) {
   if (k.pesin || k.odeme_sekli === 'nakit') return 'pesin';
@@ -194,11 +210,13 @@ export function tutarOnerisi(miktar, birim, paketBoyu, oneri) {
  */
 export function kalemYap(s) {
   const m = s.miktar === '' || s.miktar == null ? null : Number(s.miktar);
-  const miktar = m > 0 ? m : null;
+  const miktar = m > 0 ? Math.round(m * 1000) / 1000 : null; // sutun numeric(14,3): sunucu da bu degerle denetler
   const tutar = Number(s.tutar) || 0;
   const paket = miktar != null && paketMi(s.birim) && Number(s.paket_boyu) > 0 ? Number(s.paket_boyu) : null;
   const bf = birimFiyat(tutar, miktar);
-  const tutuyor = bf != null && Math.abs(kalemTutariHesapla(miktar, bf) - tutar) <= 0.01;
+  // Sunucu (028 alim_kalemi_dogrula) yuvarlanmamis carpimi denetler: abs(tutar - miktar x fiyat) > 0,01 reddedilir.
+  // Ayni denetim tam sayiyla (1/100000 TL birimi; miktar 3, fiyat ve tutar 2 hane), kayan nokta hatasi olmadan.
+  const tutuyor = bf != null && Math.abs(Math.round(miktar * 1000) * Math.round(bf * 100) - Math.round(tutar * 100000)) <= 1000;
   return {
     girdi_id: s.girdi_id ?? null, kategori_id: s.kategori_id ?? null, personel_id: s.personel_id ?? null,
     aciklama: s.aciklama || null, miktar, birim: miktar != null ? s.birim || null : null, paket_boyu: paket,

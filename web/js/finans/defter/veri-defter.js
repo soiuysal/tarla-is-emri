@@ -56,6 +56,11 @@ const gercek = {
   async harcamaDuzelt(alimId, taslak) {
     return Number(al(await db().rpc('harcama_duzelt', { p_alim_id: alimId, p_taslak: taslak })));
   },
+  /** Duzenlemede pasif girdiler (harcama_formu_verisi yalniz aktifleri verir). */
+  async girdileriGetir(idler) {
+    if (!idler?.length) return [];
+    return al(await db().from('girdiler').select('id, ad, kategori, birim, stoklu, ambalaj_miktari').in('id', idler));
+  },
   /** Duzenleme formunu doldurur; alimId ya da islemNo ile. */
   async harcamaGetir({ alimId = null, islemNo = null } = {}) {
     return al(await db().rpc('harcama_getir', { p_alim_id: alimId, p_islem_no: islemNo }));

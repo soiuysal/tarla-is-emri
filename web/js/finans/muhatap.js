@@ -7,7 +7,7 @@ export const TUR_AD = { tedarikci: 'Tedarikçi', mal_sahibi: 'Mal sahibi', sofor
 /**
  * varsayilanTur: yeni kisi bu turle onerilir; suz: listeyi suzer; secenek.hepsiniGoster: "Hepsini goster" secenegi ekler;
  * secenek.secili: acilista secili kisi id'si (suzgecin disindaysa liste otomatik genisler).
- * Doner: {alan: Node, degerAl(): Promise<id|null>, secici: HTMLSelectElement, suzgecDegistir(suz, varsayilanTur), sec(id)}
+ * Doner: {alan: Node, degerAl(): Promise<id|null>, secici: HTMLSelectElement, suzgecDegistir(suz, varsayilanTur), sec(id), eksik()}
  * "+ Yeni kisi…" secilirse ad ve tur alanlari acilir; degerAl() kisiyi olusturup id'sini verir.
  */
 export async function muhatapSecici(muhataplar, varsayilanTur, suz = () => true, etiket = 'Muhatap', secenek = {}) {
@@ -19,8 +19,9 @@ export async function muhatapSecici(muhataplar, varsayilanTur, suz = () => true,
   let gecerliSuz = suz, hepsi = false;
   const doldur = (secili = '') => {
     const liste = hepsi ? muhataplar : muhataplar.filter(gecerliSuz);
+    // replaceChildren null'u "null" metni olarak ekler; bos secenek diziye hic girmesin.
     secici.replaceChildren(el('option', { value: '' }, '— seç —'), ...liste.map((m) => el('option', { value: m.id }, m.ad)),
-      secenek.hepsiniGoster && !hepsi ? el('option', { value: HEPSI }, 'Hepsini göster') : null, el('option', { value: YENI }, '+ Yeni kişi…'));
+      ...(secenek.hepsiniGoster && !hepsi ? [el('option', { value: HEPSI }, 'Hepsini göster')] : []), el('option', { value: YENI }, '+ Yeni kişi…'));
     secici.value = secili;
     if (secici.value !== String(secili)) secici.value = '';
     yeniKap.hidden = true;
@@ -36,6 +37,8 @@ export async function muhatapSecici(muhataplar, varsayilanTur, suz = () => true,
     secici,
     alan: el('div', {}, alan(etiket, secici), yeniKap),
     suzgecDegistir(yeniSuz, yeniTur) { gecerliSuz = yeniSuz; hepsi = false; tur.value = yeniTur; doldur(); },
+    /** Kayittan once denetim: "+ Yeni kisi" secili ve ad bossa ileti, degilse null. */
+    eksik() { return secici.value === YENI && !ad.value.trim() ? 'Yeni kişinin adını yaz.' : null; },
     /** Kisiyi koddan secer (on doldurma); suzgecin disindaysa liste genisler. */
     sec(id) {
       if (id == null || id === '') return;

@@ -88,7 +88,7 @@ export const harcamaMock = {
     const ad = (id) => S.muhataplar.find((m) => m.id === id)?.ad ?? null;
     const alimlar = S.alimlar.filter((a) => !a.iptal);
     const sirali = (liste) => liste.sort((a, b) => b.a.tarih.localeCompare(a.a.tarih) || b.a.id - a.a.id || b.k.id - a.k.id);
-    const girdiler = S.girdiler.map((g) => {
+    const girdiler = S.girdiler.filter((g) => g.aktif !== false).map((g) => {
       const kalemler = S.kalemler.filter((k) => k.girdi_id === g.id).map((k) => ({ k, a: alimlar.find((a) => a.id === k.alim_id) })).filter((x) => x.a);
       const son = sirali(kalemler.map((x) => ({ ...x, fiyat: x.k.birim_fiyat ?? (x.k.miktar ? yuvarla(x.k.tutar / x.k.miktar) : null) })).filter((x) => x.fiyat != null)).slice(0, 3);
       return { id: g.id, ad: g.ad, kategori: g.kategori ?? null, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null, alimi_var: kalemler.length > 0,
@@ -132,6 +132,10 @@ export const harcamaMock = {
     }
     S.alimlar.find((a) => a.id === yeniId).duzeltilen_alim_id = alimId;
     return yeniId;
+  },
+  async girdileriGetir(idler) {
+    return S.girdiler.filter((g) => (idler || []).includes(g.id))
+      .map((g) => ({ id: g.id, ad: g.ad, kategori: g.kategori ?? null, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null }));
   },
   /** SQL harcama_getir: duzenleme formunu dolduran tek kayit. */
   async harcamaGetir({ alimId = null, islemNo = null } = {}) {

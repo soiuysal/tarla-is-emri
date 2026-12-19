@@ -86,6 +86,28 @@ test('duzelt: vadeli -> vadeli odemeleri tasir, odenenin altina inmez', async ()
   assert.equal(alim(b).iptal, false);
 });
 
+test('duzelt: eski nakit alim (islem_no yok) nakit olarak duzeltilir, odemeler tasinir', async () => {
+  const a = await defterVeri.harcamaKaydet(iki());
+  assert.equal(alim(a).islem_no, null);
+  S.odemeler.push({ id: ++S.sonId, alim_id: a, tarih: '2026-11-01', tutar: 10000, yontem: 'nakit', iptal: false });
+  const k = await defterVeri.harcamaGetir({ alimId: a });
+  assert.equal(k.pesin, null);
+  assert.equal(k.odeme_sekli, 'nakit');
+  const b = await defterVeri.harcamaDuzelt(a, iki({ kalemler: [{ kategori_id: GUBRE, tutar: 10000 }] }));
+  assert.equal(alim(a).iptal, true);
+  assert.equal(alim(b).odeme_sekli, 'nakit');
+  assert.equal(S.odemeler.find((o) => o.alim_id === b && !o.iptal).tutar, 10000);
+  await assert.rejects(defterVeri.harcamaDuzelt(b, iki({ kalemler: [{ kategori_id: GUBRE, tutar: 500 }] })), /10\.000,00 TL ödenmiş/);
+});
+
+test('pasif girdi: form verisinde yok, girdileriGetir ile gelir', async () => {
+  const g = { id: ++S.sonId, ad: 'Eski ilaç', kategori: 'İlaç', birim: 'L', stoklu: true, aktif: false };
+  S.girdiler.push(g);
+  assert.equal((await defterVeri.harcamaFormuVerisi()).girdiler.some((x) => x.id === g.id), false);
+  assert.deepEqual(await defterVeri.girdileriGetir([g.id]), [{ id: g.id, ad: 'Eski ilaç', kategori: 'İlaç', birim: 'L', stoklu: true, ambalaj_miktari: null }]);
+  assert.deepEqual(await defterVeri.girdileriGetir([]), []);
+});
+
 test('harcamaGetir: pesin, kalemler ve islem_no ile', async () => {
   const a = await defterVeri.harcamaKaydet(iki({ pesin: { yontem: 'havale' }, not: 'deneme' }));
   const g = await defterVeri.harcamaGetir({ alimId: a });

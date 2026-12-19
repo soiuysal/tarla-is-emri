@@ -231,3 +231,38 @@ test('yeniKalemDogrula', () => {
     ['Yeni kalemin adını yaz.', 'Yeni kalemin ne tür olduğunu seç.', 'Yeni kalemin birimini seç.']);
   assert.deepEqual(yeniKalemDogrula({ ad: 'X', kategori_id: 1, birim: 'saat', stoklu: true }), ['Stoğa giren kalemin birimi kg, L ya da adet olmalı.']);
 });
+
+// ---- Task 7 inceleme duzeltmeleri ----
+import { eskiNakitMi, eksikGirdiIdleri, secenekEkle } from '../../../web/js/finans/defter/harcama-hesap.js';
+
+test('eski nakit alim: Pesin secili kalinca pesin anahtari gitmez', () => {
+  const kayit = { odeme_sekli: 'nakit', pesin: null };
+  assert.equal(eskiNakitMi(kayit), true);
+  assert.equal(eskiNakitMi({ odeme_sekli: 'nakit', pesin: { yontem: 'nakit' } }), false);
+  assert.equal(eskiNakitMi({ odeme_sekli: 'vadeli' }), false);
+  assert.equal(eskiNakitMi(null), false);
+  const t = harcamaTaslagi({ ...temel, odeme: 'pesin', yontem: null, eskiNakit: true, vade_tarihi: '2027-07-15', faiz_yillik_yuzde: 5 });
+  assert.equal(t.odeme_sekli, 'nakit');
+  assert.equal('pesin' in t, false);
+  assert.equal(t.vade_tarihi, null);
+  assert.equal(t.faiz_yillik_yuzde, 0);
+  assert.deepEqual(harcamaDogrula(t, [{ id: 1 }]).hatalar, []);
+  const v = harcamaTaslagi({ ...temel, odeme: 'vadeli', eskiNakit: true, vade_tarihi: '2027-07-15' });
+  assert.equal(v.odeme_sekli, 'vadeli');
+});
+
+test('kalemYap: birim fiyat sunucu gibi yuvarlanmamis carpimla denetlenir (2,15 L / 8,89 TL)', () => {
+  const k = kalemYap({ kategori_id: 4, miktar: 2.15, birim: 'L', tutar: 8.89 });
+  assert.equal(k.birim_fiyat, null); // 2,15 x 4,13 = 8,8795; fark 0,0105 > 0,01
+  assert.equal(kalemYap({ kategori_id: 4, miktar: 3, birim: 'L', tutar: 100 }).birim_fiyat, 33.33); // fark tam 0,01: sunucu kabul eder
+  assert.equal(kalemYap({ kategori_id: 4, miktar: 1.2345, birim: 'L', tutar: 10 }).miktar, 1.235); // numeric(14,3)
+});
+
+test('eksikGirdiIdleri ve secenekEkle', () => {
+  const kayit = { kalemler: [{ girdi_id: 1 }, { girdi_id: 9 }, { girdi_id: null }, { girdi_id: 9 }] };
+  assert.deepEqual(eksikGirdiIdleri(kayit, [{ id: 1 }]), [9]);
+  assert.deepEqual(eksikGirdiIdleri(null, []), []);
+  assert.deepEqual(secenekEkle(['Buğday'], 'Arpa'), ['Buğday', 'Arpa']);
+  assert.deepEqual(secenekEkle(['Buğday'], 'Buğday'), ['Buğday']);
+  assert.deepEqual(secenekEkle(['Buğday'], null), ['Buğday']);
+});
