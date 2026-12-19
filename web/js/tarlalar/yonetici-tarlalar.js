@@ -4,7 +4,7 @@
 var YoneticiTarlalar = (function () {
   var Y = TarlaListeYardimci;
   var YONETIMLER = [['kendi_yeri', 'Kendi yeri'], ['icar', 'İcar (kira)'], ['musterek', 'Müşterek'], ['__bos', 'Boş']];
-  var GIRIS = 'Veritabanı girişi gerekli. <a href="finans.html" target="_blank" rel="noopener">Giriş yap ↗</a>';
+  var GIRIS_LINK = '<a href="finans.html" target="_blank" rel="noopener">Giriş yap ↗</a>';
   // Suzgecler ve secim uygulama acik kaldikca durur.
   var d = {
     arama: '', urunler: [], koyler: [], yonetimler: [], sirala: 'ad', gorunum: 'tablo', sezon: null, bekleyen: '',
@@ -66,7 +66,7 @@ var YoneticiTarlalar = (function () {
     }).catch(function (err) {
       if (d.sezon !== yil) return;
       d.sezon = bu;
-      d.mesaj = err.giris ? 'Bu sezon için ' + GIRIS : 'Sezon alınamadı: ' + esc(err.message);
+      d.mesaj = err.giris ? 'Bu sezon için veritabanı girişi gerekli. ' + GIRIS_LINK : 'Sezon alınamadı: ' + esc(err.message);
       suzgecCiz();
       ciz();
     });
@@ -97,7 +97,7 @@ var YoneticiTarlalar = (function () {
 
   function yonetimYukle() {
     TarlaVeri.oturumVarMi().then(function (varMi) {
-      if (!varMi) { d.yonetimHata = GIRIS; return null; }
+      if (!varMi) { d.yonetimHata = 'Veritabanı girişi gerekli. ' + GIRIS_LINK; return null; }
       return TarlaVeri.yonetimGetir().then(function (y) { d.yonetim = y; d.yonetimHata = ''; });
     }).catch(function () { d.yonetimHata = 'Alınamadı, internetini kontrol et.'; }).then(function () {
       suzgecCiz();
@@ -231,6 +231,8 @@ var YoneticiTarlalar = (function () {
   }
 
   function tikla(e) {
+    // Suzgecin disina dokununca acik liste kapanir.
+    kap.querySelectorAll('.tl-suz[open]').forEach(function (s) { if (!s.contains(e.target)) s.open = false; });
     var h = e.target.closest('[data-tl], [data-sirala], [data-gorunum], [data-id]');
     if (!h || e.target.closest('a')) return;
     var ad = h.getAttribute('data-tl');
