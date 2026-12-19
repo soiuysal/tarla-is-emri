@@ -121,6 +121,8 @@ var Uygulama = (function () {
       Promise.all(YONETICI_STILLERI.map(stilYukle)).then(function () {
         return betikYukle('js/uygulama/yonetici-arayuz.js');
       }).then(function () {
+        return betikYukle('js/uygulama/yonetici-araclar.js');
+      }).then(function () {
         return betikYukle('js/uygulama/yonetici-ana.js');
       }).then(function () { YoneticiAna.baslat(); }).catch(function () {
         Arayuz.toastGoster('Yönetici ekranı yüklenemedi. İnternetini kontrol edip sayfayı yenile.', 'hata');
