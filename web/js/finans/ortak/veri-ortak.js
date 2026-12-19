@@ -1,4 +1,4 @@
-// Ortak veri: sezonlar, muhataplar, kategoriler, mahsuller, son yedek. Tum alt kapilarin paylastigi okumalar.
+// Ortak veri: sezonlar, muhataplar, son yedek (kategoriler ve mahsuller 'harcama_formu_verisi' ile gelir). Tum alt kapilarin paylastigi okumalar.
 // Mock modu (yalniz localhost ve ?mock=1) ayni arayuzu sahte veriyle saglar.
 import { MOCK, istemci } from './oturum.js';
 
@@ -24,14 +24,6 @@ const gercek = {
   },
   async muhatapGuncelle(id, { ad, tur }) {
     al(await db().from('muhataplar').update({ ad, tur }).eq('id', id));
-  },
-  async kategorileriListele() {
-    return al(await db().from('gider_kategorileri').select('id, ad, ust_kategori, personel_mi, maliyete_girer').eq('aktif', true).order('ad'));
-  },
-  /** Ekili mahsullerin tekil, sirali listesi (mahsul_alanlari gorunumunden). */
-  async mahsulleriListele() {
-    const satirlar = al(await db().from('mahsul_alanlari').select('mahsul'));
-    return [...new Set(satirlar.map((s) => s.mahsul).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
   },
   async sonYedek() {
     const r = al(await db().from('ayarlar').select('deger').eq('anahtar', 'son_yedek_zamani'));

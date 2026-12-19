@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { veri, MOCK_DEPO as S } from '../../../web/js/finans/veri-mock.js';
 import { veriOrtak } from '../../../web/js/finans/ortak/veri-ortak-mock.js';
-import { defterVeri } from '../../../web/js/finans/defter/veri-defter-mock.js';
+import { defterVeri, mockYukumlulukler } from '../../../web/js/finans/defter/veri-defter-mock.js';
 
 test('krediGuncelle: odenenin altina inemez; gecerli guncelleme uygulanir', async () => {
   const id = await veri.krediEkle({ banka: 'Banka B', tutar: 10000, faiz_yillik_yuzde: 0, kullanim_tarihi: '2026-12-01' });
@@ -57,4 +57,20 @@ test('mock islemDuzelt: urunle yalniz kira odemesinde, mahsup yalniz alim odemes
   await assert.rejects(defterVeri.islemDuzelt('mock-urunle-1', { yontem: 'mahsup' }), /Ödeme şekli geçersiz/);
   S.krediOdemeleri.push({ id: ++S.sonId, kredi_id: S.krediler?.[0]?.id ?? 1, tarih: '2026-12-05', tutar: 10, yontem: 'havale', iptal: false, islem_no: 'mock-kredi-1' });
   await assert.rejects(defterVeri.islemDuzelt('mock-kredi-1', { yontem: 'urunle' }), /Ödeme şekli geçersiz/);
+});
+
+test('banka kisisini Cari\'de yeniden adlandirmak kalici: kredi ayni kisiye bagli kalir, kisi yeniden olusmaz; banka adi degisirse yeniden baglanir', async () => {
+  const id = await veri.krediEkle({ banka: 'Yenidenadlanan Banka', tutar: 1000, faiz_yillik_yuzde: 0, kullanim_tarihi: '2026-12-01' });
+  const kod = `kredi:${id}`;
+  const kisi = () => mockYukumlulukler().find((y) => y.kod === kod).muhatap_id;
+  const m = kisi();
+  await veriOrtak.muhatapGuncelle(m, { ad: 'Yeni Ad Bankasi', tur: 'kurum' });
+  const sayi = (await veriOrtak.muhatapListele()).length;
+  assert.equal(kisi(), m);
+  assert.equal((await veriOrtak.muhatapListele()).find((x) => x.id === m).ad, 'Yeni Ad Bankasi');
+  assert.equal((await veriOrtak.muhatapListele()).length, sayi);
+  await veri.krediGuncelle(id, { banka: 'Yenidenadlanan Banka', tutar: 1000, faiz_yillik_yuzde: 0, kullanim_tarihi: '2026-12-01', notlar: 'x' }); // ayni ad: yeniden baglanmaz
+  assert.equal(kisi(), m);
+  await veri.krediGuncelle(id, { banka: 'Baska Banka', tutar: 1000, faiz_yillik_yuzde: 0, kullanim_tarihi: '2026-12-01' });
+  assert.notEqual(kisi(), m);
 });

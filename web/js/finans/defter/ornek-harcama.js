@@ -12,7 +12,12 @@ export function ornekHarcamaYukle() {
   if (yuklendi) return;
   yuklendi = true;
   const bugun = Bicim.bugunIso();
-  const kisi = (ad, tur) => { const m = { id: ++S.sonId, ad, tur }; S.muhataplar.push(m); return m.id; };
+  // Ayni ad ve turde kisi zaten varsa (Bayi A, veri-mock.js tohumu) onu kullanir; ikinci kopya olusturmaz.
+  const kisi = (ad, tur) => {
+    const var_ = S.muhataplar.find((x) => x.ad === ad && x.tur === tur);
+    if (var_) return var_.id;
+    const m = { id: ++S.sonId, ad, tur }; S.muhataplar.push(m); return m.id;
+  };
   const bayi = kisi('Bayi A', 'tedarikci'), banka = kisi('Banka B', 'kurum'), koop = kisi('Kooperatif C', 'kurum');
   const harcama = (kategori, tutar, ekstra = {}, aciklama = kategori) => harcamaMock.harcamaKaydet({
     tarih: '2026-11-28', muhatap_id: bayi, odeme_sekli: 'nakit', kalemler: [{ kategori_id: kat(kategori), aciklama, tutar }], ...ekstra });

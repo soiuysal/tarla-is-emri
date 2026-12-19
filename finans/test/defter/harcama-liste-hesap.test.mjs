@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, vadeMetni, kalemAdi, KILIT_IPUCU,
+  anaKalemleri, anaKalemSecenekleri, harcamaSuz, kanalRozeti, birimKilitli, birimSecenekleri, guncelFiyat, vadeMetni, kalemAdi, KILIT_IPUCU, fiyatGecmisiSatirlari,
 } from '../../../web/js/finans/defter/harcama-liste-hesap.js';
 
 const KAT = [{ id: 1, ana_kalem: 'Gübre' }, { id: 2, ana_kalem: 'Mazot' }, { id: 3, ana_kalem: 'Tohum' }, { id: 4, ana_kalem: null }];
@@ -58,4 +58,14 @@ test('kalemAdi: aciklama, yoksa girdi adi, yoksa kategori adi', () => {
   assert.equal(kalemAdi({ aciklama: null, girdiler: { ad: 'Üre %46' }, gider_kategorileri: { ad: 'Gübre' } }), 'Üre %46');
   assert.equal(kalemAdi({ aciklama: '', girdiler: null, gider_kategorileri: { ad: 'Nakliye' } }), 'Nakliye');
   assert.equal(kalemAdi({ aciklama: null, girdiler: null, gider_kategorileri: null }), null);
+});
+
+test('fiyatGecmisiSatirlari: son_fiyatlar kurali (birim_fiyat yoksa tutar/miktar), alim birimi basina, yeniden eskiye', () => {
+  const r = fiyatGecmisiSatirlari([
+    { alim_id: 1, id: 1, tarih: '2026-10-01', muhatap_id: 7, miktar: 10, birim: 'da', birim_fiyat: null, tutar: 5000 },
+    { alim_id: 2, id: 2, tarih: '2026-11-01', muhatap_id: 7, miktar: '2', birim: 'ton', birim_fiyat: '18500', tutar: 37000 },
+    { alim_id: 3, id: 3, tarih: '2026-12-01', muhatap_id: null, miktar: null, birim: null, birim_fiyat: null, tutar: 100 },
+    { alim_id: 4, id: 4, tarih: '2026-09-01', muhatap_id: 8, miktar: 3, birim: 'kg', birim_fiyat: null, tutar: 10 },
+  ], { 7: 'Bayi A' });
+  assert.deepEqual(r.map((x) => [x.alim_id, x.birim_fiyat, x.birim, x.muhatap_ad]), [[2, 18500, 'ton', 'Bayi A'], [1, 500, 'da', 'Bayi A'], [4, 3.33, 'kg', '-']]);
 });

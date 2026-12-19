@@ -24,4 +24,5 @@ test('ornek veri her durumu gosterir', async () => {
   assert.equal(S.alimlar.filter((a) => a.odeme_kanali === 'kart').length, 1);
   const adlar = S.muhataplar.map((m) => m.ad);
   assert.ok(['Bayi A', 'Banka B', 'Kooperatif C'].every((a) => adlar.includes(a)));
+  assert.equal(new Set(adlar).size, adlar.length, `ayni adli kisi iki kez: ${adlar.filter((a, i) => adlar.indexOf(a) !== i)}`);
 });

@@ -51,7 +51,7 @@ async function ayrintiAc(k, yenile) {
   const hareket = (h) => el('li', { class: 'nakit-kalem' },
     el('div', { class: 'nakit-kalem-metin' }, el('strong', {}, Bicim.tarihStr(h.tarih)), el('span', {}, [yontemAd(h.yontem), hareketAciklamasi(h, yukler)].filter(Boolean).join(' · '))),
     el('span', { class: 'nakit-tutar' }, (h.yon === 'giris' ? '+' : '') + (h.birim === 'kg' ? `${Bicim.sayiStr(h.miktar, 0)} kg` : Bicim.paraStr(h.miktar))),
-    h.islem_no ? el('span', {}, el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => islemDuzenleAc(h, () => pencere.kapat(), yenile).catch((e) => bildirim(e.message, 'hata')) }, 'Düzenle'), ' ',
+    h.islem_no ? el('span', { class: 'nakit-kalem-islem' }, el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => islemDuzenleAc(h, () => pencere.kapat(), yenile).catch((e) => bildirim(e.message, 'hata')) }, 'Düzenle'), ' ',
       el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => iptalEt(h, () => pencere.kapat(), yenile) }, 'İptal et')) : el('span'));
   const govde = el('div', { class: 'cari-ayrinti' },
     k.muhatapId == null ? null : el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => kisiDuzenleAc(k, () => pencere.kapat(), yenile).catch((e) => bildirim(e.message, 'hata')) }, 'Kişiyi düzenle'),

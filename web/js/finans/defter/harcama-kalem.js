@@ -6,7 +6,7 @@ import { alimBirimleri, stokMiktari, birimNormal, PAKET_BIRIMLERI, TABAN_BIRIMLE
 import { kisiSuzgeci } from '../ortak/kisi-suzgec.js';
 import { muhatapSecici } from '../muhatap.js';
 import {
-  kalemAra, kalemOnerisi, oncekiFiyatMetni, birimFiyat, stokluVarsayilan, girdiKategorisi, tutarOnerisi, kalemYap, yeniKalemDogrula, secenekEkle,
+  kalemAra, kayittaOlusanGirdi, kalemOnerisi, oncekiFiyatMetni, birimFiyat, stokluVarsayilan, girdiKategorisi, tutarOnerisi, kalemYap, yeniKalemDogrula, secenekEkle,
 } from './harcama-hesap.js';
 
 const ENCOK_SONUC = 7;
@@ -220,9 +220,12 @@ export async function kalemSatiri(ctx, ilk = null) {
     async girdiOlustur(ekle) {
       if (secim?.tur !== 'yeni') return;
       const kat = katBul(yeniTur.value);
-      const g = await ekle({ ad: secim.ad, kategori: kat.ad, birim: yeniBirim.value, stoklu: yeniStok.checked });
-      const girdi = { id: g.id, ad: g.ad, kategori: g.kategori ?? kat.ad, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: null, alimi_var: false, son_fiyatlar: [] };
-      veri.girdiler.push(girdi);
+      let girdi = kayittaOlusanGirdi(veri.girdiler, secim.ad); // ayni adi iki satirda yazdiysa ikinci kez olusturulmaz
+      if (!girdi) {
+        const g = await ekle({ ad: secim.ad, kategori: kat.ad, birim: yeniBirim.value, stoklu: yeniStok.checked });
+        girdi = { id: g.id, ad: g.ad, kategori: g.kategori ?? kat.ad, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: null, alimi_var: false, son_fiyatlar: [], bu_kayitta: true };
+        veri.girdiler.push(girdi);
+      }
       secim = { tur: 'girdi', girdi };
       yaz();
     },

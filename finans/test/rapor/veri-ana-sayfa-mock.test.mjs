@@ -134,3 +134,12 @@ test('verisi olmayan sezon halka dilimi vermez', async () => {
   const s = await raporVeri.anaSayfa(998, BUGUN);
   assert.deepEqual(halkaDilimleri(s.harcama.kalemler), []);
 });
+
+test('urunle alim toplamda sayilir, odenecek TL borcuna girmez (032)', async () => {
+  const once = await sayfa();
+  await alimYap(GUBRE, 40000, { odeme_sekli: 'urunle', vade_tarihi: null, urun_borcu_adi: 'Buğday', urun_borcu_kg: 5000 });
+  const s = await sayfa();
+  assert.equal(s.harcama.toplam - once.harcama.toplam, 40000);
+  assert.equal(s.harcama.odenen, once.harcama.odenen);
+  assert.equal(s.harcama.odenecek, once.harcama.odenecek);
+});

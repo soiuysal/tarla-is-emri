@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ODEME_SECENEKLERI, hasatVadesi, vadeSecenekleri, harcamaTaslagi, harcamaDogrula, birimFiyat,
-  oncekiFiyatMetni, kalemOnerisi, kalemAra, stokluVarsayilan,
+  oncekiFiyatMetni, kalemOnerisi, kalemAra, stokluVarsayilan, kayittaOlusanGirdi,
 } from '../../../web/js/finans/defter/harcama-hesap.js';
 
 const KALEM = { kategori_id: 1, miktar: 2, birim: 'çuval', birim_fiyat: 100, tutar: 200 };
@@ -11,6 +11,10 @@ const temel = { tarih: '2027-03-01', muhatap_id: 3, kalemler: [KALEM], not: 'n' 
 test('odeme secenekleri ve hasat vadesi', () => {
   assert.deepEqual(ODEME_SECENEKLERI.map((o) => o.kod), ['pesin', 'vadeli', 'kart', 'kooperatif', 'urunle']);
   assert.equal(hasatVadesi({ bitis: '2027-08-31' }), '2027-07-15');
+  // Alim tarihi o 15 Temmuz'u gectiyse bir sonraki yilin 15 Temmuz'u (vade alimdan once olamaz)
+  assert.equal(hasatVadesi({ bitis: '2027-08-31' }, '2027-07-15'), '2027-07-15');
+  assert.equal(hasatVadesi({ bitis: '2027-08-31' }, '2027-07-16'), '2028-07-15');
+  assert.equal(hasatVadesi({ bitis: '2027-08-31' }, '2027-03-01'), '2027-07-15');
 });
 
 test('vadeSecenekleri', () => {
@@ -21,6 +25,7 @@ test('vadeSecenekleri', () => {
   assert.equal(s[2].tarih, '2027-07-15');
   assert.equal(s[2].ad, 'Hasatta (15 Temmuz)');
   assert.equal(s[3].tarih, undefined);
+  assert.equal(vadeSecenekleri('2027-08-10', { bitis: '2027-08-31' })[2].tarih, '2028-07-15');
 });
 
 test('harcamaTaslagi: pesin, kart, kooperatif, urunle, vadeli', () => {
@@ -265,4 +270,12 @@ test('eksikGirdiIdleri ve secenekEkle', () => {
   assert.deepEqual(secenekEkle(['Buğday'], 'Arpa'), ['Buğday', 'Arpa']);
   assert.deepEqual(secenekEkle(['Buğday'], 'Buğday'), ['Buğday']);
   assert.deepEqual(secenekEkle(['Buğday'], null), ['Buğday']);
+});
+
+test('kayittaOlusanGirdi: yalniz bu kayitta olusan, Turkce harf ve buyuk/kucuk duyarsiz ad eslesmesi', () => {
+  const g = [{ id: 1, ad: 'Üre' }, { id: 2, ad: 'Çuval İpi', bu_kayitta: true }];
+  assert.equal(kayittaOlusanGirdi(g, 'cuval ipi')?.id, 2);
+  assert.equal(kayittaOlusanGirdi(g, 'ÇUVAL İPİ ')?.id, 2);
+  assert.equal(kayittaOlusanGirdi(g, 'Üre'), null);
+  assert.equal(kayittaOlusanGirdi(g, ''), null);
 });

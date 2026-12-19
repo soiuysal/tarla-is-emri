@@ -206,3 +206,14 @@ test('veri.js satislariListele tahsil_edilen ve kalan dondurur; Satislar karti k
   const ekran = oku('web/js/finans/ekran-satislar.js');
   assert.match(ekran, /reduce\(\(s, x\) => s \+ x\.kalan, 0\)/);
 });
+
+test('Cari son hareketler: Duzenle + Iptal et dar ekranda kendi satirinda (nakit-kalem-islem)', () => {
+  assert.match(oku('web/js/finans/rapor/ekran-cari.js'), /class: 'nakit-kalem-islem'/);
+  assert.match(oku('web/css/finans-rapor.css'), /@media \(max-width: 600px\)[^@]*\.nakit-kalem-islem \{ grid-column: 1 \/ -1; justify-self: end; \}/);
+});
+
+test('Harcama ayrintisi: tum iptaller islem_no uzerinden (pesin kayitta tek tek odeme iptali yok)', () => {
+  const e = oku('web/js/finans/defter/ekran-harcama.js');
+  assert.match(e, /a\.islem_no \? defterVeri\.islemIptal\(a\.islem_no\) : veri\.alimIptal/);
+  assert.match(e, /a\.islem_no \? null : el\('button'/);
+});

@@ -3,7 +3,7 @@
 import { Bicim } from './ortak/bicim.js';
 import { satisHesapla } from './satis-hesap.js';
 import { birimNormal } from './ortak/birim.js';
-import { kalemAdi } from './defter/harcama-liste-hesap.js';
+import { kalemAdi, fiyatGecmisiSatirlari, KALEM_VAR_MESAJI } from './defter/harcama-liste-hesap.js';
 
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const gunEkle = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
@@ -128,14 +128,14 @@ export const veri = {
       muhatap_ad: S.muhataplar.find((m) => m.id === a.muhatap_id)?.ad || '-',
       ozet: S.kalemler.filter((k) => k.alim_id === a.id).map((k) => kalemAdi(kalemGomulu(k))).filter(Boolean).join(', '),
       kategori_idleri: S.kalemler.filter((k) => k.alim_id === a.id && k.kategori_id != null).map((k) => k.kategori_id),
-      odeme_kanali: a.odeme_kanali ?? null, alacakli_id: a.alacakli_id ?? null,
+      odeme_kanali: a.odeme_kanali ?? null, alacakli_id: a.alacakli_id ?? null, islem_no: a.islem_no ?? null,
     })).sort((a, b) => b.tarih.localeCompare(a.tarih));
   },
   async alimKalemleri(alimId) {
     return S.kalemler.filter((k) => k.alim_id === alimId).map(kalemGomulu);
   },
   async alimIptal(id) { S.alimlar.find((a) => a.id === id).iptal = true; },
-  async odemeleriListele(alimId) { return S.odemeler.filter((o) => o.alim_id === alimId && !o.iptal).map((o) => ({ ...o, notlar: o.notlar || null })); },
+  async odemeleriListele(alimId) { return S.odemeler.filter((o) => o.alim_id === alimId && !o.iptal).map((o) => ({ ...o, notlar: o.notlar || null, islem_no: o.islem_no ?? null })); },
   async odemeIptal(odemeId) { S.odemeler.find((o) => o.id === odemeId).iptal = true; },
   async odemeEkle(alimId, tarih, tutar, yontem, not) {
     if (!['nakit', 'havale', 'kart', 'cek', 'mahsup'].includes(yontem)) throw new Error('Geçersiz ödeme yöntemi.');
@@ -146,14 +146,10 @@ export const veri = {
     S.odemeler.push({ id: ++S.sonId, alim_id: alimId, tarih, tutar, yontem, notlar: not || null });
   },
 
-  async girdileriListele() {
-    return S.girdiler.map((g) => {
-      const son = S.kalemler.filter((k) => k.girdi_id === g.id && k.taban_miktar)
-        .map((k) => ({ f: k.tutar / k.taban_miktar, t: S.alimlar.find((a) => a.id === k.alim_id).tarih })).sort((a, b) => b.t.localeCompare(a.t))[0];
-      return { ...g, guncel_fiyat: son?.f ?? null, fiyat_tarihi: son?.t ?? null };
-    });
+  async girdiEkle(g) {
+    if (S.girdiler.some((x) => x.ad === g.ad)) throw new Error(KALEM_VAR_MESAJI); // girdiler.ad unique
+    const y = { id: ++S.sonId, ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu }; S.girdiler.push(y); return { ...y };
   },
-  async girdiEkle(g) { const y = { id: ++S.sonId, ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu }; S.girdiler.push(y); return { ...y }; },
   /** SQL girdi_dogrula (028): birim listeden, stoklu ise kg/L/adet; alimi olan girdinin birimi/stoklusu degismez. */
   async girdiGuncelle(girdiId, g) {
     const x = S.girdiler.find((y) => y.id === girdiId);
@@ -167,10 +163,9 @@ export const veri = {
     Object.assign(x, { ad: g.ad, kategori: g.kategori || null, birim: birimDegisti ? birim : x.birim, stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null });
   },
   async fiyatGecmisi(girdiId) {
-    return S.kalemler.filter((k) => k.girdi_id === girdiId && k.taban_miktar).map((k) => {
-      const a = S.alimlar.find((x) => x.id === k.alim_id);
-      return { alim_id: a.id, tarih: a.tarih, muhatap_id: a.muhatap_id, muhatap_ad: S.muhataplar.find((m) => m.id === a.muhatap_id)?.ad || '-', birim_fiyat: k.tutar / k.taban_miktar };
-    }).sort((a, b) => b.tarih.localeCompare(a.tarih));
+    const satirlar = S.kalemler.filter((k) => k.girdi_id === girdiId).map((k) => ({ k, a: S.alimlar.find((x) => x.id === k.alim_id) })).filter((x) => x.a && !x.a.iptal)
+      .map(({ k, a }) => ({ ...k, tarih: a.tarih, muhatap_id: a.muhatap_id }));
+    return fiyatGecmisiSatirlari(satirlar, Object.fromEntries(S.muhataplar.map((m) => [m.id, m.ad])));
   },
 
   async stokOzeti() {
@@ -306,7 +301,10 @@ export const veri = {
       masraf_tutari: k.masraf_tutari || 0, kullanim_amaci: k.kullanim_amaci || null, notlar: k.notlar || null };
     const od = S.krediOdemeleri.filter((o) => o.kredi_id === krediId && !o.iptal).reduce((s, o) => s + o.tutar, 0);
     if (od > krediBorcu(yeni) + 0.0001) throw new Error(`${tlYaz(od)} TL ödenmiş; yeni borç ${tlYaz(krediBorcu(yeni))} TL bundan az olamaz.`);
+    const adAnahtari = (b) => String(b).trim().toLowerCase();
+    if (adAnahtari(yeni.banka) !== adAnahtari(x.banka)) delete yeni.muhatap_id; // SQL 029: banka adi degisirse yeniden baglanir
     Object.assign(x, yeni);
+    if (!('muhatap_id' in yeni)) delete x.muhatap_id;
   },
   async krediIptal(krediId) { const k = S.krediler.find((x) => x.id === krediId); if (k) k.iptal = true; },
 

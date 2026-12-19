@@ -19,6 +19,8 @@ const tl = (o) => satir({ ...o, tl_karsilik: o.miktar });
 
 /** SQL krediler_muhatap_bagla: bankayi 'kurum' muhatabi olarak bulur, yoksa ekler (buyuk/kucuk harf ve bosluk onemsiz). */
 function bankaMuhatabi(k) {
+  // 029: bagli kisi varsa (Cari'de yeniden adlandirilmis olabilir) yeniden baglanmaz; yalniz banka adi degisince baglanti sifirlanir (veri-mock krediGuncelle).
+  if (k.muhatap_id != null && S.muhataplar.some((x) => x.id === k.muhatap_id)) return k.muhatap_id;
   const anahtar = String(k.banka).trim().toLowerCase();
   let m = S.muhataplar.find((x) => x.tur === 'kurum' && x.ad.trim().toLowerCase() === anahtar);
   if (!m) { m = { id: ++S.sonId, ad: String(k.banka).trim(), tur: 'kurum' }; S.muhataplar.push(m); }

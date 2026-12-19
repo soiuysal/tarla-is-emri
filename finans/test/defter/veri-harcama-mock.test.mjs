@@ -186,3 +186,39 @@ test('ornek veri: Üre %46 icin Bayi A fiyat gecmisi var ("geçen sefer")', asyn
   assert.ok(ure.son_fiyatlar.length >= 2);
   assert.ok(ure.son_fiyatlar.some((f) => f.muhatap_ad === 'Bayi A'));
 });
+
+test('Harcama listesi: alim satiri islem_no tasir (pesin: dolu, vadeli: null); odeme satiri da', async () => {
+  const p = await defterVeri.harcamaKaydet(iki({ pesin: { yontem: 'nakit' } }));
+  const v = await defterVeri.harcamaKaydet(iki({ odeme_sekli: 'vadeli', vade_tarihi: '2027-07-15' }));
+  const liste = await veri.alimlariListele(1);
+  const pesin = liste.find((x) => x.alim_id === p), vadeli = liste.find((x) => x.alim_id === v);
+  assert.ok(pesin.islem_no);
+  assert.equal(vadeli.islem_no, null);
+  assert.equal((await veri.odemeleriListele(p))[0].islem_no, pesin.islem_no);
+});
+
+test('Pesin harcamayi islem_no ile iptal etmek alimi ve odemesini birlikte iptal eder', async () => {
+  const id = await defterVeri.harcamaKaydet(iki({ pesin: { yontem: 'nakit' } }));
+  const no = (await veri.alimlariListele(1)).find((x) => x.alim_id === id).islem_no;
+  assert.equal(await defterVeri.islemIptal(no), 2);
+  assert.equal(alim(id).iptal, true);
+  assert.equal((await veri.odemeleriListele(id)).length, 0);
+});
+
+test('Kalemler fiyat gecmisi: stoklu olmayan kalem de gorunur, alim birimi basina, iptal edilen alim yok', async () => {
+  const k = (tutar) => ({ tarih: '2026-11-03', muhatap_id: bayi, odeme_sekli: 'nakit', pesin: { yontem: 'nakit' },
+    kalemler: [{ girdi_id: 5, kategori_id: GUBRE, aciklama: null, miktar: 10, birim: 'da', tutar }] });
+  const a = await defterVeri.harcamaKaydet(k(5000));
+  const b = await defterVeri.harcamaKaydet(k(6000));
+  const g = (await veri.fiyatGecmisi(5)).filter((x) => [a, b].includes(x.alim_id));
+  assert.deepEqual(g.map((x) => [x.birim_fiyat, x.birim, x.muhatap_ad]), [[600, 'da', 'Bayi A'], [500, 'da', 'Bayi A']]);
+  assert.equal(g[0].birim_fiyat, (await defterVeri.harcamaFormuVerisi()).girdiler.find((x) => x.id === 5).son_fiyatlar[0].birim_fiyat); // listedeki "Güncel fiyat" ile ayni
+  await defterVeri.islemIptal(alim(b).islem_no);
+  assert.ok(!(await veri.fiyatGecmisi(5)).some((x) => x.alim_id === b));
+});
+
+test('girdiEkle: ayni ad ikinci kez eklenirse Turkce ileti (girdiler.ad unique)', async () => {
+  const g = await veri.girdiEkle({ ad: 'Deneme kalemi', kategori: 'Genel', birim: 'adet', stoklu: false });
+  assert.ok(g.id);
+  await assert.rejects(veri.girdiEkle({ ad: 'Deneme kalemi', kategori: 'Genel', birim: 'adet', stoklu: false }), /Bu adla bir kalem zaten var\./);
+});

@@ -5,6 +5,7 @@ import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';
 import { veri } from '../veri.js';
 import { defterVeri } from './veri-defter.js';
+import { iptalOnayMetni } from '../rapor/durum-hesap.js';
 import { harcamaGirAc } from './harcama-gir.js';
 import { anaKalemSecenekleri, harcamaSuz, kanalRozeti, vadeMetni, kalemAdi } from './harcama-liste-hesap.js';
 
@@ -69,15 +70,16 @@ async function ayrinti(a, adlar, yenile) {
     a.vade_faizi > 0 ? el('p', {}, `Vade farkı: ${Bicim.paraStr(a.vade_faizi)} — ödenecek toplam: ${Bicim.paraStr(a.odenecek_toplam)}`) : null,
     el('h2', {}, 'Ödemeler'),
     odemeler.length ? tablo(['Tarih', 'Tutar', 'Yöntem', ''], odemeler.map((o) => [Bicim.tarihStr(o.tarih), Bicim.paraStr(o.tutar), o.yontem,
-      el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
-        if (!(await onayIste('Bu ödeme iptal edilsin mi?', 'İptal et'))) return;
-        try { await veri.odemeIptal(o.id); pencere.kapat(); bildirim('Ödeme iptal edildi.'); await yenile(); } catch (e) { bildirim(e.message, 'hata'); }
+      // Pesin kayitta odeme alimdan ayrilmaz ("Harcamayi iptal et" ikisini birlikte iptal eder); digerlerinde islem tek parca iptal edilir (Cari ile ayni).
+      a.islem_no ? null : el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
+        if (!(await onayIste(iptalOnayMetni({ yon: 'cikis' }), 'İptal et'))) return;
+        try { await (o.islem_no ? defterVeri.islemIptal(o.islem_no) : veri.odemeIptal(o.id)); pencere.kapat(); bildirim('Ödeme iptal edildi.'); await yenile(); } catch (e) { bildirim(e.message, 'hata'); }
       } }, 'İptal')]), { sagaYasla: [1] }) : el('p', { class: 'bos' }, 'Ödeme yok.'),
     kiyas ? kiyasKutusu(kiyas) : null);
   const pencere = iletisim('Harcama ayrıntısı', govde, [
     { ad: 'Harcamayı iptal et', tur: 'tehlike', tikla: async () => {
       if (!(await onayIste(odemeler.length ? 'Bu harcamanın ödemeleri var; iptal edilirse ödemeler de toplamlardan çıkar. İptal edilsin mi?' : 'Bu harcama iptal edilsin mi?', 'İptal et'))) return false;
-      await veri.alimIptal(a.alim_id); bildirim('Harcama iptal edildi.'); await yenile();
+      await (a.islem_no ? defterVeri.islemIptal(a.islem_no) : veri.alimIptal(a.alim_id)); bildirim('Harcama iptal edildi.'); await yenile();
     } },
     { ad: 'Düzenle', tikla: async () => { harcamaAc({ alimId: a.alim_id }, yenile); } },
     { ad: 'Kapat', tur: 'birincil' },

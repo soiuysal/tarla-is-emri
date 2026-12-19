@@ -2,7 +2,7 @@
 // (Postgres'in Turkce raise exception iletileri oldugu gibi gecer). Mock modu (yalniz localhost ve ?mock=1)
 // ayni arayuzu sahte veriyle saglar.
 import { MOCK, istemci } from './ortak/oturum.js';
-import { kalemAdi } from './defter/harcama-liste-hesap.js';
+import { kalemAdi, fiyatGecmisiSatirlari, KALEM_VAR_MESAJI } from './defter/harcama-liste-hesap.js';
 
 function al({ data, error }) {
   if (error) throw new Error(error.message || 'Beklenmeyen bir hata oluştu.');
@@ -19,11 +19,11 @@ async function zenginlestir(alimlar) {
   const ids = alimlar.map((a) => a.alim_id);
   const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
   const kalemler = al(await db().from('alim_kalemleri').select('alim_id, aciklama, kategori_id, girdiler(ad), gider_kategorileri(ad)').in('alim_id', ids));
-  const kanal = Object.fromEntries(al(await db().from('alimlar').select('id, odeme_kanali, alacakli_id').in('id', ids)).map((a) => [a.id, a]));
+  const kanal = Object.fromEntries(al(await db().from('alimlar').select('id, odeme_kanali, alacakli_id, islem_no').in('id', ids)).map((a) => [a.id, a]));
   const ozet = {}, kategoriler = {};
   for (const k of kalemler) { (ozet[k.alim_id] ||= []).push(kalemAdi(k)); if (k.kategori_id != null) (kategoriler[k.alim_id] ||= []).push(k.kategori_id); }
   return alimlar.map((a) => ({ ...a, muhatap_ad: muhatap[a.muhatap_id] || '-', ozet: (ozet[a.alim_id] || []).filter(Boolean).join(', '),
-    kategori_idleri: kategoriler[a.alim_id] || [], odeme_kanali: kanal[a.alim_id]?.odeme_kanali ?? null, alacakli_id: kanal[a.alim_id]?.alacakli_id ?? null }));
+    kategori_idleri: kategoriler[a.alim_id] || [], odeme_kanali: kanal[a.alim_id]?.odeme_kanali ?? null, alacakli_id: kanal[a.alim_id]?.alacakli_id ?? null, islem_no: kanal[a.alim_id]?.islem_no ?? null }));
 }
 
 const gercek = {
@@ -38,7 +38,7 @@ const gercek = {
     al(await db().from('alimlar').update({ iptal: true }).eq('id', alimId));
   },
   async odemeleriListele(alimId) {
-    return al(await db().from('odemeler').select('id, tarih, tutar, yontem, notlar').eq('alim_id', alimId).eq('iptal', false).order('tarih'));
+    return al(await db().from('odemeler').select('id, tarih, tutar, yontem, notlar, islem_no').eq('alim_id', alimId).eq('iptal', false).order('tarih'));
   },
   async odemeIptal(odemeId) {
     al(await db().from('odemeler').update({ iptal: true }).eq('id', odemeId));
@@ -47,22 +47,21 @@ const gercek = {
     al(await db().from('odemeler').insert({ alim_id: alimId, tarih, tutar, yontem, notlar: not || null }));
   },
 
-  async girdileriListele() {
-    const girdiler = al(await db().from('girdiler').select('id, ad, kategori, birim, stoklu').eq('aktif', true).order('ad'));
-    const fiyat = Object.fromEntries(al(await db().from('guncel_fiyat').select('girdi_id, birim_fiyat, tarih')).map((f) => [f.girdi_id, f]));
-    return girdiler.map((g) => ({ ...g, guncel_fiyat: fiyat[g.id]?.birim_fiyat ?? null, fiyat_tarihi: fiyat[g.id]?.tarih ?? null }));
-  },
   async girdiEkle({ ad, kategori, birim, stoklu }) {
-    return al(await db().from('girdiler').insert({ ad, kategori: kategori || null, birim, stoklu: !!stoklu }).select('id, ad, kategori, birim, stoklu').single());
+    const r = await db().from('girdiler').insert({ ad, kategori: kategori || null, birim, stoklu: !!stoklu }).select('id, ad, kategori, birim, stoklu').single();
+    if (r.error?.code === '23505') throw new Error(KALEM_VAR_MESAJI); // girdiler.ad unique (001)
+    return al(r);
   },
   /** g: {ad, kategori, birim, stoklu, ambalaj_miktari}. Alimi olan girdinin birimini veritabani kilitler (028). */
   async girdiGuncelle(girdiId, g) {
     al(await db().from('girdiler').update({ ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null }).eq('id', girdiId));
   },
   async fiyatGecmisi(girdiId) {
-    const gecmis = al(await db().from('girdi_fiyat_gecmisi').select('alim_id, tarih, muhatap_id, birim_fiyat').eq('girdi_id', girdiId).order('tarih', { ascending: false }));
+    // Kaynak harcama_formu_verisi.son_fiyatlar ile ayni (030): coalesce(birim_fiyat, tutar/miktar) alim birimi basina; stoklu olmayan kalem de gorunur.
+    const satirlar = al(await db().from('alim_kalemleri').select('id, alim_id, miktar, birim, birim_fiyat, tutar, alimlar!inner(tarih, muhatap_id, iptal)')
+      .eq('girdi_id', girdiId).eq('alimlar.iptal', false));
     const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
-    return gecmis.map((g) => ({ ...g, muhatap_ad: muhatap[g.muhatap_id] || '-' }));
+    return fiyatGecmisiSatirlari(satirlar.map((k) => ({ ...k, tarih: k.alimlar.tarih, muhatap_id: k.alimlar.muhatap_id })), muhatap);
   },
 
   async stokOzeti() {

@@ -33,7 +33,7 @@ export const ekran = {
 async function gecmis(g) {
   const liste = await veri.fiyatGecmisi(g.id);
   iletisim(`Fiyat geçmişi — ${g.ad}`, liste.length
-    ? tablo(['Tarih', 'Kimden', 'Birim fiyat'], liste.map((r) => [Bicim.tarihStr(r.tarih), r.muhatap_ad, `${Bicim.paraStr(r.birim_fiyat)} / ${g.birim}`]), { sagaYasla: [2] })
+    ? tablo(['Tarih', 'Kimden', 'Birim fiyat'], liste.map((r) => [Bicim.tarihStr(r.tarih), r.muhatap_ad, `${Bicim.paraStr(r.birim_fiyat)} / ${r.birim || g.birim}`]), { sagaYasla: [2] })
     : el('p', { class: 'bos' }, 'Bu kalem için henüz alım yok.'), [{ ad: 'Kapat', tur: 'birincil' }]);
 }
 

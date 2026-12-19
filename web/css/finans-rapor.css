@@ -58,6 +58,7 @@
 @media (max-width: 600px) {
   .cari-kovalar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cari-kova strong { font-size: .95rem; }
+  .nakit-kalem-islem { grid-column: 1 / -1; justify-self: end; } /* Duzenle + Iptal et kendi satirina: metin sutunu daralmasin */
 }
 .cari-gecikmis strong { color: var(--kirmizi); }
 .cari-kisi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--kenarlik); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }

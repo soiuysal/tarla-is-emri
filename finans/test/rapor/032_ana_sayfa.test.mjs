@@ -170,3 +170,15 @@ test('ana sayfa: kredi anaparadan az odenirse 0', async () => {
   await sor(h.db, "select kredi_odemesi_ekle($1, '2026-12-05', 60000, 'havale', null, null)", [k.kredi]);
   assert.equal(yuvarla((await h.rapor()).harcama.odenen), 0);
 });
+
+test('ana sayfa: urunle (kg) alim toplamda sayilir, odenecek TL borcuna girmez (9.14)', async () => {
+  const h = await hazir();
+  const once = (await h.rapor()).harcama;
+  await h.alim({ tarih: '2026-10-01', odeme_sekli: 'urunle', urun_borcu_adi: 'Buğday', urun_borcu_kg: 5000, kalemler: [kalem(h.gubre, 40000)] });
+  const r = (await h.rapor()).harcama;
+  assert.equal(yuvarla(r.toplam - once.toplam), 40000);
+  assert.equal(yuvarla(r.odenen), yuvarla(once.odenen));
+  assert.equal(yuvarla(r.odenecek), yuvarla(once.odenecek));
+  const kalemler = Object.fromEntries(r.kalemler.map((k) => [k.ana_kalem, k.tutar]));
+  assert.equal(yuvarla(kalemler['Gübre']), 40000);
+});

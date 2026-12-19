@@ -12,16 +12,17 @@ export const ODEME_SECENEKLERI = [
   { kod: 'urunle', ad: 'Ürünle' },
 ];
 
-/** Hasat vadesi: sezonun bitis yilinin 15 Temmuz'u. */
-export function hasatVadesi(sezon) {
-  return `${String(sezon.bitis).slice(0, 4)}-07-15`;
+/** Hasat vadesi: sezonun bitis yilinin 15 Temmuz'u; alim tarihi o gunu gectiyse bir sonraki yilin 15 Temmuz'u. */
+export function hasatVadesi(sezon, tarih = null) {
+  const yil = Number(String(sezon.bitis).slice(0, 4)), vade = `${yil}-07-15`;
+  return tarih && String(tarih) > vade ? `${yil + 1}-07-15` : vade;
 }
 
 export function vadeSecenekleri(tarih, sezon) {
   return [
     { kod: '1', ad: '1 ay', tarih: Bicim.ayEkle(tarih, 1) },
     { kod: '3', ad: '3 ay', tarih: Bicim.ayEkle(tarih, 3) },
-    { kod: 'hasat', ad: 'Hasatta (15 Temmuz)', tarih: hasatVadesi(sezon) },
+    { kod: 'hasat', ad: 'Hasatta (15 Temmuz)', tarih: hasatVadesi(sezon, tarih) },
     { kod: 'tarih', ad: 'Tarih seç' },
   ];
 }
@@ -107,6 +108,12 @@ export function kalemOnerisi(girdi) {
 
 const HARF = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
 const katla = (s) => String(s ?? '').trim().toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (c) => HARF[c]);
+
+/** Bu kayit sirasinda (ayni "Harcama gir" ekraninda) olusturulmus girdiler arasinda ayni adli (katlanmis) olan; yoksa null. */
+export function kayittaOlusanGirdi(girdiler = [], ad) {
+  const q = katla(ad);
+  return q ? girdiler.find((g) => g.bu_kayitta && katla(g.ad) === q) ?? null : null;
+}
 
 /** Girdiler ve kategorilerde ara (buyuk/kucuk ve Turkce harf duyarsiz, "icerir"). Tam eslesme once; en sonda "yeni". */
 export function kalemAra(metin, girdiler = [], kategoriler = []) {

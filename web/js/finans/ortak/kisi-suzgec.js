@@ -5,7 +5,7 @@ const BAGLAM = {
   tedarikci: { turler: ['tedarikci', 'kurum', 'diger'], varsayilanTur: 'tedarikci' },
   alici: { turler: ['alici', 'kurum', 'diger', 'tedarikci'], varsayilanTur: 'alici' },
   mal_sahibi: { turler: ['mal_sahibi'], varsayilanTur: 'mal_sahibi' },
-  kurum: { turler: ['kurum', 'diger'], varsayilanTur: 'kurum' },
+  kurum: { turler: ['tedarikci', 'kurum', 'diger'], varsayilanTur: 'kurum' }, // v1'den gelen kooperatif tedarikci olarak kayitli olabilir
 };
 
 /** baglam: 'personel' | 'tedarikci' | 'alici' | 'mal_sahibi' | 'kurum' -> { suz(m) -> boolean, varsayilanTur } */

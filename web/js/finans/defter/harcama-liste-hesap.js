@@ -2,12 +2,13 @@
 import { Bicim } from '../ortak/bicim.js';
 import { TABAN_BIRIMLERI, STOK_BIRIMLERI } from '../ortak/birim.js';
 
+export const KALEM_VAR_MESAJI = 'Bu adla bir kalem zaten var.';
 export const KILIT_IPUCU = 'Alımı olan kalemin birimi değişmez.';
 const ANA_SIRA = ['Tohum', 'Gübre', 'İlaç', 'Mazot', 'İşçilik', 'Makine ve bakım', 'Hizmet ve nakliye', 'Faiz ve banka', 'Yatırım', 'Kira', 'Genel'];
 
 /**
- * Alim satirinin gorunen adi: aciklama, yoksa girdinin adi, yoksa gider kategorisinin adi ("Harcama gir" girdi ve
- * kategori satirlarinda aciklama gondermez). k: alim_kalemleri satiri, gomulu girdiler(ad) ve gider_kategorileri(ad) ile.
+ * Alim satirinin gorunen adi: aciklama, yoksa girdinin adi, yoksa gider kategorisinin adi ("Harcama gir" girdi
+ * satirlarinda aciklama gondermez; kategori satirlarinda kategori adini aciklama olarak gonderir). k: alim_kalemleri satiri, gomulu girdiler(ad) ve gider_kategorileri(ad) ile.
  */
 export const kalemAdi = (k) => k?.aciklama || k?.girdiler?.ad || k?.gider_kategorileri?.ad || null;
 
@@ -58,4 +59,17 @@ export function guncelFiyat(girdi) {
 /** "vade 15.07.2027": yalniz vadeli (kart ve kooperatif dahil) alimda vade tarihi varsa; yoksa null. */
 export function vadeMetni(alim) {
   return alim.odeme_sekli === 'vadeli' && alim.vade_tarihi ? `vade ${Bicim.tarihStr(alim.vade_tarihi)}` : null;
+}
+
+/**
+ * Kalem fiyat gecmisi (Kalemler ekrani): son_fiyatlar ile ayni kural (coalesce(birim_fiyat, round(tutar/miktar, 2)), alim birimi basina),
+ * fiyati olmayan satir atlanir; yeniden eskiye. satirlar: {alim_id, id, tarih, muhatap_id, miktar, birim, birim_fiyat, tutar}; muhatap: {id: ad}.
+ */
+export function fiyatGecmisiSatirlari(satirlar, muhatap = {}) {
+  const sayi = (v) => (v == null ? null : Number(v));
+  return satirlar.map((k) => {
+    const miktar = sayi(k.miktar), fiyat = sayi(k.birim_fiyat) ?? (miktar ? Math.round(Number(k.tutar) / miktar * 100) / 100 : null);
+    return { alim_id: k.alim_id, kalem_id: k.id, tarih: k.tarih, muhatap_id: k.muhatap_id, muhatap_ad: muhatap[k.muhatap_id] || '-', birim: k.birim ?? null, birim_fiyat: fiyat };
+  }).filter((r) => r.birim_fiyat != null)
+    .sort((a, b) => b.tarih.localeCompare(a.tarih) || b.alim_id - a.alim_id || b.kalem_id - a.kalem_id);
 }
