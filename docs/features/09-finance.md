@@ -4,7 +4,7 @@
 
 **Door:** `finans`
 
-**Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), sub-door folders `web/js/finans/{ortak,defter,rapor}/`, `web/css/finans.css`, `finans-ortak.css`, `finans-defter.css`, `finans-rapor.css`, `finans/supabase/migrations/001…013` and `020…029`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/finans/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
+**Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), sub-door folders `web/js/finans/{ortak,defter,rapor}/`, `web/css/finans.css`, `finans-ortak.css`, `finans-defter.css`, `finans-rapor.css`, `finans/supabase/migrations/001…013` and `020…030`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/finans/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
 
 ## 9.1 Isolation & privacy test
 - Finance data lives **only** in Supabase and never reaches the driver API, `index.html` or driver JS.
@@ -101,6 +101,14 @@
 - A loan, sale or rent contract cannot go below what was already paid or collected (guard triggers `krediler_odenen_koru`, `satislar_odenen_koru`, `kira_sozlesmeleri_odenen_koru`). Amounts in messages use `tl_yaz`, not `to_char`, so the format does not depend on the session locale.
 - Person edit (name, kind) lives in the Cari detail; the tarla screens keep their own person card.
 - Built: Düzenle on Krediler, Satışlar and Cari (person, payments); shared helpers `birim.js` and `kisi-suzgec.js`. Moved to v2-a (not built): purchase form unit select and "stoğa girecek" line, purchase Düzenle, peşin harcama form and its edit, girdi edit and girdi unit list. Until then the old forms stay, and the database already rejects a wrong stock quantity.
+
+## 9.12 Harcama gir, database side (030, v2-a)
+- File: `030_harcama.sql`; tests `finans/test/defter/030_harcama.test.mjs`.
+- `gider_kategorileri.ana_kalem` (default Genel) groups categories for the home ring; backfilled by name (data only, no UI).
+- `alimlar.odeme_kanali` (`kart`|`kooperatif`) + `alacakli_id`: such a purchase is vadeli with 0 interest; `stok_defteri` shows the debt under `coalesce(alacakli_id, muhatap_id)` (bank in Cari and upcoming lists), while the dealer stays on the purchase for price history. Plain-Turkish checks run in `harcama_kanal_hazirla` before insert.
+- `harcama_kaydet(taslak)`: `alim_kaydet` shape plus `odeme_kanali`, `alacakli_id`, `pesin: {yontem}`. With `pesin` the purchase is nakit, gets an `islem_no`, and one payment of the full total shares it.
+- `harcama_duzelt(alim_id, taslak)`: peşin record is cancelled and rewritten; not peşin to not peşin goes through `alim_duzelt` (payments move); not peşin to peşin is refused. New row sets `duzeltilen_alim_id`.
+- `harcama_getir(alim_id | islem_no)` fills the edit form; `harcama_formu_verisi()` returns inputs (last 3 prices with dealer), categories, people, crops (from `tarlalar`) and last terms per dealer in one call.
 
 ## Known issues
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
