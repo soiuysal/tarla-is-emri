@@ -4,6 +4,7 @@
 var YoneticiMenu = (function () {
   function kaydet(bag) {
     Kabuk.ekranEkle({ kod: '', baslik: 'Ana ekran', ikon: 'harita', sira: 0, kapKullan: false, ac: bag.ana.ac, kapat: bag.ana.kapat });
+    Kabuk.ekranEkle({ kod: 'tarlalar', baslik: 'Tarlalarım', ikon: 'tarlalar', sira: 5, ac: bag.tarlalar });
     Kabuk.ekranEkle({ kod: 'isler', baslik: 'İşler', ikon: 'isler', sira: 10, kapKullan: false, ac: bag.isler.ac, kapat: bag.isler.kapat });
     Kabuk.ekranEkle({ kod: 'soforler', baslik: 'Şoförler', ikon: 'ekip', grup: 'Ekip ve ekipman', sira: 20, ac: bag.soforler });
     Kabuk.ekranEkle({ kod: 'makineler', baslik: 'Makineler', ikon: 'traktor', grup: 'Ekip ve ekipman', sira: 30, ac: bag.makineler.ac, geri: bag.makineler.geri });

@@ -12,9 +12,9 @@
 - Owner, 2026-12-11: the map is the home screen; every other section opens from a side menu (☰, top left). Spec `docs/superpowers/specs/2026-12-11-uygulama-kabugu-design.md`.
 - Top bar in manager mode (`#ust-bar.kabuklu`): ☰, then on home the full logo (`#ust-logo`, class `ana-ekranda`), on other screens the logo mark (`#ust-logo-isaret`, `icons/logo-mark.svg`) + screen title (owner, 2026-12-12: no "Fieldmate" word next to the mark); weather, queue counter. No tab bar, no top-right buttons.
 - The manager map re-measures itself on every size change (`ResizeObserver` in `yoneticiBaslat`), so returning from İşler leaves no grey strip.
-- Menu rows (`yonetici-menu.js`, lazy, listed in `YONETICI_KOPRULERI`): Ana ekran, İşler; "Ekip ve ekipman": Şoförler, Makineler (due-maintenance count from `bakim_ozet`, updated by the Makineler screen); "Para": Finans (`finans.html`); "Diğer": Hava tahmini (`hava.html`), Sheet'i aç (new tab, only when `sheet_url` is known). Header: the full logo (`#kabuk-menu-logo`, `icons/logo.svg`, owner 2026-12-12) + field count and total da; `Kabuk.menuBasligiAyarla` gets an empty title, so `#kabuk-menu-ust` stays hidden.
+- Menu rows (`yonetici-menu.js`, lazy, listed in `YONETICI_KOPRULERI`): Ana ekran, Tarlalarım (3.6), İşler; "Ekip ve ekipman": Şoförler, Makineler (due-maintenance count from `bakim_ozet`, updated by the Makineler screen); "Para": Finans (`finans.html`); "Diğer": Hava tahmini (`hava.html`), Sheet'i aç (new tab, only when `sheet_url` is known). Header: the full logo (`#kabuk-menu-logo`, `icons/logo.svg`, owner 2026-12-12) + field count and total da; `Kabuk.menuBasligiAyarla` gets an empty title, so `#kabuk-menu-ust` stays hidden.
 - Phone: drawer from the left, `min(80vw, 320px)`, backdrop; a row tap closes it and opens the screen. Opens only with ☰.
-- Routes: `#` home, `#isler`, `#soforler`, `#makineler`; the query (`?y=`) is kept. Reload or deep link opens home first, then the asked screen. Unknown hash → home.
+- Routes: `#` home, `#tarlalar`, `#isler`, `#soforler`, `#makineler`; the query (`?y=`) is kept. Reload or deep link opens home first, then the asked screen. Unknown hash → home.
 - Back button order: open menu → open confirm / manager form / field detail / field card → a sub-page inside the screen (Makineler `geri()`) → previous screen. While one of those overlays is open the shell keeps one guard history entry (`Kabuk.katmanDegisti`, fed by a `MutationObserver` in `yonetici-ana.js`), so back on the map closes the card instead of leaving the app; closing by tap removes the guard after 400 ms.
 - Known: if a card is still open when another screen is opened, its guard entry stays under the new screen, so one later back press changes nothing.
 - Leaving the map keeps Ölç, Seç and Tarla çiz as they were; coming back continues them. Only the field card closes.
@@ -29,7 +29,7 @@
 - Tapping a field shows today's jobs (Istanbul day) with "Geri al" and the full `Kayitlar` history (`gecmis`). Directions are a small round icon at the bottom right of the card (`.yol-tarifi-simge`, `#ik-yol-tarifi`; owner 2026-12-13), not a full-width button; the driver card keeps its big "Yol tarifi" button. Weather at completion is not shown on this card, only in job details (4.9).
 - "Sheet'i aç" is a menu row (6.0) using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo); the owner rarely uses it, so it is no longer on the map.
 
-## 6.3 Select mode (`yonetici-secim.js`)
+## 6.3 Select mode (`yonetici-secim.js`; bulk forms in `toplu-formlar.js`, shared with Tarlalarım 3.6)
 - Pick fields on the map; see total area and crop split.
 - "Ürün planla" asks for a sowing date (required for the current season, whose 1st crop may also be set here); saving updates the map copy (see 3.5).
 - Write the crop plan in bulk (see 3.5) or open bulk work orders for the selection (`is_olustur`). For İlaçlama the form also asks "Su (lt/da)" (see 4.5 `su_lt_da`).

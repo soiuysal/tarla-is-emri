@@ -14,6 +14,7 @@ function kur(sheetUrl) {
   const bos = () => {};
   ctx.YoneticiMenu.kaydet({
     ana: { ac: bos, kapat: bos },
+    tarlalar: bos,
     isler: { ac: bos, kapat: bos },
     soforler: bos,
     makineler: { ac: bos, geri: () => false },
@@ -22,12 +23,13 @@ function kur(sheetUrl) {
   return kayitlar;
 }
 
-test('yedi satir, dogru sira, baslik ve grup', () => {
+test('sekiz satir, dogru sira, baslik ve grup', () => {
   const k = kur(null);
   assert.deepStrictEqual(
     k.map((s) => [s.kod, s.baslik, s.grup || null]),
     [
       ['', 'Ana ekran', null],
+      ['tarlalar', 'Tarlalarım', null],
       ['isler', 'İşler', null],
       ['soforler', 'Şoförler', 'Ekip ve ekipman'],
       ['makineler', 'Makineler', 'Ekip ve ekipman'],

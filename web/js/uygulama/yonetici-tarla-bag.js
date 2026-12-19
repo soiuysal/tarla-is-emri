@@ -22,11 +22,32 @@ var YoneticiTarlaBag = (function () {
           });
         }
         b.kartKapat();
+        // "Haritada gor" eski secimin ustune eklemez.
+        if (idler && hal.secim.acikMi()) hal.secim.kapat();
         hal.secim.ac(idler);
       });
     }
 
-    return { secimAc: secimAc };
+    function tarlalarAc(kap) {
+      return ortakBetikler().then(function () { return b.betikYukle('js/isler/arsiv-yardimci.js'); })
+        .then(function () { return b.betikYukle('js/tarlalar/yonetici-tarlalar.js'); }).then(function () {
+          YoneticiTarlalar.ac(kap, {
+            tarlalar: function () { return hal.tarlalar; },
+            toast: b.toast, mahsulDegisti: b.mahsulDegisti, isOlusturuldu: b.isOlusturuldu, detayAc: b.detayAc,
+            haritadaGor: function (idler) {
+              Kabuk.git('').then(function () { return secimAc(idler); })
+                .catch(function () { b.toast('Seçim açılamadı, internetini kontrol et.', 'hata'); });
+            }
+          });
+        });
+    }
+
+    // Tarla listesi yenilendi.
+    function guncelle() {
+      if (typeof YoneticiTarlalar !== 'undefined') YoneticiTarlalar.guncelle();
+    }
+
+    return { secimAc: secimAc, tarlalarAc: tarlalarAc, guncelle: guncelle };
   }
 
   return { kur: kur };

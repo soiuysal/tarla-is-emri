@@ -35,6 +35,14 @@
 - Once a cadastre row exists it overrides the Sheet's ada/parsel on this screen.
 - Multi-parcel fields list every parcel number joined by "-" (no ranges). With several adas, `parsel` is grouped per ada ("124/…, 259/…"), except a single parcel per ada, which is just "31-7" with ada "175-176".
 
+## 3.6 Tarlalarım screen (manager)
+- Menu row "Tarlalarım" (`#tarlalar`), `tarlalar/yonetici-tarlalar.js`; pure helpers `tarla-liste-yardimci.js` (`test/tarla-liste.test.js`); styles `css/tarlalar-liste.css`; loading in `uygulama/yonetici-tarla-bag.js`.
+- Table (default) or card view; shapes are drawn from geometry, no map tiles.
+- Filters: Sezon, Mahsul, Köy, Yönetim (today's value, needs database login), "Bekleyen işler" (no completed job of that type in the season; switched off if the job list cannot be read).
+- "Tümünü seç" adds the visible fields; selection survives filter changes and hidden ones are counted. "Haritada gör" opens Select mode with them.
+- "Ürün planla" / "İş oluştur" are the shared forms `isler/toplu-formlar.js`; they warn when a field already has an open job of that type.
+- Design: `docs/superpowers/specs/2026-12-19-tarlalarim-ekrani-design.md`. Contract-farming filter waits for finance sales contracts.
+
 ## Known issues
 - The Sheet turns a parcel list like "2-3" into a date unless the cell is plain text; a re-import or hand edit can reintroduce this.
 

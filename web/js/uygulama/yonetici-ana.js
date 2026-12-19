@@ -21,6 +21,7 @@ var YoneticiAna = (function () {
     HaritaYonetici.konumlariGuncelle(hal.konumlar);
     if (hal.faaliyet) hal.faaliyet.konumlariGuncelle(hal.konumlar);
     yoneticiHaritayiBirKezOrtala();
+    if (hal.tarlaBag) hal.tarlaBag.guncelle();
 
     if (hal.yoneticiAciKartTarlaId) yoneticiTarlaTiklandi(hal.yoneticiAciKartTarlaId);
   }
@@ -299,6 +300,7 @@ var YoneticiAna = (function () {
     betikYukle('js/uygulama/yonetici-menu.js').then(function () {
       YoneticiMenu.kaydet({
         ana: { ac: yoneticiAnaAc, kapat: yoneticiAnaKapat },
+        tarlalar: function (kap) { return tarlaBag().then(function (b) { return b.tarlalarAc(kap); }); },
         isler: { ac: yoneticiIslerAc, kapat: yoneticiIslerKapat },
         soforler: function (kap) {
           return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });

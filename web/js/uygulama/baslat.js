@@ -77,7 +77,7 @@ var Uygulama = (function () {
     return stiller[href];
   }
 
-  var YONETICI_STILLERI = ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css'];
+  var YONETICI_STILLERI = ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css', 'css/tarlalar-liste.css'];
 
   // Cikis ("Kullanici degistir" ya da erisim iptali): once konum, cikan soforun
   // tokeniyle silinir; sonra cihazdaki kisiye ozel izler temizlenir.
