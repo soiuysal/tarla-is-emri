@@ -36,6 +36,18 @@ var TopluFormlar = (function () {
     return sezon > bu ? sezon : bu + 1;
   }
 
+  // Gecmisten acilinca varsayilan yil bu sezondan once olabilir; listede o da olur.
+  function yilSecenekleri(secilen, bu) {
+    var yillar = [];
+    for (var y = Math.min(secilen, bu); y <= bu + 3; y++) yillar.push(y);
+    return yillar;
+  }
+
+  function yilEtiketi(y, bu) {
+    var sezon = (y - 1) + '–' + String(y).slice(-2);
+    return sezon + (y === bu ? ' · bu sezon' : y > bu ? ' · plan' : '');
+  }
+
   // isler null: liste alinamadi.
   function onayMetni(isTuru, secili, isler) {
     var soru = secili.length + ' tarlaya "' + isTuru + '" iş emri açılsın mı?';
@@ -74,9 +86,9 @@ var TopluFormlar = (function () {
     var bu = buSezon();
     var secilenYil = varsayilanYil(o.sezon, bu);
     var secili = formAc(o, 'Ürün planla',
-      '<div class="td-izgara"><label>Yıl<select class="tc-girdi" data-f="yil">' + [bu, bu + 1, bu + 2, bu + 3].map(function (y) {
-        return '<option value="' + y + '"' + (y === secilenYil ? ' selected' : '') + '>' + y + (y === bu ? ' · bu sezon' : '') + '</option>';
-      }).join('') + '</select></label>' +
+      '<div class="td-izgara"><label>Yıl<select class="tc-girdi" data-f="yil">' + yilSecenekleri(secilenYil, bu).map(function (y) {
+          return '<option value="' + y + '"' + (y === secilenYil ? ' selected' : '') + '>' + yilEtiketi(y, bu) + '</option>';
+        }).join('') + '</select></label>' +
       '<label>Sıra<select class="tc-girdi" data-f="sira"><option value="1">1. ürün</option><option value="2">2. ürün (art arda)</option><option value="3">3. ürün</option></select></label></div>' +
       '<div class="td-izgara"><label>Ürün' + mahsulSeciciHtml('plan', '') + '</label>' +
       '<label>Ekim tarihi<input type="date" class="tc-girdi" data-f="ekim"></label></div>' +
@@ -270,5 +282,5 @@ var TopluFormlar = (function () {
     });
   }
 
-  return { planAc: planAc, isAc: isAc, varsayilanYil: varsayilanYil, onayMetni: onayMetni };
+  return { planAc: planAc, isAc: isAc, varsayilanYil: varsayilanYil, yilSecenekleri: yilSecenekleri, yilEtiketi: yilEtiketi, onayMetni: onayMetni };
 })();

@@ -173,6 +173,7 @@ var YoneticiAna = (function () {
 
   // Urun kaydi degisti: haritanin okudugu kopya guncellenir.
   function mahsulDegisti(tarlaIdleri) {
+    if (hal.tarlaBag) hal.tarlaBag.planDegisti();
     return TarlaVeri.mahsulYenile(tarlaIdleri).then(function () { return yoneticiTarlalariTazele(); })
       .catch(function () {
         Arayuz.toastGoster('Kaydedildi, harita henüz güncellenemedi. Gece kendiliğinden güncellenir.', 'hata');

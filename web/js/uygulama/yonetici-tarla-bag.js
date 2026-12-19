@@ -47,7 +47,11 @@ var YoneticiTarlaBag = (function () {
       if (typeof YoneticiTarlalar !== 'undefined') YoneticiTarlalar.guncelle();
     }
 
-    return { secimAc: secimAc, tarlalarAc: tarlalarAc, guncelle: guncelle };
+    function planDegisti() {
+      if (typeof YoneticiTarlalar !== 'undefined') YoneticiTarlalar.planDegisti();
+    }
+
+    return { secimAc: secimAc, tarlalarAc: tarlalarAc, guncelle: guncelle, planDegisti: planDegisti };
   }
 
   return { kur: kur };

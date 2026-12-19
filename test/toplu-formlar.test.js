@@ -30,3 +30,10 @@ test('onay: ayni turde acik is varsa uyarir, en cok 5 ad', () => {
 test('onay: isler alinamadiysa belirtir', () => {
   assert.strictEqual(F.onayMetni('Ekim', secili, null), '7 tarlaya "Ekim" iş emri açılsın mı? Açık işler kontrol edilemedi.');
 });
+
+test('plan formunun yillari varsayilan yili icerir, etiket sezon bicimindedir', () => {
+  assert.deepStrictEqual(Array.from(F.yilSecenekleri(2026, 2027)), [2026, 2027, 2028, 2029, 2030]);
+  assert.deepStrictEqual(Array.from(F.yilSecenekleri(2028, 2027)), [2027, 2028, 2029, 2030]);
+  assert.strictEqual(F.yilEtiketi(2027, 2027), '2026–27 · bu sezon');
+  assert.strictEqual(F.yilEtiketi(2028, 2027), '2027–28 · plan');
+});

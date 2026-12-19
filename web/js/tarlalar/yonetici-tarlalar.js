@@ -22,7 +22,15 @@ var YoneticiTarlalar = (function () {
   function etiket(y) { return ArsivYardimci.sezonEtiketi(y); }
   function urunu(t) { return Y.urun(t, d.sezon, buSezon(), d.planlar); }
 
+  // Suzgecin dayandigi veri henuz yoksa liste gosterilmez: yanlis tarlalar secilmesin.
+  function bekliyor() {
+    if (d.sezon !== buSezon() && !d.planlar[d.sezon]) return 'Sezon yükleniyor…';
+    if (d.bekleyen && !d.isler) return d.islerHata ? 'İşler alınamadı, internetini kontrol et.' : 'İşler yükleniyor…';
+    return '';
+  }
+
   function gorunenler() {
+    if (bekliyor()) return [];
     var yapilmis = d.bekleyen && d.isler
       ? Y.yapilmisTarlalar(d.isler, d.bekleyen, d.sezon, ArsivYardimci.sezonYili) : null;
     return Y.suz(o.tarlalar(), {
@@ -56,7 +64,6 @@ var YoneticiTarlalar = (function () {
     d.mesaj = '';
     var gereken = [yil, yil + 1].filter(function (y) { return y !== bu && (y === yil || yil < bu) && !d.planlar[y]; });
     if (!gereken.length) { suzgecCiz(); ciz(); return; }
-    d.mesaj = 'Sezon yükleniyor…';
     ciz();
     Promise.all(gereken.map(planYukle)).then(function () {
       if (d.sezon !== yil) return;
@@ -128,13 +135,20 @@ var YoneticiTarlalar = (function () {
     return liste.map(function (x) { return [x, x]; }).concat([['__bos', 'Boş']]);
   }
 
+  // Ileriki bir sezona plan yazildiysa o sezon da listede olur.
+  function sezonlar(bu) {
+    var son = [];
+    for (var y = bu - 2; y <= Math.max(bu + 1, d.sezon); y++) son.push(y);
+    return son;
+  }
+
   function suzgecCiz() {
     if (!kap) return;
     var acik = kap.querySelector('.tl-suz[open]');
     var acikAd = acik ? acik.getAttribute('data-suz') : '';
     var bu = buSezon();
     $('suzgecler').innerHTML =
-      '<label class="tl-tek">Sezon<select data-tl="sezon">' + [bu - 2, bu - 1, bu, bu + 1].map(function (y) {
+      '<label class="tl-tek">Sezon<select data-tl="sezon">' + sezonlar(bu).map(function (y) {
         return '<option value="' + y + '"' + (y === d.sezon ? ' selected' : '') + '>' + etiket(y) + '</option>';
       }).join('') + '</select></label>' +
       coklu('urunler', 'Mahsul', suzgecSecenekleri('urunler'), d.urunler) +
@@ -194,8 +208,8 @@ var YoneticiTarlalar = (function () {
     var oz = Y.ozet(o.tarlalar(), d.secili);
     var gizli = Y.gizliSayisi(d.secili, liste);
     var html = d.mesaj ? '<p class="tl-mesaj">' + d.mesaj + '</p>' : '';
+    if (bekliyor()) { sonuc.innerHTML = html + '<p class="tl-mesaj">' + bekliyor() + '</p>'; return; }
     if (d.islerHata) html += '<p class="tl-mesaj">İşler alınamadı, internetini kontrol et.</p>';
-    else if (d.bekleyen && !d.isler) html += '<p class="tl-mesaj">İşler yükleniyor…</p>';
     html += '<div class="tl-satir"><button type="button" data-tl="tumu">Tümünü seç (' + liste.length + ')</button>' +
       (oz.adet ? '<button type="button" data-tl="temizle">Seçimi temizle</button>' : '') +
       '<span class="tl-alt">' + liste.length + ' tarla gösteriliyor</span></div>';
@@ -268,7 +282,10 @@ var YoneticiTarlalar = (function () {
       d[hangi] = Array.prototype.map.call(suz.querySelectorAll('input:checked'), function (i) { return i.value; });
       suzgecCiz();
     } else if (ad === 'sezon') { sezonSec(Number(el.value)); return; }
-    else if (ad === 'bekleyen') d.bekleyen = el.value;
+    else if (ad === 'bekleyen') {
+      d.bekleyen = el.value;
+      if (d.bekleyen && !d.isler) { d.islerHata = false; islerYukle(); }
+    }
     else if (ad === 'sirala') d.sirala = el.value;
     else return;
     ciz();
@@ -301,8 +318,7 @@ var YoneticiTarlalar = (function () {
     o = secenekler;
     if (d.sezon === null) d.sezon = buSezon();
     if (kap !== yeniKap || !yeniKap.firstChild) { kap = yeniKap; kur(); }
-    suzgecCiz();
-    ciz();
+    planDegisti();
     secenekleriYukle();
     islerYukle();
     yonetimYukle();
@@ -315,5 +331,11 @@ var YoneticiTarlalar = (function () {
     ciz();
   }
 
-  return { ac: ac, guncelle: guncelle };
+  // Urun kaydi degisti (Detay ya da Sec kipi): eski plan kullanilmaz.
+  function planDegisti() {
+    d.planlar = {};
+    if (kap) sezonSec(d.sezon);
+  }
+
+  return { ac: ac, guncelle: guncelle, planDegisti: planDegisti };
 })();

@@ -9,7 +9,7 @@
   background: var(--zemin); color: var(--metin); font: inherit; font-size: 14px;
 }
 .tl button.secili, .tl summary.secili { background: var(--marka-acik); border-color: var(--marka); color: var(--marka); }
-.tl button.tl-ana { background: var(--marka); border-color: var(--marka); color: var(--marka-yazi); }
+.tl button.tl-ana { min-height: 48px; background: var(--marka); border-color: var(--marka); color: var(--marka-yazi); }
 .tl-gorunum { display: flex; gap: 4px; }
 .tl-tek { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .tl-suz { position: relative; }
@@ -33,7 +33,7 @@
 .tl-kart svg { width: 100%; height: 72px; }
 .tl-kart polygon { stroke: var(--metin-ikincil); stroke-width: 1; }
 .tl-ad { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-.tl button.tl-detay { min-height: 32px; padding: 4px 8px; font-size: 12px; }
+.tl button.tl-detay { min-height: 40px; padding: 4px 8px; font-size: 12px; }
 .tl-kart .tl-detay { margin-top: auto; align-self: flex-start; }
 .tl-tablo { width: 100%; border-collapse: collapse; background: var(--zemin); font-size: 14px; }
 .tl-tablo th, .tl-tablo td { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--kenarlik); vertical-align: middle; }
