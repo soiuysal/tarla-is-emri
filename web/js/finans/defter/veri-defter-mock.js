@@ -1,6 +1,6 @@
 // Sahte defter verisi (yalniz localhost ve ?mock=1): veri-defter.js ile ayni imza. MOCK_DEPO'dan Gorev 2-6 kurallariyla
 // ayni satirlari uretir; odemeleri eski sekmelerin gordugu dizilere yazar (Alimlar, Kira, Krediler, Satislar).
-import { MOCK_DEPO as S, KATEGORILER, mockAlimOzeti, tlYaz } from '../veri-mock.js';
+import { MOCK_DEPO as S, mockAlimOzeti } from '../veri-mock.js';
 import { Bicim } from '../ortak/bicim.js';
 import { yontemSecenekleri } from './kaydet-hesap.js';
 import { harcamaMock } from './veri-harcama-mock.js';
@@ -134,18 +134,6 @@ export const defterVeri = {
     }
     return islemNo;
   },
-  async pesinHarcamaKaydet(t) {
-    if (!(Number(t.tutar) > 0)) throw new Error('Tutar sıfırdan büyük olmalı.');
-    if (!YONTEMLER.includes(t.yontem)) throw new Error('Ödeme şekli geçersiz.');
-    if (!t.tarih) throw new Error('Tarih gerekli.');
-    if (!t.kategori_id) throw new Error('Kategori seçilmeli.');
-    if (!t.personel_id && KATEGORILER.find((c) => c.id === t.kategori_id)?.personel_mi) throw new Error('Personel seçilmeli.');
-    const id = ++S.sonId, islemNo = yeniNo();
-    S.alimlar.push({ id, iptal: false, faiz_yillik_yuzde: 0, tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: 'nakit', vade_tarihi: null, islem_no: islemNo });
-    S.kalemler.push({ id: ++S.sonId, alim_id: id, kategori_id: t.kategori_id, personel_id: t.personel_id ?? null, mahsul: t.mahsul ?? null, aciklama: t.aciklama || null, tutar: t.tutar });
-    S.odemeler.push({ id: ++S.sonId, alim_id: id, tarih: t.tarih, tutar: t.tutar, yontem: t.yontem, islem_no: islemNo, iptal: false });
-    return id;
-  },
   /** SQL islem_getir (029). */
   async islemGetir(no) {
     const satirlar = islemSatirlari(no), a = pesinAlim(no);
@@ -177,13 +165,6 @@ export const defterVeri = {
       if (tutarVar) o.tutar = Number(t.tutar);
     }
     return no;
-  },
-  /** SQL pesin_harcama_duzelt (029): iptal et ve yeniden yaz; yeni kayit gecmezse eskisi geri gelir. */
-  async pesinHarcamaDuzelt(no, t) {
-    if (!pesinAlim(no)) throw new Error('Bu işlem peşin harcama değil.');
-    const eskiler = [...islemSatirlari(no).map((x) => x.satir), pesinAlim(no)];
-    eskiler.forEach((o) => { o.iptal = true; });
-    try { return await defterVeri.pesinHarcamaKaydet(t); } catch (e) { eskiler.forEach((o) => { o.iptal = false; }); throw e; }
   },
   /** SQL islem_iptal (027): odemeler, sonra ayni islem_no'lu pesin harcama alimi. */
   async islemIptal(islemNo) {

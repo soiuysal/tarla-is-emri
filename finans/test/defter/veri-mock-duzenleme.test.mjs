@@ -4,28 +4,6 @@ import assert from 'node:assert/strict';
 import { veri, MOCK_DEPO as S } from '../../../web/js/finans/veri-mock.js';
 import { veriOrtak } from '../../../web/js/finans/ortak/veri-ortak-mock.js';
 import { defterVeri } from '../../../web/js/finans/defter/veri-defter-mock.js';
-const taslak = (tutar, ekstra = {}) => ({ tarih: '2026-12-01', muhatap_id: 1, odeme_sekli: 'nakit',
-  kalemler: [{ kategori_id: 4, aciklama: 'Deneme', miktar: 1, birim: 'adet', birim_fiyat: tutar, tutar }], ...ekstra });
-
-test('alimDuzelt: eski iptal, yeni ona bagli, odemeler yeniye tasinir', async () => {
-  const eski = await veri.alimKaydet(taslak(1000));
-  await veri.odemeEkle(eski, '2026-12-02', 400, 'nakit');
-  const yeni = await veri.alimDuzelt(eski, taslak(2000));
-  assert.notEqual(yeni, eski);
-  assert.equal(S.alimlar.find((a) => a.id === eski).iptal, true);
-  assert.equal(S.alimlar.find((a) => a.id === yeni).duzeltilen_alim_id, eski);
-  assert.equal((await veri.odemeleriListele(yeni)).length, 1);
-  assert.equal((await veri.odemeleriListele(eski)).length, 0);
-});
-
-test('alimDuzelt: odenenin altina inemez, hicbir sey degismez', async () => {
-  const eski = await veri.alimKaydet(taslak(1000));
-  await veri.odemeEkle(eski, '2026-12-02', 1000, 'nakit');
-  const sayi = S.alimlar.length;
-  await assert.rejects(veri.alimDuzelt(eski, taslak(600)), /1\.000,00 TL ödenmiş; yeni toplam 600,00 TL bundan az olamaz/);
-  assert.equal(S.alimlar.length, sayi);
-  assert.equal(S.alimlar.find((a) => a.id === eski).iptal, false);
-});
 
 test('krediGuncelle: odenenin altina inemez; gecerli guncelleme uygulanir', async () => {
   const id = await veri.krediEkle({ banka: 'Banka B', tutar: 10000, faiz_yillik_yuzde: 0, kullanim_tarihi: '2026-12-01' });

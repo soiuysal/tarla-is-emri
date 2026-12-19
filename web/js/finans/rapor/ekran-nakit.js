@@ -2,7 +2,7 @@
 import { el } from '../ortak/ui.js';
 import { raporVeri } from './veri-rapor.js';
 import { defterVeri } from '../defter/veri-defter.js';
-import { kaydetAc } from '../defter/kaydet.js';
+import { odemeAc } from '../defter/kaydet.js';
 import { durum } from '../ortak/durum.js';
 import { Bicim } from '../ortak/bicim.js';
 import { nakitOzeti, nakitListesi } from './durum-hesap.js';
@@ -39,7 +39,7 @@ function kalem(y, yenile) {
       el('span', {}, [y.aciklama, y.vade_tarihi ? Bicim.tarihStr(y.vade_tarihi) : null].filter(Boolean).join(' · ')),
       y.gecikti ? el('span', { class: 'nakit-gecikti' }, 'Gecikti') : null),
     el('span', { class: 'nakit-tutar' }, (borc ? '' : '+') + Bicim.paraStr(y.kalan)),
-    el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => kaydetAc({ yon: borc ? 'cikis' : 'giris', muhatapId: y.muhatap_id, kod: y.kod }, yenile) }, borc ? 'Öde' : 'Tahsil et'));
+    el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => odemeAc({ yon: borc ? 'cikis' : 'giris', muhatapId: y.muhatap_id, kod: y.kod }, yenile) }, borc ? 'Öde' : 'Tahsil et'));
 }
 
 export const ekran = {

@@ -27,9 +27,6 @@ const gercek = {
   async odemeKaydet(taslak) {
     return al(await db().rpc('odeme_kaydet', { p_taslak: taslak }));
   },
-  async pesinHarcamaKaydet(taslak) {
-    return al(await db().rpc('pesin_harcama_kaydet', { p_taslak: taslak }));
-  },
   /** {tur: 'pesin'|'odeme', yon, tarih, yontem, not, satirlar: [{kaynak, kaynak_id, tutar}], pesin} (islem_getir). */
   async islemGetir(islemNo) {
     return al(await db().rpc('islem_getir', { p_islem_no: islemNo }));
@@ -37,9 +34,6 @@ const gercek = {
   /** taslak: {tarih, yontem, not, tutar?}. `not` anahtari varsa (null bile) notu ezer; yoksa korur. */
   async islemDuzelt(islemNo, taslak) {
     return al(await db().rpc('islem_duzelt', { p_islem_no: islemNo, p_taslak: taslak }));
-  },
-  async pesinHarcamaDuzelt(islemNo, taslak) {
-    return al(await db().rpc('pesin_harcama_duzelt', { p_islem_no: islemNo, p_taslak: taslak }));
   },
   async islemIptal(islemNo) {
     return al(await db().rpc('islem_iptal', { p_islem_no: islemNo }));

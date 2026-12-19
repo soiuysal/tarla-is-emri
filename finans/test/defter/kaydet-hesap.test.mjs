@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dagit, odemeTaslagiDogrula, pesinTaslagiDogrula, YONTEMLER, KISI_YOK, kisiSecenekleri, kisininKalemleri, baslangicKisisi, secilenMuhatap } from '../../../web/js/finans/defter/kaydet-hesap.js';
+import { dagit, odemeTaslagiDogrula, YONTEMLER, KISI_YOK, kisiSecenekleri, kisininKalemleri, baslangicKisisi, secilenMuhatap } from '../../../web/js/finans/defter/kaydet-hesap.js';
 
 const ACIK = [
   { kod: 'alim:1', kalan: 20000, vade_tarihi: '2027-01-20' },
@@ -35,18 +35,8 @@ test('odeme taslagi', () => {
   assert.deepEqual(odemeTaslagiDogrula({ ...T, yontem: 'mahsup' }).hatalar, ['Ödeme şekli seçilmeli.']);
   assert.deepEqual(odemeTaslagiDogrula({ ...T, kapatmalar: [] }).hatalar, ['En az bir borç seç.']);
   assert.deepEqual(odemeTaslagiDogrula({ ...T, yon: 'giris', kapatmalar: [] }).hatalar, ['En az bir alacak seç.']);
-  assert.deepEqual(odemeTaslagiDogrula({ ...T, artan: 5 }).hatalar, ['Tutar seçilen borçlardan fazla. Fazlası için peşin harcama gir.']);
+  assert.deepEqual(odemeTaslagiDogrula({ ...T, artan: 5 }).hatalar, ['Tutar seçilen borçlardan fazla. Fazlası için "Harcama gir" kullan.']);
   assert.deepEqual(odemeTaslagiDogrula({ ...T, yon: 'giris', artan: 5 }).hatalar, ['Tutar seçilen alacaklardan fazla.']);
-});
-
-test('pesin taslak', () => {
-  const kat = [{ id: 4, personel_mi: false }, { id: 5, personel_mi: true }];
-  const P = { tarih: '2026-12-15', yontem: 'nakit', kategori_id: 4, tutar: 100 };
-  assert.equal(pesinTaslagiDogrula(P, kat).gecerli, true);
-  assert.deepEqual(pesinTaslagiDogrula({ ...P, kategori_id: null }, kat).hatalar, ['Ne için ödendiğini seç.']);
-  assert.deepEqual(pesinTaslagiDogrula({ ...P, tutar: 0 }, kat).hatalar, ['Tutar sıfırdan büyük olmalı.']);
-  assert.deepEqual(pesinTaslagiDogrula({ ...P, kategori_id: 5 }, kat).hatalar, ['Bu gider için kişiyi seç.']);
-  assert.equal(pesinTaslagiDogrula({ ...P, kategori_id: 5, personel_id: 2 }, kat).gecerli, true);
 });
 
 test('YONTEMLER dort sekil', () => assert.deepEqual(Object.keys(YONTEMLER), ['nakit', 'havale', 'kart', 'cek']));

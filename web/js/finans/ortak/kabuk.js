@@ -1,5 +1,5 @@
-// Finans kabugu: acilis, giris, yonetici denetimi, alt gezinti (Durum/Nakit/Cari/Paneller),
-// sezon secimi ve "+ Kaydet". Her ekran modulu `export const ekran = { ad, goster(kapsayici) }` verir.
+// Finans kabugu: acilis, giris, yonetici denetimi, alt gezinti (Ana sayfa / Paneller) ve sezon secimi.
+// Her ekran modulu `export const ekran = { ad, goster(kapsayici) }` verir.
 import { el, bosalt, hataKutusu, yukleniyor, bildirim } from './ui.js';
 import { girisBaglantisiGonder, oturumuAl, cikis, yoneticiMi, MOCK } from './oturum.js';
 import { veriOrtak } from './veri-ortak.js';
@@ -8,22 +8,23 @@ import { Bicim } from './bicim.js';
 
 // modul: yol DOSYA GOVDESINDE literal olmali (test: ui-uyum "kabuk her ekran modulu icin literal yol").
 export const EKRANLAR = [
-  { kod: 'durum', ad: 'Durum', grup: 'rapor', modul: '../rapor/ekran-durum.js' },
-  { kod: 'nakit', ad: 'Nakit', grup: 'rapor', modul: '../rapor/ekran-nakit.js' },
-  { kod: 'cari', ad: 'Cari', grup: 'rapor', modul: '../rapor/ekran-cari.js' },
+  { kod: 'ana', ad: 'Ana sayfa', grup: 'ana', modul: '../rapor/ekran-ana.js' },
   { kod: 'harcama', ad: 'Harcama', grup: 'panel', panel: 'Stok', modul: '../defter/ekran-harcama.js' },
   { kod: 'kalemler', ad: 'Kalemler', grup: 'panel', panel: 'Stok', modul: '../defter/ekran-kalemler.js' },
   { kod: 'envanter', ad: 'Envanter', grup: 'panel', panel: 'Stok', modul: '../ekran-envanter.js' },
   { kod: 'kira', ad: 'Kira', grup: 'panel', panel: 'Kira', modul: '../ekran-kira.js' },
   { kod: 'satislar', ad: 'Satışlar', grup: 'panel', panel: 'Satış ve destek', modul: '../ekran-satislar.js' },
+  { kod: 'gelirler', ad: 'Gelirler', grup: 'panel', panel: 'Satış ve destek', modul: '../defter/ekran-gelirler.js' },
   { kod: 'krediler', ad: 'Krediler', grup: 'panel', panel: 'Kredi', modul: '../ekran-krediler.js' },
   { kod: 'maliyet', ad: 'Maliyet', grup: 'panel', panel: 'Kâr-zarar', modul: '../ekran-maliyet.js' },
+  { kod: 'nakit', ad: 'Nakit', grup: 'panel', panel: 'Nakit ve cari', modul: '../rapor/ekran-nakit.js' },
+  { kod: 'cari', ad: 'Cari', grup: 'panel', panel: 'Nakit ve cari', modul: '../rapor/ekran-cari.js' },
 ];
 // Eski adresler (yer imleri): yonlendirme, Geri dugmesi sekmeyip durmasin diye replaceState.
-const YONLENDIR = { ozet: 'durum', odemeler: 'nakit', alimlar: 'harcama', girdiler: 'kalemler' };
+const YONLENDIR = { durum: 'ana', ozet: 'ana', odemeler: 'nakit', alimlar: 'harcama', girdiler: 'kalemler' };
 const PANELLER = { kod: 'paneller', ad: 'Paneller' };
-const ALT_BAR = ['durum', 'nakit', 'cari', 'paneller'];
-const ANA_EKRAN = 'durum';
+const ALT_BAR = ['ana', 'paneller'];
+const ANA_EKRAN = 'ana';
 const YOK_MESAJI = 'Bu ekran henüz hazır değil.';
 const MODUL_YOK = /Failed to fetch|Importing a module script failed|error loading dynamically|404|Cannot find module/i;
 
@@ -61,6 +62,9 @@ async function ekranAc(kod) {
   if (YONLENDIR[kod]) kod = YONLENDIR[kod];
   if (!ekranBul(kod)) kod = ANA_EKRAN;
   const e = ekranBul(kod);
+  // Harcama suzgeci yalniz ana sayfa halkasindan gelince korunur; Paneller/adres ile gelince "Hepsi".
+  if (kod === 'harcama' && kod !== aktifKod && !durum.harcamaKalemiKoru) durum.harcamaKalemi = null;
+  durum.harcamaKalemiKoru = false;
   aktifKod = kod;
   if (location.hash.slice(1) !== kod) history.replaceState(null, '', location.pathname + location.search + '#' + kod);
   $('ekran-adi').textContent = e.ad;
@@ -91,22 +95,11 @@ async function ekranAc(kod) {
 export function yenile() { return ekranAc(aktifKod); }
 export const kabuk = { basla: () => basla(), yenile };
 
-async function kaydetAc() {
-  let modul;
-  try { modul = await import('../defter/kaydet.js'); }
-  catch (hata) {
-    if (MODUL_YOK.test(hata.message)) { bildirim(YOK_MESAJI.replace('Bu ekran', 'Bu bölüm'), 'bilgi'); return; }
-    bildirim(hata.message, 'hata'); return;
-  }
-  await modul.kaydetAc({}, yenile);
-}
-
 function altBariKur() {
   const kap = bosalt($('alt-bar'));
   for (const kod of ALT_BAR) {
     kap.append(el('button', { type: 'button', 'data-kod': kod, onclick: () => { location.hash = '#' + kod; } }, ekranBul(kod).ad));
   }
-  $('kaydet-dugmesi').onclick = kaydetAc;
 }
 
 async function sezonSeciciKur() {

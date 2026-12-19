@@ -1,9 +1,9 @@
-// "+ Kaydet" form govdeleri: borc ode / tahsilat ve pesin harcama. Her biri { kok, toplam(), taslak(), kaydet() } doner.
+// Odeme sayfasinin form govdesi: borc ode / tahsilat. { kok, toplam(), kaydet() } doner.
 import { el, alan } from '../ortak/ui.js';
 import { Bicim } from '../ortak/bicim.js';
 import { veriOrtak } from '../ortak/veri-ortak.js';
 import { defterVeri } from './veri-defter.js';
-import { YONTEMLER, dagit, odemeTaslagiDogrula, pesinTaslagiDogrula, kisiSecenekleri, kisininKalemleri, baslangicKisisi, secilenMuhatap } from './kaydet-hesap.js';
+import { YONTEMLER, dagit, odemeTaslagiDogrula, kisiSecenekleri, kisininKalemleri, baslangicKisisi, secilenMuhatap } from './kaydet-hesap.js';
 
 const sayi = (girdi) => Bicim.sayiyiOku(girdi.value) ?? 0;
 const secenekler = (liste, bosMetin) => [bosMetin ? el('option', { value: '' }, bosMetin) : null, ...liste.map(([d, m]) => el('option', { value: d }, m))];
@@ -68,35 +68,6 @@ export async function odemeFormu(yon, baslangic = {}) {
       const { artan: _a, ...gonder } = t;
       await defterVeri.odemeKaydet(gonder);
       return giris ? 'Tahsilat kaydedildi.' : 'Ödeme kaydedildi.';
-    },
-  };
-}
-
-/** Pesin harcama: nakit alim + tek kalem + tam odeme. */
-export async function pesinFormu() {
-  const [kategoriler, mahsuller, muhataplar] = await Promise.all([veriOrtak.kategorileriListele(), veriOrtak.mahsulleriListele(), veriOrtak.muhatapListele()]);
-  const kategori = el('select', {}, secenekler(kategoriler.map((k) => [k.id, k.ad]), 'Seç…'));
-  const mahsul = el('select', {}, secenekler(mahsuller.map((m) => [m, m]), 'Genel'));
-  const kisi = el('select', {}, secenekler(muhataplar.map((m) => [m.id, m.ad]), 'Seç…'));
-  const tarih = tarihGirdisi(), yontem = yontemSecici(), tutar = sayiGirdisi();
-  const aciklama = el('input', { type: 'text', maxlength: 200 });
-  const kisiEtiket = el('span', { class: 'alan-etiket' }, 'Kime');
-  const personelMi = () => !!kategoriler.find((k) => String(k.id) === kategori.value)?.personel_mi;
-  kategori.onchange = () => { kisiEtiket.textContent = personelMi() ? 'Kime (zorunlu)' : 'Kime (isteğe bağlı)'; };
-  const taslak = () => ({
-    tarih: tarih.value, yontem: yontem.value, tutar: sayi(tutar), kategori_id: Number(kategori.value) || null,
-    personel_id: personelMi() ? Number(kisi.value) || null : null, muhatap_id: Number(kisi.value) || null,
-    mahsul: mahsul.value || null, aciklama: aciklama.value.trim() || null,
-  });
-  return {
-    kok: el('div', {}, alan('Ne için', kategori), alan('Mahsul', mahsul),
-      el('label', { class: 'alan' }, kisiEtiket, kisi), alan('Tarih', tarih), alan('Tutar', tutar), alan('Ödeme şekli', yontem), alan('Açıklama', aciklama)),
-    toplam: () => sayi(tutar),
-    async kaydet() {
-      const t = taslak(), d = pesinTaslagiDogrula(t, kategoriler);
-      if (!d.gecerli) throw new Error(d.hatalar.join(' '));
-      await defterVeri.pesinHarcamaKaydet(t);
-      return 'Harcama kaydedildi.';
     },
   };
 }

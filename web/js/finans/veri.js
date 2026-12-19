@@ -33,13 +33,6 @@ const gercek = {
     return al(await db().from('alim_kalemleri')
       .select('id, aciklama, miktar, birim, birim_fiyat, tutar, mahsul, gider_kategorileri(ad), girdiler(ad)').eq('alim_id', alimId).order('id'));
   },
-  async alimKaydet(taslak) {
-    return al(await db().rpc('alim_kaydet', { p_taslak: taslak }));
-  },
-  /** Iptal et ve yeniden yaz (alim_duzelt): yeni alimin id'sini doner. */
-  async alimDuzelt(alimId, taslak) {
-    return al(await db().rpc('alim_duzelt', { p_alim_id: alimId, p_taslak: taslak }));
-  },
   async alimIptal(alimId) {
     al(await db().from('alimlar').update({ iptal: true }).eq('id', alimId));
   },
@@ -207,7 +200,7 @@ const gercek = {
       .eq('sezon_id', sezonId).eq('iptal', false).order('tarih', { ascending: false }));
     const muhatap = adHaritasi(al(await db().from('muhataplar').select('id, ad')));
     const sayi = (v) => Number(v);
-    // Kismi tahsilat (+ Kaydet) Durum/Cari ile ayni kalani versin: iptal edilmemis tahsilatlarin toplami (022).
+    // Kismi tahsilat ("Tahsil et") Nakit/Cari ile ayni kalani versin: iptal edilmemis tahsilatlarin toplami (022).
     const tahsilat = {};
     if (satirlar.length) {
       const t = al(await db().from('satis_tahsilatlari').select('satis_id, tutar').in('satis_id', satirlar.map((x) => x.id)).eq('iptal', false));

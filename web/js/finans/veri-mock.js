@@ -124,31 +124,6 @@ export const veri = {
       ...k, gider_kategorileri: { ad: KATEGORILER.find((c) => c.id === k.kategori_id)?.ad },
       girdiler: k.girdi_id ? { ad: S.girdiler.find((g) => g.id === k.girdi_id)?.ad } : null }));
   },
-  async alimKaydet(t) {
-    if (!t.kalemler?.length) throw new Error('Alımda en az bir kalem olmalı.');
-    if (t.odeme_sekli === 'vadeli' && !t.vade_tarihi) throw new Error('Vade tarihi gerekli.');
-    for (const k of t.kalemler) if (!k.kategori_id) throw new Error('Kategori seçilmeli.');
-    return ekle({ tarih: t.tarih, muhatap_id: t.muhatap_id ?? null, odeme_sekli: t.odeme_sekli || 'nakit', vade_tarihi: t.vade_tarihi || null,
-      faiz_yillik_yuzde: t.faiz_yillik_yuzde || 0, urun_borcu_kg: t.urun_borcu_kg ?? null }, t.kalemler.map((k) => ({ ...k })));
-  },
-  /** SQL alim_duzelt: iptal et ve yeniden yaz; odemeler yeni alima tasinir, odenenin altina inilemez. */
-  async alimDuzelt(id, t) {
-    const eski = S.alimlar.find((a) => a.id === id);
-    if (!eski) throw new Error('Alım bulunamadı.');
-    if (eski.iptal) throw new Error('İptal edilmiş alım düzenlenemez.');
-    if (eski.islem_no) throw new Error('Bu kayıt bir peşin harcama; peşin harcamayı düzenle.');
-    const yeniId = await veri.alimKaydet(t);
-    const yeni = S.alimlar.find((a) => a.id === yeniId);
-    const toplam = kalemToplami(yeni) + vadeFaizi(yeni), od = odenen(eski);
-    if (od > toplam + 0.0001) {
-      S.alimlar = S.alimlar.filter((a) => a.id !== yeniId); S.kalemler = S.kalemler.filter((k) => k.alim_id !== yeniId);
-      throw new Error(`${tlYaz(od)} TL ödenmiş; yeni toplam ${tlYaz(toplam)} TL bundan az olamaz.`);
-    }
-    yeni.duzeltilen_alim_id = id;
-    S.odemeler.filter((o) => o.alim_id === id && !o.iptal).forEach((o) => { o.alim_id = yeniId; });
-    eski.iptal = true;
-    return yeniId;
-  },
   async alimIptal(id) { S.alimlar.find((a) => a.id === id).iptal = true; },
   async odemeleriListele(alimId) { return S.odemeler.filter((o) => o.alim_id === alimId && !o.iptal).map((o) => ({ ...o, notlar: o.notlar || null })); },
   async odemeIptal(odemeId) { S.odemeler.find((o) => o.id === odemeId).iptal = true; },
@@ -228,7 +203,7 @@ export const veri = {
   async kiraSozlesmesiEkle(sezonId, s, tarlalar) {
     if (!tarlalar.length) throw new Error('En az bir tarla seçilmeli.');
     const id = ++S.sonId;
-    S.kira.push({ id, muhatap_id: s.muhatap_id, tur: s.tur, anlasilan_tutar: s.anlasilan_tutar ?? null, baslangic: s.baslangic, bitis: s.bitis,
+    S.kira.push({ id, sezon_id: sezonId, muhatap_id: s.muhatap_id, tur: s.tur, anlasilan_tutar: s.anlasilan_tutar ?? null, baslangic: s.baslangic, bitis: s.bitis,
       kira_alani_da: tarlalar.reduce((t, x) => t + x.kira_alani_da, 0), odemeler: [] });
     return id;
   },

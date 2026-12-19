@@ -58,16 +58,4 @@ export const raporVeri = {
   async anaSayfa(sezonId, bugun) {
     return { ...anaSayfaHesapla(sezonId, bugunu(bugun)), son_yedek: await veriOrtak.sonYedek() };
   },
-  async panelOzeti(bugun) {
-    const b = bugunu(bugun), gruplar = new Map();
-    for (const y of mockYukumlulukler(b).filter((x) => x.kalan > 0)) {
-      const mahsul = y.birim === 'kg' ? y.mahsul : null, anahtar = [y.kaynak, y.birim, mahsul].join('|');
-      if (!gruplar.has(anahtar)) gruplar.set(anahtar, { kaynak: y.kaynak, birim: y.birim, mahsul, liste: [] });
-      gruplar.get(anahtar).liste.push(y);
-    }
-    return [...gruplar.values()].map((g) => ({
-      kaynak: g.kaynak, birim: g.birim, mahsul: g.mahsul, adet: g.liste.length, kalan: topla(g.liste, (y) => y.kalan),
-      gecikmis_adet: g.liste.filter((y) => y.vade_tarihi && y.vade_tarihi < b).length, en_yakin_vade: g.liste.map((y) => y.vade_tarihi).filter(Boolean).sort()[0] ?? null,
-    })).sort((a, c) => tr(a.kaynak, c.kaynak) || SIRA(a.birim) - SIRA(c.birim) || tr(a.mahsul, c.mahsul));
-  },
 };

@@ -1,7 +1,7 @@
 // Ana sayfa saf hesaplari: halka dilimleri, yuzde, SVG yolu, haftalik gruplama, alt satir.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { halkaDilimleri, halkaYollari, yaklasanGrupla, harcamaAltSatiri } from '../../../web/js/finans/rapor/ana-sayfa-hesap.js';
+import { halkaDilimleri, halkaYollari, halkaAyiricilari, halkaHedefi, yaklasanGrupla, harcamaAltSatiri } from '../../../web/js/finans/rapor/ana-sayfa-hesap.js';
 
 const toplamYuzde = (d) => d.reduce((t, x) => t + x.yuzde, 0);
 
@@ -112,4 +112,20 @@ test('yaklasanGrupla: tarihsiz satirlar en sonda Tarihsiz grubunda; 11 satir gru
   const g = yaklasanGrupla(s, '2026-12-19');
   assert.deepEqual(g.map((x) => x.baslik), ['Bu hafta', 'Tarihsiz']);
   assert.equal(g[1].satirlar[0].kod, 'T');
+});
+
+test('halkaAyiricilari: tek dilimde yok; her dilim baslangicinda halka kalinligi boyunca', () => {
+  assert.deepEqual(halkaAyiricilari([]), []);
+  assert.deepEqual(halkaAyiricilari([{ ad: 'Gübre', tutar: 5 }]), []);
+  const a = halkaAyiricilari([{ ad: 'A', tutar: 1 }, { ad: 'B', tutar: 1 }], { r: 60, kalinlik: 18 });
+  assert.deepEqual(a, [{ x1: 60, y1: 18, x2: 60, y2: 0 }, { x1: 60, y1: 102, x2: 60, y2: 120 }]);
+  const ceyrek = halkaAyiricilari([{ ad: 'A', tutar: 1 }, { ad: 'B', tutar: 3 }], { r: 60, kalinlik: 18 });
+  assert.deepEqual(ceyrek[1], { x1: 102, y1: 60, x2: 120, y2: 60 });
+});
+
+test('halkaHedefi: Kira -> Kira paneli, Faiz ve banka -> Krediler, Diğer -> suzgecsiz Harcama', () => {
+  assert.deepEqual(halkaHedefi('Kira'), { ekran: 'kira', kalem: null });
+  assert.deepEqual(halkaHedefi('Faiz ve banka'), { ekran: 'krediler', kalem: null });
+  assert.deepEqual(halkaHedefi('Diğer'), { ekran: 'harcama', kalem: null });
+  assert.deepEqual(halkaHedefi('Gübre'), { ekran: 'harcama', kalem: 'Gübre' });
 });

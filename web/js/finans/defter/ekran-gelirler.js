@@ -1,4 +1,4 @@
-// Sezonun gelir listesi (destek, diger gelir): her satirda "Duzenle" ve "Iptal et". Ana sayfa/Paneller baglantisi Task 10'da.
+// Sezonun gelir listesi (destek, diger gelir): her satirda "Duzenle" ve "Iptal et". Paneller > Satış ve destek > Gelirler (#gelirler).
 import { el, bosalt, tablo, bildirim, hataKutusu, onayIste } from '../ortak/ui.js';
 import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';

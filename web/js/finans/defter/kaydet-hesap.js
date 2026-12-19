@@ -1,4 +1,4 @@
-// "+ Kaydet" formunun saf hesabi: odemeyi acik kalemlere dagitma ve taslak dogrulama. Tarayici ve Node'da calisir.
+// Odeme sayfasinin ("Öde" / "Tahsil et") saf hesabi: odemeyi acik kalemlere dagitma ve taslak dogrulama. Tarayici ve Node da calisir.
 
 export const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', cek: 'Çek' };
 
@@ -75,17 +75,6 @@ export function odemeTaslagiDogrula(t) {
   if (!t.tarih) hatalar.push('Tarih gerekli.');
   if (!YONTEM_GECERLI(t.yontem)) hatalar.push('Ödeme şekli seçilmeli.');
   if (!(t.kapatmalar || []).length) hatalar.push(giris ? 'En az bir alacak seç.' : 'En az bir borç seç.');
-  else if (Number(t.artan) > 0) hatalar.push(giris ? 'Tutar seçilen alacaklardan fazla.' : 'Tutar seçilen borçlardan fazla. Fazlası için peşin harcama gir.');
-  return { gecerli: hatalar.length === 0, hatalar };
-}
-
-/** t: {tarih, yontem, kategori_id, personel_id, tutar}; kategoriler: [{id, personel_mi}] */
-export function pesinTaslagiDogrula(t, kategoriler = []) {
-  const hatalar = [];
-  if (!t.tarih) hatalar.push('Tarih gerekli.');
-  if (!YONTEM_GECERLI(t.yontem)) hatalar.push('Ödeme şekli seçilmeli.');
-  if (!t.kategori_id) hatalar.push('Ne için ödendiğini seç.');
-  if (!(Number(t.tutar) > 0)) hatalar.push('Tutar sıfırdan büyük olmalı.');
-  if (t.kategori_id && !t.personel_id && kategoriler.find((c) => Number(c.id) === Number(t.kategori_id))?.personel_mi) hatalar.push('Bu gider için kişiyi seç.');
+  else if (Number(t.artan) > 0) hatalar.push(giris ? 'Tutar seçilen alacaklardan fazla.' : 'Tutar seçilen borçlardan fazla. Fazlası için "Harcama gir" kullan.');
   return { gecerli: hatalar.length === 0, hatalar };
 }

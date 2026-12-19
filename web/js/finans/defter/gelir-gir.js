@@ -9,16 +9,17 @@ import { muhatapSecici } from '../muhatap.js';
 import { veri as eskiVeri } from '../veri.js';
 import { defterVeri } from './veri-defter.js';
 import { YONTEMLER } from './kaydet-hesap.js';
-import { kaydetAc } from './kaydet.js';
+import { odemeAc } from './kaydet.js';
 import { DESTEK_ONERILERI, GELIR_TURLERI, gelirTaslagi, gelirDogrula, acikAlacakToplami } from './gelir-hesap.js';
 
 const yaziyaCevir = (n) => (n == null ? '' : String(n).replace('.', ','));
 
 /**
  * Destek / diger gelir formu. mevcut: duzenlenen gelir satiri (tur'u o belirler). Doner: {kok, kaydet()}; kaydet() dogrular,
- * yazar ve basari iletisini doner, hata varsa Error firlatir. tahsilatSonra: "Tahsil et" odemesi kaydedilince cagrilir.
+ * yazar ve basari iletisini doner, hata varsa Error firlatir. tahsilatSonra: "Tahsil et" odemesi kaydedilince cagrilir;
+ * formuKapat: "Tahsil et" odeme sayfasini acmadan once gelir sayfasini kapatir (ikisi birden kaydedilmesin).
  */
-export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra } = {}) {
+export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra, formuKapat } = {}) {
   tur = mevcut?.tur || tur;
   const [muhataplar, yukler] = await Promise.all([veriOrtak.muhatapListele(), defterVeri.yukumlulukler({ yon: 'alacak' })]);
   const sezonlar = durum.sezonlar?.length ? durum.sezonlar : await veriOrtak.sezonlariListele();
@@ -41,7 +42,7 @@ export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra } = {})
     const t = acikAlacakToplami(yukler, id);
     if (!t) { ipucu.hidden = true; return; }
     ipucu.replaceChildren(el('span', {}, `Bu kişiden ${Bicim.paraStr(t)} alacağın var. `),
-      el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => kaydetAc({ yon: 'giris', muhatapId: id }, tahsilatSonra) }, 'Tahsil et'));
+      el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => { formuKapat?.(); odemeAc({ yon: 'giris', muhatapId: id }, tahsilatSonra); } }, 'Tahsil et'));
     ipucu.hidden = false;
   };
   kimden.secici.addEventListener('change', ipucuGuncelle);
@@ -66,7 +67,7 @@ export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra } = {})
       if (hatalar.length) throw new Error(hatalar.join(' '));
       f.muhatap_id = await kimden.degerAl();
       const t = gelirTaslagi(f);
-      t.aciklama = mevcut?.aciklama ?? null; // duzenlemede var olan aciklama korunur
+      // aciklama hep null: defterde "Hangi destek?/Ne için?" (alt_tur) gorunur, duzeltilen metin Nakit/Cari'ye yansir.
       if (mevcut) await defterVeri.gelirGuncelle(mevcut.id, t); else await defterVeri.gelirKaydet(t);
       return mevcut ? 'Kaydedildi.' : 'Gelir kaydedildi.';
     } finally { calisiyor = false; }
@@ -92,7 +93,7 @@ async function formSayfasi({ tur, mevcut = null }, sonra) {
   const ad = mevcut ? 'Geliri düzelt' : GELIR_TURLERI[tur];
   sayfa.replaceChildren(baslik(ad), el('div', { class: 'yukleniyor' }, 'Yükleniyor…'));
   let f;
-  try { f = await gelirFormu({ tur, mevcut }, { tahsilatSonra: sonra }); }
+  try { f = await gelirFormu({ tur, mevcut }, { tahsilatSonra: sonra, formuKapat: kapat }); }
   catch (e) { sayfa.replaceChildren(baslik(ad), el('div', { class: 'hata-kutu', role: 'alert' }, e.message || String(e))); return; }
   const hata = el('div', { class: 'iletisim-hata gizli', role: 'alert' });
   const dugme = el('button', { type: 'button', class: 'buton buton-birincil' }, mevcut ? 'Değişikliği kaydet' : 'Geliri kaydet');

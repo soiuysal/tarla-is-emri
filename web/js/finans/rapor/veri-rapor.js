@@ -35,9 +35,6 @@ const gercek = {
       tarihsiz: { borc: sayi(r.tarihsiz?.borc ?? 0), alacak: sayi(r.tarihsiz?.alacak ?? 0) }, son_yedek: r.son_yedek ?? null,
     };
   },
-  async panelOzeti(bugun) {
-    return sayilastir(al(await db().rpc('rapor_panel_ozeti', { p_bugun: tarih(bugun) })));
-  },
 };
 
 export const raporVeri = MOCK ? (await import('./veri-rapor-mock.js')).raporVeri : gercek;

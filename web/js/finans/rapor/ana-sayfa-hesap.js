@@ -1,4 +1,4 @@
-// Ana sayfanin saf hesaplari (DOM yok): halka dilimleri, yuzdeler, SVG yollari, haftalik gruplama, alt satir.
+// Ana sayfanin saf hesaplari (DOM yok): halka dilimleri, yuzdeler, SVG yollari ve ayiricilari, dokunma hedefi, haftalik gruplama, alt satir.
 import { Bicim } from '../ortak/bicim.js';
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -55,6 +55,34 @@ export function halkaYollari(dilimler, { r = 60, kalinlik = 18 } = {}) {
     baslangic += aci;
     return { ad: dm.ad, d };
   });
+}
+
+/**
+ * Dilimler arasina 2 px'lik zemin rengi ayirici (dataviz: dolgular arasinda bosluk). Her dilim baslangicinda
+ * halka kalinligi boyunca bir dogru; tek dilimde ayirici yok. Ayni viewBox ve aci kurali (halkaYollari).
+ */
+export function halkaAyiricilari(dilimler, { r = 60, kalinlik = 18 } = {}) {
+  if (!dilimler || dilimler.length < 2) return [];
+  const pay = (d) => Number(d.tutar) > 0 ? Number(d.tutar) : (Number(d.yuzde) || 0);
+  const toplam = dilimler.reduce((t, d) => t + pay(d), 0) || 1;
+  const yuvar = (v) => Math.round(v * 1000) / 1000;
+  const nokta = (a, rr) => [yuvar(r + rr * Math.sin(a)), yuvar(r - rr * Math.cos(a))];
+  let a = 0;
+  return dilimler.map((d) => {
+    const [x1, y1] = nokta(a, r - kalinlik), [x2, y2] = nokta(a, r);
+    a += (2 * Math.PI * pay(d)) / toplam;
+    return { x1, y1, x2, y2 };
+  });
+}
+
+/**
+ * Halka dilimi ya da aciklama satiri dokununca nereye gidilir: "Kira" -> Kira paneli, "Faiz ve banka" -> Krediler,
+ * digerleri -> Harcama paneli o ana kalemle suzulu ("Diğer" -> suzgecsiz, hepsi).
+ */
+export function halkaHedefi(ad) {
+  if (ad === 'Kira') return { ekran: 'kira', kalem: null };
+  if (ad === 'Faiz ve banka') return { ekran: 'krediler', kalem: null };
+  return { ekran: 'harcama', kalem: ad === 'Diğer' ? null : ad };
 }
 
 // 'YYYY-MM-DD' -> gun sayisi (UTC; saat dilimi kaymasi yok)

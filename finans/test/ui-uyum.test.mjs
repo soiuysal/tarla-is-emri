@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { veri as mock } from '../../web/js/finans/veri-mock.js';
+import { veri as mock, MOCK_DEPO } from '../../web/js/finans/veri-mock.js';
 import { veriOrtak as mockOrtak } from '../../web/js/finans/ortak/veri-ortak-mock.js';
 import { defterVeri as mockDefter, mockYukumlulukler } from '../../web/js/finans/defter/veri-defter-mock.js';
 import { raporVeri as mockRapor } from '../../web/js/finans/rapor/veri-rapor-mock.js';
@@ -57,9 +57,34 @@ test('kira ve alim odeme yontemleri veritabani kisitlariyla uyumlu (I4)', () => 
 
 test('eski adresler yonlenir', () => {
   const k = oku('web/js/finans/ortak/kabuk.js');
-  assert.ok(!/ekran-ozet|ekran-odemeler/.test(k), 'kabuk eski ekran yolunu tasiyor');
-  assert.ok(/ozet:\s*'durum'/.test(k) && /odemeler:\s*'nakit'/.test(k), 'yonlendirme haritasi yok');
-  for (const d of ['web/js/finans/ekran-ozet.js', 'web/js/finans/ekran-odemeler.js']) assert.ok(!existsSync(new URL(`../../${d}`, import.meta.url)), `${d} silinmeli`);
+  assert.ok(!/ekran-ozet|ekran-odemeler|ekran-durum/.test(k), 'kabuk eski ekran yolunu tasiyor');
+  for (const r of [/durum:\s*'ana'/, /ozet:\s*'ana'/, /odemeler:\s*'nakit'/, /alimlar:\s*'harcama'/, /girdiler:\s*'kalemler'/]) assert.match(k, r, 'yonlendirme haritasi eksik');
+  for (const d of ['web/js/finans/ekran-ozet.js', 'web/js/finans/ekran-odemeler.js', 'web/js/finans/rapor/ekran-durum.js']) assert.ok(!existsSync(new URL(`../../${d}`, import.meta.url)), `${d} silinmeli`);
+});
+
+test('gezinti: alt cubuk Ana sayfa / Paneller, "+ Kaydet" yok, Nakit ve Cari panelde', () => {
+  const k = oku('web/js/finans/ortak/kabuk.js');
+  assert.match(k, /const ALT_BAR = \['ana', 'paneller'\];/);
+  assert.match(k, /const ANA_EKRAN = 'ana';/);
+  assert.ok(!/kaydet-dugmesi|kaydetAc/.test(k), 'kabuk + Kaydet tasiyor');
+  assert.ok(!oku('web/finans.html').includes('kaydet-dugmesi'), 'finans.html + Kaydet tasiyor');
+  for (const kod of ['nakit', 'cari', 'gelirler']) assert.match(k, new RegExp(`kod: '${kod}'[^}]*grup: 'panel'`), `${kod} panelde degil`);
+  assert.ok(!/kaydetAc|pesinFormu/.test(oku('web/js/finans/defter/kaydet.js') + oku('web/js/finans/defter/kaydet-form.js')));
+});
+
+test('ana sayfa tek veri cagrisiyla yuklenir (V1)', () => {
+  const a = oku('web/js/finans/rapor/ekran-ana.js');
+  const cagrilar = [...a.matchAll(/\b(raporVeri|veriOrtak|defterVeri|veri)\.(\w+)\(/g)].map((m) => m[0]);
+  assert.deepEqual(cagrilar, ['raporVeri.anaSayfa(']);
+});
+
+test('mock kira sozlesmesi sezonunu saklar (ana sayfa dogru sezonda sayar)', async () => {
+  const once = (await mockRapor.anaSayfa(1, '2026-12-18')).harcama.kalemler.find((x) => x.ana_kalem === 'Kira')?.tutar ?? 0;
+  const id = await mock.kiraSozlesmesiEkle(2, { muhatap_id: 3, tur: 'kira', anlasilan_tutar: 5000, baslangic: '2027-09-01', bitis: '2028-08-31' }, [{ tarla_id: 'T1', kira_alani_da: 5 }]);
+  assert.equal(MOCK_DEPO.kira.find((k) => k.id === id).sezon_id, 2);
+  const sonra = (await mockRapor.anaSayfa(1, '2026-12-18')).harcama.kalemler.find((x) => x.ana_kalem === 'Kira')?.tutar ?? 0;
+  assert.equal(sonra, once);
+  await mock.kiraSozlesmesiIptal(id);
 });
 
 test('mock odeme iptali alim borcunu geri getirir (I5/I7)', async () => {

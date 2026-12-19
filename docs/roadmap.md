@@ -57,7 +57,7 @@ Changing a job's field or type from the app · WhatsApp API automation · locati
 - Finance page and code (no data) cached by the root SW on the device that opens it (9.7, accepted); database answers are never cached since 2026-12-08.
 - Windy embed licence holds only for a non-commercial web page; re-check before packaging or commercialising (10).
 - Duplicated helpers: `esc` ×7, UUID ×4, haversine ×2, `bugunStr` ×3, `sayi` ×2 with different behaviour.
-- Finance slice 1 (9): legacy `.dugme` classes; old panel tabs stay until slices 2–6; kg valuation comes in slice 3; Cari detail shows one "İptal et" per ledger row of a multi-item payment (same operation); loan repayments made via "+ Kaydet" are not shown in the old Krediler panel until slice 6.
+- Finance slice 1 (9): legacy `.dugme` classes; old panel tabs stay until slices 2–6; kg valuation comes in slice 3; Cari detail shows one "İptal et" per ledger row of a multi-item payment (same operation); loan repayments made via "Öde" are not shown in the old Krediler panel until slice 6.
 - UI consistency: parallel button classes, weather/crop emoji, low filter chips, finance pages and app icons not yet themed, no mock mode (11).
 
 ## Next refactor candidates

@@ -2,7 +2,7 @@
 import { el, iletisim, onayIste, bildirim, ODEME_SEKLI_AD } from '../ortak/ui.js';
 import { raporVeri } from './veri-rapor.js';
 import { defterVeri } from '../defter/veri-defter.js';
-import { kaydetAc } from '../defter/kaydet.js';
+import { odemeAc } from '../defter/kaydet.js';
 import { YONTEMLER } from '../defter/kaydet-hesap.js';
 import { Bicim } from '../ortak/bicim.js';
 import { kisiDuzenleAc, islemDuzenleAc } from './cari-duzenle.js';
@@ -46,7 +46,7 @@ async function ayrintiAc(k, yenile) {
       el('div', { class: 'nakit-kalem-metin' }, el('strong', {}, y.aciklama || y.kod),
         el('span', {}, y.vade_tarihi ? Bicim.tarihStr(y.vade_tarihi) : 'Vadesiz'), y.vade_durumu === 'gecikti' ? el('span', { class: 'nakit-gecikti' }, 'Gecikti') : null),
       el('span', { class: 'nakit-tutar' }, kg ? kgMetin({ miktar: y.kalan, mahsul: y.mahsul }) : (borc ? '' : '+') + Bicim.paraStr(y.kalan)),
-      kg ? el('span') : el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => { pencere.kapat(); kaydetAc({ yon: borc ? 'cikis' : 'giris', muhatapId: y.muhatap_id ?? undefined, kod: y.kod }, yenile); } }, borc ? 'Öde' : 'Tahsil et'));
+      kg ? el('span') : el('button', { type: 'button', class: 'buton buton-ikincil', onclick: () => { pencere.kapat(); odemeAc({ yon: borc ? 'cikis' : 'giris', muhatapId: y.muhatap_id ?? undefined, kod: y.kod }, yenile); } }, borc ? 'Öde' : 'Tahsil et'));
   };
   const hareket = (h) => el('li', { class: 'nakit-kalem' },
     el('div', { class: 'nakit-kalem-metin' }, el('strong', {}, Bicim.tarihStr(h.tarih)), el('span', {}, [yontemAd(h.yontem), hareketAciklamasi(h, yukler)].filter(Boolean).join(' · '))),

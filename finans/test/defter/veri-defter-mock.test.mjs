@@ -43,7 +43,7 @@ test('mock odemeKaydet kisisiz kalemi muhatap_id null ile kapatir, baska kisiyi 
 });
 
 test('mock pesin harcama iptali alimi da iptal eder', async () => {
-  const id = await defterVeri.pesinHarcamaKaydet({ tarih: '2026-12-04', yontem: 'nakit', tutar: 750, kategori_id: 4, muhatap_id: 1, aciklama: 'Mazot' });
+  const id = await defterVeri.harcamaKaydet({ tarih: '2026-12-04', muhatap_id: 1, kalemler: [{ kategori_id: 4, aciklama: 'Mazot', tutar: 750 }], pesin: { yontem: 'nakit' } });
   const o = S.odemeler.find((x) => x.alim_id === id);
   assert.equal(S.alimlar.find((a) => a.id === id).islem_no, o.islem_no);
   assert.equal(await defterVeri.islemIptal(o.islem_no), 2);
@@ -79,25 +79,9 @@ test('islemDuzelt: not anahtari, tek satirda tutar, cok satirda tutar reddi, pes
   const cok = await defterVeri.odemeKaydet({ yon: 'cikis', tarih: '2026-12-03', yontem: 'nakit', kapatmalar: [{ kod: 'alim:9201', tutar: 10 }, { kod: 'alim:9203', tutar: 10 }] });
   await assert.rejects(defterVeri.islemDuzelt(cok, { tutar: 15 }), /birden çok borcu/);
   await defterVeri.islemDuzelt(cok, { tarih: '2026-12-06' });
-  const pesin = await defterVeri.pesinHarcamaKaydet({ tutar: 200, yontem: 'nakit', tarih: '2026-12-01', kategori_id: 4 });
+  const pesin = await defterVeri.harcamaKaydet({ tarih: '2026-12-01', kalemler: [{ kategori_id: 4, tutar: 200 }], pesin: { yontem: 'nakit' } });
   const no = S.alimlar.find((a) => a.id === pesin).islem_no;
   await assert.rejects(defterVeri.islemDuzelt(no, { tarih: '2026-12-02' }), /peşin harcama; peşin harcamayı düzenle/);
-  await assert.rejects(defterVeri.pesinHarcamaDuzelt(cok, { tutar: 1 }), /peşin harcama değil/);
-});
-
-test('pesinHarcamaDuzelt: eski iptal, yeni kayit, acik borc kalmaz', async () => {
-  const id = await defterVeri.pesinHarcamaKaydet({ tutar: 200, yontem: 'nakit', tarih: '2026-12-01', kategori_id: 4, aciklama: 'Pesin X' });
-  const no = S.alimlar.find((a) => a.id === id).islem_no;
-  const yeniId = await defterVeri.pesinHarcamaDuzelt(no, { tutar: 250, yontem: 'havale', tarih: '2026-12-02', kategori_id: 4, aciklama: 'Pesin X' });
-  assert.notEqual(yeniId, id);
-  assert.equal(S.alimlar.find((a) => a.id === id).iptal, true);
-  const acik = (await defterVeri.yukumlulukler()).filter((y) => y.aciklama === 'Pesin X');
-  assert.deepEqual(acik, []);
-  const yeniNo = S.alimlar.find((a) => a.id === yeniId).islem_no;
-  const g = await defterVeri.islemGetir(yeniNo);
-  assert.equal(g.tur, 'pesin'); assert.equal(g.pesin.tutar, 250);
-  await assert.rejects(defterVeri.pesinHarcamaDuzelt(yeniNo, { tutar: 0, yontem: 'nakit', tarih: '2026-12-02', kategori_id: 4 }), /Tutar sıfırdan büyük/);
-  assert.equal(S.alimlar.find((a) => a.id === yeniId).iptal, false);
 });
 
 test('ornek odemelerin hepsi islem_no tasir; hareketlere yansir ve islemGetir calisir', async () => {
