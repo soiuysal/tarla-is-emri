@@ -208,11 +208,13 @@ create or replace function harcama_formu_verisi() returns jsonb
                           'birim', s.birim, 'paket_boyu', s.paket_boyu, 'birim_fiyat', s.birim_fiyat)
                           order by s.tarih desc, s.alim_id desc, s.kalem_id desc)
                    from (select a.tarih, a.id as alim_id, k.id as kalem_id, a.muhatap_id, m.ad as muhatap_ad,
-                                k.birim, k.paket_boyu, k.birim_fiyat
+                                k.birim, k.paket_boyu,
+                                coalesce(k.birim_fiyat, round(k.tutar / nullif(k.miktar, 0), 2)) as birim_fiyat
                            from alim_kalemleri k
                            join alimlar a on a.id = k.alim_id and not a.iptal
                            left join muhataplar m on m.id = a.muhatap_id
-                          where k.girdi_id = g.id and k.birim_fiyat is not null
+                          where k.girdi_id = g.id
+                            and coalesce(k.birim_fiyat, round(k.tutar / nullif(k.miktar, 0), 2)) is not null
                           order by a.tarih desc, a.id desc, k.id desc limit 3) s), '[]'::jsonb))
              order by g.ad)
         from girdiler g where g.aktif), '[]'::jsonb),
@@ -225,7 +227,7 @@ create or replace function harcama_formu_verisi() returns jsonb
         from muhataplar m), '[]'::jsonb),
     'mahsuller', coalesce((
       select jsonb_agg(x.mahsul order by x.mahsul)
-        from (select distinct mahsul from tarlalar where mahsul is not null and btrim(mahsul) <> '') x), '[]'::jsonb),
+        from (select distinct mahsul from tarlalar where aktif and mahsul is not null and btrim(mahsul) <> '') x), '[]'::jsonb),
     'son_kosullar', coalesce((
       select jsonb_agg(jsonb_build_object('muhatap_id', t.muhatap_id, 'odeme_sekli', t.odeme_sekli,
                                           'odeme_kanali', t.odeme_kanali, 'alacakli_id', t.alacakli_id)

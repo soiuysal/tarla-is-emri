@@ -200,3 +200,30 @@ test('030 yetkiler', async () => {
     assert.equal(r.auth, true, r.proname);
   }
 });
+
+test('harcama_formu_verisi: yalniz toplami bilinen satirin birim fiyati', async () => {
+  const h = await hazir();
+  const [g] = await sor(h.db, "insert into girdiler (ad, birim, stoklu) values ('Tuz', 'kg', true) returning id");
+  await kaydet(h, { tarih: '2026-11-01', muhatap_id: h.bayi, odeme_sekli: 'nakit',
+    kalemler: [{ girdi_id: g.id, kategori_id: h.gubre, miktar: 10, birim: 'kg', tutar: 1000 }] });
+  const [{ j }] = await sor(h.db, 'select harcama_formu_verisi() as j');
+  assert.equal(j.girdiler.find((x) => x.ad === 'Tuz').son_fiyatlar[0].birim_fiyat, 100);
+});
+
+test('harcama_kaydet: pesin ile kanal reddedilir', async () => {
+  const h = await hazir();
+  await assert.rejects(kaydet(h, iki(h, { pesin: { yontem: 'nakit' }, odeme_kanali: 'kart', alacakli_id: h.banka })),
+    /Peşin ödemede kart ya da kooperatif seçilmez/);
+  assert.equal((await sor(h.db, 'select count(*)::int c from alimlar'))[0].c, 0);
+});
+
+test('kart alimina odeme bankanin altinda gorunur', async () => {
+  const h = await hazir();
+  const id = await kaydet(h, iki(h, { odeme_sekli: 'vadeli', vade_tarihi: '2027-07-15', odeme_kanali: 'kart', alacakli_id: h.banka }));
+  await sor(h.db, "insert into odemeler (alim_id, tarih, tutar, yontem) values ($1, '2026-11-05', 4000, 'havale')", [id]);
+  const [r] = await sor(h.db, "select muhatap_id from stok_defteri where kaynak = 'alim_odeme' and kaynak_id is not null");
+  assert.equal(String(r.muhatap_id), String(h.banka));
+  const [y] = await sor(h.db, "select muhatap_id, kalan::float k from yukumlulukler where kod = $1", ['alim:' + id]);
+  assert.equal(String(y.muhatap_id), String(h.banka));
+  assert.equal(y.k, 6000);
+});
