@@ -4,7 +4,7 @@
 
 **Door:** `finans`
 
-**Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), sub-door folders `web/js/finans/{ortak,defter,rapor}/`, `web/css/finans.css`, `finans-ortak.css`, `finans-defter.css`, `finans-rapor.css`, `finans/supabase/migrations/001…013` and `020…031`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/finans/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
+**Files:** `web/finans.html` (`noindex`), `web/js/finans/*` (ES modules; `uygulama.js` lazy-loads `ekran-*.js`; DB access only in `veri.js`), sub-door folders `web/js/finans/{ortak,defter,rapor}/`, `web/css/finans.css`, `finans-ortak.css`, `finans-defter.css`, `finans-rapor.css`, `finans/supabase/migrations/001…013` and `020…032`, `finans/supabase/onarim/turkce_onar.sql`, `finans/test/*`, `apps-script/finans/YedekFinans.gs` (+ `test/yedek.test.js`). Setup: `finans/README.md`.
 
 ## 9.1 Isolation & privacy test
 - Finance data lives **only** in Supabase and never reaches the driver API, `index.html` or driver JS.
@@ -126,6 +126,10 @@
 
 ## 9.13 Gelir gir, database side (031, v2-a)
 - File: `031_gelir.sql`; tests `finans/test/urun/031_gelir.test.mjs`. Table `gelirler` (door `finans.urun`, `tur` destek|diger, no DELETE) holds money actually received; view `gelir_defteri` gives one gerçekleşen giriş TL row per non-cancelled row (`kaynak 'gelir'`, no `yukumluluk`), unioned into `defter_hareketleri`, so Nakit counts it and `yukumlulukler` is unchanged. `islem_iptal` also cancels `gelirler` by `islem_no` (`gelir_islem_iptal`). `gelirler` is in `YEDEK_TABLOLARI_`.
+
+## 9.14 Ana sayfa report (032, v2-a)
+- `rapor_ana_sayfa(sezon_id, bugun default null)` returns one jsonb for the whole home screen: `harcama {toplam, odenen, odenecek, yatirim, kalemler[{ana_kalem, tutar}]}`, `odemeler` / `alacaklar` (open TL obligations of every season due by today + 30 days, overdue first, with `gecikti`), `tarihsiz {borc, alacak}` (open TL counts without a date) and `son_yedek` (`ayarlar` key `son_yedek_zamani`). Pure SQL with CTEs, no loops.
+- Spending counts on the expense date, paid or not: season purchase lines by `ana_kalem`, term interest and loan cost (`kredi_borcu - tutar + masraf_tutari`, loans used in the season) as "Faiz ve banka", rent contracts as "Kira". "Yatırım" is returned only as `yatirim`. Paid: payments spread over lines by line amount (investment share dropped), rent capped at the contract, loan cost only after the principal. Tests: `finans/test/rapor/032_ana_sayfa.test.mjs`.
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.
