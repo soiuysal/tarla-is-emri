@@ -55,6 +55,7 @@ const S = {
   ],
   krediOdemeleri: [],
   satisTahsilatlari: [],
+  gelirler: [],
   sonId: 100,
 };
 export const MOCK_DEPO = S;

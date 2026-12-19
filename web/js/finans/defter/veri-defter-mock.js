@@ -3,6 +3,7 @@
 import { MOCK_DEPO as S, KATEGORILER, mockAlimOzeti, tlYaz } from '../veri-mock.js';
 import { Bicim } from '../ortak/bicim.js';
 import { yontemSecenekleri } from './kaydet-hesap.js';
+import { harcamaMock } from './veri-harcama-mock.js';
 
 const yuvarla = (n) => Math.round(n * 100) / 100;
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -32,13 +33,13 @@ function tumSatirlar() {
     const ozet = mockAlimOzeti(a), kod = `alim:${a.id}`;
     const aciklama = S.kalemler.filter((k) => k.alim_id === a.id).map((k) => k.aciklama || S.girdiler.find((g) => g.id === k.girdi_id)?.ad).filter(Boolean).join(', ') || 'Alım';
     if (a.odeme_sekli === 'urunle') {
-      if (a.urun_borcu_kg > 0) r.push(satir({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih: null, muhatap_id: a.muhatap_id, ne: 'alim', mahsul: a.urun_borcu_adi || null, birim: 'kg', miktar: a.urun_borcu_kg, tl_karsilik: null, aciklama }));
+      if (a.urun_borcu_kg > 0) r.push(satir({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih: null, muhatap_id: a.alacakli_id ?? a.muhatap_id, ne: 'alim', mahsul: a.urun_borcu_adi || null, birim: 'kg', miktar: a.urun_borcu_kg, tl_karsilik: null, aciklama }));
     } else {
       const tarih = a.odeme_sekli === 'vadeli' ? a.vade_tarihi : a.odeme_sekli === 'nakit' ? a.tarih : null;
-      r.push(tl({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih, muhatap_id: a.muhatap_id, ne: 'alim', miktar: ozet.odenecek_toplam, aciklama }));
+      r.push(tl({ kaynak: 'alim', kaynak_id: a.id, yukumluluk: kod, durum: 'beklenen', tarih, muhatap_id: a.alacakli_id ?? a.muhatap_id, ne: 'alim', miktar: ozet.odenecek_toplam, aciklama }));
     }
     for (const o of S.odemeler.filter((x) => x.alim_id === a.id && !x.iptal)) {
-      r.push(tl({ kaynak: 'alim_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, muhatap_id: a.muhatap_id, ne: 'alim', miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null, aciklama: o.notlar || null }));
+      r.push(tl({ kaynak: 'alim_odeme', kaynak_id: o.id, yukumluluk: kod, tarih: o.tarih, muhatap_id: a.alacakli_id ?? a.muhatap_id, ne: 'alim', miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null, aciklama: o.notlar || null }));
     }
   }
   for (const k of S.kira.filter((x) => x.anlasilan_tutar != null)) {
@@ -58,6 +59,10 @@ function tumSatirlar() {
     const kod = `satis:${x.id}`;
     r.push(tl({ kaynak: 'satis', kaynak_id: x.id, yukumluluk: kod, durum: 'beklenen', yon: 'giris', tarih: x.beklenen_tahsilat || null, muhatap_id: x.alici_id, ne: 'satis', mahsul: x.mahsul, miktar: netTutar(x), aciklama: `${x.mahsul} satışı` }));
     for (const o of S.satisTahsilatlari.filter((t) => t.satis_id === x.id && !t.iptal)) r.push(tl({ kaynak: 'satis_tahsilat', kaynak_id: o.id, yukumluluk: kod, yon: 'giris', tarih: o.tarih, muhatap_id: x.alici_id, ne: 'satis', mahsul: x.mahsul, miktar: o.tutar, yontem: o.yontem, islem_no: o.islem_no || null }));
+  }
+  for (const g of S.gelirler.filter((x) => !x.iptal)) {
+    r.push(tl({ kaynak: 'gelir', kaynak_id: g.id, yon: 'giris', tarih: g.tarih, sezon_id: g.sezon_id, muhatap_id: g.muhatap_id, ne: 'gelir', miktar: g.tutar, yontem: g.yontem, islem_no: g.islem_no,
+      aciklama: g.aciklama ?? g.alt_tur ?? (g.tur === 'destek' ? 'Destek' : 'Diğer gelir') }));
   }
   return r;
 }
@@ -100,6 +105,7 @@ function islemSatirlari(no) {
 const pesinAlim = (no) => S.alimlar.find((a) => a.islem_no === no && !a.iptal);
 
 export const defterVeri = {
+  ...harcamaMock,
   async yukumlulukler({ muhatapId, yon, sadeceAcik = true } = {}) {
     return mockYukumlulukler().filter((y) => (!muhatapId || y.muhatap_id === muhatapId) && (!yon || y.yon === yon) && (!sadeceAcik || y.kalan > 0))
       .sort((a, b) => (a.vade_tarihi || '9999').localeCompare(b.vade_tarihi || '9999') || a.kod.localeCompare(b.kod));
@@ -181,7 +187,7 @@ export const defterVeri = {
   },
   /** SQL islem_iptal (027): odemeler, sonra ayni islem_no'lu pesin harcama alimi. */
   async islemIptal(islemNo) {
-    const hepsi = [...S.odemeler, ...S.kira.flatMap((k) => k.odemeler), ...S.krediOdemeleri, ...S.satisTahsilatlari, ...S.alimlar].filter((o) => o.islem_no === islemNo && !o.iptal);
+    const hepsi = [...S.odemeler, ...S.kira.flatMap((k) => k.odemeler), ...S.krediOdemeleri, ...S.satisTahsilatlari, ...S.alimlar, ...S.gelirler].filter((o) => o.islem_no === islemNo && !o.iptal);
     if (!hepsi.length) throw new Error('İşlem bulunamadı.');
     hepsi.forEach((o) => { o.iptal = true; });
     return hepsi.length;

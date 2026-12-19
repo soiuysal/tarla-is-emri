@@ -3,6 +3,7 @@
 import { mockHareketler, mockYukumlulukler } from '../defter/veri-defter-mock.js';
 import { veriOrtak } from '../ortak/veri-ortak-mock.js';
 import { Bicim } from '../ortak/bicim.js';
+import { anaSayfaHesapla } from './ana-sayfa-mock.js';
 
 const yuvarla = (v) => Math.round(v * 100) / 100;
 const topla = (liste, f) => yuvarla(liste.reduce((t, r) => t + f(r), 0));
@@ -52,6 +53,10 @@ export const raporVeri = {
       const l = liste.filter((y) => kova(y.vade_tarihi) === k);
       return { kova: k, adet: l.length, tutar: topla(l, (y) => y.kalan) };
     });
+  },
+  /** SQL rapor_ana_sayfa (032), V2 kurallariyla. */
+  async anaSayfa(sezonId, bugun) {
+    return { ...anaSayfaHesapla(sezonId, bugunu(bugun)), son_yedek: await veriOrtak.sonYedek() };
   },
   async panelOzeti(bugun) {
     const b = bugunu(bugun), gruplar = new Map();

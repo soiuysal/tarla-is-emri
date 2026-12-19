@@ -7,6 +7,8 @@ function al({ data, error }) {
   return data;
 }
 const db = () => istemci();
+const gelirSatiri = (g) => ({ tur: g.tur, alt_tur: g.alt_tur ?? null, sezon_id: g.sezon_id, tarih: g.tarih, tutar: g.tutar,
+  muhatap_id: g.muhatap_id ?? null, aciklama: g.aciklama ?? null, yontem: g.yontem });
 
 const gercek = {
   /** yon: 'borc' | 'alacak' (gorunumun yon sutunu). Vadesi en eski olan basta, vadesizler sonda. */
@@ -42,6 +44,38 @@ const gercek = {
   async islemIptal(islemNo) {
     return al(await db().rpc('islem_iptal', { p_islem_no: islemNo }));
   },
+
+  /** harcama_formu_verisi (030): girdiler (son 3 fiyat), kategoriler, kisiler, mahsuller, kisi basina son kosullar. */
+  async harcamaFormuVerisi() {
+    return al(await db().rpc('harcama_formu_verisi'));
+  },
+  /** taslak: alim_kaydet taslagi + {pesin: {yontem}} | {odeme_kanali, alacakli_id}. Alim no doner. */
+  async harcamaKaydet(taslak) {
+    return Number(al(await db().rpc('harcama_kaydet', { p_taslak: taslak })));
+  },
+  async harcamaDuzelt(alimId, taslak) {
+    return Number(al(await db().rpc('harcama_duzelt', { p_alim_id: alimId, p_taslak: taslak })));
+  },
+  /** Duzenleme formunu doldurur; alimId ya da islemNo ile. */
+  async harcamaGetir({ alimId = null, islemNo = null } = {}) {
+    return al(await db().rpc('harcama_getir', { p_alim_id: alimId, p_islem_no: islemNo }));
+  },
+
+  /** g: {tur: 'destek'|'diger', alt_tur, sezon_id, tarih, tutar, muhatap_id, aciklama, yontem}. */
+  async gelirKaydet(g) {
+    const r = al(await db().from('gelirler').insert(gelirSatiri(g)).select('id, islem_no').single());
+    return { id: Number(r.id), islem_no: r.islem_no };
+  },
+  async gelirGuncelle(id, g) {
+    al(await db().from('gelirler').update(gelirSatiri(g)).eq('id', id));
+  },
+  /** Iptal edilmemis gelirler, yeniden eskiye. */
+  async gelirleriListele(sezonId) {
+    const satirlar = al(await db().from('gelirler').select('*').eq('sezon_id', sezonId).eq('iptal', false)
+      .order('tarih', { ascending: false }).order('id', { ascending: false }));
+    return satirlar.map((r) => ({ ...r, tutar: Number(r.tutar) }));
+  },
 };
 
 export const defterVeri = MOCK ? (await import('./veri-defter-mock.js')).defterVeri : gercek;
+if (MOCK) (await import('./ornek-harcama.js')).ornekHarcamaYukle();
