@@ -30,10 +30,14 @@ function kur({ isSozu, planlar }) {
     Api: { get: (a) => (a === 'durum' ? isSozu : Promise.resolve({ ok: true, is_turleri: [{ is_turu: 'Gübreleme' }] })) }
   });
   ['tarlalar/tarla-liste-yardimci.js', 'isler/arsiv-yardimci.js', 'tarlalar/yonetici-tarlalar.js'].forEach((f) => vm.runInContext(oku(f), ctx));
-  ctx.YoneticiTarlalar.ac(kap, { tarlalar: () => [{ tarla_id: 'T1', ad: 'Deneme', alan_da: 5, mahsul: 'Buğday' }] });
+  const geometri = { type: 'Polygon', coordinates: [[[26.6, 40.4], [26.602, 40.4], [26.602, 40.402], [26.6, 40.4]]] };
+  ctx.YoneticiTarlalar.ac(kap, { tarlalar: () => [{ tarla_id: 'T1', ad: 'Deneme', alan_da: 5, mahsul: 'Buğday', geometri }] });
   const degistir = (ad, value) => els['.tl'].h.change({ target: { value, closest: () => null, getAttribute: () => ad } });
   const html = (ad) => els['[data-tl="' + ad + '"]'].innerHTML;
-  return { ctx, degistir, html };
+  const tikla = (ozellik, value) => els['.tl'].h.click({ target: {
+    closest: (s) => (s.includes('[' + ozellik + ']') ? { getAttribute: (a) => (a === ozellik ? value : null), hasAttribute: (a) => a === ozellik } : null), hasAttribute: () => false
+  } });
+  return { ctx, degistir, html, tikla };
 }
 
 const bu = Arayuz.sezonYili(Arayuz.bugunIstanbul());
@@ -65,4 +69,15 @@ test('urun kaydi degisince gosterilen sezonun plani yeniden alinir', async () =>
   e.ctx.YoneticiTarlalar.planDegisti();
   await bekle();
   assert.ok(e.html('sonuc').includes('<span>Kanola</span>'));
+});
+
+test('kart gorunumu tarlayi uydu goruntusu uzerinde gosterir, urun goruntunun uzerinde yazar', async () => {
+  const e = kur({ isSozu: Promise.resolve({ ok: true, is_emirleri: [] }), planlar: {} });
+  await bekle();
+  e.tikla('data-gorunum', 'kart');
+  const html = e.html('sonuc');
+  assert.ok(html.includes('World_Imagery') && html.includes('loading="lazy"'));
+  assert.ok(html.includes('<polygon'));
+  assert.ok(/class="tl-rozet">[^]*Buğday/.test(html));
+  assert.ok(html.includes('Esri, Maxar'));
 });

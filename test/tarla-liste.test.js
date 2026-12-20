@@ -57,11 +57,22 @@ test('isler: acik is ve son is', () => {
   assert.strictEqual(Y.sonIs(isler, 'T2'), 'Ekim');
   assert.strictEqual(Y.sonIs(isler, 'T3'), '');
 });
-test('sekil: noktalar kutuya sigar, geometri yoksa bos', () => {
-  const p = Y.sekil({ type: 'Polygon', coordinates: [[[26, 40], [26.01, 40], [26.01, 40.01], [26, 40]]] });
-  const n = p.split(' ').map((x) => x.split(',').map(Number));
-  assert.strictEqual(n.length, 4);
-  assert.ok(n.every(([x, y]) => x >= 0 && x <= 100 && y >= 0 && y <= 60));
+test('uydu: tarla karenin ortasinda, karolar kareyi tamamen kaplar', () => {
+  const u = Y.uydu({ type: 'Polygon', coordinates: [[[26.6, 40.4], [26.602, 40.4], [26.602, 40.402], [26.6, 40.4]]] });
+  const n = u.noktalar.split(' ').map((x) => x.split(',').map(Number));
+  assert.ok(n.every(([x, y]) => x >= 20 && x <= 236 && y >= 20 && y <= 236), 'kenarda pay kalir');
   assert.ok(n[0][1] > n[2][1], 'kuzey yukarida');
-  assert.strictEqual(Y.sekil(null), '');
+  assert.ok(u.karolar.length >= 1 && u.karolar.length <= 4);
+  assert.ok(u.karolar.every((k) => /World_Imagery\/MapServer\/tile\/\d+\/\d+\/\d+$/.test(k.url)));
+  const sol = Math.min(...u.karolar.map((k) => k.x)), ust = Math.min(...u.karolar.map((k) => k.y));
+  const sag = Math.max(...u.karolar.map((k) => k.x + 256)), alt = Math.max(...u.karolar.map((k) => k.y + 256));
+  assert.ok(sol <= 0 && ust <= 0 && sag >= 256 && alt >= 256);
 });
+
+test('uydu: buyuk tarla uzaklasarak sigar, geometri yoksa null', () => {
+  const buyuk = Y.uydu({ type: 'MultiPolygon', coordinates: [[[[26.6, 40.4], [26.64, 40.4], [26.64, 40.41], [26.6, 40.4]]]] });
+  assert.ok(buyuk.noktalar.split(' ').every((p) => p.split(',').every((v) => v >= 0 && v <= 256)));
+  assert.strictEqual(Y.uydu(null), null);
+  assert.strictEqual(Y.uydu({ type: 'Polygon', coordinates: [] }), null);
+});
+

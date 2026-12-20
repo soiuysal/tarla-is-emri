@@ -30,8 +30,14 @@
 .tl-kartlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tl-kart { display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--zemin); border: 2px solid var(--kenarlik); border-radius: 12px; cursor: pointer; }
 .tl-kart.secili { border-color: var(--marka); background: var(--marka-acik); }
-.tl-kart svg { width: 100%; height: 72px; }
-.tl-kart polygon { stroke: var(--metin-ikincil); stroke-width: 1; }
+.tl-uydu { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--kenarlik); }
+.tl-uydu > img { position: absolute; width: 100%; height: 100%; max-width: none; }
+.tl-uydu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tl-uydu polygon { fill-opacity: 0.4; stroke: #fff; stroke-width: 2; }
+.tl-rozet {
+  position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px;
+}
 .tl-ad { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .tl button.tl-detay { min-height: 40px; padding: 4px 8px; font-size: 12px; }
 .tl-kart .tl-detay { margin-top: auto; align-self: flex-start; }
@@ -47,7 +53,7 @@
   padding: 10px 12px; background: var(--zemin); border: 1px solid var(--marka); border-radius: 12px;
 }
 @media (min-width: 600px) {
-  .tl-kartlar { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .tl-kartlar { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .tl-tablo .tl-genis { display: table-cell; }
   .tl-tablo .tl-dar { display: none; }
 }
