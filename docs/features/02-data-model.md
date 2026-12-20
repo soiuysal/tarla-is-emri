@@ -13,6 +13,7 @@
   - **"Girdi Tablosu"** (header row 5, data from row 6): A category (keep only Tohum, Gübre, Herbisit, Fungisit, İnsektisit, Yaprak gübresi; skip blank-category total rows and Yakıt, İşçilik, Makine, Hizmet), B name, C unit (drop the parenthesis: "kg (fiyat TL/ton)" → "kg"), E/F/G default dose per da for Buğday/Ayçiçeği/Kanola. **Never read D (price) or anything after G.**
 - **Never read by the operational import or anything driver-facing:** "Tarla Listesi" (owner-based areas, split fields), Kira Listesi, Kira Detay, Kira Ödemeleri, Masraf Defteri, Masraf Özeti, Özet, Maliyet, Nakit Akışı, Girdi Fiyatları.
 - Exception (owner permission, 2026-12-06): **manager-only** features may read Tarla Listesi and the Kira tabs, provided nothing from them can reach drivers. Add a leak check whenever you do.
+- Exception (owner permission, 2026-12-20): the manager-only finance work may read **Masraf Defteri** once, to move the season's expenses into finance (spec `superpowers/specs/2026-12-20-masraf-defteri-tasima-design.md`). After the move, expenses are entered in finance and the tab is not read again.
 - Preferred geometry: GeoJSON on Drive (Tarım > 06 Harita ve Koordinatlar > `tarlalar_xfarm_2026-12-04.geojson`, ID in Script Property `GEOJSON_ID`; 109 polygons, ≤60 vertices, props `ad`, `mahsul_2027`, `alan_ha`). Column M polyline is the fallback.
 - Other Script Properties: `YONETICI_TOKEN`, `TARIM_KLASOR_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
 
