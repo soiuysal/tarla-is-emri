@@ -59,16 +59,18 @@ var TopluFormlar = (function () {
       (adlar.length > 5 ? '…' : '') + '). Yine de ' + secili.length + ' tarlaya iş açılsın mı?';
   }
 
+  // Tek tek adlar degil, yalniz toplam (Iso, 2026-12-20).
+  function secimOzetiHtml(secili) {
+    var toplam = secili.reduce(function (s, t) { return s + (Number(t.alan_da) || 0); }, 0);
+    return '<section class="td-kart"><h3>Seçilen tarlalar</h3><div>' + secili.length + ' tarla · ' + sayi(toplam) + ' da</div></section>';
+  }
+
   function formAc(o, baslik, govde) {
     var form = formKutusu();
     var secili = o.secili;
-    var toplam = secili.reduce(function (s, t) { return s + (Number(t.alan_da) || 0); }, 0);
     form.innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← ' + o.geriYazisi + '</button>' +
-      '<div class="td-baslik"><h2>' + baslik + '</h2><div class="td-alt">' + secili.length + ' tarla · ' + sayi(toplam) + ' da</div></div></div>' +
-      '<div class="td-govde"><section class="td-kart">' + govde + '</section>' +
-      '<section class="td-kart"><h3>Seçilen tarlalar</h3><div class="td-alt">' + secili.map(function (t) {
-        return esc(t.ad) + ' (' + sayi(t.alan_da) + ' da)';
-      }).join(' · ') + '</div></section></div>';
+      '<div class="td-baslik"><h2>' + baslik + '</h2></div></div>' +
+      '<div class="td-govde"><section class="td-kart">' + govde + '</section>' + secimOzetiHtml(secili) + '</div>';
     form.classList.remove('gizli');
     form.scrollTop = 0;
     form.querySelector('[data-f="geri"]').addEventListener('click', formKapat);
@@ -282,5 +284,5 @@ var TopluFormlar = (function () {
     });
   }
 
-  return { planAc: planAc, isAc: isAc, varsayilanYil: varsayilanYil, yilSecenekleri: yilSecenekleri, yilEtiketi: yilEtiketi, onayMetni: onayMetni };
+  return { planAc: planAc, isAc: isAc, secimOzetiHtml: secimOzetiHtml, varsayilanYil: varsayilanYil, yilSecenekleri: yilSecenekleri, yilEtiketi: yilEtiketi, onayMetni: onayMetni };
 })();

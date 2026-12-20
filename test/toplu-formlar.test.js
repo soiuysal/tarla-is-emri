@@ -37,3 +37,9 @@ test('plan formunun yillari varsayilan yili icerir, etiket sezon bicimindedir', 
   assert.strictEqual(F.yilEtiketi(2027, 2027), '2026–27 · bu sezon');
   assert.strictEqual(F.yilEtiketi(2028, 2027), '2027–28 · plan');
 });
+
+test('secim ozeti yalniz tarla sayisi ve toplam dekar verir, ad listelemez', () => {
+  const html = F.secimOzetiHtml([{ ad: 'Deneme A', alan_da: 7.5 }, { ad: 'Deneme B', alan_da: 3 }]);
+  assert.ok(html.includes('2 tarla · 10,5 da'));
+  assert.ok(!html.includes('Deneme'));
+});
