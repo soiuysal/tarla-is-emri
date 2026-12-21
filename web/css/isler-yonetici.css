@@ -30,7 +30,6 @@
   .yf-govde[data-gorunum] > .yf-harita-alan, .yf-govde[data-gorunum] > .yf-liste-kap { display: flex; }
   .yf-govde[data-gorunum] > .yf-liste-kap { display: block; flex: none; width: 360px; border-left: 1px solid var(--kenarlik); }
 }
-.yf-cipler { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
 .yf-toplam { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--metin-ikincil); margin-top: 6px; }
 .yf-secici-sira { display: flex; align-items: flex-start; }
 .yf-secici-sira > .yf-secici { flex: 1; min-width: 0; }

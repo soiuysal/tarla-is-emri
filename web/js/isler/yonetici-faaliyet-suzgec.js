@@ -28,6 +28,12 @@ var YoneticiFaaliyetSuzgec = {
         alanlar: ['tur', 'urun', 'alt', 'sofor'],
         etiketler: { tur: 'İş türü', urun: 'Ürün', alt: 'Alt tür', sofor: 'Tamamlayan' },
         soforGoster: soforGorunur,
+        durum: {
+          etiket: 'Durum',
+          liste: function () { return B.grupSayilari || B.GRUPLAR.map(function (g) { return { deger: g.anahtar, etiket: g.etiket, adet: 0 }; }); },
+          secili: function () { return B.durum.grup; },
+          sec: function (g) { B.durum.grup = g; }
+        },
         grupla: function (ad) { return B.durum.kategoriler ? B.durum.kategoriler[ad] || '' : ''; },
         degisti: function () { B.suzgecDegisti(); }
       });
@@ -191,6 +197,9 @@ var YoneticiFaaliyetSuzgec = {
       var arsivde = B.durum.grup === 'tamam' || B.durum.grup === 'iptal';
       var sec = etkinSec();
       var liste = sirala(B.filtrele(gorunen, B.durum.grup, sec));
+      B.grupSayilari = B.GRUPLAR.map(function (g) {
+        return { deger: g.anahtar, etiket: g.etiket, adet: B.filtrele(gorunen, g.anahtar, sec).length };
+      });
       B.seciciGirdi = B.filtrele(gorunen, B.durum.grup, FiltreSecici.bos());
       B.secici.ciz(B.seciciGirdi);
       B.sonListe = liste;
@@ -203,10 +212,6 @@ var YoneticiFaaliyetSuzgec = {
         return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + '</option>';
       }).join('') + '</select>' : '';
       B.dom.suzgec.innerHTML = (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
-        '<div class="yf-cipler">' + B.GRUPLAR.map(function (g) {
-        var n = B.filtrele(gorunen, g.anahtar, sec).length;
-        return '<button type="button" class="cip' + (g.anahtar === B.durum.grup ? ' secili' : '') + '" data-grup="' + g.anahtar + '">' + g.etiket + ' (' + n + ')</button>';
-      }).join('') + '</div>' +
         '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
         (B.durum.hata ? ' · ' + B.esc(B.durum.hata) : '') + '</span>' +
         (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</div>' +

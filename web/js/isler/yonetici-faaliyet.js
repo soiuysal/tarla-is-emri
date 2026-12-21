@@ -140,6 +140,7 @@ var YoneticiFaaliyet = (function () {
       dom: null,
       secici: null,
       seciciGirdi: null,
+      grupSayilari: null,
       harita: null,
       vurguKatman: null,
       // Harita gizliyken (telefonda Liste) fitBounds yanlis olcer; istenen

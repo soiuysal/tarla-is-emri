@@ -110,7 +110,7 @@ var FiltreSecici = (function () {
     }).join('');
   }
 
-  // ayar: { sec, alanlar, etiketler, soforGoster(), grupla(urunAdi) -> kategori (ops.), degisti() }
+  // ayar: { durum: {etiket, liste()->[{deger,etiket,adet}], secili(), sec(deger)} (ops., ilk dugme), sec, alanlar, etiketler, soforGoster(), grupla(urunAdi) -> kategori (ops.), degisti() }
   function kur(kap, ayar) {
     var acik = null, ara = '', son = [];
 
@@ -128,14 +128,26 @@ var FiltreSecici = (function () {
       var gorunenAlanlar = ayar.alanlar.filter(function (a) {
         return a === 'sofor' ? !!ayar.soforGoster() && gorunur(son, a) : gorunur(son, a);
       });
+      if (ayar.durum) gorunenAlanlar.unshift('durum');
       if (acik && gorunenAlanlar.indexOf(acik) === -1) acik = null;
       var h = '<div class="fs-ust"><div class="fs-sira">' + gorunenAlanlar.map(function (a) {
+        if (a === 'durum') {
+          var dl = ayar.durum.liste(), ds = ayar.durum.secili();
+          var dsec = dl.filter(function (x) { return x.deger === ds; })[0];
+          return '<button type="button" class="fs-dugme' + (ds !== dl[0].deger ? ' secili' : '') + '" data-alan="durum" aria-expanded="' + (acik === 'durum') + '">' +
+            esc(ds !== dl[0].deger && dsec ? dsec.etiket : ayar.durum.etiket) + ' ' + (acik === 'durum' ? '▴' : '▾') + '</button>';
+        }
         var n = ayar.sec[a].length;
         return '<button type="button" class="fs-dugme' + (n ? ' secili' : '') + '" data-alan="' + a + '" aria-expanded="' + (acik === a) + '">' +
           esc(ayar.etiketler[a]) + (n ? ' (' + n + ')' : '') + ' ' + (acik === a ? '▴' : '▾') + '</button>';
       }).join('') + '</div>';
       // Liste butonlarin altinda acilir, alttaki icerigi iticamaz.
-      if (acik) {
+      if (acik === 'durum') {
+        h += '<div class="fs-panel fs-durum">' + ayar.durum.liste().map(function (o) {
+          return '<button type="button" class="fs-satir fs-durum-satir' + (o.deger === ayar.durum.secili() ? ' secili' : '') + '" data-durum="' + esc(o.deger) + '">' +
+            '<span class="fs-ad">' + esc(o.etiket) + '</span><span class="fs-adet">' + o.adet + ' iş</span></button>';
+        }).join('') + '</div>';
+      } else if (acik) {
         h += '<div class="fs-panel"><input type="search" class="fs-ara" placeholder="Ara" value="' + esc(ara) + '" aria-label="Seçeneklerde ara">' +
           '<div class="fs-liste">' + listeHtml() + '</div>' +
           '<button type="button" class="fs-tamam" data-tamam="1">Tamam</button></div>';
@@ -143,6 +155,7 @@ var FiltreSecici = (function () {
       h += '</div>';
       var cipler = '';
       gorunenAlanlar.forEach(function (a) {
+        if (a === 'durum') return;
         var ol = listeler(a);
         ayar.sec[a].forEach(function (d) {
           var o = ol.filter(function (x) { return x.deger === d; })[0];
@@ -157,12 +170,26 @@ var FiltreSecici = (function () {
           '<button type="button" data-mod="hepsi" class="' + (ayar.sec.urunMod === 'hepsi' ? 'secili' : '') + '">İkisi de olsun</button></div>';
       }
       kap.innerHTML = h;
+      konumla();
+    }
+
+    // Liste, secilen dugmenin altinda acilir; tasarsa kutunun icine kayar.
+    function konumla() {
+      var p = kap.querySelector('.fs-panel'), b = acik && kap.querySelector('[data-alan="' + acik + '"]');
+      if (!p || !b) return;
+      var ust = p.parentNode, sol = b.offsetLeft;
+      sol = Math.max(0, Math.min(sol, ust.clientWidth - p.offsetWidth - 12));
+      p.style.left = sol + 'px';
     }
 
     kap.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-alan],[data-kaldir],[data-mod],[data-tamam]') : null;
+      var t = e.target.closest ? e.target.closest('[data-alan],[data-kaldir],[data-mod],[data-tamam],[data-durum]') : null;
       if (!t) return;
-      if (t.hasAttribute('data-alan')) {
+      if (t.hasAttribute('data-durum')) {
+        ayar.durum.sec(t.getAttribute('data-durum'));
+        acik = null;
+        ayar.degisti();
+      } else if (t.hasAttribute('data-alan')) {
         var a = t.getAttribute('data-alan');
         acik = acik === a ? null : a;
         ara = '';
