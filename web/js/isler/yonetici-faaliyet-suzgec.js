@@ -214,8 +214,7 @@ var YoneticiFaaliyetSuzgec = {
       B.dom.suzgec.innerHTML = (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
         '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
         (B.durum.hata ? ' · ' + B.esc(B.durum.hata) : '') + '</span>' +
-        '<span class="yf-eylemler"><button type="button" class="yf-eylem" data-eylem="tarla-sec">Tarla seç</button>' +
-        '<button type="button" class="yf-eylem yf-eylem-ana" data-eylem="is-olustur">İş oluştur</button>' +
+        '<span class="yf-eylemler"><button type="button" class="yf-eylem yf-eylem-ana" data-eylem="is-olustur">İş oluştur</button>' +
         (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</span></div>' +
         '<nav class="yf-gecis">' + ['harita', 'liste'].map(function (g) {
           return '<button type="button" class="sekme-buton' + (B.durum.gorunum === g ? ' aktif' : '') + '" data-gorunum="' + g + '">' +
