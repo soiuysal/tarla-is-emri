@@ -12,10 +12,16 @@ function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi, birimler) {
   var bugun = simdi.slice(0, 10);
 
   // Geri alinan hareketler: isin simdiki durumuna bakildigi icin listeye girmez.
-  var tamamlanan = isler.filter(function (i) { return hareketli[i.is_id] && i.durum === 'Tamamlandı'; });
+  var yeniTamam = isler.filter(function (i) { return hareketli[i.is_id] && i.durum === 'Tamamlandı'; });
+  // Yonetici gecmis bir gune isaretlediyse (tamamlanma, onceki raporun gununden eski) is bugunun
+  // sayilarina girmez; ayri bolumde, kendi tarihiyle listelenir. Dun gece cevrimdisi tamamlanip
+  // bugun senkronlanan sofor isi eskimis sayilmaz (ayni gun).
+  var pencereGunu = onceki.slice(0, 10);
+  var gecmis = yeniTamam.filter(function (i) { return i.tamamlanma && i.tamamlanma.slice(0, 10) < pencereGunu; });
+  var tamamlanan = yeniTamam.filter(function (i) { return gecmis.indexOf(i) === -1; });
   var suren = isler.filter(function (i) { return i.durum === 'Başlandı' || i.durum === 'Yarım kaldı'; });
   var surenHareketli = suren.filter(function (i) { return hareketli[i.is_id]; });
-  if (!tamamlanan.length && !surenHareketli.length) return null;
+  if (!tamamlanan.length && !gecmis.length && !surenHareketli.length) return null;
 
   var bekleyen = isler.filter(function (i) { return i.durum === 'Yapılacak' && i.planlanan && i.planlanan <= bugun; });
   var da = yuvarla1_(bekleyen.reduce(function (t, i) { return t + (Number(i.alan_da) || 0); }, 0));
@@ -30,6 +36,15 @@ function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi, birimler) {
     });
     satirlar.push('');
   }
+  if (gecmis.length) {
+    satirlar.push('GEÇMİŞ TARİHLİ (bugünün sayılarına girmez)');
+    gecmis.forEach(function (i) {
+      var z = i.tamamlanma;
+      satirlar.push('- ' + (i.tamamlayan || '?') + ': ' + i.tarla + ', ' + i.is_turu +
+        ' (' + z.slice(8, 10) + '.' + z.slice(5, 7) + '.' + z.slice(0, 4) + ' ' + z.slice(11, 16) + ')');
+    });
+    satirlar.push('');
+  }
   if (suren.length) {
     satirlar.push('YARIM KALAN / DEVAM EDEN');
     suren.forEach(function (i) {
@@ -40,16 +55,17 @@ function gunSonuRaporuOlustur_(isler, kayitlar, onceki, simdi, birimler) {
   }
   satirlar.push('BEKLEYEN: ' + bekleyen.length + ' iş, ' + da + ' da');
 
-  var ozet = tamamlanan.length ? tamamlanan.length + ' iş tamamlandı' : surenHareketli.length + ' iş sürüyor';
+  var ozet = tamamlanan.length ? tamamlanan.length + ' iş tamamlandı' :
+    surenHareketli.length ? surenHareketli.length + ' iş sürüyor' : gecmis.length + ' geçmiş iş işlendi';
   var tarih = Number(bugun.slice(8, 10)) + ' ' + AY_ADLARI_[Number(bugun.slice(5, 7)) - 1];
   return {
     konu: 'Gün sonu: ' + ozet + ' (' + tarih + ')', govde: satirlar.join('\n'),
-    veri: gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler || {})
+    veri: gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler || {}, gecmis)
   };
 }
 
 // E-posta panosunun sayilari. "Bugun" yuzdesi alana gore. Sezon icin yuzde yok: butun isler girilmiyor.
-function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler) {
+function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler, gecmis) {
   var da = function (liste) { return liste.reduce(function (t, i) { return t + (Number(i.alan_da) || 0); }, 0); };
   var yuzde = function (a, b) { return b ? Math.round(a * 100 / b) : 0; };
   var bitenDa = da(tamamlanan);
@@ -76,7 +92,7 @@ function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler) {
 
   return {
     tarih: bugun,
-    tamamlanan: tamamlanan, suren: suren,
+    tamamlanan: tamamlanan, gecmis: gecmis || [], suren: suren,
     bitenDa: yuvarla1_(bitenDa), bekleyenSayi: bekleyen.length,
     bugun: { yuzde: yuzde(bitenDa, gunlukDa), biten: yuvarla1_(bitenDa), toplam: yuvarla1_(gunlukDa) },
     sezonBiten: sezonBiten,
@@ -165,7 +181,7 @@ function gunSonuVeriOku_() {
 function gunSonuMailGonder_(v, rapor, konu) {
   var harita = null, hava = null;
   try {
-    var isaretli = rapor.veri.tamamlanan.map(function (i) { return { tarla_id: i.tarla_id, hal: 'biten' }; })
+    var isaretli = rapor.veri.tamamlanan.concat(rapor.veri.gecmis).map(function (i) { return { tarla_id: i.tarla_id, hal: 'biten' }; })
       .concat(rapor.veri.suren.map(function (i) { return { tarla_id: i.tarla_id, hal: 'suren' }; }))
       .concat(v.isler.filter(function (i) { return i.durum === 'Yapılacak' && i.planlanan && i.planlanan <= rapor.veri.tarih; })
         .map(function (i) { return { tarla_id: i.tarla_id, hal: 'bekleyen' }; }));
