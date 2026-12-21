@@ -156,7 +156,7 @@
 - Empty season (no spending slices): "Bu sezon henüz harcama yok." instead of total and ring; the upcoming lists (all seasons), both buttons and the backup line still show.
 
 ## Known issues
-- Rent area is stored per contract field, not computed: correcting a field's area later does not change its rent area (edit the contract; v2-c Kira may compute it live).
+- Rent area is stored per contract field, not computed. A full-field row follows a change of the field's area (`esitle` in `web/js/tarlalar/tarla-veri.js` moves rows equal to the old area, active contracts only); a share row (e.g. 25%) does not. The Kira tab cannot show, add or remove the fields of a contract; the field card can add a one-field contract and change or cancel only a one-field contract without payments. Changing a field's management type does not touch its contracts.
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
 - The old panel tabs (Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.
 - kg (in-kind) debts have no TL valuation until slice 3; they show only as kg in Cari.
