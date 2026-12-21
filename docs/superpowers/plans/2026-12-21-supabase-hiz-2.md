@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-21-supabase-hiz-2-design.md` (owner-approved 2026-12-21). Step 1 for reference: `docs/superpowers/plans/2026-12-13-supabase-hiz-1.md`, `docs/features/13-copy.md`, `08-offline-pwa.md` §8.5.
 
-**Execution (owner, 2026-12-21):** native. One session implements every task (superpowers:executing-plans), then a single fresh reviewer checks the whole branch before the rollout.
+**Execution (owner, 2026-12-21):** subagent-driven (superpowers:subagent-driven-development). A fresh implementer per task, a fresh reviewer after each task, then a whole-branch review before the rollout.
 
 ## Global Constraints
 - Hard rules 1–7 (root `CLAUDE.md`) hold. Service phones, `kisiler`, the service `not`, `ada` and `parsel` are stored only in the two sensitive tables. They are never in a table, function or answer a driver session can reach.
