@@ -15,7 +15,6 @@ h3 { margin:0 0 12px; }
 /* Ana uygulamadaki #ust-logo-isaret ile ayni gorunum (kabuk.css). */
 .ust-logo { display:block; flex:none; height:28px; width:auto; padding:4px; box-sizing:content-box; background:var(--logo-zemin); border-radius:8px; }
 .ust-bar .ekran-adi { font-size:1.05rem; }
-.ust-sag { margin-left:auto; display:flex; gap:8px; align-items:center; font-size:.85rem; }
 .ust-bar .ekran-adi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ust-bar .sezon { white-space:nowrap; }
 .ana-donus { display:inline-flex; align-items:center; min-height:48px; color:inherit; font-weight:700; text-decoration:none; }
@@ -26,6 +25,8 @@ h3 { margin:0 0 12px; }
 #alt-bar { position:fixed; left:0; right:0; bottom:0; z-index:30; display:flex; background:var(--zemin); border-top:1px solid var(--kenarlik); padding-bottom:env(safe-area-inset-bottom); }
 #alt-bar button { flex:1; min-height:56px; border:0; border-top:3px solid transparent; background:none; font:inherit; font-weight:600; color:var(--metin-ikincil); cursor:pointer; }
 #alt-bar button[aria-current=page] { border-top-color:var(--vurgu); color:var(--marka); background:var(--marka-acik); }
+/* Paneller altinda, bilerek goze carpmaz */
+.cihazdan-cikis { display:block; min-height:48px; margin:20px auto 0; padding:0 16px; border:0; background:none; font:inherit; font-size:.875rem; color:var(--metin-ikincil); text-decoration:underline; cursor:pointer; }
 /* Paneller: iki sutun kutu (ikon, ad, not); iki ekranli panelde ustte gecis */
 .panel-kutulari { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
 @media (min-width:700px) { .panel-kutulari { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; } }
@@ -103,15 +104,12 @@ th.sag, td.sag { text-align:right; font-variant-numeric:tabular-nums; white-spac
 .baslik-satiri h2 { margin:0; }
 @media (max-width:600px) {
   #ekran { padding:10px 10px calc(150px + env(safe-area-inset-bottom)); }
-  /* Ust cubuk tek satir: ekran adi ucta "…" ile kisalir, sezon secici ve Cikis kuculur. */
+  /* Ust cubuk tek satir: ekran adi ucta "…" ile kisalir, sezon secici kuculur. */
   .ust-bar { flex-wrap:nowrap; gap:8px; padding:4px 10px; }
   .ust-bar > * { flex:none; }
   .ust-bar .ekran-adi { flex:1 1 auto; font-size:.95rem; }
   .ust-bar select { font-size:.85rem; padding:2px; max-width:7.5rem; }
   .sezon-etiket { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  .ust-sag { margin-left:0; }
-  .ust-bar.panelde .ust-sag { display:none; }
-  .ust-sag .buton { padding:0 10px; font-size:.85rem; }
   .orta-kutu { margin:4vh 12px; }
   .iki-sutun, .uc-sutun { grid-template-columns:1fr; }
 }

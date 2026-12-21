@@ -77,6 +77,10 @@ test('gezinti: alt cubuk Ozet / Paneller, "+ Kaydet" yok, her ekran bir panel ku
   for (const p of PANELLER) assert.ok(html.includes(`<symbol id="${p.ikon}"`), `${p.ikon} simgesi finans.html'de yok`);
   assert.ok(html.includes('id="geri-baglantisi"'), 'ust cubukta geri baglantisi yok');
   assert.match(html, /<header class="ust-bar">\s*<img class="ust-logo" src="icons\/logo-mark\.svg" alt="Fieldmate">/, 'ust cubugun solunda logo yok');
+  const ustBar = html.slice(html.indexOf('<header class="ust-bar">'), html.indexOf('</header>'));
+  assert.ok(!ustBar.includes('cikis-dugmesi'), 'Cikis ust cubukta olmamali (Paneller altinda)');
+  assert.match(k, /class: 'cihazdan-cikis'[^]*?onayIste\([^]*?await cikis\(\)/, 'cikis Paneller altinda ve onayli olmali');
+  assert.match(oku('web/js/finans/ortak/oturum.js'), /signOut\(\{ scope: 'local' \}\)/, 'cikis yalniz bu cihazi kapatmali');
   assert.match(oku('web/js/finans/rapor/ekran-ana.js'), /ad: 'Özet',/);
   assert.match(k, /kod: 'ana', ad: 'Özet'/);
   assert.match(k, /if \(kod !== aktifKod\) acikKatmanlariKapat\(\);/, 'rota degisince acik sayfalar kapanmali');
