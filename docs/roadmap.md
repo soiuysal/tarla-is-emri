@@ -17,6 +17,7 @@
   - [x] No price/rent/owner data in page source or network responses.
 - **Phase 4 – Manager screen & e-mail:**
   - [ ] Date filter, summary, history. Built and tested with mock data (2026-12-06); Iso has not tried it on real data.
+  - [ ] İşler pickers: iş türü, ürün, alt tür, tamamlayan şoför (manager) and the first three for drivers (2026-12-21). Checked in the browser with sample data only; Iso has not tried them on real data.
   - [ ] E-mail report toggle. Daily end-of-day report (4.7); no UI toggle, edited in `Ayarlar`.
 - **Phase 5 – Location:**
   - [ ] Explanation, toggle, own dot, other drivers, last seen. Tested with mocked geolocation/API (2026-12-06); not on real iPhone + Android with two drivers.

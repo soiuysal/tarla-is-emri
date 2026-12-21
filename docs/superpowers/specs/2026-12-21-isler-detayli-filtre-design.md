@@ -1,6 +1,8 @@
 # İşler detailed filter (design)
 
-Status: draft for owner approval, 2026-12-21. Small change, client-side only.
+Status: approved by owner and implemented, 2026-12-21. Small change, client-side only.
+
+Decision during implementation: product categories come from `is_secenekleri` for the manager only; drivers get a flat product list (no backend change).
 
 ## Intent and why
 As field work grows and diversifies, the owner can no longer tell jobs apart in the İşler tab with the single iş türü dropdown. He needs to narrow by iş türü, by the products used (İlaçlama and yaprak gübresi are often applied together), by sub-type for soil work (pulluk, diskaro, dragon), and, on completed jobs, by the driver who did it. Drivers get the same look for open jobs.

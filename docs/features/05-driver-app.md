@@ -4,7 +4,7 @@
 
 **Door:** `uygulama`, `kullanicilar` (login, settings, driver list)
 
-**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/bicim.js` + `arayuz/bilesenler.js` (shared), `isler/sofor-liste.js` (summary, chips, list), `isler/sofor-kart.js` (field card, Yarım kaldı dialog), `tarlalar/mahsul-lejant.js`, `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/ortak.css`, `sofor.css`, `isler.css`, `konum.css`, `kabuk.css`.
+**Files:** `web/index.html`, `web/js/uygulama/baslat.js` (`Uygulama`: shared state `hal`, `baslat()` branches on `Oturum.mod()`, `betikYukle`, `cikisYap`), `uygulama/sofor-ana.js` (`SoforAna`: driver screen), `isler/sofor-is-eylemleri.js` (job actions), `arayuz/bicim.js` + `arayuz/bilesenler.js` (shared), `isler/sofor-liste.js` (summary, list), `isler/filtre-secici.js` (filter pickers), `isler/sofor-kart.js` (field card, Yarım kaldı dialog), `tarlalar/mahsul-lejant.js`, `tarlalar/harita.js` (`Harita`, `HaritaTarlalarim`; globals `RENK`, `MAHSUL_LISTESI`, `mahsulSeciciHtml`), `web/css/ortak.css`, `sofor.css`, `isler.css`, `konum.css`, `kabuk.css`.
 
 **UX rules:** touch targets ≥48 px, high contrast for sunlight, one-handed use, all visible text Turkish.
 
@@ -22,7 +22,7 @@
 - Crop legend below: badge + name + total da (e.g. "🌾 Buğday · 420,5 da"); compact by default, tap to toggle the da values.
 
 ## 5.3 İşler
-- Job-type filter chips ("Tümü" + visible types). When a type with `alt_tur` values is selected, a second row of sub-type chips appears.
+- Pickers **İş türü / Ürün / Alt tür** (shared `isler/filtre-secici.js`, same behaviour as the manager, see 6.4): multi-select panels with search and counts, any-of within a picker, all-of across pickers; Ürün has the "Biri olsun / İkisi de olsun" toggle. No Tamamlayan picker (drivers see only today's completed jobs) and the product list is flat (categories are not sent to drivers).
 - Summary line for the active filter: total area and completion % ("180,0 da ilaçlama · tamamlanan %40"); tap for total/done/remaining area and Yapılacak/Devam/Tamamlandı counts.
 - **Harita** sub-tab: fields with jobs coloured by status: Yapılacak `#d32f2f`, Başlandı/Yarım kaldı `#f9a825`, completed today `#2e7d32`. Fields without jobs: thin grey. Several jobs on one field: most critical colour wins (Yapılacak > Başlandı/Yarım > Tamam). Field names are **not** shown permanently; tap opens the card.
 - **Liste** sub-tab: open jobs first, matches the filter.
