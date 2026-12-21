@@ -82,3 +82,28 @@ test('anahtar: Turkce kucuk harf', () => {
   assert.strictEqual(FS.anahtar('ISIK'), 'ısık');
   assert.strictEqual(FS.anahtar(null), '');
 });
+
+test('panelHtml: sayilar, secili ve kacis', () => {
+  const l = [{ deger: 'a', etiket: 'İlaçlama', adet: 3 }, { deger: 'b', etiket: '<b>x</b>', adet: 1 }];
+  const h = FS.panelHtml(l, ['a'], '', null);
+  assert.ok(h.includes('3 iş'));
+  assert.ok(h.includes('data-deger="a" checked'));
+  assert.ok(!h.includes('<b>x</b>'));
+  assert.ok(h.includes('&lt;b&gt;x&lt;/b&gt;'));
+});
+
+test('panelHtml: Turkce arama', () => {
+  const l = [{ deger: 'a', etiket: 'İlaçlama', adet: 3 }, { deger: 'b', etiket: 'Pulluk', adet: 1 }];
+  const h = FS.panelHtml(l, [], 'ilaç', null);
+  assert.ok(h.includes('İlaçlama') && !h.includes('Pulluk'));
+  assert.ok(FS.panelHtml(l, [], 'zzz', null).includes('Eşleşen seçenek yok'));
+});
+
+test('panelHtml: kategori basliklari, basliksizlar sonda', () => {
+  const l = [{ deger: 'x', etiket: 'X', adet: 1 }, { deger: 'h', etiket: 'H', adet: 1 }, { deger: 'f', etiket: 'F', adet: 1 }];
+  const k = { h: 'Herbisit', f: 'Fungisit' };
+  const h = FS.panelHtml(l, [], '', (d) => k[d] || '');
+  assert.strictEqual((h.match(/fs-grup/g) || []).length, 2);
+  assert.ok(h.indexOf('Fungisit') < h.indexOf('Herbisit'));
+  assert.ok(h.indexOf('Herbisit') < h.indexOf('>X<'));
+});

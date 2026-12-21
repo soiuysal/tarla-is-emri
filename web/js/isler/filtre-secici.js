@@ -1,4 +1,4 @@
-// Isler sekmesi coklu secimli suzgec (yonetici ve sofor ortak): saf suzme
+// Isler sekmesi cok secenekli suzgec (yonetici ve sofor ortak): saf suzme
 // mantigi + kucuk secici arayuzu. Secim nesnesi:
 // { tur: [], urun: [], alt: [], sofor: [], urunMod: 'biri' | 'hepsi' }
 // Bir alanin icinde VEYA, alanlar arasinda VE. Arayuz kismi dosyanin sonunda.
@@ -81,7 +81,123 @@ var FiltreSecici = (function () {
     });
   }
 
-  var api = { ALANLAR: ALANLAR, bos: bos, anahtar: anahtar, etkin: etkin, uyar: uyar, suz: suz, secenekler: secenekler, gorunur: gorunur };
+  // ---- Arayuz ----
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // Panelin liste kismi. grupla(deger) -> kategori adi ('' = basliksiz, sonda).
+  function panelHtml(liste, secili, ara, grupla) {
+    var q = anahtar(ara);
+    var gorunen = liste.filter(function (o) { return !q || anahtar(o.etiket).indexOf(q) > -1; });
+    if (!gorunen.length) return '<p class="fs-bos">Eşleşen seçenek yok.</p>';
+    var gruplar = {}, adlar = [];
+    gorunen.forEach(function (o) {
+      var g = grupla ? (grupla(o.deger) || '') : '';
+      if (!gruplar[g]) { gruplar[g] = []; adlar.push(g); }
+      gruplar[g].push(o);
+    });
+    adlar.sort(function (a, b) { return a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'tr'); });
+    return adlar.map(function (g) {
+      return (g ? '<div class="fs-grup">' + esc(g) + '</div>' : '') + gruplar[g].map(function (o) {
+        return '<label class="fs-satir"><input type="checkbox" data-deger="' + esc(o.deger) + '"' +
+          (secili.indexOf(o.deger) > -1 ? ' checked' : '') + '><span class="fs-ad">' + esc(o.etiket) +
+          '</span><span class="fs-adet">' + o.adet + ' iş</span></label>';
+      }).join('');
+    }).join('');
+  }
+
+  // ayar: { sec, alanlar, etiketler, soforGoster(), grupla(urunAdi) -> kategori (ops.), degisti() }
+  function kur(kap, ayar) {
+    var acik = null, ara = '', son = [];
+
+    function listeler(alan) {
+      return secenekler(son, alan, ayar.sec);
+    }
+
+    function listeHtml() {
+      var g = ayar.grupla && acik === 'urun' ? function (d) { return ayar.grupla(d); } : null;
+      return panelHtml(listeler(acik), ayar.sec[acik], ara, g);
+    }
+
+    function ciz(isler) {
+      son = isler || [];
+      var gorunenAlanlar = ayar.alanlar.filter(function (a) {
+        return a === 'sofor' ? !!ayar.soforGoster() && gorunur(son, a) : gorunur(son, a);
+      });
+      if (acik && gorunenAlanlar.indexOf(acik) === -1) acik = null;
+      var h = '<div class="fs-sira">' + gorunenAlanlar.map(function (a) {
+        var n = ayar.sec[a].length;
+        return '<button type="button" class="fs-dugme' + (n ? ' secili' : '') + '" data-alan="' + a + '" aria-expanded="' + (acik === a) + '">' +
+          esc(ayar.etiketler[a]) + (n ? ' (' + n + ')' : '') + ' ' + (acik === a ? '▴' : '▾') + '</button>';
+      }).join('') + '</div>';
+      var cipler = '';
+      gorunenAlanlar.forEach(function (a) {
+        var ol = listeler(a);
+        ayar.sec[a].forEach(function (d) {
+          var o = ol.filter(function (x) { return x.deger === d; })[0];
+          cipler += '<button type="button" class="cip secili fs-cip" data-kaldir="' + a + '" data-deger="' + esc(d) + '" aria-label="Filtreyi kaldır">' +
+            esc(o ? o.etiket : d) + ' ✕</button>';
+        });
+      });
+      if (cipler) h += '<div class="fs-cipler">' + cipler + '</div>';
+      if (ayar.sec.urun.length > 1) {
+        h += '<div class="fs-mod" role="group" aria-label="Ürün eşleşmesi">' +
+          '<button type="button" data-mod="biri" class="' + (ayar.sec.urunMod === 'biri' ? 'secili' : '') + '">Biri olsun</button>' +
+          '<button type="button" data-mod="hepsi" class="' + (ayar.sec.urunMod === 'hepsi' ? 'secili' : '') + '">İkisi de olsun</button></div>';
+      }
+      if (acik) {
+        h += '<div class="fs-panel"><input type="search" class="fs-ara" placeholder="Ara" value="' + esc(ara) + '" aria-label="Seçeneklerde ara">' +
+          '<div class="fs-liste">' + listeHtml() + '</div>' +
+          '<button type="button" class="fs-tamam" data-tamam="1">Tamam</button></div>';
+      }
+      kap.innerHTML = h;
+    }
+
+    kap.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-alan],[data-kaldir],[data-mod],[data-tamam]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-alan')) {
+        var a = t.getAttribute('data-alan');
+        acik = acik === a ? null : a;
+        ara = '';
+        ciz(son);
+      } else if (t.hasAttribute('data-tamam')) {
+        acik = null;
+        ciz(son);
+      } else if (t.hasAttribute('data-mod')) {
+        ayar.sec.urunMod = t.getAttribute('data-mod');
+        ayar.degisti();
+      } else {
+        var al = t.getAttribute('data-kaldir'), d = t.getAttribute('data-deger');
+        ayar.sec[al] = ayar.sec[al].filter(function (x) { return x !== d; });
+        ayar.degisti();
+      }
+    });
+
+    kap.addEventListener('change', function (e) {
+      var d = e.target.getAttribute && e.target.getAttribute('data-deger');
+      if (d === null || d === undefined || !acik || e.target.type !== 'checkbox') return;
+      var l = ayar.sec[acik], i = l.indexOf(d);
+      if (i > -1) l.splice(i, 1); else l.push(d);
+      ayar.degisti();
+    });
+
+    // Yazarken yalniz liste yenilenir; kutu odagini kaybetmez.
+    kap.addEventListener('input', function (e) {
+      if (!e.target.classList || !e.target.classList.contains('fs-ara')) return;
+      ara = e.target.value;
+      var liste = kap.querySelector('.fs-liste');
+      if (liste) liste.innerHTML = listeHtml();
+    });
+
+    return { ciz: ciz };
+  }
+
+  var api = { ALANLAR: ALANLAR, bos: bos, anahtar: anahtar, etkin: etkin, uyar: uyar, suz: suz, secenekler: secenekler, gorunur: gorunur, panelHtml: panelHtml, kur: kur };
   return api;
 })();
 

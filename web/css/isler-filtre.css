@@ -1,0 +1,46 @@
+/* Isler sekmesi cok secenekli suzgec (js/isler/filtre-secici.js) */
+.fs-sira { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 12px 0; }
+.fs-dugme {
+  flex: 1 1 0;
+  min-width: 96px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--kenarlik);
+  background: var(--zemin);
+  color: var(--metin);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fs-dugme.secili { border-color: var(--marka); border-width: 2px; }
+.fs-cipler { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 0; }
+.fs-cip { cursor: pointer; }
+.fs-mod { display: flex; margin: 8px 12px 0; }
+.fs-mod button {
+  flex: 1;
+  min-height: 48px;
+  border: 1px solid var(--kenarlik);
+  background: var(--zemin);
+  color: var(--metin);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fs-mod button:first-child { border-radius: 12px 0 0 12px; }
+.fs-mod button:last-child { border-radius: 0 12px 12px 0; border-left: 0; }
+.fs-mod button.secili { background: var(--marka); color: var(--marka-yazi); border-color: var(--marka); }
+.fs-panel {
+  margin: 8px 12px 0;
+  padding: 8px;
+  border: 1px solid var(--kenarlik);
+  border-radius: 12px;
+  background: var(--zemin);
+}
+.fs-ara { width: 100%; min-height: 48px; box-sizing: border-box; font-size: 16px; padding: 0 12px; }
+.fs-liste { max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 4px 0; }
+.fs-grup { font-size: 12px; font-weight: 700; color: var(--metin-ikincil); padding: 8px 4px 2px; }
+.fs-satir { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px; font-size: 15px; }
+.fs-satir input { width: 22px; height: 22px; flex: 0 0 auto; }
+.fs-ad { flex: 1; }
+.fs-adet { font-size: 13px; color: var(--metin-ikincil); }
+.fs-bos { padding: 12px 4px; margin: 0; }
+.fs-tamam { width: 100%; min-height: 48px; font-size: 15px; font-weight: 600; border-radius: 12px; border: 1px solid var(--kenarlik); background: var(--zemin); color: var(--metin); }
