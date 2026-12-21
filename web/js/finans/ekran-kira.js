@@ -34,9 +34,6 @@ export const ekran = {
             [kalin('Ortalama'), kalin(Bicim.sayiStr(o.ortalamaAlan, 1)), kalin(tlDa(o.dekarBasi)), kalin(o.ortalamaKira == null ? '-' : Bicim.paraStr(o.ortalamaKira)),
               '', '', '', '', '']], { sagaYasla: [1, 2, 3, 4, 5] })
           : el('p', { class: 'bos' }, 'Bu sezonda kira kaydı yok.'),
-        el('p', { class: 'ipucu' }, 'Alan, tarlanın işlenen alanıdır (ÇKS beyanı değil); hisseli yerlerde payı kadar. TL/da = anlaşılan kira ÷ alan. '
-          + 'Ortalama satırı: mal sahibi başına alan, mal sahibi başına anlaşılan kira ve dekar başı ortalama kira; ortalamalar yalnız tutarı belli mal sahiplerinden'
-          + (o.belirsizSayi ? ` (${o.belirsizSayi} mal sahibinin tutarı belirsiz, ortalamaya girmez).` : '.')),
         el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. "Düzenle" ile sözleşme ve ödemeleri görür, değiştirir ya da iptal edersin. Durum, ödemelerden kendiliğinden hesaplanır.'));
     };
     const yenile = async () => ciz(await veri.kiraOzeti(durum.sezonId));
