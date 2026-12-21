@@ -112,6 +112,7 @@
 - Sections 9.12–9.18 together are v2-a "Ana sayfa, Harcama gir, Gelir gir" (migrations 030–032 and the screens). Live since 2026-12-19 (028–032 applied together with the screens).
 - File: `030_harcama.sql`; tests `finans/test/defter/030_harcama.test.mjs`.
 - `gider_kategorileri.ana_kalem` (default Genel) groups categories for the home ring; backfilled by name (data only, no UI).
+- 034: category "Yaprak gübresi" (ust Girdi, ana_kalem Gübre) so it can be picked for a new kalem; the Kalemler "Düzenle" dialog has a "Ne için" select (`girdiler.kategori`, free text matched to `gider_kategorileri.ad`). Genta ZnP and Enzyma are moved to it by the migration.
 - `alimlar.odeme_kanali` (`kart`|`kooperatif`) + `alacakli_id`: such a purchase is vadeli with 0 interest; `stok_defteri` shows the debt under `coalesce(alacakli_id, muhatap_id)` (bank in Cari and upcoming lists), while the dealer stays on the purchase for price history. Plain-Turkish checks run in `harcama_kanal_hazirla` before insert.
 - `harcama_kaydet(taslak)`: `alim_kaydet` shape plus `odeme_kanali`, `alacakli_id`, `pesin: {yontem}`. With `pesin` the purchase is nakit, gets an `islem_no`, and one payment of the full total shares it.
 - `harcama_duzelt(alim_id, taslak)`: peşin record is cancelled and rewritten; not peşin to not peşin goes through `alim_duzelt` (payments move); not peşin to peşin is refused. New row sets `duzeltilen_alim_id`.
