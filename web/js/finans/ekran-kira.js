@@ -29,10 +29,8 @@ export const ekran = {
               durumRozeti(k),
               el('span', {}, k.en_yakin_bitis ? Bicim.tarihStr(k.en_yakin_bitis) + ' ' : '', k.bitis_uyarisi ? el('span', { class: 'rozet sari' }, 'Bitiyor') : null),
               el('button', { type: 'button', class: 'dugme kucuk', onclick: () => ayrinti(k, yenile) }, 'Düzenle')]),
-            [kalin('Toplam'), kalin(Bicim.sayiStr(o.alan, 1)), '', kalin(Bicim.paraStr(o.anlasilan)),
-              kalin(Bicim.paraStr(o.odenen)), kalin(para(o.kalan)), '', '', ''],
-            [kalin('Ortalama'), kalin(Bicim.sayiStr(o.ortalamaAlan, 1)), kalin(tlDa(o.dekarBasi)), kalin(o.ortalamaKira == null ? '-' : Bicim.paraStr(o.ortalamaKira)),
-              '', '', '', '', '']], { sagaYasla: [1, 2, 3, 4, 5] })
+            [kalin('Toplam'), kalin(Bicim.sayiStr(o.alan, 1)), kalin(tlDa(o.dekarBasi)), kalin(Bicim.paraStr(o.anlasilan)),
+              kalin(Bicim.paraStr(o.odenen)), kalin(para(o.kalan)), '', '', '']], { sagaYasla: [1, 2, 3, 4, 5] })
           : el('p', { class: 'bos' }, 'Bu sezonda kira kaydı yok.'),
         el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. "Düzenle" ile sözleşme ve ödemeleri görür, değiştirir ya da iptal edersin. Durum, ödemelerden kendiliğinden hesaplanır.'));
     };
