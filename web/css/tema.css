@@ -31,13 +31,14 @@
   --uyari-yazi: #5c4300;
   --uyari-kenar: #f0d58c;
 
-  /* 5) Grafik dilim renkleri (finans halkasi). Sira sabit, renk korlugu testinden gecti (dataviz validate_palette,
-     komsu ciftler); acik zeminde 3:1'in altindakiler icin aciklama satiri ad, tutar ve yuzdeyi yazar. Yesil yok: yesil "tamamlandi". */
-  --grafik-a: #257de0;
-  --grafik-b: #f47230;
-  --grafik-c: #00b894;
-  --grafik-d: #f2a600;
-  --grafik-e: #6a4ce2;
-  --grafik-f: #ee7fac;
-  --grafik-diger: #9aa8ad; /* "Diğer": notr gri */
+  /* 5) Grafik dilim renkleri (finans halkasi): Saros'un iki rengi, petrol mavisi ve altin, koyu-acik sirayla.
+     Komsu dilimler renk korlugunde de ayrilir (dataviz validate_palette); acik tonlar 3:1'in altinda oldugu icin
+     aciklama satiri ad, tutar ve yuzdeyi yazar. Yesil yok: yesil "tamamlandi". */
+  --grafik-a: var(--marka);
+  --grafik-b: var(--vurgu);
+  --grafik-c: #3f8fa6;
+  --grafik-d: #a86b00;
+  --grafik-e: #9fcbd8;
+  --grafik-f: #f7d488;
+  --grafik-diger: #b8c4c8; /* "Diğer": notr gri */
 }
