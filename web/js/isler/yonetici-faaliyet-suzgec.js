@@ -7,7 +7,7 @@ var YoneticiFaaliyetSuzgec = {
     function iskelet() {
       if (B.dom) return;
       var haritaId = 'yf-harita-' + B.haritaNo();
-      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-tarih"></div><div class="yf-secici"></div><div class="yf-suzgec-alan"></div></div>' +
+      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-tarih"></div><div class="yf-secici-sira"><div class="yf-secici"></div><div class="yf-sezon-kap"></div></div><div class="yf-suzgec-alan"></div></div>' +
         '<div class="yf-govde" data-gorunum="' + B.durum.gorunum + '">' +
         '<div class="yf-harita-alan"><div class="yf-harita" id="' + haritaId + '"></div>' +
         '<div class="yf-odak gizli"></div></div>' +
@@ -17,6 +17,7 @@ var YoneticiFaaliyetSuzgec = {
         tarih: B.opts.kap.querySelector('.yf-tarih'),
         suzgec: B.opts.kap.querySelector('.yf-suzgec-alan'),
         secici: B.opts.kap.querySelector('.yf-secici'),
+        sezonKap: B.opts.kap.querySelector('.yf-sezon-kap'),
         govde: B.opts.kap.querySelector('.yf-govde'),
         haritaEl: B.opts.kap.querySelector('.yf-harita'),
         odak: B.opts.kap.querySelector('.yf-odak'),
@@ -197,14 +198,15 @@ var YoneticiFaaliyetSuzgec = {
 
       var aralik = B.tarihAraligi(B.durum.tarih, B.bugunStr(), B.durum.gun, B.durum.gunSon);
       tarihCiz();
+      // Sezon: yalniz biten/iptal gruplarda, secicilerin sagunda kucuk secim.
+      B.dom.sezonKap.innerHTML = arsivde ? '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
+        return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + '</option>';
+      }).join('') + '</select>' : '';
       B.dom.suzgec.innerHTML = (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
         '<div class="yf-cipler">' + B.GRUPLAR.map(function (g) {
         var n = B.filtrele(gorunen, g.anahtar, sec).length;
         return '<button type="button" class="cip' + (g.anahtar === B.durum.grup ? ' secili' : '') + '" data-grup="' + g.anahtar + '">' + g.etiket + ' (' + n + ')</button>';
       }).join('') + '</div>' +
-        (arsivde ? '<div class="yf-suzgec"><select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
-          return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + ' sezonu</option>';
-        }).join('') + '</select></div>' : '') +
         '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
         (B.durum.hata ? ' · ' + B.esc(B.durum.hata) : '') + '</span>' +
         (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</div>' +

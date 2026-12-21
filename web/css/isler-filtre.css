@@ -28,15 +28,23 @@
 .fs-mod button:first-child { border-radius: 12px 0 0 12px; }
 .fs-mod button:last-child { border-radius: 0 12px 12px 0; border-left: 0; }
 .fs-mod button.secili { background: var(--marka); color: var(--marka-yazi); border-color: var(--marka); }
+.fs-ust { position: relative; }
 .fs-panel {
-  margin: 8px 12px 0;
+  position: absolute;
+  top: 100%;
+  left: 12px;
+  right: 12px;
+  max-width: 420px;
+  z-index: 30;
+  margin: 4px 0 0;
   padding: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
   border: 1px solid var(--kenarlik);
   border-radius: 12px;
   background: var(--zemin);
 }
 .fs-ara { width: 100%; min-height: 48px; box-sizing: border-box; font-size: 16px; padding: 0 12px; }
-.fs-liste { max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 4px 0; }
+.fs-liste { max-height: 45vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 4px 0; }
 .fs-grup { font-size: 12px; font-weight: 700; color: var(--metin-ikincil); padding: 8px 4px 2px; }
 .fs-satir { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px; font-size: 15px; }
 .fs-satir input { width: 22px; height: 22px; flex: 0 0 auto; }

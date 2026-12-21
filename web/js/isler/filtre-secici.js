@@ -129,11 +129,18 @@ var FiltreSecici = (function () {
         return a === 'sofor' ? !!ayar.soforGoster() && gorunur(son, a) : gorunur(son, a);
       });
       if (acik && gorunenAlanlar.indexOf(acik) === -1) acik = null;
-      var h = '<div class="fs-sira">' + gorunenAlanlar.map(function (a) {
+      var h = '<div class="fs-ust"><div class="fs-sira">' + gorunenAlanlar.map(function (a) {
         var n = ayar.sec[a].length;
         return '<button type="button" class="fs-dugme' + (n ? ' secili' : '') + '" data-alan="' + a + '" aria-expanded="' + (acik === a) + '">' +
           esc(ayar.etiketler[a]) + (n ? ' (' + n + ')' : '') + ' ' + (acik === a ? '▴' : '▾') + '</button>';
       }).join('') + '</div>';
+      // Liste butonlarin altinda acilir, alttaki icerigi iticamaz.
+      if (acik) {
+        h += '<div class="fs-panel"><input type="search" class="fs-ara" placeholder="Ara" value="' + esc(ara) + '" aria-label="Seçeneklerde ara">' +
+          '<div class="fs-liste">' + listeHtml() + '</div>' +
+          '<button type="button" class="fs-tamam" data-tamam="1">Tamam</button></div>';
+      }
+      h += '</div>';
       var cipler = '';
       gorunenAlanlar.forEach(function (a) {
         var ol = listeler(a);
@@ -148,11 +155,6 @@ var FiltreSecici = (function () {
         h += '<div class="fs-mod" role="group" aria-label="Ürün eşleşmesi">' +
           '<button type="button" data-mod="biri" class="' + (ayar.sec.urunMod === 'biri' ? 'secili' : '') + '">Biri olsun</button>' +
           '<button type="button" data-mod="hepsi" class="' + (ayar.sec.urunMod === 'hepsi' ? 'secili' : '') + '">İkisi de olsun</button></div>';
-      }
-      if (acik) {
-        h += '<div class="fs-panel"><input type="search" class="fs-ara" placeholder="Ara" value="' + esc(ara) + '" aria-label="Seçeneklerde ara">' +
-          '<div class="fs-liste">' + listeHtml() + '</div>' +
-          '<button type="button" class="fs-tamam" data-tamam="1">Tamam</button></div>';
       }
       kap.innerHTML = h;
     }
@@ -193,6 +195,13 @@ var FiltreSecici = (function () {
       var liste = kap.querySelector('.fs-liste');
       if (liste) liste.innerHTML = listeHtml();
     });
+
+    // Disariya dokununca veya Esc ile liste kapanir.
+    function kapat() { if (acik) { acik = null; ciz(son); } }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('pointerdown', function (e) { if (acik && !kap.contains(e.target)) kapat(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') kapat(); });
+    }
 
     return { ciz: ciz };
   }
