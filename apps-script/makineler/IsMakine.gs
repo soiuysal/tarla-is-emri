@@ -70,9 +70,18 @@ function isMakineIsle_(params, kimlik) {
 
 // ---- Tahmini saat ve saat sorusu (12.5) ----
 
+// Ayarlar sozlugu (kopya itmesinde paylasilir).
+function makineAyarlari_() {
+  return aynaBellek_('ayarlar', function () { return ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR)); });
+}
+
 // -> function (is_turu, alt_tur) -> dekar/saat (bilinmiyorsa 0). Alt turu
 // tutan satir yoksa is turunun alt_tur'u bos satiri kullanilir.
 function isHizlari_() {
+  return aynaBellek_('is_hizlari', isHizlariOku_);
+}
+
+function isHizlariOku_() {
   var anahtar = function (tur, alt) { return [tur, alt].map(function (x) { return String(x || '').trim().toLocaleLowerCase('tr'); }).join('|'); };
   var tablo = {};
   if (SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SEKME.IS_HIZLARI)) {
@@ -114,7 +123,7 @@ function saatSorulari_(makineler) {
   var traktorler = makineler.filter(function (m) { return m.tur === 'Traktör' && m.sayac === 'saat'; });
   var kitap = SpreadsheetApp.getActiveSpreadsheet();
   if (!traktorler.length || !kitap.getSheetByName(SEKME.SAAT_OKUMALARI)) return sonuc;
-  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  var ayarlar = makineAyarlari_();
   var sorSaat = Number(ayarlar.saat_sor_saat) || 50;
   var sorGun = Number(ayarlar.saat_sor_gun) || 60;
   var yakinSaat = Number(ayarlar.yakin_sor_saat) || 20;
@@ -183,6 +192,10 @@ function isMakineKullanimi_() {
 // alininca kendiliginden duzelir.
 // -> [{ makine_id, gun, zaman, alan, is_turu, alt_tur }]
 function dekarKayitlari_() {
+  return aynaBellek_('dekar_kayitlari', dekarKayitlariOku_);
+}
+
+function dekarKayitlariOku_() {
   var kullanim = isMakineKullanimi_();
   var baslik = BASLIKLAR.Is_Emirleri;
   var al = function (r, ad) { return r[baslik.indexOf(ad)]; };

@@ -138,7 +138,12 @@ function bakimDurumlari_(veri, bugun, esik) {
 
 function bakimDurumlariOku_() {
   makineSekmeleriniGarantile_();
-  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  return bakimDurumlariHesapla_();
+}
+
+// Sekmeler hazirken (kopya itmesi de bunu cagirir).
+function bakimDurumlariHesapla_() {
+  var ayarlar = makineAyarlari_();
   return bakimDurumlari_({
     makineler: makineSatirlari_(SEKME.MAKINELER),
     okumalar: makineSatirlari_(SEKME.SAAT_OKUMALARI),

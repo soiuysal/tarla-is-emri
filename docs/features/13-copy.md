@@ -4,12 +4,23 @@
 
 **Door:** `ayna`.
 
-**Files:** `apps-script/ayna/AynaTanim.gs` (tab/column whitelist), `AynaSatirlar.gs` (payload builder), `AynaItme.gs` (push), `AynaKontrol.gs` (5-minute check, nightly compare, setup); `apps-script/platform/Supabase.gs` (`supabaseServisRpc_`, `supabaseAuthAdmin_`); tests `apps-script/test/ayna-satirlar.test.js`, `ayna-itme.test.js`, `finans/test/ayna-esitlik.test.mjs` (13.4); migrations 018/019 in `finans/supabase/migrations/`.
+**Files:** `apps-script/ayna/AynaTanim.gs` (tab/column whitelist), `AynaSatirlar.gs` (payload builder), `AynaBellek.gs` (shared reads during a push), `AynaItme.gs` (push), `AynaKontrol.gs` (5-minute check, nightly compare, setup); `apps-script/platform/Supabase.gs` (`supabaseServisRpc_`, `supabaseAuthAdmin_`); tests `apps-script/test/ayna-satirlar.test.js`, `ayna-itme.test.js`, `finans/test/ayna-esitlik.test.mjs` (13.4); migrations 018/019 in `finans/supabase/migrations/`.
 
 **Depends on:** Script Properties `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (key only inside `getProperty`; never logged); Sheet tab `Senkron_Durumu`; `api.ayna_yaz`, `ayna_nabiz`, `ayna_kirli`, `ayna_oku`, `golge_ozet` (service role only).
 
 ## 13.1 What is copied
-- Only whitelisted columns (`AYNA_SEKMELERI`); never `ic_not`, `ada`, `parsel`, tenure (`yonetim_turu`), phone, token, code, link, photo, notes, manager e-mail, Kayitlar rows; `api.ayna_yaz` refuses these keys at any depth (`yasak_sutun`).
+- Raw tabs: only whitelisted columns (`AYNA_SEKMELERI`); never `ic_not`, `ada`, `parsel`, tenure (`yonetim_turu`), phone, token, code, link, photo, notes, manager e-mail, Kayitlar rows; `api.ayna_yaz` refuses these keys at any depth (`yasak_sutun`).
+- Computed tabs (`AYNA_HESAPLI_SEKMELER`; the hour and maintenance rules stay in Apps Script, only results are copied):
+  - `Saat_Sorulari`, key `makine_id`.
+  - `Makine_Saatleri`, key `makine_id`, one row per machine: `son_saat`, `son_saat_tarihi`, `tahmini_saat`. Same helper as the machine list (`makineSaatBilgisi_`).
+  - `Bakim_Durumlari`, key `tur|makine_id|plan_id`, one row per `yaklasanlar` entry in list order (`yaklasanSatiri_`), plus `gun` = the Istanbul day it was computed for. `gun` is taken before the calculation, so a run across midnight counts as yesterday's.
+- Sensitive tabs (`AYNA_HASSAS_SEKMELER`): separate manager-only tables, accepted only by `api.ayna_hassas_yaz` with an exact column list (migration 035); `api.ayna_yaz` refuses them.
+  - `Servisler`, key `servis_id`: name, type, phone, `sofor_gorebilir`, `not`, `kisiler` (`servisSatiri_`).
+  - `Tarla_Kadastro`, key `tarla_id`: the Sheet's `ada` / `parsel` as text, inactive fields included. A repeated `tarla_id` keeps the first row, like `tarlaKadastroBul_`.
+  - The builders exist; `aynaTumSekmeler_` does not list `Makine_Saatleri`, `Bakim_Durumlari` or the sensitive tabs yet, so nothing pushes them until the push routing lands.
+- Never copied: `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Bakim_Anlatimlari`, `Is_Hizlari`, `Makine_Belgeleri`, `Kayitlar` and every photo.
+- `aynaBellek_` shares the reads of the machine tabs, `dekarKayitlari_`, `isHizlari_` and `Ayarlar` between the computed tabs, only while opened with `aynaBellekAc_`. Closed (every API request) it stores nothing. Rows returned while it is open are shared: never change them.
+- `okuma_kaynagi` and `yonetici_okuma_kaynagi` are pushed as `sheet` when missing or empty in `Ayarlar`.
 - Duplicate keys: in `Is_Turleri` and `Girdiler` (`AYNA_SON_KAZANIR`) only the last row per key is pushed (`aynaSonSatirKalir_`), like the Apps Script dictionaries in `EylemDurum.gs`. In every other tab `api.ayna_yaz` refuses a duplicate key (`tekrar_anahtar`), the push fails and devices fall back for as long as the duplicate stays.
 - `isletme` tables are a copy of the Sheet and are deliberately NOT in the finance backup list `YEDEK_TABLOLARI_`: the Sheet is the record.
 

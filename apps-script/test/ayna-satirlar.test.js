@@ -51,9 +51,10 @@ test('hicbir yukte yasak sutun yok', () => {
   });
   const ay = d(o.g.aynaSatirlari_('Ayarlar'));
   assert.ok(!ay.some((s) => s.anahtar === 'yonetici_eposta' || s.anahtar === 'gun_sonu_raporu'));
-  assert.deepStrictEqual(ay.map((s) => s.anahtar), ['yenileme_saniye', 'saat_dilimi', 'okuma_kaynagi', 'sheet_url']);
+  assert.deepStrictEqual(ay.map((s) => s.anahtar), ['yenileme_saniye', 'saat_dilimi', 'okuma_kaynagi', 'yonetici_okuma_kaynagi', 'sheet_url']);
   assert.strictEqual(ay[2].veri.deger, 'sheet');
-  assert.strictEqual(ay[3].veri.deger, 'url');
+  assert.strictEqual(ay[3].veri.deger, 'sheet');
+  assert.strictEqual(ay[4].veri.deger, 'url');
 });
 
 test('tarihler Apps Script metni olarak; elle yazilan metin oldugu gibi', () => {
@@ -109,7 +110,9 @@ test('soforler: anahtar kisi_id; Is_Makineleri bilesik anahtar', () => {
 
 test('eksik makine sekmeleri bos liste doner, sekme olusturmaz', () => {
   const o = kur();
-  ['Makineler', 'Is_Makineleri', 'Saat_Sorulari'].forEach((ad) => assert.deepStrictEqual(d(o.g.aynaSatirlari_(ad)), []));
+  ['Makineler', 'Is_Makineleri', 'Saat_Sorulari', 'Makine_Saatleri', 'Bakim_Durumlari', 'Servisler'].forEach((ad) =>
+    assert.deepStrictEqual(d(o.g.aynaSatirlari_(ad)), [], ad));
+  assert.strictEqual(o.sayfalar.Servisler, undefined);
   assert.strictEqual(o.sayfalar.Makineler, undefined);
   assert.strictEqual(o.sayfalar.Is_Makineleri, undefined);
 });
@@ -134,8 +137,157 @@ test('sozluk sekmelerinde tekrar anahtar: son satir kalir (JS sozlukleri gibi), 
   ]);
   o.sekme('Girdiler', [{ girdi_adi: 'Gübre', birim: 'kg' }, { girdi_adi: 'Gübre', birim: 'ton' }]);
   assert.deepStrictEqual(d(o.g.aynaSatirlari_('Is_Turleri')), [
-    { anahtar: 'Sürüm', veri: { is_turu: 'Sürüm', kisaltma: 'SR', sira: 1 } },
-    { anahtar: 'İlaçlama', veri: { is_turu: 'İlaçlama', kisaltma: 'İ2', sira: 2 } }
+    { anahtar: 'Sürüm', veri: { is_turu: 'Sürüm', kisaltma: 'SR', girdi_gerekir: '', sira: 1 } },
+    { anahtar: 'İlaçlama', veri: { is_turu: 'İlaçlama', kisaltma: 'İ2', girdi_gerekir: '', sira: 2 } }
   ]);
-  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Girdiler')), [{ anahtar: 'Gübre', veri: { girdi_adi: 'Gübre', birim: 'ton', sira: 1 } }]);
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Girdiler')), [{ anahtar: 'Gübre', veri: { girdi_adi: 'Gübre', birim: 'ton',
+    kategori: '', doz_bugday: '', doz_aycicegi: '', doz_kanola: '', aktif: '', sira: 1 } }]);
+});
+
+// ---- yonetici sekmeleri (hesaplanan ve hassas) ----
+
+const gunOnce = (g, n) => vm_(g, `new Date(Date.now() - ${n} * 86400000)`);
+
+function makineliKur() {
+  const o = kur();
+  const makine = (id, ek) => Object.assign({ makine_id: id, ad: 'Ad ' + id, tur: 'Traktör', sayac: 'saat', durum: 'Çalışıyor',
+    aktif: 'Evet', foto: 'data:foto', ic_not: 'GIZLI', seri_no: 'GIZLI', plaka: 'GIZLI' }, ek);
+  o.sekme('Makineler', [
+    makine('M002', { marka: 'MF', model: 5455 }), makine('M001', { muayene_bitis: '2020-01-01' }), makine('', {}),
+    makine('M003', { tur: 'Ekipman', ekipman_turu: 'Silaj', sayac: 'dekar' })
+  ]);
+  o.sekme('Saat_Okumalari', [
+    { okuma_id: 'O1', makine_id: 'M002', zaman: gunOnce(o.g, 90), saat: 100 },
+    { okuma_id: 'O2', makine_id: 'M002', zaman: gunOnce(o.g, 70), saat: 470.5 },
+    { okuma_id: 'O3', makine_id: 'M002', zaman: gunOnce(o.g, 1), saat: 9000, gecersiz: 'Evet' }
+  ]);
+  o.sekme('Bakim_Planlari', [
+    { plan_id: 'P0001', makine_id: 'M002', bakim_adi: 'Yağ', aralik_saat: 400, onayli: 'Evet', aktif: 'Evet' },
+    { plan_id: 'P0002', makine_id: 'M002', bakim_adi: 'Filtre', aralik_ay: 1, onayli: 'Evet', aktif: 'Evet' },
+    { plan_id: 'P0003', makine_id: 'M003', bakim_adi: 'Gres', aralik_dekar: 100, onayli: 'Evet', aktif: 'Evet' },
+    { plan_id: 'P0004', makine_id: 'M001', bakim_adi: 'Hiç okunmadı', aralik_saat: 250, onayli: 'Evet', aktif: 'Evet' }
+  ]);
+  o.sekme('Bakim_Anlatimlari', [{ plan_id: 'P0001', gerekenler: 'yağ' }]);
+  o.sekme('Is_Emirleri', [{ is_id: 'IE-1', tarla: 'Dere', is_turu: 'İlaçlama', alan_da: 350, durum: 'Tamamlandı', tamamlanma_zamani: gunOnce(o.g, 2) }]);
+  o.sekme('Is_Makineleri', [{ is_id: 'IE-1', sofor: 'Ali', traktor_id: 'M002', ekipman_id: 'M003' }]);
+  o.sekme('Is_Hizlari', [{ is_turu: 'İlaçlama', dekar_saat: 35 }]);
+  o.sekme('Servisler', [
+    { servis_id: 'S002', ad: 'Usta', tur: 'Usta', telefon: "'0500 000 00 00", sofor_gorebilir: 'Hayır', not: 'n', kisiler: 'Kisi|0500 000 00 01|usta' },
+    { servis_id: '', ad: 'Kimliksiz' }, { servis_id: 'S001', ad: 'Bayi', telefon: 5000000000 }
+  ]);
+  ['Bakim_Kayitlari', 'Makine_Belgeleri'].forEach((ad) => o.sekme(ad, []));
+  return o;
+}
+const cikar = (veri, ...alanlar) => { const v = Object.assign({}, veri); alanlar.forEach((a) => delete v[a]); return v; };
+
+test('new tabs keys whitelist: hesaplanan ve hassas sekmeler yalniz tanimli alanlari tasir', () => {
+  const o = makineliKur();
+  assert.deepStrictEqual(d(o.g.AYNA_HESAPLI_SEKMELER), ['Saat_Sorulari', 'Makine_Saatleri', 'Bakim_Durumlari']);
+  assert.deepStrictEqual(d(o.g.AYNA_HASSAS_SEKMELER), ['Servisler', 'Tarla_Kadastro']);
+  const alanlar = {
+    Saat_Sorulari: ['son_saat', 'son_saat_tarihi', 'bakima_kalan_saat', 'sira'],
+    Makine_Saatleri: ['son_saat', 'son_saat_tarihi', 'tahmini_saat', 'sira'],
+    Bakim_Durumlari: ['anlatim', 'makine_id', 'tur', 'plan_id', 'ad', 'durum', 'kalan_saat', 'kalan_gun', 'kalan_dekar',
+      'aralik_saat', 'aralik_ay', 'aralik_dekar', 'bitis', 'gun', 'sira']
+  };
+  Object.keys(alanlar).forEach((ad) => {
+    const satirlar = d(o.g.aynaSatirlari_(ad));
+    assert.ok(satirlar.length, ad);
+    satirlar.forEach((s) => assert.deepStrictEqual(Object.keys(s.veri).filter((k) => !alanlar[ad].includes(k)), [], ad));
+  });
+  // Tam liste: 035 api.ayna_hassas_yaz.
+  const hassas = { Servisler: ['servis_id', 'ad', 'tur', 'telefon', 'sofor_gorebilir', 'not', 'kisiler', 'sira'],
+    Tarla_Kadastro: ['tarla_id', 'ada', 'parsel', 'sira'] };
+  Object.keys(hassas).forEach((ad) => {
+    const satirlar = d(o.g.aynaSatirlari_(ad));
+    assert.ok(satirlar.length, ad);
+    satirlar.forEach((s) => assert.deepStrictEqual(Object.keys(s.veri).sort(), hassas[ad].slice().sort(), ad));
+  });
+  Object.keys(o.g.AYNA_SEKMELERI).concat(d(o.g.AYNA_HESAPLI_SEKMELER)).forEach((ad) => o.g.aynaSatirlari_(ad).forEach((s) =>
+    assert.deepStrictEqual(Object.keys(s.veri).filter((k) => YASAK.includes(k)), [], ad)));
+});
+
+test('ham sekmelerin yeni sutunlari deger turunu korur', () => {
+  const o = makineliKur();
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Makineler'))[0].veri, { makine_id: 'M002', ad: 'Ad M002', tur: 'Traktör',
+    durum: 'Çalışıyor', aktif: 'Evet', sayac: 'saat', ekipman_turu: '', marka: 'MF', model: 5455, sira: 0 });
+  assert.strictEqual(d(o.g.aynaSatirlari_('Is_Turleri'))[0].veri.girdi_gerekir, 'Evet');
+  const girdi = d(o.g.aynaSatirlari_('Girdiler'))[0].veri;
+  assert.deepStrictEqual([girdi.kategori, girdi.doz_bugday, girdi.doz_kanola, girdi.aktif], ['k', 5, '', 'Evet']);
+});
+
+test('Makine_Saatleri matches the list', () => {
+  const o = makineliKur();
+  const liste = d(o.g.eylemMakineListesi_()).makineler;
+  const satirlar = d(o.g.aynaSatirlari_('Makine_Saatleri'));
+  assert.deepStrictEqual(satirlar.map((s) => [s.anahtar, cikar(s.veri, 'sira')]), liste.map((m) =>
+    [m.makine_id, { son_saat: m.son_saat, son_saat_tarihi: m.son_saat_tarihi, tahmini_saat: m.tahmini_saat }]));
+  assert.deepStrictEqual(satirlar.map((s) => s.veri.tahmini_saat), [480.5, null, null]);
+  assert.deepStrictEqual([satirlar[1].veri.son_saat, satirlar[1].veri.son_saat_tarihi], [null, '']);
+});
+
+test('Bakim_Durumlari matches yaklasanlar', () => {
+  const o = makineliKur();
+  const satirlar = d(o.g.aynaSatirlari_('Bakim_Durumlari'));
+  assert.deepStrictEqual(satirlar.map((s) => cikar(s.veri, 'sira', 'gun')), d(o.g.eylemMakineListesi_()).yaklasanlar);
+  assert.strictEqual(satirlar.length, 5);
+  assert.deepStrictEqual(satirlar.map((s) => s.veri.sira), [0, 1, 2, 3, 4]);
+  assert.ok(satirlar.every((s) => s.veri.gun === o.g.aynaIstanbulGunu_()));
+  assert.ok(satirlar.some((s) => s.anahtar === 'muayene|M001|' && s.veri.bitis === '2020-01-01'));
+  assert.strictEqual(satirlar.filter((s) => s.anahtar === 'bakim|M002|P0001')[0].veri.anlatim, true);
+});
+
+test('Servisler liste yanitiyla ayni', () => {
+  const o = makineliKur();
+  const satirlar = d(o.g.aynaSatirlari_('Servisler'));
+  assert.deepStrictEqual(satirlar.map((s) => cikar(s.veri, 'sira')), d(o.g.eylemMakineListesi_()).servisler);
+  assert.deepStrictEqual(satirlar.map((s) => [s.anahtar, s.veri.telefon]), [['S002', '0500 000 00 00'], ['S001', '5000000000']]);
+  assert.deepStrictEqual(satirlar[0].veri.kisiler, [{ ad: 'Kisi', telefon: '0500 000 00 01', rol: 'usta' }]);
+});
+
+test('Tarla_Kadastro: metin degerler, pasif tarla da var, tekrar tarla_id ilk satir (tarlaKadastroBul_ gibi)', () => {
+  const o = kur();
+  o.sekme('Tarlalar', [
+    { tarla_id: 'T001', ad: 'Dere', parsel: 12, ada: 101, aktif: 'Hayır' }, { ad: 'Kimliksiz', ada: 5 },
+    { tarla_id: 'T002', ad: 'Bos' }, { tarla_id: 'T001', ad: 'Tekrar', ada: 9, parsel: 9 }
+  ]);
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Tarla_Kadastro')), [
+    { anahtar: 'T001', veri: { tarla_id: 'T001', ada: '101', parsel: '12', sira: 0 } },
+    { anahtar: 'T002', veri: { tarla_id: 'T002', ada: '', parsel: '', sira: 2 } }
+  ]);
+});
+
+test('memo shares reads: uc hesaplanan sekme her makine sekmesini bir kez okur', () => {
+  const o = makineliKur();
+  const okunan = {};
+  ['Saat_Okumalari', 'Makineler', 'Bakim_Planlari', 'Bakim_Kayitlari', 'Is_Emirleri', 'Is_Makineleri', 'Is_Hizlari', 'Ayarlar'].forEach((ad) => {
+    const asil = o.sayfalar[ad].getRange;
+    okunan[ad] = 0;
+    o.sayfalar[ad].getRange = function (...a) { okunan[ad]++; return asil.apply(this, a); };
+  });
+  const uret = () => d(['Saat_Sorulari', 'Makine_Saatleri', 'Bakim_Durumlari'].map((ad) => o.g.aynaSatirlari_(ad)));
+  const kapali = uret();
+  assert.ok(okunan.Saat_Okumalari > 1);
+  Object.keys(okunan).forEach((ad) => { okunan[ad] = 0; });
+  o.g.aynaBellekAc_();
+  assert.deepStrictEqual(uret(), kapali);
+  assert.deepStrictEqual(uret(), kapali); // paylasilan satirlar degistirilmedi
+  Object.keys(okunan).forEach((ad) => assert.ok(okunan[ad] <= 1, ad + ' ' + okunan[ad]));
+  assert.strictEqual(okunan.Saat_Okumalari, 1);
+  o.g.aynaBellekKapat_();
+  o.g.makineSatirlari_('Saat_Okumalari');
+  assert.strictEqual(okunan.Saat_Okumalari, 2);
+});
+
+test('bellek kapaliyken deger saklanmaz; her acilista bos baslar', () => {
+  const { g } = ortamKur();
+  let n = 0;
+  const al = () => g.aynaBellek_('x', () => ++n);
+  assert.deepStrictEqual([al(), al()], [1, 2]);
+  g.aynaBellekAc_();
+  assert.deepStrictEqual([al(), al()], [3, 3]);
+  g.aynaBellekAc_();
+  assert.strictEqual(al(), 4);
+  g.aynaBellekKapat_();
+  assert.strictEqual(al(), 5);
 });
