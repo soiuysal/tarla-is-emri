@@ -7,7 +7,7 @@ var YoneticiFaaliyetSuzgec = {
     function iskelet() {
       if (B.dom) return;
       var haritaId = 'yf-harita-' + B.haritaNo();
-      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-tarih"></div><div class="yf-secici-sira"><div class="yf-secici"></div><div class="yf-sezon-kap"></div></div><div class="yf-suzgec-alan"></div></div>' +
+      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-ust-sira"><div class="yf-tarih"></div><div class="yf-sezon-kap"></div></div><div class="yf-secici"></div><div class="yf-suzgec-alan"></div></div>' +
         '<div class="yf-govde" data-gorunum="' + B.durum.gorunum + '">' +
         '<div class="yf-harita-alan"><div class="yf-harita" id="' + haritaId + '"></div>' +
         '<div class="yf-odak gizli"></div></div>' +
@@ -207,7 +207,7 @@ var YoneticiFaaliyetSuzgec = {
 
       var aralik = B.tarihAraligi(B.durum.tarih, B.bugunStr(), B.durum.gun, B.durum.gunSon);
       tarihCiz();
-      // Sezon: her grupta secicilerin sagunda kucuk secim.
+      // Sezon: her grupta en ustte, tarih cipleriyle ayni satirda sagda kucuk secim.
       B.dom.sezonKap.innerHTML = '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
         return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + '</option>';
       }).join('') + '</select>';
