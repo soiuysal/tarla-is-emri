@@ -35,14 +35,13 @@ var SoforAna = (function () {
     return null;
   }
 
+  function filtreSecimi() {
+    if (!hal.filtre) hal.filtre = FiltreSecici.bos();
+    return hal.filtre;
+  }
+
   function filtreliIsEmirleri() {
-    var liste = hal.aktifFiltre === 'tumu'
-      ? hal.isEmirleri
-      : hal.isEmirleri.filter(function (i) { return i.is_turu === hal.aktifFiltre; });
-    if (hal.aktifFiltre !== 'tumu' && hal.aktifAltFiltre !== 'tumu') {
-      liste = liste.filter(function (i) { return (i.alt_tur || '') === hal.aktifAltFiltre; });
-    }
-    return liste;
+    return FiltreSecici.suz(hal.isEmirleri, filtreSecimi());
   }
 
   function yerelZamanDamgasi() {
@@ -70,18 +69,19 @@ var SoforAna = (function () {
     // haritasi artik sadece gorunur islerin tarlalarini cizdigi icin (bir
     // ust satirdaki degisiklik), orada mahsul rengi hic kullanilmiyor.
     Arayuz.lejantGuncelle(hal.tarlalar, 'tarlalarim-lejant');
-    Arayuz.cipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, function (f) {
-      hal.aktifFiltre = f;
-      hal.aktifAltFiltre = 'tumu';
-      guncelleEkrani();
-    });
-    Arayuz.altCipleriGuncelle(hal.isEmirleri, hal.aktifFiltre, hal.aktifAltFiltre, function (alt) {
-      hal.aktifAltFiltre = alt;
-      guncelleEkrani();
-    });
-    var filtreEtiketi = hal.aktifFiltre === 'tumu'
-      ? 'tumu'
-      : hal.aktifFiltre + (hal.aktifAltFiltre !== 'tumu' ? ' · ' + hal.aktifAltFiltre : '');
+    if (!hal.filtreSecici) {
+      hal.filtreSecici = FiltreSecici.kur(document.getElementById('filtre-secici'), {
+        sec: filtreSecimi(),
+        alanlar: ['tur', 'urun', 'alt'],
+        etiketler: { tur: 'İş türü', urun: 'Ürün', alt: 'Alt tür' },
+        soforGoster: function () { return false; },
+        degisti: guncelleEkrani
+      });
+    }
+    hal.filtreSecici.ciz(hal.isEmirleri);
+    var sec = filtreSecimi();
+    var filtreEtiketi = [sec.tur.join(', '), sec.alt.concat(sec.urun).join(', ')]
+      .filter(Boolean).join(' · ') || 'tumu';
     Arayuz.faaliyetOzetGuncelle(gorunurIsler, filtreEtiketi);
     // Faaliyet haritasinda (Tumu dahil) sadece gorunur islerin tarlalari
     // gosterilir; isi olmayan tarlalar (mahsul rengi ya da yonbulma cizgisi

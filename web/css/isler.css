@@ -1,15 +1,11 @@
 /* Isler: filtre cipleri, faaliyet ozeti, liste, yarim modal. */
 
-/* Filtre cipleri */
+/* Filtre secici (ayrintisi isler-filtre.css) */
 
-#filtre-cipler {
-  display: flex;
-  gap: 8px;
-  padding: 10px 14px;
-  overflow-x: auto;
+#filtre-secici {
   background: var(--zemin);
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--kenarlik);
-  -webkit-overflow-scrolling: touch;
 }
 
 .cip {
@@ -31,20 +27,6 @@
   color: var(--marka-yazi);
   border-color: var(--marka);
 }
-
-/* Ikinci kademe filtre: Faaliyet icinde is turu secilince alt_tur cipleri */
-
-#alt-filtre-cipler {
-  display: flex;
-  gap: 6px;
-  padding: 0 14px 10px;
-  overflow-x: auto;
-  background: var(--zemin);
-  border-bottom: 1px solid var(--kenarlik);
-  -webkit-overflow-scrolling: touch;
-}
-
-#alt-filtre-cipler.gizli { display: none; }
 
 /* Faaliyet ozeti: filtrelenmis islerin toplam/tamamlanan donum ve yuzdesi
    (CLAUDE.md bolum 8.4). Tiklaninca alt-sayfa ile detay acilir. */
