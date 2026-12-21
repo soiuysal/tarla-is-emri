@@ -60,7 +60,7 @@ var TarlaDetay = (function () {
       '<section class="td-kart"><div id="td-harita"></div><div id="td-harita-eylem"></div>' +
       (tarla.yol_tarifi_url ? '<a class="td-link td-yol" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi ↗</a>' : '') + '</section>' +
       '<section class="td-kart"><h3>Mahsul geçmişi ve planı</h3><div id="td-gecmis" class="td-bos">Yükleniyor…</div></section>' +
-      '<section class="td-kart"><button type="button" id="td-yon-ac" class="td-acilir" aria-expanded="false"><h3>Yönetim şekli ve kira</h3><span>▼</span></button>' +
+      '<section class="td-kart"><button type="button" id="td-yon-ac" class="td-acilir" aria-expanded="false"><h3>Yönetim şekli</h3><span>▼</span></button>' +
       '<div id="td-yon-ozet" class="td-alt">Yükleniyor…</div><div id="td-yonetim" class="td-bos gizli">Yükleniyor…</div></section>' +
       '<section class="td-kart"><h3>İletişim kişisi</h3><div id="td-iletisim" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><button type="button" id="td-kad-ac" class="td-acilir" aria-expanded="false"><h3>Kadastro kaydı</h3><span>▼</span></button>' +
