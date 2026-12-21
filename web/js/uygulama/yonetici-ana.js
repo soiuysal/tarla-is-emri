@@ -272,6 +272,12 @@ var YoneticiAna = (function () {
         detayAc: yoneticiDetayAc,
         duzenle: faaliyetDuzenle,
         isaretle: faaliyetIsaretle,
+        // "Tarla seç" / "İş oluştur": harita ekraninda secim kipini acar.
+        tarlaSec: function (isIcin) {
+          Kabuk.git('').then(function () { return tarlaBag(); }).then(function (b) { return b.secimAc(); })
+            .then(function () { if (isIcin) Arayuz.toastGoster('İş için tarlaları seç, sonra "İş oluştur"a bas.', 'bilgi'); })
+            .catch(function () { Arayuz.toastGoster('Seçim açılamadı, internetini kontrol et.', 'hata'); });
+        },
         toast: Arayuz.toastGoster,
         degisti: function () { yoneticiDurumuYukle(false); }
       });

@@ -106,3 +106,6 @@
 
 .td-izgara > label { min-width: 0; }
 .td-izgara input.tc-girdi, .td-izgara select.tc-girdi { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.yf-eylemler { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.yf-eylem { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--metin); font-weight: 700; font-size: 14px; }
+.yf-eylem-ana { background: var(--marka); border-color: var(--marka); color: var(--marka-yazi); }

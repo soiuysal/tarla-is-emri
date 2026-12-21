@@ -207,14 +207,16 @@ var YoneticiFaaliyetSuzgec = {
 
       var aralik = B.tarihAraligi(B.durum.tarih, B.bugunStr(), B.durum.gun, B.durum.gunSon);
       tarihCiz();
-      // Sezon: yalniz biten/iptal gruplarda, secicilerin sagunda kucuk secim.
-      B.dom.sezonKap.innerHTML = arsivde ? '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
+      // Sezon: her grupta secicilerin sagunda kucuk secim.
+      B.dom.sezonKap.innerHTML = '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
         return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + '</option>';
-      }).join('') + '</select>' : '';
+      }).join('') + '</select>';
       B.dom.suzgec.innerHTML = (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
         '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
         (B.durum.hata ? ' · ' + B.esc(B.durum.hata) : '') + '</span>' +
-        (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</div>' +
+        '<span class="yf-eylemler"><button type="button" class="yf-eylem" data-eylem="tarla-sec">Tarla seç</button>' +
+        '<button type="button" class="yf-eylem yf-eylem-ana" data-eylem="is-olustur">İş oluştur</button>' +
+        (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</span></div>' +
         '<nav class="yf-gecis">' + ['harita', 'liste'].map(function (g) {
           return '<button type="button" class="sekme-buton' + (B.durum.gorunum === g ? ' aktif' : '') + '" data-gorunum="' + g + '">' +
             (g === 'harita' ? 'Harita' : 'Liste') + '</button>';
