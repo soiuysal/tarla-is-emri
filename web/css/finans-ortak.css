@@ -12,6 +12,8 @@ h3 { margin:0 0 12px; }
 /* Ust cubuk */
 .ust-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:6px 16px; background:var(--ust-zemin); color:var(--ust-yazi); }
 .ust-bar select { font:inherit; padding:4px; }
+/* Ana uygulamadaki #ust-logo-isaret ile ayni gorunum (kabuk.css). */
+.ust-logo { display:block; flex:none; height:28px; width:auto; padding:4px; box-sizing:content-box; background:var(--logo-zemin); border-radius:8px; }
 .ust-bar .ekran-adi { font-size:1.05rem; }
 .ust-sag { margin-left:auto; display:flex; gap:8px; align-items:center; font-size:.85rem; }
 .ust-bar .ekran-adi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -108,6 +110,7 @@ th.sag, td.sag { text-align:right; font-variant-numeric:tabular-nums; white-spac
   .ust-bar select { font-size:.85rem; padding:2px; max-width:7.5rem; }
   .sezon-etiket { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .ust-sag { margin-left:0; }
+  .ust-bar.panelde .ust-sag { display:none; }
   .ust-sag .buton { padding:0 10px; font-size:.85rem; }
   .orta-kutu { margin:4vh 12px; }
   .iki-sutun, .uc-sutun { grid-template-columns:1fr; }

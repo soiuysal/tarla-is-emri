@@ -37,7 +37,7 @@
 - Changing screen (Paneller, address, the phone's Back button) first closes every open bottom sheet and dialog (`acikKatmanlariKapat` in `ortak/ui.js`; every sheet and `iletisim` opens through `katmanAc`, a cancelled `onayIste` counts as "Vazgeç"), so an old form never stays over the next screen. A refresh of the same screen (season change) keeps them. v1 had no such rule.
 - No global add button (V11): the home screen has "+ Harcama gir" and "+ Gelir gir", the Harcama panel "+ Harcama gir", the Gelirler panel "+ Gelir gir"; "Öde" and "Tahsil et" open the payment sheet directly (`odemeAc`, 9.9).
 - Harcama filter (`durum.harcamaKalemi`): kept only when the Harcama panel is opened from a ring slice or legend row of the home screen (one-shot flag `durum.harcamaKalemiKoru`); opening Harcama any other way (Paneller, address) resets it to "Hepsi".
-- Header: one-step-up link, screen or panel name, season select, "Çıkış". Styles: `css/finans-ortak.css` (shell, buttons, legacy `.dugme*`), `finans-rapor.css`, `finans-defter.css`; all colours from `tema.css`.
+- Header: logo mark (`icons/logo-mark.svg`, same look as the main app; not a link), one-step-up link, screen or panel name, season select, "Çıkış" (up to 600 px wide only on Özet and Paneller, so the panel name fits). Styles: `css/finans-ortak.css` (shell, buttons, legacy `.dugme*`), `finans-rapor.css`, `finans-defter.css`; all colours from `tema.css`.
 - `ortak/ui.js` `onayIste(mesaj, evetMetni)` is the confirm dialog (no `window.confirm`).
 
 ## 9.5 Backup (`finans/YedekFinans.gs`)

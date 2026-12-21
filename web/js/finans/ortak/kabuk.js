@@ -67,6 +67,7 @@ function panelGecisi(p, kod) {
 function ustBariKur(kod) {
   const p = panelBul(kod);
   $('ekran-adi').textContent = p ? p.ad : ekranBul(kod).ad;
+  document.querySelector('.ust-bar').classList.toggle('panelde', !!p); // telefonda Cikis yalniz Ozet ve Paneller'de
   const g = geriHedefi(kod, ustKod);
   const bag = $('geri-baglantisi');
   bag.href = g.href;
