@@ -75,21 +75,25 @@ create function isletme.kopya_guncel_yonetici(p_ciftlik uuid) returns boolean
        and not exists (select 1 from isletme.ayna_durumu d where d.ciftlik_id = p_ciftlik and d.kirli)
   $$;
 
--- Nabiz taze ve listelenen sekmelerden hicbiri kirli degil.
+-- Nabiz taze; listelenen her sekme en az bir kez itilmis ve kirli degil.
 create function isletme.sekmeler_guncel(p_ciftlik uuid, p_sekmeler text[]) returns boolean
   language sql stable security definer set search_path = isletme, pg_temp
   as $$
     select isletme.nabiz_taze(p_ciftlik)
-       and not exists (select 1 from isletme.ayna_durumu d where d.ciftlik_id = p_ciftlik and d.kirli
-                          and d.sekme = any (p_sekmeler))
+       and not exists (select 1 from unnest(p_sekmeler) s (sekme)
+                         left join isletme.ayna_durumu d on d.ciftlik_id = p_ciftlik and d.sekme = s.sekme
+                        where d.son_itme is null or d.kirli)
   $$;
 
--- Bakim_Durumlari gune baglidir: son itmesi Istanbul'da bugun mu (sekme bos itilmis olsa da).
+-- Bakim_Durumlari gune baglidir: son itmesi Istanbul'da bugun ve her satirin 'gun'u bugun mu (bugun bos itilen sekme: evet).
+-- security definer: satirlar RLS'e takilmadan bakilir (goremeyen oturum sekmeyi bos sanmaz); yalniz boolean doner.
 create function isletme.bakim_bugun(p_ciftlik uuid) returns boolean
   language sql stable security definer set search_path = isletme, pg_temp
   as $$
     select coalesce((select (d.son_itme at time zone 'Europe/Istanbul')::date = (now() at time zone 'Europe/Istanbul')::date
                        from isletme.ayna_durumu d where d.ciftlik_id = p_ciftlik and d.sekme = 'Bakim_Durumlari'), false)
+       and not exists (select 1 from isletme.ayna_bakim_durumlari b where b.ciftlik_id = p_ciftlik
+                          and b.veri ->> 'gun' is distinct from to_char(now() at time zone 'Europe/Istanbul', 'YYYY-MM-DD'))
   $$;
 
 -- ---- itmenin ortak parcalari (yalniz api.ayna_yaz ve api.ayna_hassas_yaz icinden) ----

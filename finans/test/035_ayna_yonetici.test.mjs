@@ -8,7 +8,7 @@ const AUTH = { sofor: 'eeeeeeee-0000-0000-0000-00000000000a', yonetici: 'eeeeeee
   ziraat: 'eeeeeeee-0000-0000-0000-0000000000a2', muhasebeci: 'eeeeeeee-0000-0000-0000-0000000000a3' };
 const YENI_TABLOLAR = ['ayna_servisler', 'ayna_tarla_kadastro', 'ayna_bakim_durumlari', 'ayna_makine_saatleri'];
 const YENI_SEKMELER = ['Makine_Saatleri', 'Bakim_Durumlari', 'Servisler', 'Tarla_Kadastro'];
-let db, pilot;
+let db, pilot, G; // G: Istanbul gunleri {bugun, dun}
 
 async function servis(fn) {
   await db.exec('set role service_role');
@@ -25,13 +25,15 @@ const servisSatiri = (id, ek = {}) => ({ anahtar: id, veri: { servis_id: id, ad:
   sofor_gorebilir: 'Hayır', not: 'deneme', kisiler: [{ ad: 'Kisi', telefon: '0500 000 00 01', rol: 'usta' }], sira: 0, ...ek } });
 const kadastroSatiri = (id, ek = {}) => ({ anahtar: id, veri: { tarla_id: id, ada: '101', parsel: '', sira: 0, ...ek } });
 const saatSatiri = (id) => ({ anahtar: id, veri: { makine_id: id, son_saat: 10, son_saat_tarihi: '2026-12-01', tahmini_saat: 12.5, sira: 0 } });
-const bakimSatiri = (plan) => ({ anahtar: `plan|M1|${plan}`, veri: { tur: 'plan', makine_id: 'M1', plan_id: plan, ad: 'Yağ',
-  durum: 'geldi', kalan_saat: -2, gun: '2026-12-22', anlatim: true, sira: 0 } });
+const bakimSatiri = (plan, ek = {}) => ({ anahtar: `plan|M1|${plan}`, veri: { tur: 'plan', makine_id: 'M1', plan_id: plan, ad: 'Yağ',
+  durum: 'geldi', kalan_saat: -2, gun: G.bugun, anlatim: true, sira: 0, ...ek } });
 const soforSatiri = (id, ad, sira) => ({ anahtar: id, veri: { kisi_id: id, ad, aktif: 'Evet', sira } });
 
 before(async () => {
   db = await yeniVeritabani();
   pilot = await deger("(select ciftlik_id from isletme.ciftlikler where kod = 'pilot')", []);
+  [G] = await sor(db, `select to_char(s, 'YYYY-MM-DD') as bugun, to_char(s - interval '1 day', 'YYYY-MM-DD') as dun
+    from (select now() at time zone 'Europe/Istanbul' as s) x`);
   const kisiler = [[A, 'Hakkı', 'sofor', AUTH.sofor], ['aaaaaaaa-0000-0000-0000-0000000000a1', 'Iso', 'yonetici', AUTH.yonetici],
     ['aaaaaaaa-0000-0000-0000-0000000000a2', 'Zeki', 'ziraat_muhendisi', AUTH.ziraat],
     ['aaaaaaaa-0000-0000-0000-0000000000a3', 'Mali', 'muhasebeci', AUTH.muhasebeci]];
@@ -123,6 +125,7 @@ test('yonetici sekmesi kirliyse sofor yavaslamaz', async () => {
   const taze = async () => [await deger('isletme.kopya_guncel($1)'), await deger('isletme.kopya_guncel_yonetici($1)')];
   const sekmeler = (liste) => deger('isletme.sekmeler_guncel($1, $2::text[])', [pilot, liste]);
   await rpc('ayna_nabiz', 'pilot', []);
+  for (const s of ['Makineler', 'Ayarlar']) await yaz(s, []);
   assert.deepEqual(await taze(), [true, true]);
   assert.deepEqual(await rpc('ayna_kirli', 'pilot', ['Bakim_Durumlari', 'Servisler'], null), { ok: true });
   assert.deepEqual(await taze(), [true, false]);
@@ -145,6 +148,38 @@ test('yonetici sekmesi kirliyse sofor yavaslamaz', async () => {
   await db.exec("update isletme.nabiz set son_kontrol = now() - interval '11 minutes'");
   assert.deepEqual(await taze(), [false, false]);
   assert.equal(await sekmeler(['Makineler']), false);
+});
+
+test('sekmeler_guncel: hic itilmemis sekme guncel sayilmaz', async () => {
+  const guncel = (liste) => deger('isletme.sekmeler_guncel($1, $2::text[])', [pilot, liste]);
+  await rpc('ayna_nabiz', 'pilot', []);
+  await db.exec("delete from isletme.ayna_durumu where sekme in ('Makineler', 'Is_Turleri')");
+  await yaz('Makineler', []);
+  assert.equal(await guncel(['Makineler']), true);
+  assert.equal(await guncel(['Makineler', 'Is_Turleri']), false);
+  // Satiri olan ama hic itilmemis sekme (yalniz kirli isaretlenmis, kiri sonradan silinmis) de guncel degil.
+  await rpc('ayna_kirli', 'pilot', ['Is_Turleri'], null);
+  await db.exec("update isletme.ayna_durumu set kirli = false where sekme = 'Is_Turleri'");
+  assert.equal(await guncel(['Makineler', 'Is_Turleri']), false);
+  assert.equal(await deger('isletme.kopya_guncel($1)'), true); // sofor tazeligi eskisi gibi
+  await yaz('Is_Turleri', []);
+  assert.equal(await guncel(['Makineler', 'Is_Turleri']), true);
+});
+
+test('bakim_bugun: bugun itilse de satirlarin gunu bugun olmali; yonetici oturumunda da calisir', async () => {
+  const bugun = (auth) => kullaniciOlarak(db, auth, async (d) => (await sor(d, 'select isletme.bakim_bugun($1) as r', [pilot]))[0].r);
+  const bekle = async (satirlar, beklenen, ad) => {
+    assert.equal((await yaz('Bakim_Durumlari', satirlar)).ok, true, ad);
+    assert.equal(await bugun(AUTH.yonetici), beklenen, ad);
+    // Sofor satirlari goremez; yanit onun RLS'ine gore degismez (bos sekme sanilip true donmez).
+    assert.equal(await bugun(AUTH.sofor), beklenen, ad + ' (sofor)');
+  };
+  await bekle([bakimSatiri('P1'), bakimSatiri('P2')], true, 'bugun');
+  await bekle([bakimSatiri('P1', { gun: G.dun })], false, 'dun');
+  await bekle([bakimSatiri('P1'), bakimSatiri('P2', { gun: G.dun })], false, 'biri dun');
+  await bekle([bakimSatiri('P1', { gun: undefined })], false, 'gun yok');
+  await bekle([bakimSatiri('P1', { gun: null })], false, 'gun null');
+  await bekle([], true, 'bos');
 });
 
 test('bakim_bugun: son itme Istanbul bugunu mu', async () => {
