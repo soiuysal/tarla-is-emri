@@ -10,6 +10,7 @@ import { defterVeri as mockDefter, mockYukumlulukler } from '../../web/js/finans
 import { raporVeri as mockRapor } from '../../web/js/finans/rapor/veri-rapor-mock.js';
 import { nakitListesi, cariSirala } from '../../web/js/finans/rapor/durum-hesap.js';
 import { YONTEMLER as DEFTER_YONTEMLERI } from '../../web/js/finans/defter/kaydet-hesap.js';
+import { PANELLER } from '../../web/js/finans/ortak/gezinti.js';
 
 const KOK = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const oku = (g) => readFileSync(join(KOK, g), 'utf8');
@@ -62,15 +63,21 @@ test('eski adresler yonlenir', () => {
   for (const d of ['web/js/finans/ekran-ozet.js', 'web/js/finans/ekran-odemeler.js', 'web/js/finans/rapor/ekran-durum.js']) assert.ok(!existsSync(new URL(`../../${d}`, import.meta.url)), `${d} silinmeli`);
 });
 
-test('gezinti: alt cubuk Ana sayfa / Paneller, "+ Kaydet" yok, Nakit ve Cari panelde', () => {
+test('gezinti: alt cubuk Ozet / Paneller, "+ Kaydet" yok, her ekran bir panel kutusunda', () => {
   const k = oku('web/js/finans/ortak/kabuk.js');
   assert.match(k, /const ALT_BAR = \['ana', 'paneller'\];/);
   assert.match(k, /const ANA_EKRAN = 'ana';/);
   assert.ok(!/kaydet-dugmesi|kaydetAc/.test(k), 'kabuk + Kaydet tasiyor');
   assert.ok(!oku('web/finans.html').includes('kaydet-dugmesi'), 'finans.html + Kaydet tasiyor');
-  for (const kod of ['nakit', 'cari', 'gelirler']) assert.match(k, new RegExp(`kod: '${kod}'[^}]*grup: 'panel'`), `${kod} panelde degil`);
-  for (const kod of ['harcama', 'kalemler']) assert.match(k, new RegExp(`kod: '${kod}'[^}]*panel: 'Harcama'`), `${kod} Harcama grubunda degil`);
-  assert.match(k, /kod: 'envanter'[^}]*panel: 'Stok'/);
+  const ekranlarBlogu = k.slice(k.indexOf('export const EKRANLAR = ['), k.indexOf('];', k.indexOf('export const EKRANLAR = [')));
+  const kodlar = [...ekranlarBlogu.matchAll(/\{ kod: '(\w+)'/g)].map((m) => m[1]).filter((x) => x !== 'ana');
+  const paneldeki = PANELLER.flatMap((p) => p.ekranlar.map((e) => e.kod));
+  assert.deepEqual([...kodlar].sort(), [...paneldeki].sort(), 'EKRANLAR ile PANELLER ayni ekranlari tasimali');
+  const html = oku('web/finans.html');
+  for (const p of PANELLER) assert.ok(html.includes(`<symbol id="${p.ikon}"`), `${p.ikon} simgesi finans.html'de yok`);
+  assert.ok(html.includes('id="geri-baglantisi"'), 'ust cubukta geri baglantisi yok');
+  assert.match(oku('web/js/finans/rapor/ekran-ana.js'), /ad: 'Özet',/);
+  assert.match(k, /kod: 'ana', ad: 'Özet'/);
   assert.match(k, /if \(kod !== aktifKod\) acikKatmanlariKapat\(\);/, 'rota degisince acik sayfalar kapanmali');
   assert.ok(!/kaydetAc|pesinFormu/.test(oku('web/js/finans/defter/kaydet.js') + oku('web/js/finans/defter/kaydet-form.js')));
 });

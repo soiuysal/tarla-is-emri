@@ -6,29 +6,33 @@ import { veri } from './veri.js';
 import { veriOrtak } from './ortak/veri-ortak.js';
 import { durum } from './ortak/durum.js';
 import { Bicim } from './ortak/bicim.js';
-import { kiraDurumu, kiraSozlesmesiDogrula, kiraOdemesiDogrula } from './kira-hesap.js';
+import { kiraDurumu, kiraSozlesmesiDogrula, kiraOdemesiDogrula, dekarBasiKira, kiraListesiOzeti } from './kira-hesap.js';
 
 const TUR_AD = { kira: 'Kira', muvafakatname: 'Muvafakatname' };
 const YONTEMLER = { nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', cek: 'Çek', urunle: 'Ürünle (ürün karşılığı)' };
 const para = (n) => (n == null ? 'Belirsiz' : Bicim.paraStr(n));
+const tlDa = (n) => (n == null ? '-' : `${Bicim.sayiStr(n, 0)} TL`);
 
 export const ekran = {
   ad: 'Kira',
   async goster(kap) {
     const ciz = (liste) => {
-      const topla = (alanAdi) => liste.reduce((s, k) => s + (Number(k[alanAdi]) || 0), 0);
-      const kalanToplam = liste.some((k) => k.kalan != null) ? liste.reduce((s, k) => s + (Number(k.kalan) || 0), 0) : null;
+      const o = kiraListesiOzeti(liste);
+      const kalin = (x) => el('strong', {}, x);
       bosalt(kap).append(
         el('div', { class: 'arac-cubugu' }, el('button', { type: 'button', class: 'dugme birincil', onclick: () => sozlesmeFormu(yenile) }, '+ Yeni sözleşme')),
         liste.length
-          ? tablo(['Mal sahibi', 'Alan (da)', 'Anlaşılan', 'Ödenen', 'Kalan', 'Durum', 'Bitiş', ''], [
+          ? tablo(['Mal sahibi', 'Alan (da)', 'TL/da', 'Anlaşılan', 'Ödenen', 'Kalan', 'Durum', 'Bitiş', ''], [
             ...liste.map((k) => [
-              el('a', { href: '#', onclick: (e) => { e.preventDefault(); ayrinti(k, yenile); } }, k.sahip), Bicim.sayiStr(k.kira_alani_da, 1), para(k.anlasilan_tutar), Bicim.paraStr(k.odenen), para(k.kalan),
+              el('a', { href: '#', onclick: (e) => { e.preventDefault(); ayrinti(k, yenile); } }, k.sahip), Bicim.sayiStr(k.kira_alani_da, 1), tlDa(dekarBasiKira(k)),
+              para(k.anlasilan_tutar), Bicim.paraStr(k.odenen), para(k.kalan),
               durumRozeti(k),
               el('span', {}, k.en_yakin_bitis ? Bicim.tarihStr(k.en_yakin_bitis) + ' ' : '', k.bitis_uyarisi ? el('span', { class: 'rozet sari' }, 'Bitiyor') : null),
               el('button', { type: 'button', class: 'dugme kucuk', onclick: () => ayrinti(k, yenile) }, 'Düzenle')]),
-            [el('strong', {}, 'Toplam'), el('strong', {}, Bicim.sayiStr(topla('kira_alani_da'), 1)), el('strong', {}, Bicim.paraStr(topla('anlasilan_tutar'))),
-              el('strong', {}, Bicim.paraStr(topla('odenen'))), el('strong', {}, para(kalanToplam)), '', '', '']], { sagaYasla: [1, 2, 3, 4] })
+            [kalin('Toplam'), kalin(Bicim.sayiStr(o.alan, 1)), '', kalin(Bicim.paraStr(o.anlasilan)),
+              kalin(Bicim.paraStr(o.odenen)), kalin(para(o.kalan)), '', '', ''],
+            [kalin('Ortalama'), kalin(Bicim.sayiStr(o.ortalamaAlan, 1)), kalin(tlDa(o.dekarBasi)), kalin(o.ortalamaKira == null ? '-' : Bicim.paraStr(o.ortalamaKira)),
+              '', '', '', '', '']], { sagaYasla: [1, 2, 3, 4, 5] })
           : el('p', { class: 'bos' }, 'Bu sezonda kira kaydı yok.'),
         el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. "Düzenle" ile sözleşme ve ödemeleri görür, değiştirir ya da iptal edersin. Durum, ödemelerden kendiliğinden hesaplanır.'));
     };

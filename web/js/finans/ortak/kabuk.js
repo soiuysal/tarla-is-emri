@@ -1,28 +1,29 @@
-// Finans kabugu: acilis, giris, yonetici denetimi, alt gezinti (Ana sayfa / Paneller) ve sezon secimi.
+// Finans kabugu: acilis, giris, yonetici denetimi, alt gezinti (Ozet / Paneller), panel kutulari, geri baglantisi ve sezon secimi.
 // Her ekran modulu `export const ekran = { ad, goster(kapsayici) }` verir.
 import { el, bosalt, hataKutusu, yukleniyor, bildirim, acikKatmanlariKapat } from './ui.js';
 import { girisBaglantisiGonder, oturumuAl, cikis, yoneticiMi, MOCK } from './oturum.js';
 import { veriOrtak } from './veri-ortak.js';
 import { durum } from './durum.js';
 import { Bicim } from './bicim.js';
+import { PANELLER, panelBul, ustEkranSec, geriHedefi } from './gezinti.js';
 
 // modul: yol DOSYA GOVDESINDE literal olmali (test: ui-uyum "kabuk her ekran modulu icin literal yol").
 export const EKRANLAR = [
-  { kod: 'ana', ad: 'Ana sayfa', grup: 'ana', modul: '../rapor/ekran-ana.js' },
-  { kod: 'harcama', ad: 'Harcama', grup: 'panel', panel: 'Harcama', modul: '../defter/ekran-harcama.js' },
-  { kod: 'kalemler', ad: 'Kalemler', grup: 'panel', panel: 'Harcama', modul: '../defter/ekran-kalemler.js' },
-  { kod: 'envanter', ad: 'Envanter', grup: 'panel', panel: 'Stok', modul: '../ekran-envanter.js' },
-  { kod: 'kira', ad: 'Kira', grup: 'panel', panel: 'Kira', modul: '../ekran-kira.js' },
-  { kod: 'satislar', ad: 'Satışlar', grup: 'panel', panel: 'Satış ve destek', modul: '../ekran-satislar.js' },
-  { kod: 'gelirler', ad: 'Gelirler', grup: 'panel', panel: 'Satış ve destek', modul: '../defter/ekran-gelirler.js' },
-  { kod: 'krediler', ad: 'Krediler', grup: 'panel', panel: 'Kredi', modul: '../ekran-krediler.js' },
-  { kod: 'maliyet', ad: 'Maliyet', grup: 'panel', panel: 'Kâr-zarar', modul: '../ekran-maliyet.js' },
-  { kod: 'nakit', ad: 'Nakit', grup: 'panel', panel: 'Nakit ve cari', modul: '../rapor/ekran-nakit.js' },
-  { kod: 'cari', ad: 'Cari', grup: 'panel', panel: 'Nakit ve cari', modul: '../rapor/ekran-cari.js' },
+  { kod: 'ana', ad: 'Özet', modul: '../rapor/ekran-ana.js' },
+  { kod: 'harcama', ad: 'Harcama', modul: '../defter/ekran-harcama.js' },
+  { kod: 'kalemler', ad: 'Kalemler', modul: '../defter/ekran-kalemler.js' },
+  { kod: 'envanter', ad: 'Envanter', modul: '../ekran-envanter.js' },
+  { kod: 'kira', ad: 'Kira', modul: '../ekran-kira.js' },
+  { kod: 'satislar', ad: 'Satışlar', modul: '../ekran-satislar.js' },
+  { kod: 'gelirler', ad: 'Gelirler', modul: '../defter/ekran-gelirler.js' },
+  { kod: 'krediler', ad: 'Krediler', modul: '../ekran-krediler.js' },
+  { kod: 'maliyet', ad: 'Maliyet', modul: '../ekran-maliyet.js' },
+  { kod: 'nakit', ad: 'Nakit', modul: '../rapor/ekran-nakit.js' },
+  { kod: 'cari', ad: 'Cari', modul: '../rapor/ekran-cari.js' },
 ];
 // Eski adresler (yer imleri): yonlendirme, Geri dugmesi sekmeyip durmasin diye replaceState.
 const YONLENDIR = { durum: 'ana', ozet: 'ana', odemeler: 'nakit', alimlar: 'harcama', girdiler: 'kalemler' };
-const PANELLER = { kod: 'paneller', ad: 'Paneller' };
+const PANEL_LISTESI = { kod: 'paneller', ad: 'Paneller' };
 const ALT_BAR = ['ana', 'paneller'];
 const ANA_EKRAN = 'ana';
 const YOK_MESAJI = 'Bu ekran henüz hazır değil.';
@@ -34,25 +35,46 @@ const bolumGoster = (ad) => {
 };
 
 let aktifKod = null;
+let ustKod = null; // panel ekraninin geri hedefi: 'ana' | 'paneller' (gezinti.js)
 let ekranSayaci = 0;
 
-const ekranBul = (kod) => (kod === PANELLER.kod ? PANELLER : EKRANLAR.find((e) => e.kod === kod));
+const ekranBul = (kod) => (kod === PANEL_LISTESI.kod ? PANEL_LISTESI : EKRANLAR.find((e) => e.kod === kod));
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function simge(id) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', '#' + id);
+  svg.append(use);
+  return svg;
+}
 
 function panellerEkrani(kap) {
-  const gruplar = new Map();
-  for (const e of EKRANLAR.filter((x) => x.grup === 'panel')) {
-    if (!gruplar.has(e.panel)) gruplar.set(e.panel, []);
-    gruplar.get(e.panel).push(e);
-  }
-  for (const [ad, liste] of gruplar) {
-    kap.append(el('section', { class: 'panel-grup' }, el('h2', {}, ad),
-      liste.map((e) => el('a', { class: 'panel-satiri', href: '#' + e.kod }, e.ad))));
-  }
+  kap.append(el('nav', { class: 'panel-kutulari', 'aria-label': 'Paneller' }, PANELLER.map((p) =>
+    el('a', { class: 'panel-kutusu', href: '#' + p.kod },
+      el('span', { class: 'panel-ikon' }, simge(p.ikon)),
+      el('strong', { class: 'panel-adi' }, p.ad),
+      el('span', { class: 'panel-notu' }, p.not)))));
+}
+
+/** Iki ekranli panelde ustte "Harcamalar | Kalemler" secimi. */
+function panelGecisi(p, kod) {
+  return el('nav', { class: 'panel-gecis', 'aria-label': p.ad }, p.ekranlar.map((e) =>
+    el('a', { href: '#' + e.kod, 'aria-current': e.kod === kod ? 'page' : null }, e.ad)));
+}
+
+function ustBariKur(kod) {
+  const p = panelBul(kod);
+  $('ekran-adi').textContent = p ? p.ad : ekranBul(kod).ad;
+  const g = geriHedefi(kod, ustKod);
+  const bag = $('geri-baglantisi');
+  bag.href = g.href;
+  bag.textContent = g.metin;
 }
 
 function altBariIsaretle(kod) {
-  const e = ekranBul(kod);
-  const aktif = e && e.grup === 'panel' ? PANELLER.kod : kod;
+  const aktif = panelBul(kod) ? PANEL_LISTESI.kod : kod;
   for (const d of document.querySelectorAll('#alt-bar button')) {
     if (d.dataset.kod === aktif) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current');
   }
@@ -62,6 +84,7 @@ async function ekranAc(kod) {
   if (YONLENDIR[kod]) kod = YONLENDIR[kod];
   if (!ekranBul(kod)) kod = ANA_EKRAN;
   const e = ekranBul(kod);
+  if (kod !== aktifKod) ustKod = ustEkranSec(kod, aktifKod, ustKod);
   // Ekran degisiyorsa eski ekranin acik alt sayfasi/iletisim kutusu kapanir (Geri tusu, adres, Paneller).
   if (kod !== aktifKod) acikKatmanlariKapat();
   // Harcama suzgeci yalniz ana sayfa halkasindan gelince korunur; Paneller/adres ile gelince "Hepsi".
@@ -69,11 +92,14 @@ async function ekranAc(kod) {
   durum.harcamaKalemiKoru = false;
   aktifKod = kod;
   if (location.hash.slice(1) !== kod) history.replaceState(null, '', location.pathname + location.search + '#' + kod);
-  $('ekran-adi').textContent = e.ad;
+  ustBariKur(kod);
   altBariIsaretle(kod);
-  const kap = bosalt($('ekran'));
+  const p = panelBul(kod);
+  const kok = bosalt($('ekran'));
   const bu = ++ekranSayaci;
-  if (kod === PANELLER.kod) { panellerEkrani(kap); return; }
+  if (kod === PANEL_LISTESI.kod) { panellerEkrani(kok); return; }
+  let kap = kok;
+  if (p && p.ekranlar.length > 1) { kap = el('div'); kok.append(panelGecisi(p, kod), kap); }
   kap.append(yukleniyor());
   try {
     let modul;
