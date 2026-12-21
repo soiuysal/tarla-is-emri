@@ -6,15 +6,22 @@ import { Bicim } from './ortak/bicim.js';
 export const ekran = {
   ad: 'Envanter',
   async goster(kap) {
-    const ciz = (stok) => {
-      const toplam = stok.reduce((s, g) => s + g.deger, 0);
+    let bosuGoster = false; // stoku 0 olan girdiler varsayilan gizli; ilk (acilis) sayim icin acilabilir
+    const ciz = (tum) => {
+      const toplam = tum.reduce((s, g) => s + g.deger, 0);
+      const stok = bosuGoster ? tum : tum.filter((g) => Number(g.miktar) > 0);
+      const gizli = tum.length - tum.filter((g) => Number(g.miktar) > 0).length;
+      const bosDugme = !gizli && !bosuGoster ? null
+        : el('button', { type: 'button', class: 'dugme kucuk', onclick: () => { bosuGoster = !bosuGoster; ciz(tum); } },
+          bosuGoster ? 'Stoku 0 olanları gizle' : `Stoku 0 olanları göster (${gizli})`);
       bosalt(kap).append(
         el('div', { class: 'kart-satiri' }, el('div', { class: 'kart' }, el('div', { class: 'etiket' }, 'Stok değeri'), el('div', { class: 'deger' }, Bicim.paraStr(toplam)))),
         stok.length
           ? tablo(['Girdi', 'Miktar', 'Ortalama maliyet', 'Değer', ''], stok.map((g) => [
             g.ad, `${Bicim.sayiStr(g.miktar, 2)} ${g.birim}`, g.ortalama_maliyet ? `${Bicim.paraStr(g.ortalama_maliyet)} / ${g.birim}` : '-', Bicim.paraStr(g.deger),
             el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => sayimFormu(g, yenile) }, 'Sayım gir')]), { sagaYasla: [1, 2, 3] })
-          : el('p', { class: 'bos' }, "Stoklu girdi yok. Girdiler sekmesinde 'Stoklu' işaretli girdi ekle."),
+          : el('p', { class: 'bos' }, tum.length ? 'Stokta ürün yok.' : "Stoklu girdi yok. Girdiler sekmesinde 'Stoklu' işaretli girdi ekle."),
+        bosDugme || '',
         el('p', { class: 'ipucu' }, 'Kullanılan miktar sayımdan bulunur: beklenen stok − sayılan. Maliyet, kullanım dağıtımına göre mahsullere yazılır.'));
     };
     const yenile = async () => ciz(await veri.stokOzeti());

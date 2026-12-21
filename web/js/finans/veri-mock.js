@@ -24,6 +24,7 @@ export const KATEGORILER = [
   ['Makine bakım-onarım ve yedek parça', 'Makine'], ['Biçerdöver ve hizmet alımı', 'Hizmet'], ['Nakliye', 'Hizmet'],
   ['TARSİM ve sigorta', 'Genel'], ['Kredi faizi ve banka masrafı', 'Finans', false, false], ['Elektrik/su/telefon', 'Genel'],
   ['Vergi/harç/aidat', 'Genel'], ['Makine ve ekipman yatırımı', 'Yatırım', false, false], ['Kira', 'Kira', false, false], ['Diğer', 'Genel'],
+  ['Yaprak gübresi', 'Girdi'],
 ].map(([ad, ust, personel, girer], i) => ({ id: i + 1, ad, ust_kategori: ust, personel_mi: !!personel, maliyete_girer: girer !== false }));
 const kat = (ad) => KATEGORILER.find((k) => k.ad === ad).id;
 

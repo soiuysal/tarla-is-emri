@@ -223,3 +223,12 @@ test('ortalama_maliyet negatif/sifir stokta sifira bolmez', async () => {
   await sor(o.db, "insert into stok_hareketleri (girdi_id, tarih, tur, miktar, birim_maliyet) values ($1, '2026-10-01', 'giris', 1000, 50), ($1, '2026-10-02', 'kullanim', -1000, 50), ($1, '2026-10-03', 'kullanim', -500, 50), ($1, '2026-10-04', 'giris', 500, 60)", [g]);
   assert.equal(await o.ort(g, '2026-10-05'), 60);
 });
+
+test('sayim tarihi alimdan once olamaz: 0 sayimi sessizce yutulmaz', async () => {
+  const o = await ortam();
+  const g = await o.girdi('Tohum');
+  await o.giris(g, '2026-11-20', 15000, 40);
+  await assert.rejects(o.say(g, '2026-11-15', 0), /stok hareketi var/);
+  await o.say(g, '2026-12-21', 0);
+  assert.equal(await o.stok(g, '2026-12-21'), 0);
+});
