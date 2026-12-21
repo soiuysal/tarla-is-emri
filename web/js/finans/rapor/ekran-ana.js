@@ -56,7 +56,7 @@ function yaklasanBolumu({ borc, satirlar, tarihsiz, bugun, yenile }) {
 }
 
 export const ekran = {
-  ad: 'Ana sayfa',
+  ad: 'Özet',
   async goster(kap) {
     const bugun = Bicim.bugunIso();
     const v = await raporVeri.anaSayfa(durum.sezonId, bugun);
