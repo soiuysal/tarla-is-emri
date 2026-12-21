@@ -30,4 +30,14 @@
   --uyari-zemin: #fff3cd;
   --uyari-yazi: #5c4300;
   --uyari-kenar: #f0d58c;
+
+  /* 5) Grafik dilim renkleri (finans halkasi). Sira sabit, renk korlugu testinden gecti (dataviz validate_palette,
+     komsu ciftler); acik zeminde 3:1'in altindakiler icin aciklama satiri ad, tutar ve yuzdeyi yazar. Yesil yok: yesil "tamamlandi". */
+  --grafik-a: #257de0;
+  --grafik-b: #f47230;
+  --grafik-c: #00b894;
+  --grafik-d: #f2a600;
+  --grafik-e: #6a4ce2;
+  --grafik-f: #ee7fac;
+  --grafik-diger: #9aa8ad; /* "Diğer": notr gri */
 }

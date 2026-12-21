@@ -29,20 +29,31 @@ export function halkaCiz(dilimler, sec) {
     viewBox: `0 0 ${2 * R} ${2 * R}`, class: 'halka-svg', role: 'img',
     'aria-label': 'Harcama dağılımı: ' + dilimler.map((d) => `${d.ad} ${yuzdeStr(d)}`).join(', '),
   });
-  yollar.forEach((y, i) => {
+  const yolListesi = yollar.map((y, i) => {
     const d = dilimler[i];
     const yol = svgEl('path', { d: y.d, class: `halka-dilim ${renkSinifi(d, i)}`, fill: 'none', 'stroke-width': KALINLIK },
       svgEl('title', {}, `${d.ad}: ${Bicim.paraStr(d.tutar)} (${yuzdeStr(d)})`));
     yol.addEventListener('click', () => sec(d.ad));
     svg.append(yol);
+    return yol;
   });
   for (const a of halkaAyiricilari(dilimler, { r: R, kalinlik: KALINLIK })) svg.append(svgEl('line', { ...a, class: 'halka-ayirici' }));
 
-  const aciklama = el('ul', { class: 'halka-aciklama' }, dilimler.map((d, i) => el('li', {},
-    el('button', { type: 'button', class: 'halka-satir', onclick: () => sec(d.ad) },
-      el('span', { class: `halka-kare ${renkSinifi(d, i)}`, 'aria-hidden': 'true' }),
-      el('span', { class: 'halka-ad' }, d.ad),
-      el('span', { class: 'halka-tutar' }, Bicim.paraStr(d.tutar)),
-      el('span', { class: 'halka-yuzde' }, yuzdeStr(d))))));
-  return el('div', { class: 'halka-kutu' }, svg, aciklama);
+  const satirlar = dilimler.map((d, i) => el('button', { type: 'button', class: 'halka-satir', onclick: () => sec(d.ad) },
+    el('span', { class: `halka-kare ${renkSinifi(d, i)}`, 'aria-hidden': 'true' }),
+    el('span', { class: 'halka-ad' }, d.ad),
+    el('span', { class: 'halka-tutar' }, Bicim.paraStr(d.tutar)),
+    el('span', { class: 'halka-yuzde' }, yuzdeStr(d))));
+  const kutu = el('div', { class: 'halka-kutu' }, svg, el('ul', { class: 'halka-aciklama' }, satirlar.map((s) => el('li', {}, s))));
+
+  // Fareyle dilimin uzerine gelince aciklama satiri, satirin uzerine gelince (ya da klavyeyle odaklaninca) dilim vurgulanir.
+  const vurgula = (n) => {
+    kutu.classList.toggle('vurgu-var', n !== null);
+    yolListesi.forEach((y, i) => y.classList.toggle('vurgulu', i === n));
+    satirlar.forEach((s, i) => s.classList.toggle('vurgulu', i === n));
+  };
+  const bagla = (oge, i, ac, kapa) => { oge.addEventListener(ac, () => vurgula(i)); oge.addEventListener(kapa, () => vurgula(null)); };
+  yolListesi.forEach((y, i) => bagla(y, i, 'mouseenter', 'mouseleave'));
+  satirlar.forEach((s, i) => { bagla(s, i, 'mouseenter', 'mouseleave'); bagla(s, i, 'focus', 'blur'); });
+  return kutu;
 }
