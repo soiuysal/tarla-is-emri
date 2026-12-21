@@ -7,6 +7,7 @@
 // yuklenir); baglan() basina ortak durum B kurulur.
 
 var YoneticiFaaliyet = (function () {
+  var FS = (typeof module !== 'undefined' && module.exports) ? require('./filtre-secici.js') : FiltreSecici;
   var TARIHLER = [
     { anahtar: 'tumu', etiket: 'Tümü' }, { anahtar: 'bugun', etiket: 'Bugün' }, { anahtar: 'yarin', etiket: 'Yarın' },
     { anahtar: 'hafta', etiket: 'Bu hafta' }, { anahtar: 'sec', etiket: 'Tarih seç' }
@@ -56,11 +57,13 @@ var YoneticiFaaliyet = (function () {
     return !!i.planlanan_tarih && i.planlanan_tarih <= aralik.bitis && (i.bitis_tarihi || i.planlanan_tarih) >= aralik.baslangic;
   }
 
-  // Is turu ('' = hepsi) ve durum grubuna gore suzer; sira korunur.
-  function filtrele(isler, grupAnahtar, tur) {
+  // Durum grubuna ve secime (FiltreSecici.bos() bicimi; eski kullanim: is turu
+  // metni, '' = hepsi) gore suzer; sira korunur.
+  function filtrele(isler, grupAnahtar, sec) {
     var grup = GRUPLAR.filter(function (g) { return g.anahtar === grupAnahtar; })[0];
+    if (typeof sec !== 'object' || sec === null) { var t = sec; sec = FS.bos(); if (t) sec.tur = [t]; }
     return isler.filter(function (i) {
-      return (!tur || i.is_turu === tur) && !!grup && grup.durumlar.indexOf(i.durum) > -1;
+      return !!grup && grup.durumlar.indexOf(i.durum) > -1 && FS.uyar(i, sec);
     });
   }
 
@@ -131,10 +134,12 @@ var YoneticiFaaliyet = (function () {
     var B = {
       opts: opts,
       durum: {
-        isler: null, grup: 'plan', tur: '', acikIs: null, acikGrup: null, haric: {}, hata: '',
+        isler: null, grup: 'plan', sec: FS.bos(), kategoriler: null, acikIs: null, acikGrup: null, haric: {}, hata: '',
         gorunum: 'harita', sigdir: true, odak: null, sezon: null, tarih: 'tumu', gun: '', gunSon: ''
       },
       dom: null,
+      secici: null,
+      seciciGirdi: null,
       harita: null,
       vurguKatman: null,
       // Harita gizliyken (telefonda Liste) fitBounds yanlis olcer; istenen

@@ -7,7 +7,7 @@ var YoneticiFaaliyetSuzgec = {
     function iskelet() {
       if (B.dom) return;
       var haritaId = 'yf-harita-' + B.haritaNo();
-      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-tarih"></div><div class="yf-suzgec-alan"></div></div>' +
+      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-tarih"></div><div class="yf-secici"></div><div class="yf-suzgec-alan"></div></div>' +
         '<div class="yf-govde" data-gorunum="' + B.durum.gorunum + '">' +
         '<div class="yf-harita-alan"><div class="yf-harita" id="' + haritaId + '"></div>' +
         '<div class="yf-odak gizli"></div></div>' +
@@ -16,11 +16,20 @@ var YoneticiFaaliyetSuzgec = {
         ust: B.opts.kap.querySelector('.yf-ust'),
         tarih: B.opts.kap.querySelector('.yf-tarih'),
         suzgec: B.opts.kap.querySelector('.yf-suzgec-alan'),
+        secici: B.opts.kap.querySelector('.yf-secici'),
         govde: B.opts.kap.querySelector('.yf-govde'),
         haritaEl: B.opts.kap.querySelector('.yf-harita'),
         odak: B.opts.kap.querySelector('.yf-odak'),
         liste: B.opts.kap.querySelector('.yf-liste-kap')
       };
+      B.secici = FiltreSecici.kur(B.dom.secici, {
+        sec: B.durum.sec,
+        alanlar: ['tur', 'urun', 'alt', 'sofor'],
+        etiketler: { tur: 'İş türü', urun: 'Ürün', alt: 'Alt tür', sofor: 'Tamamlayan' },
+        soforGoster: soforGorunur,
+        grupla: function (ad) { return B.durum.kategoriler ? B.durum.kategoriler[ad] || '' : ''; },
+        degisti: function () { B.suzgecDegisti(); }
+      });
       B.harita = _haritaOlustur();
       B.harita.baslat(haritaId);
       B.harita.konumlariGuncelle(B.opts.konumlar());
@@ -46,10 +55,31 @@ var YoneticiFaaliyetSuzgec = {
         B.durum.makineler = y.makineler || [];
         B.durum.hata = '';
         ciz();
+        kategorileriGetir();
       }).catch(function () {
         B.durum.hata = 'Liste alınamadı, internetini kontrol et.';
         ciz();
       });
+    }
+
+    // Urun paneli kategoriye gore gruplanir; alinamazsa duz liste kalir.
+    function kategorileriGetir() {
+      if (B.durum.kategoriler) return;
+      Api.get('is_secenekleri').then(function (y) {
+        if (!y || !y.ok) return;
+        var m = {};
+        (y.girdiler || []).forEach(function (g) { if (g.ad && g.kategori) m[g.ad] = g.kategori; });
+        B.durum.kategoriler = m;
+        if (B.seciciGirdi) B.secici.ciz(B.seciciGirdi);
+      }).catch(function () {});
+    }
+
+    function soforGorunur() {
+      return B.durum.grup === 'tamam' || B.durum.grup === 'hepsi';
+    }
+
+    function etkinSec() {
+      return FiltreSecici.etkin(B.durum.sec, soforGorunur());
     }
 
     // Sunucu yoklamasinda: veri degistiyse yeniden cizer, degismediyse dokunmaz.
@@ -98,7 +128,8 @@ var YoneticiFaaliyetSuzgec = {
 
     // Secilen sezonun butun isleri (is turu suzgeciyle) Excel icin indirilir.
     function indir() {
-      var isler = B.durum.isler.filter(function (i) { return (!B.durum.tur || i.is_turu === B.durum.tur) && secilenSezonda(i); });
+      var sec = etkinSec();
+      var isler = B.durum.isler.filter(function (i) { return FiltreSecici.uyar(i, sec) && secilenSezonda(i); });
       if (!isler.length) { B.opts.toast('Bu sezonda indirilecek iş yok.', 'bilgi'); return; }
       isler.sort(function (a, b) { return a.is_id < b.is_id ? -1 : 1; });
       var url = URL.createObjectURL(new Blob([ArsivYardimci.csv(isler, function (id) {
@@ -154,13 +185,13 @@ var YoneticiFaaliyetSuzgec = {
         B.dom.liste.innerHTML = '';
         return;
       }
-      var turler = [];
-      B.durum.isler.forEach(function (i) { if (i.is_turu && turler.indexOf(i.is_turu) === -1) turler.push(i.is_turu); });
-      if (B.durum.tur && turler.indexOf(B.durum.tur) === -1) B.durum.tur = '';
       if (!B.durum.sezon) B.durum.sezon = buSezon();
       var gorunen = ekrandakiler();
       var arsivde = B.durum.grup === 'tamam' || B.durum.grup === 'iptal';
-      var liste = sirala(B.filtrele(gorunen, B.durum.grup, B.durum.tur));
+      var sec = etkinSec();
+      var liste = sirala(B.filtrele(gorunen, B.durum.grup, sec));
+      B.seciciGirdi = B.filtrele(gorunen, B.durum.grup, FiltreSecici.bos());
+      B.secici.ciz(B.seciciGirdi);
       B.sonListe = liste;
       var alan = liste.reduce(function (s, i) { return s + (Number(i.alan_da) || 0); }, 0);
 
@@ -168,15 +199,12 @@ var YoneticiFaaliyetSuzgec = {
       tarihCiz();
       B.dom.suzgec.innerHTML = (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
         '<div class="yf-cipler">' + B.GRUPLAR.map(function (g) {
-        var n = B.filtrele(gorunen, g.anahtar, B.durum.tur).length;
+        var n = B.filtrele(gorunen, g.anahtar, sec).length;
         return '<button type="button" class="cip' + (g.anahtar === B.durum.grup ? ' secili' : '') + '" data-grup="' + g.anahtar + '">' + g.etiket + ' (' + n + ')</button>';
       }).join('') + '</div>' +
-        '<div class="yf-suzgec"><select class="tc-girdi yf-tur" aria-label="İş türü"><option value="">Tüm iş türleri</option>' + turler.map(function (t) {
-          return '<option' + (t === B.durum.tur ? ' selected' : '') + '>' + B.esc(t) + '</option>';
-        }).join('') + '</select>' +
-        (arsivde ? '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
+        (arsivde ? '<div class="yf-suzgec"><select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
           return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + ' sezonu</option>';
-        }).join('') + '</select>' : '') + '</div>' +
+        }).join('') + '</select></div>' : '') +
         '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
         (B.durum.hata ? ' · ' + B.esc(B.durum.hata) : '') + '</span>' +
         (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</div>' +
@@ -188,7 +216,7 @@ var YoneticiFaaliyetSuzgec = {
       B.dom.govde.setAttribute('data-gorunum', B.durum.gorunum);
       if (aralik) {
         Arayuz.yoneticiOzetGuncelle(B.dom.ust.querySelector('.yf-ozet-satir'), gorunen.filter(function (i) {
-          return i.durum !== 'İptal' && (!B.durum.tur || i.is_turu === B.durum.tur);
+          return i.durum !== 'İptal' && FiltreSecici.uyar(i, sec);
         }), aralik.etiket);
       }
       B.haritaCiz(liste);
