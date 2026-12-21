@@ -16,7 +16,7 @@
 - Hard rules 1–7 (root `CLAUDE.md`) hold. Service phones, `kisiler`, the service `not`, `ada` and `parsel` are stored only in the two sensitive tables. They are never in a table, function or answer a driver session can reach.
 - `api.ayna_yaz` and `isletme.yasak_anahtar_var` stay as they are. The forbidden keys are not relaxed.
 - Answers equal Apps Script's for the manager, key by key. The only differences allowed: `foto` (Apps Script only), `kopya_guncel` (copy only), and `yonetici_okuma_kaynagi` (both sources, so it must match).
-- Before starting, merge `origin/main` into this branch. Migrations are numbered and append-only. `origin/main` already has `033_sayim_tarih_korumasi.sql`, so use the next two free numbers at that time (today `034`, `035`). If they change, rename the file and test names to match. Applying migrations live is the owner's decision.
+- Before starting, merge `origin/main` into this branch. Migrations are numbered and append-only. `origin/main` already has up to `034_yaprak_gubresi.sql`, so use the next two free numbers at that time (today `035`, `036`). If they change, rename the file and test names to match. Applying migrations live is the owner's decision.
 - "Today" = Europe/Istanbul: SQL `(now() at time zone 'Europe/Istanbul')::date`, Apps Script `aynaIstanbulGunu_()` / `bugunTurkiye_()`.
 - Files ≤400 lines (`test/boyut.test.js`). `web/js/uygulama/yonetici-ana.js` must not grow.
 - New write actions: none. The new GET action `makine_fotolari` is manager-only, lives in the `makineler` door table (`makineler/Eylemler.gs`), and is in the snapshot in `apps-script/test/eylem-tablosu.test.js`.
@@ -33,11 +33,11 @@
 
 ---
 
-### Task 1: Copy tables, sensitive push, manager freshness (migration 034)
+### Task 1: Copy tables, sensitive push, manager freshness (migration 035)
 
 **Files:**
-- Create: `finans/supabase/migrations/034_ayna_yonetici.sql`
-- Test: `finans/test/034_ayna_yonetici.test.mjs`
+- Create: `finans/supabase/migrations/035_ayna_yonetici.sql`
+- Test: `finans/test/035_ayna_yonetici.test.mjs`
 
 **Interfaces:**
 - Consumes: 017 (`izin_kapsami`, `uyelikler`, `rol_izinleri`), 018 (`ayna_*` tables, `ayna_durumu`, `nabiz`, `degisiklikler`, `api.ayna_yaz`, `api.ayna_oku`, `api.ayna_kirli`, `api.ayna_nabiz`, `isletme.kopya_guncel`), 019 (`api.degisiklik_no`, `api.golge_fark`, `isletme.golge_farklari`).
@@ -64,7 +64,7 @@
   - `api.degisiklik_no` additionally returns `kopya_guncel_yonetici` (boolean). It returns nothing else new.
   - Golge: the CHECK on `isletme.golge_farklari.eylem` and the check in `api.golge_fark` accept `makine_listesi`, `bakim_ozet`, `is_secenekleri`, `tarla_isleri`.
 
-- [ ] **Step 1: Write the failing test** `034_ayna_yonetici.test.mjs`:
+- [ ] **Step 1: Write the failing test** `035_ayna_yonetici.test.mjs`:
   - `hassas_yaz whitelist`: a `Servisler` row with an extra key `ic_not` → `yasak_sutun`. Tab `Tarlalar` → `sekme_gecersiz`. Valid rows → `{ok:true, degisti:true}`, and the same rows again → `degisti:false`.
   - `ayna_yaz still refuses`: `ayna_yaz` with `Servisler`, or with a row containing `telefon`, `ada` or `parsel` → refused, as in 018.
   - `driver sees no sensitive rows`: as driver A (018 fixture people), `select count(*)` on `ayna_servisler`, `ayna_tarla_kadastro`, `ayna_bakim_durumlari`, `ayna_makine_saatleri` gives 0. As the manager it gives the pushed counts. As `muhasebeci`, `ayna_tarla_kadastro` gives the count and `ayna_servisler` gives 0.
@@ -74,15 +74,15 @@
   - `golge_fark accepts the four names`, and still refuses `makine_detay`.
   - `service only`: `ayna_hassas_yaz` as `authenticated` and as `anon` → `permission denied`.
 - [ ] **Step 2: Run** `cd finans && npm test` → the new file fails (missing objects). Earlier files are unchanged.
-- [ ] **Step 3: Implement** `034_ayna_yonetici.sql` (create or replace for the 018/019 functions; full bodies, no edit of applied migrations).
+- [ ] **Step 3: Implement** `035_ayna_yonetici.sql` (create or replace for the 018/019 functions; full bodies, no edit of applied migrations).
 - [ ] **Step 4: Run** `cd finans && npm test` → all pass, including `paylasilan-proje`, `018_ayna`, `019_api_okuma`, `ayna-esitlik`.
-- [ ] **Step 5: Commit** `git commit -m "Kopya: yonetici sekmeleri, hassas tablolar, yonetici tazeligi (034)"` (two files).
+- [ ] **Step 5: Commit** `git commit -m "Kopya: yonetici sekmeleri, hassas tablolar, yonetici tazeligi (035)"` (two files).
 
-### Task 2: Read functions (migration 035)
+### Task 2: Read functions (migration 036)
 
 **Files:**
-- Create: `finans/supabase/migrations/035_api_yonetici_okuma.sql`
-- Test: `finans/test/035_api_yonetici_okuma.test.mjs`
+- Create: `finans/supabase/migrations/036_api_yonetici_okuma.sql`
+- Test: `finans/test/036_api_yonetici_okuma.test.mjs`
 
 **Interfaces:**
 - Consumes: Task 1, plus 019 helpers (`cagiran`, `durum_isleri`, `ayar`, `ayna_sira`, `js_dogru`, `hucre`).
@@ -107,20 +107,20 @@
     - `kopya_guncel`: tabs `{Is_Emirleri,Is_Makineleri,Is_Turleri,Girdiler,Makineler,Tarlalar,Tarla_Kadastro,Ayarlar}`.
   - `yonetici_okuma_kaynagi` = `ayar(c,'yonetici_okuma_kaynagi')`, defaulting to `'sheet'`.
 
-- [ ] **Step 1: Write the failing test** `035_api_yonetici_okuma.test.mjs` (fixture pushed as `service_role`):
+- [ ] **Step 1: Write the failing test** `036_api_yonetici_okuma.test.mjs` (fixture pushed as `service_role`):
   - `driver refused`: all four as driver A → `{ok:false, hata:'yetkisiz'}`. `aktif_sofor_adlari` as driver A → `[]`.
   - `makine_listesi shape`: top-level keys exactly as listed. The first machine's keys are exactly as listed, with no `foto`. A custom `ekipman_turu` `'Silaj'` is appended after the 8 suggestions, only once.
   - `bakim_ozet counts`: 2 `geldi`, 1 `yaklasiyor`, 1 `tamam` → `sayi` 3.
   - `day check`: with `son_itme` of `Bakim_Durumlari` set to yesterday → `makine_listesi.kopya_guncel` false and `bakim_ozet.kopya_guncel` false, while `is_secenekleri.kopya_guncel` stays true.
   - `own tabs only`: `ayna_kirli('{Servisler}')` → `makine_listesi` false, `tarla_isleri` true.
   - `soforler order`: pushed order B, A → `['Ali','Hakkı']`. An inactive driver is left out.
-  - `tarla_isleri`: an unknown id → `isler: []`, `kadastro: null`. A known id with empty `ada` → `{ada:'', parsel:''}`. An empty id → `tarla_gerekli`. Two jobs on the same date are ordered by `is_id` desc byte-wise (`'IE-10'` before `'IE-9'` under `collate "C"`, same as JS).
+  - `tarla_isleri`: an unknown id → `isler: []`, `kadastro: null`. A known id with empty `ada` → `{ada:'', parsel:''}`. An empty id → `tarla_gerekli`. Two jobs on the same date are ordered by `is_id` desc byte-wise (`'IE-9'` before `'IE-10'` under `collate "C"`, same as JS).
   - `no driver path reads sensitive tables`: the bodies of `api.durum`, `api.tarlalar`, `api.degisiklik_no` and every `isletme` function they call (from `pg_proc.prosrc`) do not mention `ayna_servisler` or `ayna_tarla_kadastro`.
   - `switch carried`: Ayarlar `yonetici_okuma_kaynagi = golge` → all four answer `'golge'`, and with no key → `'sheet'`.
 - [ ] **Step 2: Run** `cd finans && npm test` → the new file fails.
-- [ ] **Step 3: Implement** `035_api_yonetici_okuma.sql`.
+- [ ] **Step 3: Implement** `036_api_yonetici_okuma.sql`.
 - [ ] **Step 4: Run** `cd finans && npm test` → pass.
-- [ ] **Step 5: Commit** `git commit -m "api: makine listesi, bakim ozeti, is secenekleri, tarla isleri kopyadan (035)"` (two files).
+- [ ] **Step 5: Commit** `git commit -m "api: makine listesi, bakim ozeti, is secenekleri, tarla isleri kopyadan (036)"` (two files).
 
 ### Task 3: Apps Script payloads and the shared machine read
 
@@ -289,7 +289,7 @@
 
 ### Task 8: Rollout with the owner (no code; plain Turkish, one step at a time)
 - [ ] Merge to `main` only after comparing it with `main` and with any other session that shares the deployment (memory: deploy from main).
-- [ ] Migrations 034 and 035: show the owner what they add, apply them only on the owner's yes, then `get_advisors` (security + performance) must be clean.
+- [ ] Migrations 035 and 036: show the owner what they add, apply them only on the owner's yes, then `get_advisors` (security + performance) must be clean.
 - [ ] Quota gate, before the deploy: the owner opens Apps Script → Executions and reads the average `aynaKontrol` duration over today.
 - [ ] `clasp push`, then `clasp deploy -i <existing id>` from the main checkout. Run "Kopyayı kur" once, so the new tabs are pushed.
 - [ ] Quota gate, a day later: the average must stay well under 18 s per run, and the daily total under the quota. If it gets close, the computed tabs move to every 15 minutes in `aynaKontrol` (writes and edits still push them at once). That is a separate small change with its own test.

@@ -102,7 +102,7 @@ Never copied, unchanged: `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, 
 - Live: nightly compare per tab (includes the new tabs), then the shadow period with `golge_fark` reports for the four reads.
 
 ## Rollout (each step with the owner, in Turkish)
-1. Migration (next free numbers after pulling `main`, today 034 and 035; `main` took 033 for finance) reviewed and applied by the owner's yes; `get_advisors` clean.
+1. Migration (next free numbers after pulling `main`, today 035 and 036; `main` took 033 and 034 for finance) reviewed and applied by the owner's yes; `get_advisors` clean.
 2. `clasp push` + `clasp deploy -i <existing id>` from the main checkout; the 5-minute check pushes the new tabs by itself.
 3. Quota gate (the account is a consumer Google account: 90 min/day of trigger time, shared): the owner reads today's average `aynaKontrol` run time in the Executions panel **before** the deploy and again a day after. The sum of the 5-minute runs, the new on-edit reactions and the other daily triggers must stay well under the quota (about 18 s per 5-minute run is the hard ceiling). If it gets close, the computed tabs move to every 15 minutes in the check (writes and edits still push them at once).
 4. Frontend deploy; Ayarlar `yonetici_okuma_kaynagi = golge` for a few days of normal use; zero differences (or each explained).
