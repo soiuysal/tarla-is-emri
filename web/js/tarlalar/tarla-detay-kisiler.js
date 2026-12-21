@@ -69,7 +69,7 @@ var TarlaDetayKisiler = {
     }
 
     // degisim null ise yalniz kart bilgisi duzenlenir. Degilse kisi de
-    // degistirilir: { tur, tutar (kira ise), bagla(kisiId, tutar) -> Promise }
+    // degistirilir: { tur, pay (kira ise), bagla(kisiId, pay) -> Promise }
     function kisiDuzenleFormu(kap, kisi, degisim) {
       var html = degisim ? '<label class="td-alt">Kişi<select class="tc-girdi td-degistir">' + kisiSecenekleri(kisi.id) +
         '<option value="yeni">+ Yeni kişi</option></select></label>' : '';
@@ -77,6 +77,9 @@ var TarlaDetayKisiler = {
       if (degisim && degisim.tutar !== undefined) {
         html += '<div class="td-izgara td-tek"><label>Kira tutarı TL (isteğe bağlı)<input class="tc-girdi td-tutar" type="number" inputmode="decimal" min="0" step="0.01" value="' +
           B.esc(degisim.tutar == null ? '' : degisim.tutar) + '"></label></div>';
+      }
+      if (degisim && degisim.pay !== undefined) {
+        html += '<div class="td-izgara td-tek"><label>Kira payı (örn. 1/2 ya da 0.5; tüm alan için 1)<input class="tc-girdi td-pay" maxlength="30" value="' + B.esc(degisim.pay) + '"></label></div>';
       }
       kap.innerHTML = html + '<div class="olcum-eylemler"><button type="button" class="td-vazgec">Vazgeç</button><button type="button" class="tc-birincil-satir">Kaydet</button></div>';
 
@@ -96,12 +99,16 @@ var TarlaDetayKisiler = {
         try { yeni = kisiOku(alanlar); } catch (e) { B.ctx.secenek.toast(e.message, 'hata'); return; }
         if (!secici) yeni.id = kisi.id;
         else yeni.id = secici.value === 'yeni' ? olusanId : Number(secici.value);
-        var girdi = kap.querySelector('.td-tutar');
-        var tutar = !girdi || girdi.value === '' ? null : Number(girdi.value);
+        var payGirdi = kap.querySelector('.td-pay');
+        var oran = null;
+        if (payGirdi) {
+          oran = B.hisseOrani(payGirdi.value);
+          if (oran == null) { B.ctx.secenek.toast('Payı 1/2 ya da 0.5 gibi yaz.', 'hata'); return; }
+        }
         B.kaydet(this, function () {
           return TarlaVeri.kisiKaydet(yeni, degisim ? degisim.tur : undefined).then(function (id) {
             if (secici && secici.value === 'yeni') olusanId = id;
-            return degisim ? degisim.bagla(id, tutar) : null;
+            return degisim ? degisim.bagla(id, oran) : null;
           });
         }, 'Kaydedildi.');
       });

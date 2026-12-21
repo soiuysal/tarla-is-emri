@@ -94,7 +94,7 @@ var TarlaVeri = (function () {
         return Promise.all([
           db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).then(al),
           db.from('tarla_mahsul_gecmisi').select('id, yil, sira, mahsul, cins, notlar, ekim_tarihi').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
-          db.from('kira_tarlalari').select('kira_id, kira_alani_da, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
+          db.from('kira_tarlalari').select('kira_id, kira_alani_da, hisse_orani, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
           db.from('tarla_hissedarlari').select('id, muhatap_id, hisse, hisse_m2').eq('tarla_id', satir.id).order('hisse_m2', { ascending: false, nullsFirst: false }).order('id').then(al)
         ]).then(function (r) {
           return {
@@ -140,7 +140,7 @@ var TarlaVeri = (function () {
 
   // Bu sezonun kira sozlesmesi (finans Kira ekraninda da gorunur).
   // alanDa: kira odenen alan (da); verilmezse tarlanin tamami.
-  function kiraEkle(tarla, muhatapId, tutar, alanDa) {
+  function kiraEkle(tarla, muhatapId, tutar, alanDa, oran) {
     return yazarak(tarla, function (db, id) {
       var bugun = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); // Turkiye gunu
       return db.rpc('sezon_garanti', { p_tarih: bugun }).then(al).then(function (sezonId) {
@@ -151,11 +151,19 @@ var TarlaVeri = (function () {
           }).select('id').single().then(al);
         });
       }).then(function (yeni) {
-        return db.from('kira_tarlalari').insert({ kira_id: yeni.id, tarla_id: id, kira_alani_da: alanDa != null ? alanDa : (Number(tarla.alan_da) || 0) }).then(function (s) {
+        return db.from('kira_tarlalari').insert({ kira_id: yeni.id, tarla_id: id, kira_alani_da: alanDa != null ? alanDa : (Number(tarla.alan_da) || 0), hisse_orani: oran || 1 }).then(function (s) {
           if (!s.error) return null;
           return db.from('kira_sozlesmeleri').update({ iptal: true }).eq('id', yeni.id).then(function () { al(s); });
         });
       });
+    });
+  }
+
+  // Bu tarladaki payi degistirir; kira alani = tarla alani x pay.
+  function kiraPayDegistir(tarla, kiraId, oran) {
+    return yazarak(tarla, function (db, id) {
+      var alan = Math.round((Number(tarla.alan_da) || 0) * oran * 100) / 100;
+      return db.from('kira_tarlalari').update({ hisse_orani: oran, kira_alani_da: alan }).eq('kira_id', kiraId).eq('tarla_id', id).then(al);
     });
   }
 
@@ -273,7 +281,7 @@ var TarlaVeri = (function () {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
     kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
-    kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
+    kiraEkle: kiraEkle, kiraPayDegistir: kiraPayDegistir, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
     planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
   };
 })();
