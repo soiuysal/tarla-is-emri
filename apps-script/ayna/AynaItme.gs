@@ -6,7 +6,8 @@ var AYNA_DEVRE_MS = 5 * 60000; // yavas basarisizliktan sonra yazma yolu bu sure
 var AYNA_YAVAS_MS = 5000;      // bundan uzun suren basarisiz cagri ag yavasligi sayilir (devre acilir)
 
 var AYNA_IS_SEKMELERI = ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'];
-// Tamamlanan isleri degistirebilen eylemler: saat ve dekar yalniz tamamlanan islerden sayilir.
+// Tamamlanan isleri degistirebilen eylemler: saat ve dekar yalniz tamamlanan islerden sayilir. basla ve yarim da
+// zaten tamamlanmis iste makine secimini yazar: o yanitta (zatenTamam) bu liste kullanilir (aynaEylemSonrasi_).
 var AYNA_IS_HESAPLI_SEKMELERI = AYNA_IS_SEKMELERI.concat(['Makine_Saatleri', 'Bakim_Durumlari']);
 // AYNA_HESAPLI_SEKMELER ile ayni liste; yukleme sirasi belirsiz oldugundan burada tekrar yazilir.
 var AYNA_MAKINE_HESAPLARI = ['Saat_Sorulari', 'Makine_Saatleri', 'Bakim_Durumlari'];
@@ -32,8 +33,8 @@ var AYNA_ETKISIZ_EYLEMLER = ['ayar_telefon', 'ayar_foto', 'ayar_kod', 'makine_fo
 // Elle duzenlenen sekme -> itilecek sekmeler. Kendisi kopyalanmayan sekmeler hesaplananlari degistirir.
 var AYNA_DUZENLEME_SEKMELERI = {
   Tarlalar: AYNA_TARLA_SEKMELERI, Makineler: ['Makineler'].concat(AYNA_MAKINE_HESAPLARI),
-  Is_Emirleri: ['Is_Emirleri', 'Makine_Saatleri', 'Bakim_Durumlari'],
-  Is_Makineleri: ['Is_Makineleri', 'Is_Emirleri', 'Makine_Saatleri', 'Bakim_Durumlari'],
+  Is_Emirleri: ['Is_Emirleri'].concat(AYNA_MAKINE_HESAPLARI),
+  Is_Makineleri: ['Is_Makineleri', 'Is_Emirleri'].concat(AYNA_MAKINE_HESAPLARI),
   Ayarlar: ['Ayarlar', 'Saat_Sorulari', 'Bakim_Durumlari'], Servisler: ['Servisler'],
   Saat_Okumalari: AYNA_MAKINE_HESAPLARI, Bakim_Planlari: AYNA_MAKINE_HESAPLARI, Bakim_Kayitlari: AYNA_MAKINE_HESAPLARI,
   Bakim_Anlatimlari: AYNA_MAKINE_HESAPLARI, Is_Hizlari: AYNA_MAKINE_HESAPLARI
@@ -69,6 +70,17 @@ function aynaOkuSekme_(sekme) {
   return { satirlar: aynaSatirlari_(sekme), okumaMs: okumaMs, gun: gun };
 }
 
+// Kirli isareti konuldugu andir (ms).
+function aynaKirliIsaretle_(sekme) {
+  PropertiesService.getScriptProperties().setProperty('ayna_kirli_' + sekme, String(Date.now()));
+}
+
+// Okumadan sonra konan isaret kalir: gonderilen satirlar o yazmayi icermeyebilir. Eski bicim '1' her zaman silinir.
+function aynaKirliSil_(sekme, okumaMs) {
+  var o = PropertiesService.getScriptProperties();
+  if (!(Number(o.getProperty('ayna_kirli_' + sekme)) > okumaMs)) o.deleteProperty('ayna_kirli_' + sekme);
+}
+
 // Okunmus yuku gonderir (hassas sekme yalniz ayna_hassas_yaz'a); basarida kirli bayragini siler ve ozeti kaydeder.
 // Donus {ok, yavas}: yavas = basarisiz cagri AYNA_YAVAS_MS'den uzun surdu (zaman asimi gibi);
 // yalniz o zaman devre acilir. Hizli cevaplar (HTTP hatasi, ok:false) devreyi acmaz.
@@ -79,12 +91,14 @@ function aynaGonder_(sekme, okunan) {
   });
   var o = PropertiesService.getScriptProperties();
   if (cevap && cevap.ok === true) {
-    o.deleteProperty('ayna_kirli_' + sekme);
-    if (!cevap.eski) o.setProperty('ayna_ozet_' + sekme, aynaOzetYap_(okunan.satirlar));
-    if (AYNA_GUNLUK_SEKMELER[sekme]) o.setProperty(AYNA_GUNLUK_SEKMELER[sekme], okunan.gun);
+    aynaKirliSil_(sekme, okunan.okumaMs);
+    if (!cevap.eski) {
+      o.setProperty('ayna_ozet_' + sekme, aynaOzetYap_(okunan.satirlar));
+      if (AYNA_GUNLUK_SEKMELER[sekme]) o.setProperty(AYNA_GUNLUK_SEKMELER[sekme], okunan.gun);
+    }
     return { ok: true, yavas: false };
   }
-  o.setProperty('ayna_kirli_' + sekme, '1');
+  aynaKirliIsaretle_(sekme);
   var yavas = Date.now() - bas > AYNA_YAVAS_MS;
   if (yavas) o.setProperty('ayna_ag_hatasi_ms', String(Date.now()));
   return { ok: false, yavas: yavas };
@@ -110,13 +124,12 @@ function aynaIt_(sekmeler) {
 
 function aynaSiraylaIt_(sekmeler, basMs) {
   var basarisiz = [];
-  var o = PropertiesService.getScriptProperties();
   for (var i = 0; i < sekmeler.length; i++) {
     var sonuc = { ok: false, yavas: false }; // okuma istisnasi ag hatasi degildir
     try { sonuc = aynaGonder_(sekmeler[i], aynaOkuSekme_(sekmeler[i])); } catch (e) { /* asagida kirli */ }
     if (!sonuc.ok) {
       basarisiz = sekmeler.slice(i);
-      try { basarisiz.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); }); } catch (e2) { /* yut */ }
+      try { basarisiz.forEach(aynaKirliIsaretle_); } catch (e2) { /* yut */ }
       if (!sonuc.yavas) aynaKirliBildir_(basarisiz, basMs);
       break;
     }
@@ -130,11 +143,11 @@ function aynaEylemSonrasi_(eylem, sonuc) {
     if (!sonuc || sonuc.ok !== true || sonuc.tekrar) return;
     if (!Object.prototype.hasOwnProperty.call(AYNA_EYLEM_SEKMELERI, eylem)) return;
     if (!supabaseAyarliMi_()) return;
-    var sekmeler = AYNA_EYLEM_SEKMELERI[eylem];
+    var sekmeler = sonuc.zatenTamam === true ? AYNA_IS_HESAPLI_SEKMELERI : AYNA_EYLEM_SEKMELERI[eylem];
     var o = PropertiesService.getScriptProperties();
     var hata = Number(o.getProperty('ayna_ag_hatasi_ms')) || 0;
     if (hata && Date.now() - hata < AYNA_DEVRE_MS) { // devre acik (yavas ag): ag yok, 5 dk'lik denetci onarir
-      sekmeler.forEach(function (s) { o.setProperty('ayna_kirli_' + s, '1'); });
+      sekmeler.forEach(aynaKirliIsaretle_);
       return;
     }
     aynaIt_(sekmeler);

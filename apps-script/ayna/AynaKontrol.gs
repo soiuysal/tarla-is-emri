@@ -3,7 +3,7 @@ var AYNA_TETIKLEYICILERI = ['aynaDuzenlendi', 'aynaKontrol', 'aynaGeceKarsilasti
 
 function aynaKirliSekmeler_() {
   var o = PropertiesService.getScriptProperties();
-  return aynaTumSekmeler_().filter(function (s) { return o.getProperty('ayna_kirli_' + s) === '1'; });
+  return aynaTumSekmeler_().filter(function (s) { return !!o.getProperty('ayna_kirli_' + s); });
 }
 
 // Satirlari gune bagli sekme verilen Istanbul gununde henuz itilmemis.
@@ -28,13 +28,13 @@ function aynaKontrolEt_() {
   aynaTumSekmeler_().forEach(function (sekme) {
     try {
       var okunan = aynaOkuSekme_(sekme);
-      var kirli = o.getProperty('ayna_kirli_' + sekme) === '1';
+      var kirli = !!o.getProperty('ayna_kirli_' + sekme);
       var degisti = aynaOzetYap_(okunan.satirlar) !== o.getProperty('ayna_ozet_' + sekme);
       if (kirli || degisti || aynaGunuEski_(sekme, okunan.gun)) {
         aynaGonder_(sekme, okunan);
       }
     } catch (e) {
-      o.setProperty('ayna_kirli_' + sekme, '1');
+      aynaKirliIsaretle_(sekme);
     }
   });
   var nabiz = supabaseServisRpc_('ayna_nabiz', { p_ciftlik_kod: CIFTLIK_KODU, p_kirli: aynaKirliSekmeler_() });

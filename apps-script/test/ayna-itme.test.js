@@ -32,7 +32,7 @@ test('itme basarisiz: yazma bozulmaz, sekme kirli; sonraki denetci yeniden dener
   o.sunucu.kod = 500;
   const sonuc = o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'x2' }, S);
   assert.strictEqual(sonuc.ok, true);
-  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  assert.ok(o.ozellik.ayna_kirli_Is_Emirleri);
   o.sunucu.kod = 200;
   o.g.aynaKontrol();
   assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, undefined);
@@ -130,7 +130,7 @@ test('ilk basarisizlik cagriyi durdurur, kalanlar fetch edilmeden kirli', () => 
   assert.strictEqual(r.ok, false);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(r.basarisiz)), ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
   assert.strictEqual(yazilar(o, 'ayna_yaz').length, 1);
-  ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'].forEach((s) => assert.strictEqual(o.ozellik['ayna_kirli_' + s], '1'));
+  ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'].forEach((s) => assert.ok(o.ozellik['ayna_kirli_' + s]));
 });
 
 test('devre: yavas basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz kirli isaretler', () => {
@@ -147,7 +147,7 @@ test('devre: yavas basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz ki
   const sonuc = o.g.yaziEylemi_('basla', { is_id: 'IE-0001', istemci_islem_id: 'd2' }, S);
   assert.strictEqual(sonuc.ok, true);
   assert.strictEqual(o.cagrilar.length, 0);
-  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  assert.ok(o.ozellik.ayna_kirli_Is_Emirleri);
   // 5 dakika sonra yeniden denenir
   o.ozellik.ayna_ag_hatasi_ms = String(Date.now() - 6 * 60000);
   o.g.aynaEylemSonrasi_('yarim', { ok: true });
@@ -195,7 +195,7 @@ test('ok:false cevabi da hizli basarisizliktir: kirli bildirilir, devre acilmaz'
   o.sunucu.yazCevap = { ok: false, hata: 'tekrar_anahtar' };
   o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'k1' }, S);
   assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
-  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  assert.ok(o.ozellik.ayna_kirli_Is_Emirleri);
   assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, IS_SEKMELERI);
   // elle duzenleme de ayni: devre acilmaz, kirli bildirilir
   o.cagrilar.length = 0;
@@ -210,7 +210,7 @@ test('sekme okunamazsa (istisna) devre acilmaz, kirli bildirilir', () => {
   const r = o.g.aynaIt_(['Soforler']);
   assert.strictEqual(r.ok, false);
   assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
-  assert.strictEqual(o.ozellik.ayna_kirli_Soforler, '1');
+  assert.ok(o.ozellik.ayna_kirli_Soforler);
   assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, ['Soforler']);
 });
 

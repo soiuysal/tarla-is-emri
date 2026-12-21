@@ -36,20 +36,30 @@ function kur(secenek = {}) {
   const gercekNow = betikDate.now.bind(betikDate);
   betikDate.now = () => gercekNow() + saat.ek;
   const cagrilar = [];
+  // sonOkuma: 035'teki gibi sekmenin kabul edilen son okuma zamani; daha eskisine 'eski' doner.
+  // kanca(govde): itme cevaplanmadan once araya giren is (ornek baska bir calismanin yazmasi).
   // yazCevap: ayna_yaz icin 200 ile donen govde (ornek { ok: false, hata: 'tekrar_anahtar' }).
-  const sunucu = { kod: 200, oku: {}, ozet: { ok: true, son_24_saat: 3 }, yavasMs: 0, yazCevap: null, sekmeCevap: {} };
+  const sunucu = { kod: 200, oku: {}, ozet: { ok: true, son_24_saat: 3 }, yavasMs: 0, yazCevap: null, sekmeCevap: {},
+    sonOkuma: {}, kanca: null };
   g.UrlFetchApp = { fetch(url, secenek2) {
     if (!url.includes('supabase.test')) return { getResponseCode: () => 500, getContentText: () => '' };
     const ad = url.split('/rpc/')[1];
     const govde = JSON.parse(secenek2.payload);
     cagrilar.push({ ad, govde, url, secenek: secenek2 });
     saat.ek += sunucu.yavasMs;
+    const itme = ad === 'ayna_yaz' || ad === 'ayna_hassas_yaz';
+    if (itme && sunucu.kanca) sunucu.kanca(govde);
     let cevap = { ok: true, satir_sayisi: 1, degisti: true };
     if (ad === 'ayna_yaz' && sunucu.yazCevap) cevap = sunucu.yazCevap;
     if (sunucu.sekmeCevap[govde.p_sekme] && ad !== 'ayna_oku') cevap = sunucu.sekmeCevap[govde.p_sekme];
     if (ad === 'ayna_oku') cevap = sunucu.oku[govde.p_sekme] || [];
     if (ad === 'golge_ozet') cevap = sunucu.ozet;
-    return { getResponseCode: () => sunucu.kod, getContentText: () => JSON.stringify(cevap) };
+    if (itme && sunucu.kod === 200 && cevap.ok) {
+      if (govde.p_okuma_ms < sunucu.sonOkuma[govde.p_sekme]) cevap = { ok: true, satir_sayisi: 1, degisti: false, eski: true };
+      else sunucu.sonOkuma[govde.p_sekme] = govde.p_okuma_ms;
+    }
+    const kod = sunucu.kod;
+    return { getResponseCode: () => kod, getContentText: () => JSON.stringify(cevap) };
   } };
   const tetik = [];
   const yeniTetik = (ad) => {
@@ -81,6 +91,12 @@ const IS_SEKMELERI = ['Is_Emirleri', 'Is_Makineleri'].concat(HESAPLI);
 const kopyayiEsitle = (o) => o.g.aynaTumSekmeler_().filter((s) => s !== 'Soforler').forEach((s) => {
   o.sunucu.oku[s] = JSON.parse(JSON.stringify(o.g.aynaSatirlari_(s)));
 });
+// Ayni anda calisan baska bir betik: okuma bellegi paylasilmaz.
+function ayriCalisma(o, is) {
+  const bellek = o.g.AYNA_BELLEK_;
+  o.g.AYNA_BELLEK_ = null;
+  try { return is(); } finally { o.g.AYNA_BELLEK_ = bellek; }
+}
 const elle = (o, ad) => o.g.aynaDuzenlendi({ range: { getSheet: () => ({ getName: () => ad }) } });
 function makineEkle(o) {
   o.sekme('Makineler', [{ makine_id: 'M001', ad: 'Traktör', tur: 'Traktör', sayac: 'saat', durum: 'Çalışıyor', aktif: 'Evet' }]);
@@ -91,4 +107,4 @@ function makineEkle(o) {
   return o;
 }
 
-module.exports = { ANAHTAR, S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, makineEkle };
+module.exports = { ANAHTAR, S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, makineEkle, ayriCalisma };

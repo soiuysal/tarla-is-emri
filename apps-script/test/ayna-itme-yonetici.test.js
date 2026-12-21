@@ -1,7 +1,7 @@
 // Yonetici sekmelerinin itilmesi: hesaplanan (gune bagli) ve hassas sekmeler, ortak okuma bellegi (13-copy.md 13.2).
 const test = require('node:test');
 const assert = require('node:assert');
-const { S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, makineEkle } = require('./ayna-ortam');
+const { S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, makineEkle, ayriCalisma } = require('./ayna-ortam');
 
 test('servis_kaydet Servisler sekmesini ayna_hassas_yaz ile gonderir', () => {
   const o = makineEkle(kur());
@@ -81,8 +81,8 @@ test('elle duzenleme: kopyalanmayan makine sekmesi hesaplananlari iter', () => {
   assert.deepStrictEqual(giden('Servisler'), ['Servisler']);
   assert.deepStrictEqual(giden('Tarlalar'), ['Tarlalar', 'Is_Emirleri', 'Tarla_Kadastro']);
   assert.deepStrictEqual(giden('Makineler'), ['Makineler'].concat(HESAPLI));
-  assert.deepStrictEqual(giden('Is_Emirleri'), ['Is_Emirleri', 'Makine_Saatleri', 'Bakim_Durumlari']);
-  assert.deepStrictEqual(giden('Is_Makineleri'), ['Is_Makineleri', 'Is_Emirleri', 'Makine_Saatleri', 'Bakim_Durumlari']);
+  assert.deepStrictEqual(giden('Is_Emirleri'), ['Is_Emirleri'].concat(HESAPLI));
+  assert.deepStrictEqual(giden('Is_Makineleri'), ['Is_Makineleri', 'Is_Emirleri'].concat(HESAPLI));
   assert.deepStrictEqual(giden('Ayarlar'), ['Ayarlar', 'Saat_Sorulari', 'Bakim_Durumlari']);
 });
 
@@ -129,4 +129,71 @@ test('gece karsilastirmasi yeni sekmeleri kapsar; ornek yalniz anahtar; dunun sa
   o.g.aynaGeceKarsilastir();
   const bakim = o.cagrilar.filter((c) => c.govde.p_sekme === 'Bakim_Durumlari').map((c) => c.ad);
   assert.deepStrictEqual(bakim, ['ayna_yaz', 'ayna_oku']);
+});
+
+// Denetci (okuma ani T0) calisirken baska bir yazma gelir ve itmesi basarisiz olur: isareti silinmemeli.
+function araGiris(yavas, tetikleyen, oncekiYazmaGider) {
+  const o = makineEkle(kur());
+  o.g.kopyayiBastanKur();
+  o.sunucu.yavasMs = 10;
+  o.ozellik['ayna_kirli_' + tetikleyen] = '1'; // denetci bu sekmeyi iter, kanca o anda calisir
+  const yaz = (eylem, ek) => ayriCalisma(o, () =>
+    o.g.yaziEylemi_(eylem, Object.assign({ is_id: 'IE-0001', istemci_islem_id: eylem }, ek), S));
+  o.sunucu.kanca = (govde) => {
+    if (govde.p_sekme !== tetikleyen) return;
+    o.sunucu.kanca = null;
+    if (oncekiYazmaGider) yaz('basla');
+    Object.assign(o.sunucu, { kod: 500, yavasMs: yavas ? 6000 : 10 });
+    assert.strictEqual(yaz('not_ekle', { not: 'yeni' }).ok, true);
+    Object.assign(o.sunucu, { kod: 200, yavasMs: 10 });
+  };
+  o.g.aynaKontrol();
+  return o;
+}
+
+[['A: denetcinin yuku eski sayilir', 'Tarlalar', true], ['B: denetcinin eski satirlari kabul edilir', 'Is_Emirleri', false]].forEach(([ad, tetikleyen, once]) => {
+  test('denetci sirasinda konan kirli isareti silinmez, sonraki calismada temizlenir; ' + ad, () => {
+    [true, false].forEach((yavas) => {
+      const o = araGiris(yavas, tetikleyen, once);
+      assert.ok(yazilar(o, 'ayna_nabiz').pop().govde.p_kirli.includes('Is_Emirleri'), 'yavas ' + yavas);
+      o.cagrilar.length = 0;
+      o.g.aynaKontrol();
+      const giden = yazilar(o, 'ayna_yaz').filter((c) => c.govde.p_sekme === 'Is_Emirleri');
+      assert.strictEqual(giden[0].govde.p_satirlar[0].veri.sofor_notu, 'yeni');
+      assert.deepStrictEqual(yazilar(o, 'ayna_nabiz')[0].govde.p_kirli, []);
+      assert.deepStrictEqual(Object.keys(o.ozellik).filter((k) => k.startsWith('ayna_kirli_')), []);
+    });
+  });
+});
+
+test('basarisiz itmenin kendi isareti sonraki basarili itmede silinir', () => {
+  const o = makineEkle(kur());
+  o.sunucu.kod = 500;
+  o.sunucu.yavasMs = 10;
+  o.g.aynaIt_(IS_SEKMELERI);
+  assert.ok(Number(o.ozellik.ayna_kirli_Bakim_Durumlari) > 1);
+  o.sunucu.kod = 200;
+  o.g.aynaIt_(IS_SEKMELERI);
+  assert.deepStrictEqual(Object.keys(o.ozellik).filter((k) => k.startsWith('ayna_kirli_')), []);
+});
+
+test('eski cevabi gunu saklamaz', () => {
+  const o = kur();
+  o.sunucu.sonOkuma.Bakim_Durumlari = Date.now() + 60000;
+  assert.strictEqual(o.g.aynaIt_(['Bakim_Durumlari']).ok, true);
+  assert.strictEqual(o.ozellik.ayna_bakim_gun, undefined);
+});
+
+test('zaten tamamlanmis iste basla ve yarim makineyi degistirir: hesaplanan sekmeler de gider', () => {
+  const o = makineEkle(kur());
+  const giden = (eylem, isId) => {
+    o.cagrilar.length = 0;
+    const s = o.g.yaziEylemi_(eylem, { is_id: isId, yuzde: 50, traktor_id: 'M001', istemci_islem_id: eylem + isId }, S);
+    assert.strictEqual(s.zatenTamam, isId === 'IE-0002' ? true : undefined);
+    return sekmeler(o);
+  };
+  ['basla', 'yarim'].forEach((eylem) => {
+    assert.deepStrictEqual(giden(eylem, 'IE-0002'), IS_SEKMELERI);
+    assert.deepStrictEqual(giden(eylem, 'IE-0001'), ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  });
 });
