@@ -39,3 +39,27 @@ test('haritadaki her sekme kopyalanan bir sekme', () => {
     g.AYNA_EYLEM_SEKMELERI[ad].forEach((s) => assert.ok(tum.indexOf(s) > -1, ad + ' -> ' + s));
   });
 });
+
+test('saat, dekar ya da bakim durumunu degistiren eylemler iki hesaplanan sekmeyi iter', () => {
+  const { g, yazarlar } = ortam();
+  const itenler = yazarlar.filter((ad) => (g.AYNA_EYLEM_SEKMELERI[ad] || []).indexOf('Bakim_Durumlari') > -1);
+  assert.deepEqual(itenler, ['bakim_kaydi_ekle', 'bakim_kaydi_gecersiz', 'bakim_plani_kaydet', 'geri_al', 'is_guncelle',
+    'is_iptal', 'is_isaretle', 'is_makine', 'makine_kaydet', 'saat_ekle', 'saat_gecersiz', 'saat_gir', 'servis_kaydet', 'tamamla']);
+  itenler.forEach((ad) => assert.ok(g.AYNA_EYLEM_SEKMELERI[ad].indexOf('Makine_Saatleri') > -1, ad));
+});
+
+test('hassas sekmeler: servis_kaydet ve uc tarla duzenleme eylemi', () => {
+  const { g } = ortam();
+  const itenler = (sekme) => Object.keys(g.AYNA_EYLEM_SEKMELERI).filter((ad) => g.AYNA_EYLEM_SEKMELERI[ad].indexOf(sekme) > -1).sort();
+  assert.deepEqual(itenler('Servisler'), ['servis_kaydet']);
+  assert.deepEqual(itenler('Tarla_Kadastro'), ['tarla_duzenle', 'tarla_ekle', 'tarla_guncelle']);
+});
+
+test('elle duzenleme haritasindaki her hedef kopyalanan bir sekme', () => {
+  const { g } = ortam();
+  const tum = Array.from(g.aynaTumSekmeler_());
+  Object.keys(g.AYNA_DUZENLEME_SEKMELERI).forEach((ad) => {
+    assert.ok(g.BASLIKLAR[ad], ad);
+    g.AYNA_DUZENLEME_SEKMELERI[ad].forEach((s) => assert.ok(tum.indexOf(s) > -1, ad + ' -> ' + s));
+  });
+});

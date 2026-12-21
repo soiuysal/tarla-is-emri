@@ -117,6 +117,15 @@ test('eksik makine sekmeleri bos liste doner, sekme olusturmaz', () => {
   assert.strictEqual(o.sayfalar.Is_Makineleri, undefined);
 });
 
+test('yalniz Makineler varsa hesaplanan sekmeler kurulur, eksik sekmeler basligiyla acilir', () => {
+  const o = kur();
+  o.sekme('Makineler', [{ makine_id: 'M001', ad: 'Traktör', tur: 'Traktör', sayac: 'saat', aktif: 'Evet', muayene_bitis: '2020-01-01' }]);
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Makine_Saatleri')), [{ anahtar: 'M001',
+    veri: { son_saat: null, son_saat_tarihi: '', tahmini_saat: null, sira: 0 } }]);
+  assert.deepStrictEqual(d(o.g.aynaSatirlari_('Bakim_Durumlari')).map((s) => s.anahtar), ['muayene|M001|']);
+  o.g.MAKINE_SEKMELERI.forEach((ad) => assert.deepStrictEqual(d(o.sayfalar[ad].d[0]), o.B[ad], ad));
+});
+
 test('bilinmeyen sekme hata verir', () => {
   assert.throws(() => kur().g.aynaSatirlari_('Kayitlar'), /bilinmeyen_sekme/);
 });
@@ -286,8 +295,24 @@ test('bellek kapaliyken deger saklanmaz; her acilista bos baslar', () => {
   assert.deepStrictEqual([al(), al()], [1, 2]);
   g.aynaBellekAc_();
   assert.deepStrictEqual([al(), al()], [3, 3]);
-  g.aynaBellekAc_();
-  assert.strictEqual(al(), 4);
   g.aynaBellekKapat_();
+  assert.strictEqual(al(), 4);
+  g.aynaBellekAc_();
   assert.strictEqual(al(), 5);
+  g.aynaBellekKapat_();
+});
+
+test('ic ice acilis: ic kapanis bellegi ve acilis zamanini bozmaz', () => {
+  const { g } = ortamKur();
+  let n = 0;
+  const al = () => g.aynaBellek_('x', () => ++n);
+  g.aynaBellekAc_();
+  const ms = g.aynaBellekMs_();
+  assert.strictEqual(al(), 1);
+  g.aynaBellekAc_();
+  assert.strictEqual(al(), 1);
+  g.aynaBellekKapat_();
+  assert.deepStrictEqual([al(), g.aynaBellekMs_()], [1, ms]);
+  g.aynaBellekKapat_();
+  assert.strictEqual(al(), 2);
 });

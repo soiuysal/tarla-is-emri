@@ -1,0 +1,132 @@
+// Yonetici sekmelerinin itilmesi: hesaplanan (gune bagli) ve hassas sekmeler, ortak okuma bellegi (13-copy.md 13.2).
+const test = require('node:test');
+const assert = require('node:assert');
+const { S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, makineEkle } = require('./ayna-ortam');
+
+test('servis_kaydet Servisler sekmesini ayna_hassas_yaz ile gonderir', () => {
+  const o = makineEkle(kur());
+  o.g.aynaEylemSonrasi_('servis_kaydet', { ok: true });
+  assert.deepStrictEqual(sekmeler(o, 'ayna_hassas_yaz'), ['Servisler']);
+  assert.deepStrictEqual(sekmeler(o), ['Makineler', 'Is_Makineleri'].concat(HESAPLI));
+  const govde = yazilar(o, 'ayna_hassas_yaz')[0].govde;
+  assert.strictEqual(govde.p_ciftlik_kod, 'pilot');
+  assert.strictEqual(govde.p_satirlar[0].veri.telefon, '0500 000 00 00');
+});
+
+test('hassas sekme hicbir yoldan ayna_yaz ile gitmez', () => {
+  const o = makineEkle(kur());
+  const yollar = [() => o.g.kopyayiBastanKur(), () => o.g.kopyayiKur(), () => elle(o, 'Servisler'), () => elle(o, 'Tarlalar'),
+    () => o.g.aynaEylemSonrasi_('tarla_guncelle', { ok: true }),
+    () => { HASSAS.forEach((s) => { o.ozellik['ayna_kirli_' + s] = '1'; }); o.g.aynaKontrol(); },
+    () => o.g.aynaGeceKarsilastir()]; // sahte kopya bos: hepsi fark, hepsi yeniden itilir
+  yollar.forEach((yol, i) => {
+    o.cagrilar.length = 0;
+    yol();
+    assert.deepStrictEqual(sekmeler(o).filter((s) => HASSAS.includes(s)), [], 'yol ' + i);
+    const hassas = sekmeler(o, 'ayna_hassas_yaz');
+    assert.ok(hassas.length && hassas.every((s) => HASSAS.includes(s)), 'yol ' + i);
+  });
+});
+
+test('aynaIt_ sirasi: ham, hesaplanan, hassas; aynaTumSekmeler_ de oyle', () => {
+  const o = kur();
+  o.g.aynaIt_(['Tarla_Kadastro', 'Bakim_Durumlari', 'Tarlalar', 'Saat_Sorulari', 'Is_Emirleri']);
+  assert.deepStrictEqual(o.cagrilar.map((c) => c.govde.p_sekme), ['Tarlalar', 'Is_Emirleri', 'Saat_Sorulari', 'Bakim_Durumlari', 'Tarla_Kadastro']);
+  assert.deepStrictEqual(Array.from(o.g.aynaTumSekmeler_()), Object.keys(o.g.AYNA_SEKMELERI).concat(HESAPLI, HASSAS));
+});
+
+test('Bakim_Durumlari gitmezse yalniz o kirli: ret ya da hesap hatasi', () => {
+  [(o) => { o.sunucu.sekmeCevap.Bakim_Durumlari = { ok: false, hata: 'satir_gecersiz' }; },
+    (o) => { o.g.aynaBakimDurumlari_ = () => { throw new Error('hesap'); }; }].forEach((boz) => {
+    const o = makineEkle(kur());
+    boz(o);
+    assert.strictEqual(o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'b1' }, S).ok, true);
+    assert.deepStrictEqual(Object.keys(o.ozellik).filter((k) => k.startsWith('ayna_kirli_')), ['ayna_kirli_Bakim_Durumlari']);
+    assert.deepStrictEqual(yazilar(o, 'ayna_kirli').map((c) => c.govde.p_kirli), [['Bakim_Durumlari']]);
+    assert.strictEqual(o.g.AYNA_BELLEK_, null);
+  });
+});
+
+test('gun degisince gunluk sekmeler ozet ayni olsa da itilir; ayni gun itilmez', () => {
+  const o = kur(); // makine sekmesi yok: Bakim_Durumlari bos, ozeti gunle degismez
+  o.g.kopyayiBastanKur();
+  o.cagrilar.length = 0;
+  o.g.aynaKontrol();
+  assert.deepStrictEqual(sekmeler(o), []);
+  o.ozellik.ayna_bakim_gun = '2000-01-01';
+  o.g.aynaKontrol();
+  assert.deepStrictEqual(sekmeler(o), ['Bakim_Durumlari']);
+  assert.strictEqual(o.ozellik.ayna_bakim_gun, o.g.aynaIstanbulGunu_());
+});
+
+test('gunluk sekme satirlarin kuruldugu gunu saklar, itmenin bittigi gunu degil', () => {
+  const o = kur();
+  let gun = '2026-01-01';
+  o.g.aynaIstanbulGunu_ = () => gun;
+  o.g.aynaBakimDurumlari_ = () => { gun = '2026-01-02'; return []; }; // hesap sirasinda gece yarisi
+  o.g.aynaIt_(['Bakim_Durumlari']);
+  assert.strictEqual(o.ozellik.ayna_bakim_gun, '2026-01-01');
+  o.cagrilar.length = 0;
+  o.g.aynaKontrol();
+  assert.ok(sekmeler(o).includes('Bakim_Durumlari'));
+  assert.strictEqual(o.ozellik.ayna_bakim_gun, '2026-01-02');
+});
+
+test('elle duzenleme: kopyalanmayan makine sekmesi hesaplananlari iter', () => {
+  const o = makineEkle(kur());
+  const giden = (ad) => { o.cagrilar.length = 0; elle(o, ad); return o.cagrilar.map((c) => c.govde.p_sekme); };
+  ['Saat_Okumalari', 'Bakim_Planlari', 'Bakim_Kayitlari', 'Bakim_Anlatimlari', 'Is_Hizlari'].forEach((ad) =>
+    assert.deepStrictEqual(giden(ad), HESAPLI, ad));
+  assert.deepStrictEqual(giden('Makine_Belgeleri'), []);
+  assert.deepStrictEqual(giden('Servisler'), ['Servisler']);
+  assert.deepStrictEqual(giden('Tarlalar'), ['Tarlalar', 'Is_Emirleri', 'Tarla_Kadastro']);
+  assert.deepStrictEqual(giden('Makineler'), ['Makineler'].concat(HESAPLI));
+  assert.deepStrictEqual(giden('Is_Emirleri'), ['Is_Emirleri', 'Makine_Saatleri', 'Bakim_Durumlari']);
+  assert.deepStrictEqual(giden('Is_Makineleri'), ['Is_Makineleri', 'Is_Emirleri', 'Makine_Saatleri', 'Bakim_Durumlari']);
+  assert.deepStrictEqual(giden('Ayarlar'), ['Ayarlar', 'Saat_Sorulari', 'Bakim_Durumlari']);
+});
+
+test('okuma zamani bellegin acilisi: paylasilan eski okuma yeni sayilmaz; kirli bildirimi ayni an', () => {
+  const o = makineEkle(kur());
+  o.sunucu.yavasMs = 1000; // her cagri saati 1 sn ilerletir
+  o.sunucu.sekmeCevap.Bakim_Durumlari = { ok: false, hata: 'satir_gecersiz' };
+  o.g.aynaIt_(IS_SEKMELERI);
+  const zamanlar = yazilar(o, 'ayna_yaz').map((c) => c.govde.p_okuma_ms);
+  assert.strictEqual(zamanlar.length, 5);
+  assert.ok(zamanlar.every((z) => z === zamanlar[0]));
+  assert.strictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_okuma_ms, zamanlar[0]);
+});
+
+test('aynaKontrol ortak okur: her sekme en cok eski sayida okunur, bellek hatada da kapanir', () => {
+  const o = makineEkle(kur());
+  const okunan = {};
+  Object.keys(o.sayfalar).forEach((ad) => {
+    const asil = o.sayfalar[ad].getRange;
+    o.sayfalar[ad].getRange = function (...a) { okunan[ad] = (okunan[ad] || 0) + 1; return asil.apply(this, a); };
+  });
+  o.g.aynaKontrol();
+  ['Tarlalar', 'Servisler', 'Saat_Okumalari', 'Bakim_Planlari'].forEach((ad) => assert.strictEqual(okunan[ad], 1, ad));
+  ['Makineler', 'Is_Emirleri', 'Ayarlar'].forEach((ad) => assert.ok(okunan[ad] <= 2, ad + ' ' + okunan[ad]));
+  o.g.supabaseServisRpc_ = () => { throw new Error('ag'); };
+  assert.throws(() => o.g.aynaKontrol(), /ag/);
+  assert.strictEqual(o.g.AYNA_BELLEK_, null);
+});
+
+test('gece karsilastirmasi yeni sekmeleri kapsar; ornek yalniz anahtar; dunun satirlari fark sayilmaz', () => {
+  const o = makineEkle(kur());
+  o.g.kopyayiBastanKur();
+  kopyayiEsitle(o);
+  assert.strictEqual(o.g.aynaGeceKarsilastir().fark, 0);
+  const d = o.sayfalar.Senkron_Durumu.d;
+  HESAPLI.concat(HASSAS).forEach((s) => assert.deepStrictEqual(d.filter((x) => x[1] === s).map((x) => x[2]), ['tamam'], s));
+  o.sunucu.oku.Servisler[0].veri.telefon = '0500 999 99 99';
+  o.g.aynaGeceKarsilastir();
+  assert.deepStrictEqual(Array.from(d.filter((x) => x[1] === 'Servisler')[1].slice(2)), ['fark', 1, 'S001']);
+  assert.ok(!/0500|Usta/.test(JSON.stringify(d) + JSON.stringify(o.postalar)));
+  // Denetci bugun henuz itmemis: once itilir, sonra karsilastirilir.
+  o.ozellik.ayna_bakim_gun = '2000-01-01';
+  o.cagrilar.length = 0;
+  o.g.aynaGeceKarsilastir();
+  const bakim = o.cagrilar.filter((c) => c.govde.p_sekme === 'Bakim_Durumlari').map((c) => c.ad);
+  assert.deepStrictEqual(bakim, ['ayna_yaz', 'ayna_oku']);
+});

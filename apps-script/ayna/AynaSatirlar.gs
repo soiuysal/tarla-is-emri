@@ -16,11 +16,11 @@ function aynaSatirlari_(sekme) {
 
   var tz = Session.getScriptTimeZone();
   var baslik = BASLIKLAR[sekme];
-  var satirlar = sayfaSatirlari_(sablonSheetGetir_(sekme), baslik.length);
+  var satirlar = sekme === 'Tarlalar' ? aynaTarlaSatirlari_() : sayfaSatirlari_(sablonSheetGetir_(sekme), baslik.length);
   var ek = null;
   if (sekme === 'Is_Emirleri') {
     ek = {
-      adToId: tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), BASLIKLAR.Tarlalar.length)),
+      adToId: tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, aynaTarlaSatirlari_()),
       gruplar: isGruplari_(),
       kaynaklar: isKaynaklari_()
     };
@@ -57,6 +57,13 @@ function aynaSatirlari_(sekme) {
     sonuc.push({ anahtar: String(anahtar), veri: veri });
   });
   return AYNA_SON_KAZANIR.indexOf(sekme) > -1 ? aynaSonSatirKalir_(sonuc) : sonuc;
+}
+
+// Tarlalar, Is_Emirleri ve Tarla_Kadastro yukleri ayni okumayi paylasir.
+function aynaTarlaSatirlari_() {
+  return aynaBellek_('tarla_satirlari', function () {
+    return sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), BASLIKLAR.Tarlalar.length);
+  });
 }
 
 // Elle eklenen tekrar anahtar (ayni is_turu iki kez): Apps Script sozlugu gibi son satir kalir;
@@ -141,7 +148,7 @@ function aynaServisler_() {
 function aynaTarlaKadastro_() {
   var baslik = BASLIKLAR.Tarlalar;
   var gorulen = {}, sonuc = [];
-  sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), baslik.length).forEach(function (r, i) {
+  aynaTarlaSatirlari_().forEach(function (r, i) {
     var id = String(r[baslik.indexOf('tarla_id')]);
     if (!id || gorulen[id]) return;
     gorulen[id] = true;

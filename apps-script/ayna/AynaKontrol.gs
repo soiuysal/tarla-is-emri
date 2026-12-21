@@ -6,18 +6,31 @@ function aynaKirliSekmeler_() {
   return aynaTumSekmeler_().filter(function (s) { return o.getProperty('ayna_kirli_' + s) === '1'; });
 }
 
+// Satirlari gune bagli sekme verilen Istanbul gununde henuz itilmemis.
+function aynaGunuEski_(sekme, gun) {
+  var ozellik = AYNA_GUNLUK_SEKMELER[sekme];
+  return !!ozellik && PropertiesService.getScriptProperties().getProperty(ozellik) !== gun;
+}
+
+// Butun calisma tek bellek: makine sekmeleri ve Tarlalar bir kez okunur (tetikleyici suresi sinirli).
 function aynaKontrol() {
   if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
+  aynaBellekAc_();
+  try {
+    return aynaKontrolEt_();
+  } finally {
+    aynaBellekKapat_();
+  }
+}
+
+function aynaKontrolEt_() {
   var o = PropertiesService.getScriptProperties();
-  var bugun = aynaIstanbulGunu_();
-  var gunDegisti = o.getProperty('ayna_saat_gun') !== bugun;
   aynaTumSekmeler_().forEach(function (sekme) {
     try {
       var okunan = aynaOkuSekme_(sekme);
       var kirli = o.getProperty('ayna_kirli_' + sekme) === '1';
       var degisti = aynaOzetYap_(okunan.satirlar) !== o.getProperty('ayna_ozet_' + sekme);
-      var gunlukSaat = sekme === 'Saat_Sorulari' && gunDegisti;
-      if (kirli || degisti || gunlukSaat) {
+      if (kirli || degisti || aynaGunuEski_(sekme, okunan.gun)) {
         aynaGonder_(sekme, okunan);
       }
     } catch (e) {
@@ -61,12 +74,15 @@ function aynaDurumSatiri_(sekme, sonuc, fark, ornek) {
 // Gece 03:30: kopya Sheet ile ayni mi? Fark varsa o sekme bastan itilir, yoneticiye tek e-posta (yalniz sayilar).
 // Yeniden itme basarisizsa Senkron_Durumu'na ek 'hata' satiri, e-posta "onarılamadı" der.
 // Soforler karsilastirilmaz: kisiler isletme.kisiler'de durur, ayna tablosu yoktur (ayna_oku reddeder).
+// Gune bagli sekme bugun itilmemisse once itilir: dunun satirlari fark degildir.
+// Bellek acilmaz: her sekme kendi kopyasindan hemen once okunur, arada yapilan yazma fark gorunmesin.
 function aynaGeceKarsilastir() {
   if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
   var toplam = 0, onarilan = [], onarilamayan = [];
   aynaTumSekmeler_().forEach(function (sekme) {
     if (sekme === 'Soforler') return;
     try {
+      if (aynaGunuEski_(sekme, aynaIstanbulGunu_()) && !aynaIt_([sekme]).ok) { aynaDurumSatiri_(sekme, 'hata', 0, ''); return; }
       var okunan = aynaOkuSekme_(sekme);
       var kopya = supabaseServisRpc_('ayna_oku', { p_ciftlik_kod: CIFTLIK_KODU, p_sekme: sekme });
       if (!Array.isArray(kopya)) { aynaDurumSatiri_(sekme, 'hata', 0, ''); return; }
