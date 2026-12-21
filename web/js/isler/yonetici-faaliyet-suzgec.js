@@ -246,7 +246,9 @@ var YoneticiFaaliyetSuzgec = {
       // Gun secilince o gunlerin butun isleri (yapilacak + biten) birlikte gorunur.
       B.dom.tarih.querySelectorAll('[data-tarih]').forEach(function (b) {
         b.addEventListener('click', function () {
-          B.durum.tarih = b.getAttribute('data-tarih');
+          // Secili duguyeye yeniden basmak suzgeci kaldirir (tumu).
+          var yeni = b.getAttribute('data-tarih');
+          B.durum.tarih = B.durum.tarih === yeni ? 'tumu' : yeni;
           if (B.durum.tarih !== 'tumu') B.durum.grup = 'hepsi';
           B.suzgecDegisti();
         });

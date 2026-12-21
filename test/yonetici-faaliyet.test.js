@@ -56,6 +56,8 @@ test('tarihAraligi: Bugün, Yarın, Bu hafta (Pazartesi–Pazar), seçilen gün;
   assert.deepStrictEqual(ara('hafta'), ['2026-12-07', '2026-12-13', 'Bu hafta']);
   assert.deepStrictEqual(ara('sec', '2026-12-20'), ['2026-12-20', '2026-12-20', '20.12.2026']);
   assert.deepStrictEqual(ara('sec', ''), ['2026-12-11', '2026-12-11', '11.12.2026']);
+  assert.deepStrictEqual(ara('ay'), ['2026-12-01', '2026-12-31', 'Bu ay']);
+  assert.deepStrictEqual(YF.tarihAraligi('ay', '2026-02-10').bitis, '2026-02-28');
   assert.strictEqual(ara('tumu'), null);
 });
 
