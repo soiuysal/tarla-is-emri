@@ -177,7 +177,7 @@
 - Gelir: the database does not lock `iptal` or `islem_no` on a direct `gelirler` update (the client whitelists the fields). "Gelir gir" has no Kalemler-style duplicate check.
 - Mock: mahsul list is hard-coded; the seed hook lives in `veri-defter.js`.
 - Button class families `.buton` (new) and `.dugme` (legacy) still coexist; `.hg-cip` stays because the `.cip` styles live in the driver door and are not loaded by `finans.html`.
-- Home wording "+N tarihsiz" is to be confirmed with Iso.
+- Home wording "+N tarihsiz": kept as is for now (owner, 2026-12-21).
 
 ## Design history
 `docs/superpowers/specs/2026-12-06-finans-altyapi-design.md`, `2026-12-07-krediler-satislar-design.md`; plan `docs/superpowers/plans/2026-12-06-finans-altyapi.md`.
