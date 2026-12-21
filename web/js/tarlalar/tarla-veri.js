@@ -139,7 +139,8 @@ var TarlaVeri = (function () {
   }
 
   // Bu sezonun kira sozlesmesi (finans Kira ekraninda da gorunur).
-  function kiraEkle(tarla, muhatapId, tutar) {
+  // alanDa: kira odenen alan (da); verilmezse tarlanin tamami.
+  function kiraEkle(tarla, muhatapId, tutar, alanDa) {
     return yazarak(tarla, function (db, id) {
       var bugun = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); // Turkiye gunu
       return db.rpc('sezon_garanti', { p_tarih: bugun }).then(al).then(function (sezonId) {
@@ -150,7 +151,7 @@ var TarlaVeri = (function () {
           }).select('id').single().then(al);
         });
       }).then(function (yeni) {
-        return db.from('kira_tarlalari').insert({ kira_id: yeni.id, tarla_id: id, kira_alani_da: Number(tarla.alan_da) || 0 }).then(function (s) {
+        return db.from('kira_tarlalari').insert({ kira_id: yeni.id, tarla_id: id, kira_alani_da: alanDa != null ? alanDa : (Number(tarla.alan_da) || 0) }).then(function (s) {
           if (!s.error) return null;
           return db.from('kira_sozlesmeleri').update({ iptal: true }).eq('id', yeni.id).then(function () { al(s); });
         });

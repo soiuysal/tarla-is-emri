@@ -170,6 +170,16 @@ var TarlaDetayKisiler = {
 
     function m2Metni(m2) { return Number(m2).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' m²'; }
 
+    // "1/4", "0.25" veya "0,25" -> 0.25; anlasilmazsa null.
+    function hisseOrani(metin) {
+      var m = String(metin).trim().replace(',', '.');
+      var oran = null;
+      var kesir = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(m);
+      if (kesir) oran = Number(kesir[2]) > 0 ? Number(kesir[1]) / Number(kesir[2]) : null;
+      else if (/^\d*\.?\d+$/.test(m)) oran = Number(m);
+      return oran != null && oran > 0 && oran <= 1 ? oran : null;
+    }
+
     function hissedarCiz(el) {
       var tarla = B.ctx.tarla;
       el.innerHTML = (B.ctx.detay.hissedarlar.length ? B.ctx.detay.hissedarlar.map(function (h) {
@@ -184,6 +194,17 @@ var TarlaDetayKisiler = {
         '<label>Hisse alanı m² (isteğe bağlı)<input id="td-hisse-m2" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
         '<button type="button" id="td-hissedar-ekle" class="tc-birincil">Hissedarı ekle</button>';
       var secici = kisiSecici(el.querySelector('#td-hissedar-secici'), 'hissedar');
+      // Pay yazilinca alan, tapu alanindan otomatik dolar; elle yazilan alana dokunulmaz.
+      var tapu = B.ctx.detay.kadastro ? Number(B.ctx.detay.kadastro.tapu_alani_m2) : 0;
+      var payGirdi = el.querySelector('#td-hisse');
+      var m2Girdi = el.querySelector('#td-hisse-m2');
+      var m2Elle = false;
+      m2Girdi.addEventListener('input', function () { m2Elle = m2Girdi.value !== ''; });
+      payGirdi.addEventListener('input', function () {
+        var oran = hisseOrani(payGirdi.value);
+        if (!tapu || m2Elle) return;
+        m2Girdi.value = oran == null ? '' : String(Math.round(tapu * oran * 100) / 100);
+      });
       el.querySelector('#td-hissedar-ekle').addEventListener('click', function () {
         var hisse = el.querySelector('#td-hisse').value.trim();
         var ham = el.querySelector('#td-hisse-m2').value;
@@ -202,6 +223,6 @@ var TarlaDetayKisiler = {
       kisiKartlariniBagla(el);
     }
 
-    return { hissedarCiz: hissedarCiz, iletisimCiz: iletisimCiz, kisiBul: kisiBul, kisiKartiHtml: kisiKartiHtml, kisiKartlariniBagla: kisiKartlariniBagla, kisiSecici: kisiSecici };
+    return { hisseOrani: hisseOrani, hissedarCiz: hissedarCiz, iletisimCiz: iletisimCiz, kisiBul: kisiBul, kisiKartiHtml: kisiKartiHtml, kisiKartlariniBagla: kisiKartlariniBagla, kisiSecici: kisiSecici };
   }
 };

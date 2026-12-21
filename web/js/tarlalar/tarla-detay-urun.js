@@ -114,20 +114,26 @@ var TarlaDetayUrun = {
       }).join('') + '</select>';
       var kiralik = tur === 'icar' || tur === 'musterek';
       if (kiralik) {
-        html += '<h4>Mal sahibi (bu sezon)</h4>' + (B.ctx.detay.kiralar.length ? B.ctx.detay.kiralar.map(function (k) {
+        var tarlaDa = Number(B.ctx.tarla.alan_da) || 0;
+        html += '<h4>Kira ödenen kişiler (bu sezon)</h4>' + (B.ctx.detay.kiralar.length ? B.ctx.detay.kiralar.map(function (k) {
           var sz = k.kira_sozlesmeleri;
-          var kisi = B.kisiBul(sz.muhatap_id) || { id: sz.muhatap_id, ad: 'Mal sahibi' };
-          var alt = (sz.tur === 'muvafakatname' ? 'Muvafakatname' : 'Kira') + ' · ' + B.sayi(k.kira_alani_da) + ' da' +
-            (sz.anlasilan_tutar != null ? ' · ' + Number(sz.anlasilan_tutar).toLocaleString('tr-TR') + ' TL' : ' · tutar girilmemiş') +
+          var kisi = B.kisiBul(sz.muhatap_id) || { id: sz.muhatap_id, ad: 'Kira alıcısı' };
+          var oran = tarlaDa ? Number(k.kira_alani_da) / tarlaDa : 1;
+          var alt = (sz.tur === 'muvafakatname' ? 'Muvafakatname' : 'Kira') + ' · ' +
+            (oran > 0.995 ? 'Tüm alan' : 'Pay ' + B.sayi(Math.round(oran * 1000) / 1000) + ' · ' + B.sayi(k.kira_alani_da) + ' da') +
             (sz.bitis ? ' · bitiş ' + B.esc(sz.bitis) : '');
           return '<div data-sozlesme="' + k.kira_id + '">' + B.kisiKartiHtml(kisi, alt) + '<button type="button" class="td-sil" data-kira="' + k.kira_id + '">Sözleşmeyi iptal et</button></div>';
-        }).join('') : '<div id="td-sahip-secici"></div>' +
-          '<div class="td-izgara td-tek"><label>Kira tutarı TL (isteğe bağlı)<input id="td-kira-tutar" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
-          '<button type="button" id="td-sahip-ekle" class="tc-birincil">Mal sahibini ekle</button>') +
+        }).join('') : '<p class="td-alt">Henüz kira ödenen kişi eklenmemiş.</p>') +
+          '<h4>Kira ödenen kişi ekle</h4><div id="td-sahip-secici"></div>' +
+          '<div class="td-izgara td-tek"><label>Pay (boş bırakırsan tüm alan; örn. 1/2 ya da 0.5)<input id="td-kira-pay" class="tc-girdi" maxlength="30"></label></div>' +
+          '<button type="button" id="td-sahip-ekle" class="tc-birincil">Kişiyi ekle</button>' +
           '<a class="td-link" href="finans.html" target="_blank" rel="noopener">Ödemeler: finans Kira ekranı ↗</a>';
       }
       el.innerHTML = html;
       el.classList.remove('td-bos');
+      var turAdi = (B.YONETIM.filter(function (y) { return y[0] === tur; })[0] || [0, 'Seçilmedi'])[1];
+      B.bolum('yon-ozet').textContent = turAdi + (kiralik && B.ctx.detay.kiralar.length ? ' · ' + B.ctx.detay.kiralar.length + ' kişi' : '');
+      B.yonetimAcKapa();
       el.querySelector('#td-tur').addEventListener('change', function () {
         var secici = this;
         var tarla = B.ctx.tarla;
@@ -139,17 +145,21 @@ var TarlaDetayUrun = {
         }, 'Yönetim şekli kaydedildi.');
       });
       if (!kiralik) return;
-      if (!B.ctx.detay.kiralar.length) {
-        var secici = B.kisiSecici(el.querySelector('#td-sahip-secici'), 'mal_sahibi');
-        el.querySelector('#td-sahip-ekle').addEventListener('click', function () {
-          var ham = el.querySelector('#td-kira-tutar').value;
-          var tutar = ham === '' ? null : Number(ham);
-          var tarla = B.ctx.tarla;
-          B.kaydet(this, function () {
-            return secici.degerAl().then(function (id) { return TarlaVeri.kiraEkle(tarla, id, tutar); });
-          }, 'Mal sahibi eklendi.');
-        });
-      }
+      var secici = B.kisiSecici(el.querySelector('#td-sahip-secici'), 'mal_sahibi');
+      el.querySelector('#td-sahip-ekle').addEventListener('click', function () {
+        var payMetni = el.querySelector('#td-kira-pay').value.trim();
+        var oran = payMetni === '' ? 1 : B.hisseOrani(payMetni);
+        var tarla = B.ctx.tarla;
+        if (oran == null) { B.ctx.secenek.toast('Payı 1/2 ya da 0.5 gibi yaz.', 'hata'); return; }
+        var mevcut = B.ctx.detay.kiralar.reduce(function (t, k) {
+          return t + (Number(tarla.alan_da) ? Number(k.kira_alani_da) / Number(tarla.alan_da) : 1);
+        }, 0);
+        if (mevcut + oran > 1.005) { B.ctx.secenek.toast('Kira paylarının toplamı 1\'i geçiyor.', 'hata'); return; }
+        var alan = Math.round((Number(tarla.alan_da) || 0) * oran * 100) / 100;
+        B.kaydet(this, function () {
+          return secici.degerAl().then(function (id) { return TarlaVeri.kiraEkle(tarla, id, null, alan); });
+        }, 'Kira ödenen kişi eklendi.');
+      });
       el.querySelectorAll('[data-kira]').forEach(function (b) {
         b.addEventListener('click', function () {
           Arayuz.onayAc('Bu kira sözleşmesi iptal edilsin mi?', function () {
@@ -160,12 +170,12 @@ var TarlaDetayUrun = {
       B.kisiKartlariniBagla(el, function (kutu) {
         var kiraId = Number(kutu.closest('[data-sozlesme]').getAttribute('data-sozlesme'));
         var sz = B.ctx.detay.kiralar.filter(function (k) { return k.kira_id === kiraId; })[0].kira_sozlesmeleri;
-        var eskiTutar = sz.anlasilan_tutar == null ? null : Number(sz.anlasilan_tutar);
+        // Tutar bu ekranda gosterilmez ve degistirilmez; finans Kira ekranindan girilir.
         return {
-          tur: 'mal_sahibi', tutar: eskiTutar,
-          bagla: function (id, tutar) {
-            if (id === sz.muhatap_id && tutar === eskiTutar) return null;
-            return TarlaVeri.kiraDegistir(kiraId, { muhatap_id: id, anlasilan_tutar: tutar });
+          tur: 'mal_sahibi',
+          bagla: function (id) {
+            if (id === sz.muhatap_id) return null;
+            return TarlaVeri.kiraDegistir(kiraId, { muhatap_id: id });
           }
         };
       });
