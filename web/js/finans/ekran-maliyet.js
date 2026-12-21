@@ -1,8 +1,8 @@
 // Maliyet: mahsul maliyeti (bugune kadar / satisa kadar tahmini), stokta bekleyen para, kategori ve personel gorunumleri.
-import { el, bosalt, tablo, hataKutusu } from './ui.js';
+import { el, bosalt, tablo, hataKutusu } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 
 const AYAR_HATALARI = ['Finansman oranı tanımlı değil.', 'Mahsul için satış tarihi tanımlı değil.'];
 const para = (n) => (n == null ? '-' : Bicim.paraStr(n));

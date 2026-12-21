@@ -22,7 +22,8 @@ test('ekim tarihi: bu sezonda bos kabul edilmez, sonraki sezonda plandir', () =>
 // (silinen bir yardimciya kalan basvuru ekrani hic actirmaz).
 const TARLA_DETAY = ['tarlalar/tarla-detay-urun.js', 'tarlalar/tarla-detay-sinir.js', 'tarlalar/tarla-detay-kisiler.js',
   'tarlalar/tarla-detay-isler.js', 'tarlalar/tarla-detay.js'];
-for (const [dosya, ad, onceki] of [['tarlalar/tarla-detay.js', 'TarlaDetay', TARLA_DETAY], ['isler/yonetici-secim.js', 'YoneticiSecim']]) {
+for (const [dosya, ad, onceki] of [['tarlalar/tarla-detay.js', 'TarlaDetay', TARLA_DETAY], ['isler/yonetici-secim.js', 'YoneticiSecim'], ['isler/toplu-formlar.js', 'TopluFormlar'],
+  ['tarlalar/yonetici-tarlalar.js', 'YoneticiTarlalar', ['tarlalar/tarla-liste-yardimci.js', 'tarlalar/yonetici-tarlalar.js']]]) {
   test(dosya + ' yuklenir', () => {
     const vm = require('node:vm');
     const oku = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'js', f), 'utf8');

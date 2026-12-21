@@ -21,6 +21,7 @@ var YoneticiAna = (function () {
     HaritaYonetici.konumlariGuncelle(hal.konumlar);
     if (hal.faaliyet) hal.faaliyet.konumlariGuncelle(hal.konumlar);
     yoneticiHaritayiBirKezOrtala();
+    if (hal.tarlaBag) hal.tarlaBag.guncelle();
 
     if (hal.yoneticiAciKartTarlaId) yoneticiTarlaTiklandi(hal.yoneticiAciKartTarlaId);
   }
@@ -170,61 +171,34 @@ var YoneticiAna = (function () {
     });
   }
 
-  // Olcme araci (mesafe / alan). Acikken tarla kartlari acilmaz ve acik kart kapanir.
-  function yoneticiOlcumunuBagla() {
-    var olcum = Olcum.baglan(HaritaYonetici.harita(), {
-      panelId: 'olcum-panel',
-      acilisTiklamasiEngelle: function (acik) {
-        hal.olcumAcik = acik;
-        document.getElementById('olcum-buton').classList.toggle('gizli', acik);
-        document.getElementById('secim-buton').classList.toggle('gizli', acik);
-        // Olcum paneli altta; sag alttaki Tarla ekle onun altinda kalmasin.
-        document.getElementById('tarla-ekle-buton').classList.toggle('gizli', acik);
-        if (acik) {
-          document.getElementById('tarla-ekle-menu').classList.add('gizli');
-          yoneticiKartiKapat();
-        }
-      }
-    });
-    document.getElementById('olcum-buton').addEventListener('click', function () { olcum.ac('mesafe'); });
-  }
-
-  function yoneticiTarlaCiziminiBagla() {
-    TarlaCiz.baglan(HaritaYonetici.harita(), {
-      acilisTiklamasiEngelle: function (acik) {
-        hal.olcumAcik = acik;
-        document.getElementById('secim-buton').classList.toggle('gizli', acik);
-        if (acik) yoneticiKartiKapat();
-      },
-      tarlalarYenile: yoneticiTarlalariTazele,
-      toast: Arayuz.toastGoster
-    });
-  }
-
   // Urun kaydi degisti: haritanin okudugu kopya guncellenir.
   function mahsulDegisti(tarlaIdleri) {
-    TarlaVeri.mahsulYenile(tarlaIdleri).then(function () { return yoneticiTarlalariTazele(); })
+    if (hal.tarlaBag) hal.tarlaBag.planDegisti();
+    return TarlaVeri.mahsulYenile(tarlaIdleri).then(function () { return yoneticiTarlalariTazele(); })
       .catch(function () {
         Arayuz.toastGoster('Kaydedildi, harita henüz güncellenemedi. Gece kendiliğinden güncellenir.', 'hata');
       });
   }
 
-  // Tarla secme (toplam, urun plani, toplu is).
+  // Secim kipi ve Tarlalarim ekraninin yuklenmesi yonetici-tarla-bag.js'te.
+  function tarlaBag() {
+    return betikYukle('js/uygulama/yonetici-tarla-bag.js').then(function () {
+      if (!hal.tarlaBag) {
+        hal.tarlaBag = YoneticiTarlaBag.kur({
+          hal: hal, betikYukle: betikYukle, toast: Arayuz.toastGoster,
+          normalCiz: yoneticiEkraniGuncelle, mahsulDegisti: mahsulDegisti,
+          isOlusturuldu: function () { yoneticiDurumuYukle(false); },
+          kartKapat: yoneticiKartiKapat, detayAc: yoneticiDetayAc
+        });
+      }
+      return hal.tarlaBag;
+    });
+  }
+
   function yoneticiSecimBagla() {
     document.getElementById('secim-buton').addEventListener('click', function () {
-      betikYukle('js/tarlalar/tarla-veri.js').then(function () { return betikYukle('js/isler/yonetici-secim.js'); }).then(function () {
-        if (!hal.secim) {
-          hal.secim = YoneticiSecim.baglan({
-            tarlalar: function () { return hal.tarlalar; },
-            normalCiz: yoneticiEkraniGuncelle,
-            toast: Arayuz.toastGoster,
-            mahsulDegisti: mahsulDegisti,
-            isOlusturuldu: function () { yoneticiDurumuYukle(false); }
-          });
-        }
-        yoneticiKartiKapat();
-        hal.secim.ac();
-      }).catch(function () { Arayuz.toastGoster('Seçim açılamadı, internetini kontrol et.', 'hata'); });
+      tarlaBag().then(function (b) { return b.secimAc(); })
+        .catch(function () { Arayuz.toastGoster('Seçim açılamadı, internetini kontrol et.', 'hata'); });
     });
   }
 
@@ -327,6 +301,7 @@ var YoneticiAna = (function () {
     betikYukle('js/uygulama/yonetici-menu.js').then(function () {
       YoneticiMenu.kaydet({
         ana: { ac: yoneticiAnaAc, kapat: yoneticiAnaKapat },
+        tarlalar: function (kap) { return tarlaBag().then(function (b) { return b.tarlalarAc(kap); }); },
         isler: { ac: yoneticiIslerAc, kapat: yoneticiIslerKapat },
         soforler: function (kap) {
           return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });
@@ -386,8 +361,7 @@ var YoneticiAna = (function () {
       new ResizeObserver(function () { HaritaYonetici.boyutGuncelle(); })
         .observe(document.getElementById('yonetici-harita'));
     }
-    yoneticiOlcumunuBagla();
-    yoneticiTarlaCiziminiBagla();
+    YoneticiAraclar.bagla({ hal: hal, kartKapat: yoneticiKartiKapat, tarlalarYenile: yoneticiTarlalariTazele });
     yoneticiSecimBagla();
     yoneticiMenusunuKur();
     yoneticiOlaylariBagla();

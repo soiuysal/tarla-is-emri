@@ -31,7 +31,7 @@ js/uygulama/baslat.js       Giriş: ortak durum, rol tespiti, tembel yükleme, �
 js/uygulama/sofor-ana.js    Şoför ana ekranı: harita, liste, kart, konum, durum yenileme
 js/uygulama/yonetici-ana.js Yönetici ana ekranı (yalnız yöneticide yüklenir)
 finans.html         Yalnız yönetici: finans modülü (Supabase). Şoför uygulamasından bağımsız, service worker önbelleğinde yok
-css/finans.css     finans.html stilleri
+css/finans-ortak.css, finans-rapor.css, finans-defter.css   finans.html stilleri
 js/finans/         finans.html'in ES modülleri (ekran-*.js, veri.js, veri-mock.js, oturum.js, ayar.js …). Bkz. CLAUDE.md bölüm 16
 ```
 

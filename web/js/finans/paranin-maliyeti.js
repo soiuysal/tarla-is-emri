@@ -1,9 +1,9 @@
 // "Paranin maliyeti" ayarlari: yillik oran (Krediler sekmesinde) ve mahsullerin tahmini satis tarihleri (Satislar sekmesinde).
 // Ikisi de veri.finansmanAyariniKaydet'i kullanir; diger yarisini degistirmeden gecirir.
-import { el, bosalt, tablo, alan, bildirim, hataKutusu } from './ui.js';
+import { el, bosalt, tablo, alan, bildirim, hataKutusu } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './durum.js';
-import { Bicim } from './bicim.js';
+import { durum } from './ortak/durum.js';
+import { Bicim } from './ortak/bicim.js';
 import { birlesikOran } from './alim-taslagi.js';
 
 const oranSatiri = ({ gecerliTarih, yillikYuzde, krediYuzde, mevduatYuzde, krediPayiYuzde }) => ({ gecerliTarih, yillikYuzde, krediYuzde, mevduatYuzde, krediPayiYuzde });

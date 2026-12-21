@@ -1,0 +1,59 @@
+/* Tarlalarim ekrani (docs/features/03-fields.md 3.6). Renkler tema.css'ten. */
+.kabuk-ekran-kutu > .tl { max-width: 960px; display: flex; flex-direction: column; gap: 10px; }
+.tl [data-tl="sonuc"] { display: flex; flex-direction: column; gap: 10px; }
+.tl-satir { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tl input[type="search"] { flex: 1; min-width: 140px; width: auto; margin: 0; }
+.tl select.tc-girdi { width: auto; margin: 0; }
+.tl button, .tl summary, .tl-tek select {
+  min-height: 40px; padding: 8px 12px; border: 1px solid var(--kenarlik); border-radius: 8px;
+  background: var(--zemin); color: var(--metin); font: inherit; font-size: 14px;
+}
+.tl button.secili, .tl summary.secili { background: var(--marka-acik); border-color: var(--marka); color: var(--marka); }
+.tl button.tl-ana { min-height: 48px; background: var(--marka); border-color: var(--marka); color: var(--marka-yazi); }
+.tl-gorunum { display: flex; gap: 4px; }
+.tl-tek { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.tl-suz { position: relative; }
+.tl-suz summary { display: flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; }
+.tl-suz summary::after { content: '▾'; }
+.tl-suz summary::-webkit-details-marker { display: none; }
+.tl-kutu {
+  position: absolute; z-index: 5; top: 100%; left: 0; min-width: 180px; max-height: 260px; overflow-y: auto;
+  padding: 6px 12px; background: var(--zemin); border: 1px solid var(--kenarlik); border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.tl-kutu label { display: flex; align-items: center; gap: 8px; min-height: 36px; white-space: nowrap; font-size: 14px; }
+.tl-kutu p { margin: 6px 0; font-size: 14px; width: 200px; }
+.tl input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
+.tl-mesaj, .tl-bos { margin: 0; font-size: 14px; color: var(--metin-ikincil); }
+.tl-alt { font-size: 12px; color: var(--metin-ikincil); }
+.tl-urun { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.tl-kartlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tl-kart { display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--zemin); border: 2px solid var(--kenarlik); border-radius: 12px; cursor: pointer; }
+.tl-kart.secili { border-color: var(--marka); background: var(--marka-acik); }
+.tl-uydu { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--kenarlik); }
+.tl-uydu > img { position: absolute; width: 100%; height: 100%; max-width: none; }
+.tl-uydu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tl-uydu polygon { fill-opacity: 0.4; stroke: #fff; stroke-width: 2; }
+.tl-rozet {
+  position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px;
+}
+.tl-ad { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.tl button.tl-detay { min-height: 40px; padding: 4px 8px; font-size: 12px; }
+.tl-kart .tl-detay { margin-top: auto; align-self: flex-start; }
+.tl-tablo { width: 100%; border-collapse: collapse; background: var(--zemin); font-size: 14px; }
+.tl-tablo th, .tl-tablo td { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--kenarlik); vertical-align: middle; }
+.tl-tablo th { font-size: 12px; color: var(--metin-ikincil); }
+.tl-tablo th button { min-height: 32px; padding: 0; border: none; background: none; font-size: 12px; font-weight: 700; color: var(--metin-ikincil); text-decoration: underline; }
+.tl-tablo tr { cursor: pointer; }
+.tl-tablo tr.secili { background: var(--marka-acik); }
+.tl-genis { display: none; }
+.tl-cubuk {
+  position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 10px 12px; background: var(--zemin); border: 1px solid var(--marka); border-radius: 12px;
+}
+@media (min-width: 600px) {
+  .tl-kartlar { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .tl-tablo .tl-genis { display: table-cell; }
+  .tl-tablo .tl-dar { display: none; }
+}

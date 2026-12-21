@@ -191,6 +191,17 @@ var TarlaVeri = (function () {
     });
   }
 
+  // { tarla_id (T001): yonetim_turu }; bos olanlar yer almaz.
+  function yonetimGetir() {
+    return istemci().then(function (db) {
+      return db.from('tarlalar').select('tarla_id, yonetim_turu').then(al);
+    }).then(function (satirlar) {
+      var sonuc = {};
+      satirlar.forEach(function (s) { if (s.tarla_id && s.yonetim_turu) sonuc[s.tarla_id] = s.yonetim_turu; });
+      return sonuc;
+    });
+  }
+
   // Secilen tarlalarin yil planini topluca yazar (varsa urun guncellenir).
   function planKaydet(tarlalar, yil, sira, mahsul, ekimTarihi) {
     return istemci().then(function (db) {
@@ -262,6 +273,6 @@ var TarlaVeri = (function () {
     kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     kiraEkle: kiraEkle, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
-    planGetir: planGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
+    planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
   };
 })();

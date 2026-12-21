@@ -77,7 +77,7 @@ var Uygulama = (function () {
     return stiller[href];
   }
 
-  var YONETICI_STILLERI = ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css'];
+  var YONETICI_STILLERI = ['css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css', 'css/tarlalar-liste.css'];
 
   // Cikis ("Kullanici degistir" ya da erisim iptali): once konum, cikan soforun
   // tokeniyle silinir; sonra cihazdaki kisiye ozel izler temizlenir.
@@ -120,6 +120,8 @@ var Uygulama = (function () {
       // Baglantilar bu sirayla eklenir (kural sirasi DOM sirasindan gelir), paralel iner.
       Promise.all(YONETICI_STILLERI.map(stilYukle)).then(function () {
         return betikYukle('js/uygulama/yonetici-arayuz.js');
+      }).then(function () {
+        return betikYukle('js/uygulama/yonetici-araclar.js');
       }).then(function () {
         return betikYukle('js/uygulama/yonetici-ana.js');
       }).then(function () { YoneticiAna.baslat(); }).catch(function () {
