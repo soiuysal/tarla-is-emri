@@ -74,7 +74,6 @@ function ustBariKur(kod) {
 }
 
 function altBariIsaretle(kod) {
-  const e = ekranBul(kod);
   const aktif = panelBul(kod) ? PANEL_LISTESI.kod : kod;
   for (const d of document.querySelectorAll('#alt-bar button')) {
     if (d.dataset.kod === aktif) d.setAttribute('aria-current', 'page'); else d.removeAttribute('aria-current');
