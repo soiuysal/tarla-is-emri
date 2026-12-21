@@ -162,11 +162,16 @@ var YoneticiTarlalar = (function () {
 
   // ---- Sonuclar ----
 
-  function sekilHtml(t, m) {
-    var renk = MAHSUL_BILGI[m] ? MAHSUL_BILGI[m].renk : 'var(--gri-acik)';
-    var noktalar = Y.sekil(t.geometri);
-    return '<svg viewBox="0 0 100 60" aria-hidden="true">' +
-      (noktalar ? '<polygon points="' + noktalar + '" style="fill:' + renk + '"/>' : '') + '</svg>';
+  function yuzde(v) { return (v / 256 * 100).toFixed(2) + '%'; }
+
+  // Tarlanin uydu goruntusundeki yeri; urun goruntunun sag ustunde.
+  function uyduHtml(t, m, urunHtml) {
+    var renk = MAHSUL_BILGI[m] ? MAHSUL_BILGI[m].renk : '#ffffff';
+    var u = Y.uydu(t.geometri);
+    return '<div class="tl-uydu">' + (u ? u.karolar.map(function (k) {
+      return '<img loading="lazy" alt="" src="' + k.url + '" style="left:' + yuzde(k.x) + ';top:' + yuzde(k.y) + '">';
+    }).join('') + '<svg viewBox="0 0 256 256" aria-hidden="true"><polygon points="' + u.noktalar + '" style="fill:' + renk + '"/></svg>' : '') +
+      '<span class="tl-rozet">' + urunHtml + '</span></div>';
   }
 
   function satirBilgisi(t) {
@@ -184,8 +189,8 @@ var YoneticiTarlalar = (function () {
   function kartHtml(t) {
     var b = satirBilgisi(t);
     return '<div class="tl-kart' + (d.secili[t.tarla_id] ? ' secili' : '') + '" data-id="' + esc(t.tarla_id) + '">' +
-      sekilHtml(t, b.m) + '<div class="tl-ad">' + b.kutu + '<span>' + esc(t.ad) + '</span></div>' +
-      '<div class="tl-urun">' + b.urunHtml + '<span>· ' + Arayuz.sayiStr(t.alan_da) + ' da</span></div>' +
+      uyduHtml(t, b.m, b.urunHtml) + '<div class="tl-ad">' + b.kutu + '<span>' + esc(t.ad) + '</span></div>' +
+      '<div class="tl-urun">' + Arayuz.sayiStr(t.alan_da) + ' da</div>' +
       (b.sonraki ? '<div class="tl-alt">' + esc(b.sonraki) + '</div>' : '') +
       '<div class="tl-alt">' + esc(b.is) + '</div>' + b.detay + '</div>';
   }
@@ -214,7 +219,8 @@ var YoneticiTarlalar = (function () {
       (oz.adet ? '<button type="button" data-tl="temizle">Seçimi temizle</button>' : '') +
       '<span class="tl-alt">' + liste.length + ' tarla gösteriliyor</span></div>';
     if (!liste.length) html += '<p class="tl-bos">Bu süzgece uyan tarla yok.</p>';
-    else if (d.gorunum === 'kart') html += '<div class="tl-kartlar">' + liste.map(kartHtml).join('') + '</div>';
+    else if (d.gorunum === 'kart') html += '<div class="tl-kartlar">' + liste.map(kartHtml).join('') + '</div>' +
+      '<div class="tl-alt">Uydu görüntüsü: Esri, Maxar, Earthstar Geographics</div>';
     else {
       html += '<table class="tl-tablo"><thead><tr><th></th><th><button type="button" data-sirala="ad">Tarla</button></th><th>Mahsul</th>' +
         '<th><button type="button" data-sirala="alan">Dekar</button></th><th class="tl-genis">Köy</th><th class="tl-genis">Son iş</th><th></th></tr></thead><tbody>' +

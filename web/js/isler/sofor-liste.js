@@ -1,5 +1,5 @@
 // Sofor ekraninin is listesi parcalari (docs/features/05-driver-app.md): ust
-// ozet, is turu cipleri, faaliyet ozeti ve liste gorunumu.
+// ozet, faaliyet ozeti ve liste gorunumu.
 
 var Arayuz = (typeof Arayuz !== 'undefined' && Arayuz) || (typeof globalThis !== 'undefined' && globalThis.Arayuz) || {};
 if (typeof globalThis !== 'undefined') globalThis.Arayuz = Arayuz;
@@ -17,65 +17,6 @@ if (typeof globalThis !== 'undefined') globalThis.Arayuz = Arayuz;
     });
     document.getElementById('ozet-satir').textContent =
       'Açık ' + acik + ' · Devam ' + devam + ' · Bugün biten ' + biten;
-  }
-
-  // ---- Filtre cipleri ----
-  function cipleriGuncelle(isEmirleri, aktifFiltre, tiklandiginda) {
-    var turler = [];
-    isEmirleri.forEach(function (i) {
-      if (i.is_turu && turler.indexOf(i.is_turu) === -1) turler.push(i.is_turu);
-    });
-    var konteyner = document.getElementById('filtre-cipler');
-    konteyner.innerHTML = '';
-
-    var tumuCip = document.createElement('button');
-    tumuCip.className = 'cip' + (aktifFiltre === 'tumu' ? ' secili' : '');
-    tumuCip.textContent = 'Tümü';
-    tumuCip.addEventListener('click', function () { tiklandiginda('tumu'); });
-    konteyner.appendChild(tumuCip);
-
-    turler.forEach(function (tur) {
-      var cip = document.createElement('button');
-      cip.className = 'cip' + (aktifFiltre === tur ? ' secili' : '');
-      cip.textContent = tur;
-      cip.addEventListener('click', function () { tiklandiginda(tur); });
-      konteyner.appendChild(cip);
-    });
-  }
-
-  // ---- Ikinci kademe filtre: is turu secilince alt_tur cipleri ----
-  function altCipleriGuncelle(isEmirleri, aktifTur, aktifAltFiltre, tiklandiginda) {
-    var konteyner = document.getElementById('alt-filtre-cipler');
-    if (!konteyner) return;
-
-    var altTurler = [];
-    if (aktifTur !== 'tumu') {
-      isEmirleri.forEach(function (i) {
-        if (i.is_turu === aktifTur && i.alt_tur && altTurler.indexOf(i.alt_tur) === -1) altTurler.push(i.alt_tur);
-      });
-    }
-
-    if (!altTurler.length) {
-      konteyner.innerHTML = '';
-      konteyner.classList.add('gizli');
-      return;
-    }
-    konteyner.classList.remove('gizli');
-    konteyner.innerHTML = '';
-
-    var tumuCip = document.createElement('button');
-    tumuCip.className = 'cip cip-ikincil' + (aktifAltFiltre === 'tumu' ? ' secili' : '');
-    tumuCip.textContent = 'Tümü';
-    tumuCip.addEventListener('click', function () { tiklandiginda('tumu'); });
-    konteyner.appendChild(tumuCip);
-
-    altTurler.forEach(function (tur) {
-      var cip = document.createElement('button');
-      cip.className = 'cip cip-ikincil' + (aktifAltFiltre === tur ? ' secili' : '');
-      cip.textContent = tur;
-      cip.addEventListener('click', function () { tiklandiginda(tur); });
-      konteyner.appendChild(cip);
-    });
   }
 
   // ---- Faaliyet ozeti: gorunur (filtrelenmis) islerin toplam/tamamlanan/
@@ -192,8 +133,6 @@ if (typeof globalThis !== 'undefined') globalThis.Arayuz = Arayuz;
 
   Object.assign(A, {
     ozetGuncelle: ozetGuncelle,
-    cipleriGuncelle: cipleriGuncelle,
-    altCipleriGuncelle: altCipleriGuncelle,
     listeyiGuncelle: listeyiGuncelle,
     faaliyetOzetGuncelle: faaliyetOzetGuncelle,
     faaliyetOzetDetayAc: faaliyetOzetDetayAc,

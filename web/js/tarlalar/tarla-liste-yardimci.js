@@ -84,26 +84,42 @@ var TarlaListeYardimci = (function () {
     return s;
   }
 
-  // Sinirin ilk halkasi 100x60 kutuya: oran korunur, boylam enleme gore kisilir, kuzey yukarida.
-  function sekil(geometri) {
+  var KARO = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+
+  // Kart goruntusu: 256x256'lik bir kare icin uydu karolari ve tarla siniri (Leaflet'siz).
+  // Yakinlik, tarla karenin en cok %70'ini kaplayacak sekilde secilir; kucuk tarlada
+  // cevresi de gorunsun diye 17'yi gecmez.
+  function uydu(geometri) {
     var c = geometri && geometri.coordinates;
     var halka = c && (geometri.type === 'MultiPolygon' ? c[0] && c[0][0] : c[0]);
-    if (!halka || !halka.length) return '';
-    var k = Math.cos(halka[0][1] * Math.PI / 180);
-    var n = halka.map(function (p) { return [p[0] * k, p[1]]; });
+    if (!halka || !halka.length) return null;
+    // Web Mercator, dunya = 1x1
+    var n = halka.map(function (p) {
+      var s = Math.sin(p[1] * Math.PI / 180);
+      return [(p[0] + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
+    });
     var x = n.map(function (p) { return p[0]; }), y = n.map(function (p) { return p[1]; });
-    var minX = Math.min.apply(null, x), maxY = Math.max.apply(null, y);
-    var gen = Math.max.apply(null, x) - minX, yuk = maxY - Math.min.apply(null, y);
-    var olcek = Math.min(92 / (gen || 1e-9), 52 / (yuk || 1e-9));
-    var solBosluk = (100 - gen * olcek) / 2, ustBosluk = (60 - yuk * olcek) / 2;
-    return n.map(function (p) {
-      return (solBosluk + (p[0] - minX) * olcek).toFixed(1) + ',' + (ustBosluk + (maxY - p[1]) * olcek).toFixed(1);
-    }).join(' ');
+    var minX = Math.min.apply(null, x), maxX = Math.max.apply(null, x);
+    var minY = Math.min.apply(null, y), maxY = Math.max.apply(null, y);
+    var z = 17;
+    while (z > 1 && Math.max(maxX - minX, maxY - minY) * 256 * Math.pow(2, z) > 180) z--;
+    var dunya = 256 * Math.pow(2, z);
+    var sol = (minX + maxX) / 2 * dunya - 128, ust = (minY + maxY) / 2 * dunya - 128;
+    var karolar = [];
+    for (var ty = Math.floor(ust / 256); ty * 256 < ust + 256; ty++) {
+      for (var tx = Math.floor(sol / 256); tx * 256 < sol + 256; tx++) {
+        karolar.push({ url: KARO + z + '/' + ty + '/' + tx, x: tx * 256 - sol, y: ty * 256 - ust });
+      }
+    }
+    return {
+      karolar: karolar,
+      noktalar: n.map(function (p) { return (p[0] * dunya - sol).toFixed(1) + ',' + (p[1] * dunya - ust).toFixed(1); }).join(' ')
+    };
   }
 
   return {
     urun: urun, anahtar: anahtar, suz: suz, tumunuSec: tumunuSec, gizliSayisi: gizliSayisi, ozet: ozet,
-    acikIsler: acikIsler, sonIs: sonIs, yapilmisTarlalar: yapilmisTarlalar, sekil: sekil
+    acikIsler: acikIsler, sonIs: sonIs, yapilmisTarlalar: yapilmisTarlalar, uydu: uydu
   };
 })();
 

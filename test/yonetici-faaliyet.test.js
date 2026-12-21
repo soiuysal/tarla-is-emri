@@ -89,3 +89,19 @@ test('yonetici ana ekran haritasi: tarih suzgeci ve is rengi yok, mahsul lejanti
   assert.ok(app.includes('HaritaYonetici.ciz(hal.tarlalar, {}, yoneticiTarlaTiklandi)'));
   assert.match(oku('js/tarlalar/harita.js'), /MAHSUL_SIRA = \[[^\]]*'Arpa'/);
 });
+
+const FS = require('../web/js/isler/filtre-secici.js');
+
+test('filtrele: secim nesnesi ile is turu', () => {
+  const sec = Object.assign(FS.bos(), { tur: ['Gübreleme'] });
+  assert.deepStrictEqual(idler(YF.filtrele(isler, 'plan', sec)), ['1']);
+});
+
+test('filtrele: eski metin argumani hala calisir', () => {
+  assert.deepStrictEqual(idler(YF.filtrele(isler, 'plan', 'Gübreleme')), ['1']);
+});
+
+test('filtrele: birden fazla is turu, devam grubu', () => {
+  const sec = Object.assign(FS.bos(), { tur: ['Gübreleme', 'İlaçlama'] });
+  assert.deepStrictEqual(idler(YF.filtrele(isler, 'devam', sec)), ['2', '5']);
+});
