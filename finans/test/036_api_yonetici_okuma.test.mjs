@@ -244,6 +244,10 @@ test('tarla_isleri: tum durumlar, tarih ve is_id azalan (bayt sirasi), kadastro'
   assert.deepEqual(r.isler[3].makine_kullanimi, [{ sofor: 'Ali', traktor_id: 'M2', ekipman_id: '' }]);
   assert.equal(r.isler[3].bitis_tarihi, '2026-04-03');
 
+  // PGlite'in varsayilan siralamasi zaten C: bayt sirasi istegi kaynakta aranir.
+  const [{ govde }] = await sor(db, "select prosrc as govde from pg_proc where oid = 'api.tarla_isleri(text, uuid)'::regprocedure");
+  for (const alan of ['planlanan_tarih', 'is_id']) assert.ok(govde.includes(`(e.i ->> '${alan}') collate "C" desc`), alan);
+
   assert.deepEqual((await tarlaIsleri(' T2 ')).isler.map((i) => i.is_id), ['IE-14']); // kimlik kirpilir
   assert.deepEqual((await tarlaIsleri('T2')).kadastro, { ada: '', parsel: '' });
   assert.deepEqual(await tarlaIsleri('yok'), { ok: true, isler: [], kadastro: null, yonetici_okuma_kaynagi: 'sheet', kopya_guncel: true });

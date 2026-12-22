@@ -1,5 +1,5 @@
 // Veritabani istemcisi (web/js/platform/veritabani.js): yalniz api semasindaki
-// dort okuma fonksiyonu, oturum yenileme/kopru, cikista oturumun silinmesi,
+// okuma fonksiyonlari, oturum yenileme/kopru, cikista oturumun silinmesi,
 // golge karsilastirmasinda yalniz anahtar yollari.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -115,6 +115,26 @@ test('kaynak: varsayilan sheet; yalniz bilinen degerler kaydedilir', () => {
   assert.strictEqual(v.ctx.Veritabani.kaynak(), 'sheet');
 });
 
+test("kaynak('yonetici'): ayri kayit, ayni kurallar", () => {
+  const v = kur();
+  const V = v.ctx.Veritabani;
+  assert.strictEqual(V.kaynak('yonetici'), 'sheet');
+  V.kaynakKaydet('supabase', 'yonetici');
+  assert.deepStrictEqual([V.kaynak(), V.kaynak('yonetici')], ['sheet', 'supabase']);
+  assert.deepStrictEqual(v.depo, { tarla_yonetici_okuma_kaynagi: 'supabase' });
+  V.kaynakKaydet('golge');
+  V.kaynakKaydet('baska', 'yonetici');
+  assert.deepStrictEqual([V.kaynak(), V.kaynak('yonetici')], ['golge', 'supabase']);
+  v.depo.tarla_yonetici_okuma_kaynagi = 'bozuk';
+  assert.strictEqual(V.kaynak('yonetici'), 'sheet');
+});
+
+test('rpc: dort yonetici okumasi listede', async () => {
+  const v = kur();
+  for (const ad of ['makine_listesi', 'bakim_ozet', 'is_secenekleri', 'tarla_isleri']) await v.ctx.Veritabani.rpc(ad, {});
+  assert.deepStrictEqual(v.rpcAdlari(), ['makine_listesi', 'bakim_ozet', 'is_secenekleri', 'tarla_isleri']);
+});
+
 test('farkYollari: yalniz farkli anahtar yollari; degerler, yoksayilanlar ve fazlasi yok', () => {
   const v = kur();
   const f = (a, b, y) => JSON.parse(JSON.stringify(v.ctx.Veritabani.farkYollari(a, b, y)));
@@ -129,6 +149,7 @@ test('farkYollari: yalniz farkli anahtar yollari; degerler, yoksayilanlar ve faz
   assert.deepStrictEqual(f({ m: { x: 1 } }, { m: null }), ['m']);
   // Ek yoksay listesi.
   assert.deepStrictEqual(f({ a: 1, b: 1 }, { a: 2, b: 2 }, ['a']), ['b']);
+  assert.deepStrictEqual(f({ l: [{ foto: 'x', b: 1 }] }, { l: [{ b: 2 }] }, ['foto']), ['l[0].b']); // her derinlikte
   // En cok 20 yol, hepsi sunucu kuralina uyar (harf, rakam, _ . [ ], <=80).
   const buyuk = { l: Array.from({ length: 50 }, (_, i) => i) };
   const yollar = f(buyuk, { l: [] });

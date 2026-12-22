@@ -4,7 +4,7 @@
 
 **Door:** `ayna`.
 
-**Files:** `apps-script/ayna/AynaTanim.gs` (tab/column whitelist), `AynaSatirlar.gs` (payload builder), `AynaBellek.gs` (shared reads during a push), `AynaItme.gs` (push), `AynaKontrol.gs` (5-minute check, nightly compare, setup); `apps-script/platform/Supabase.gs` (`supabaseServisRpc_`, `supabaseAuthAdmin_`); tests `apps-script/test/ayna-satirlar.test.js`, `ayna-itme.test.js`, `ayna-itme-yonetici.test.js` (shared setup `ayna-ortam.js`), `ayna-eylem-kapsami.test.js`, `finans/test/ayna-esitlik.test.mjs` (13.4); migrations in `finans/supabase/migrations/`: 018/019 (step 1), 035 (manager and sensitive tabs, their push, manager freshness), 036 (manager read functions).
+**Files:** `apps-script/ayna/AynaTanim.gs` (tab/column whitelist), `AynaSatirlar.gs` (payload builder), `AynaBellek.gs` (shared reads during a push), `AynaItme.gs` (push), `AynaKontrol.gs` (5-minute check, nightly compare, setup); `apps-script/platform/Supabase.gs` (`supabaseServisRpc_`, `supabaseAuthAdmin_`); tests `apps-script/test/ayna-satirlar.test.js`, `ayna-itme.test.js`, `ayna-itme-yonetici.test.js` (shared setup `ayna-ortam.js`), `ayna-eylem-kapsami.test.js`, `finans/test/ayna-esitlik.test.mjs`, `ayna-yonetici-esitlik.test.mjs` (13.4); migrations in `finans/supabase/migrations/`: 018/019 (step 1), 035 (manager and sensitive tabs, their push, manager freshness), 036 (manager read functions).
 
 **Depends on:** Script Properties `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (key only inside `getProperty`; never logged); Sheet tab `Senkron_Durumu`; `api.ayna_yaz`, `ayna_hassas_yaz`, `ayna_nabiz`, `ayna_kirli`, `ayna_oku`, `golge_ozet` (service role only).
 
@@ -46,11 +46,12 @@
 
 ## 13.4 Parity test
 - `finans/test/ayna-esitlik.test.mjs`: one fake Sheet (`apps-script/test/sahte-sheet.js`), every tab pushed with its own `aynaSatirlari_` into PGlite; `api.durum` / `api.tarlalar` must deep-equal `eylemDurum_` / `eylemTarlalar_` for two drivers, the manager, `tumu` and date ranges. Ignored: `sunucu_zamani` (durum), `kopya_guncel` (both), `surum` (tarlalar); `okuma_kaynagi` must match. The fixture holds duplicate `Is_Turleri` / `Girdiler` keys to prove last-row-wins on both sides.
-- The test replaces the fake `Utilities.formatDate` with a real time-zone one so "today" is the Istanbul day at any hour. Change it together with any rule in `EylemDurum.gs`, `EylemTarlalar.gs` or `019_api_okuma.sql`.
+- `finans/test/ayna-yonetici-esitlik.test.mjs` (Sheet in `ortak/ayna-yonetici-veri.mjs`): the same for the manager's `makine_listesi`, `bakim_ozet`, `is_secenekleri` and `tarla_isleri`. The copy is filled by the calls a real `aynaKontrol` run sends. Ignored: `foto` (Apps Script only) and `kopya_guncel` (must be true). The fixture values are chosen so that dropping a rule (a threshold, a voided row, a duplicate) changes an answer; keep that when adding rows. Accepted difference, kept out of the fixture: a numeric `tarla_id` cell.
+- Both tests replace the fake `Utilities.formatDate` with a real time-zone one so "today" is the Istanbul day at any hour. Change it together with any rule in `EylemDurum.gs`, `EylemTarlalar.gs` or `019_api_okuma.sql`; for the manager reads `EylemMakineOku.gs`, `BakimDurumu.gs`, `EylemIsOlustur.gs`, `EylemTarlaIsleri.gs` or `036_api_yonetici_okuma.sql`.
 
 ## 13.5 Changing other features without breaking the copy
 - Every write action is either in `AYNA_EYLEM_SEKMELERI` (tabs it pushes) or in `AYNA_ETKISIZ_EYLEMLER` (touches no copied column: phone, photo, code, machine photo/registration/manual). `apps-script/test/ayna-eylem-kapsami.test.js` fails on an unlisted one; otherwise Supabase readers would see the change only at the next 5-minute check.
-- A new field in the `durum` / `tarlalar` response needs its column in `AYNA_SEKMELERI` and a new migration replacing `api.durum` / `api.tarlalar`; the parity test catches fields present in its fixture. New Sheet columns, screens and other read actions need nothing.
+- A new field in the `durum` / `tarlalar` response needs its column in `AYNA_SEKMELERI` and a new migration replacing `api.durum` / `api.tarlalar` (same for the four manager reads and their functions in 036); the parity tests catch fields present in their fixtures. New Sheet columns, screens and other read actions need nothing.
 - Finance shares the Supabase project, and drivers now hold sessions there: `finans/test/paylasilan-proje.test.mjs` requires every `public` policy to use `yonetici_mi()`, every `public` view to be `security_invoker`, no `security definer` function other than `yonetici_mi` executable by `authenticated`, a non-manager session to see zero `public` rows, and migration numbers to be unique and consecutive.
 
 ## Known issues

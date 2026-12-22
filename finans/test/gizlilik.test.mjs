@@ -38,7 +38,7 @@ test('sofor dosyalarinda ve service worker onbelleginde finans/supabase gecmez',
   }
 });
 
-test('veritabani istemcisi yalniz api semasindaki dort okuma fonksiyonuna gider', () => {
+test('veritabani istemcisi yalniz api semasindaki izinli okuma fonksiyonlarina gider', () => {
   const icerik = oku(VERITABANI_ISTEMCISI);
   const kucuk = icerik.toLowerCase();
   assert.ok(!kucuk.includes('finans'), 'finans geciyor');
@@ -53,12 +53,12 @@ test('veritabani istemcisi yalniz api semasindaki dort okuma fonksiyonuna gider'
   const profiller = [...icerik.matchAll(/['"](?:Content|Accept)-Profile['"]\s*:\s*([^,}\n]+)/g)].map((m) => m[1].trim());
   assert.ok(profiller.length >= 1, 'Content-Profile basligi yok');
   assert.ok(profiller.every((p) => p === "'api'"), `api disi sema: ${profiller}`);
-  // rpc adlari listesi izinli dort fonksiyonun alt kumesi; liste disi ad reddedilir (test/veritabani.test.js).
+  // rpc adlari listesi tam olarak bu sekiz ad (son dordu yalniz yoneticiye cevap verir, 036); liste disi ad reddedilir (test/veritabani.test.js).
   const liste = icerik.match(/RPC_ADLARI\s*=\s*\[([^\]]*)\]/);
   assert.ok(liste, 'RPC_ADLARI listesi yok');
   const adlar = [...liste[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  assert.ok(adlar.length >= 1);
-  for (const a of adlar) assert.ok(['durum', 'tarlalar', 'degisiklik_no', 'golge_fark'].includes(a), `izinsiz rpc: ${a}`);
+  assert.deepStrictEqual(adlar, ['durum', 'tarlalar', 'degisiklik_no', 'golge_fark',
+    'makine_listesi', 'bakim_ozet', 'is_secenekleri', 'tarla_isleri']);
   assert.match(icerik, /RPC_ADLARI\.indexOf\(ad\)\s*<\s*0/, 'rpc adi listeye karsi denetlenmiyor');
   // Auth yalniz oturum yenileme.
   const auth = [...icerik.matchAll(/\/auth\/v1\/[^'"]*/g)].map((m) => m[0]);

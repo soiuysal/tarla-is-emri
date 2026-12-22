@@ -1,5 +1,5 @@
 // Okuma kopyasi istemcisi (docs/features/08-offline-pwa.md 8.5). Yalniz api
-// semasindaki dort okuma fonksiyonunu duz fetch ile cagirir; yazma yok, baska
+// semasindaki okuma fonksiyonlarini (RPC_ADLARI) duz fetch ile cagirir; yazma yok, baska
 // tablo ya da sema yok. Oturum Apps Script koprusunden (oturum_koprusu, 01 §1.9)
 // gelir, cihazda yalniz bu kisinin kendi oturumu saklanir; cikista silinir.
 // Adres ve anahtar herkese aciktir (yayinlanabilir anahtar); koruma RLS'tedir.
@@ -7,10 +7,12 @@
 var Veritabani = (function () {
   var ADRES = 'https://hxgeqneldgecxnmmejnr.supabase.co';
   var ANON_ANAHTAR = 'sb_publishable_8hgRUADG-mR2nlwL2fLKnA_yBGagG4O';
-  var RPC_ADLARI = ['durum', 'tarlalar', 'degisiklik_no', 'golge_fark'];
+  var RPC_ADLARI = ['durum', 'tarlalar', 'degisiklik_no', 'golge_fark',
+    'makine_listesi', 'bakim_ozet', 'is_secenekleri', 'tarla_isleri']; // son dordu: sofor oturumu 'yetkisiz' alir
   var KAYNAKLAR = ['sheet', 'golge', 'supabase'];
   var OTURUM_ANAHTARI = 'tarla_vt_oturum';
   var KAYNAK_ANAHTARI = 'tarla_okuma_kaynagi';
+  var YONETICI_KAYNAK_ANAHTARI = 'tarla_yonetici_okuma_kaynagi';
   var ZAMAN_ASIMI_MS = 6000;        // asilirsa Apps Script yedegine dusulur
   var KOPRU_BEKLEME_MS = 300000;    // basarisiz kopruden sonra 5 dk denenmez
   var YOKSAY = ['sunucu_zamani', 'surum', 'kopya_guncel', 'konumlar'];
@@ -158,15 +160,18 @@ var Veritabani = (function () {
     });
   }
 
-  function kaynak() {
+  // tur 'yonetici': dort yonetici okumasinin ayri anahtari; verilmezse durum/tarlalar.
+  function kaynakAnahtari(tur) { return tur === 'yonetici' ? YONETICI_KAYNAK_ANAHTARI : KAYNAK_ANAHTARI; }
+
+  function kaynak(tur) {
     var d = null;
-    try { d = localStorage.getItem(KAYNAK_ANAHTARI); } catch (e) { /* yoksay */ }
+    try { d = localStorage.getItem(kaynakAnahtari(tur)); } catch (e) { /* yoksay */ }
     return KAYNAKLAR.indexOf(d) >= 0 ? d : 'sheet';
   }
 
-  function kaynakKaydet(deger) {
+  function kaynakKaydet(deger, tur) {
     if (KAYNAKLAR.indexOf(deger) < 0) return;
-    try { localStorage.setItem(KAYNAK_ANAHTARI, deger); } catch (e) { /* yoksay */ }
+    try { localStorage.setItem(kaynakAnahtari(tur), deger); } catch (e) { /* yoksay */ }
   }
 
   // Iki cevapta farkli cikan anahtar yollari (is_emirleri[3].durum). Deger
