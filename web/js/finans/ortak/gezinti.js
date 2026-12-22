@@ -26,11 +26,11 @@ export function ustEkranSec(yeni, eski, eskiUst) {
   return eski === 'ana' ? 'ana' : 'paneller';
 }
 
-const OZET = { href: '#ana', metin: '‹ Özet' };
+const OZET = { href: '#ana', ad: 'Özet ekranına dön' };
 
-/** Sol ust baglanti: { href, metin }. */
+/** Sol ustteki geri tusu (yalniz simge): { href, ad }; ad ekran okuyucu ve ipucu icindir. */
 export function geriHedefi(kod, ust) {
-  if (kod === 'ana') return { href: 'index.html', metin: '← Fieldmate' };
+  if (kod === 'ana') return { href: 'index.html', ad: 'Fieldmate ana ekranına dön' };
   if (kod === 'paneller' || ust === 'ana') return OZET;
-  return { href: '#paneller', metin: '‹ Paneller' };
+  return { href: '#paneller', ad: 'Paneller ekranına dön' };
 }
