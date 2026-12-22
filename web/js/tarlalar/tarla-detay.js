@@ -49,7 +49,7 @@ var TarlaDetay = (function () {
   function ac(tarla, secenek) {
     haritayiKaldir();
     B.acikTarlaId = tarla.tarla_id;
-    B.ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, islerBitti: false, kadastroBekler: false, detay: null, hissedarAcik: false, kadastroAcik: false, yonetimAcik: false };
+    B.ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, islerBitti: false, kadastroBekler: false, detay: null, hissedarAcik: false, kadastroAcik: false, yonetimAcik: false, iletisimAcik: false };
     var el = kap();
     el.classList.remove('gizli');
     el.innerHTML =
@@ -62,7 +62,8 @@ var TarlaDetay = (function () {
       '<section class="td-kart"><h3>Mahsul geçmişi ve planı</h3><div id="td-gecmis" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><button type="button" id="td-yon-ac" class="td-acilir" aria-expanded="false"><h3>Yönetim şekli</h3><span>▼</span></button>' +
       '<div id="td-yon-ozet" class="td-alt">Yükleniyor…</div><div id="td-yonetim" class="td-bos gizli">Yükleniyor…</div></section>' +
-      '<section class="td-kart"><h3>İletişim kişisi</h3><div id="td-iletisim" class="td-bos">Yükleniyor…</div></section>' +
+      '<section class="td-kart"><button type="button" id="td-ilt-ac" class="td-acilir" aria-expanded="false"><h3>İletişim kişisi</h3><span>▼</span></button>' +
+      '<div id="td-ilt-ozet" class="td-alt">Yükleniyor…</div><div id="td-iletisim" class="td-bos gizli">Yükleniyor…</div></section>' +
       '<section class="td-kart"><button type="button" id="td-kad-ac" class="td-acilir" aria-expanded="false"><h3>Kadastro kaydı</h3><span>▼</span></button>' +
       '<div id="td-kad-ozet" class="td-alt">Yükleniyor…</div><div id="td-kadastro" class="td-bos gizli">Yükleniyor…</div></section>' +
       '<section class="td-kart"><h3>İşler</h3><div id="td-isler" class="td-bos">Yükleniyor…</div></section>' +
@@ -76,6 +77,10 @@ var TarlaDetay = (function () {
     el.querySelector('#td-yon-ac').addEventListener('click', function () {
       B.ctx.yonetimAcik = !B.ctx.yonetimAcik;
       yonetimAcKapa();
+    });
+    el.querySelector('#td-ilt-ac').addEventListener('click', function () {
+      B.ctx.iletisimAcik = !B.ctx.iletisimAcik;
+      iletisimAcKapa();
     });
     el.scrollTop = 0;
     B.haritaKur();
@@ -100,15 +105,19 @@ var TarlaDetay = (function () {
     // Giris yokken de bu sezonun mahsulu (Sheet'ten) gorunsun.
     if (B.ctx.tarla.mahsul) bolum('gecmis').insertAdjacentHTML('afterbegin', '<div>Bu sezon: <strong>' + esc(B.ctx.tarla.mahsul) + '</strong></div>');
     bolum('kad-ozet').textContent = 'Ayrıntı için dokun.';
+    bolum('ilt-ozet').textContent = 'Ayrıntı için dokun.';
   }
 
-  function yonetimAcKapa() {
-    var buton = bolum('yon-ac');
-    buton.setAttribute('aria-expanded', String(B.ctx.yonetimAcik));
-    buton.querySelector('span').textContent = B.ctx.yonetimAcik ? '▲' : '▼';
-    bolum('yonetim').classList.toggle('gizli', !B.ctx.yonetimAcik);
-    bolum('yon-ozet').classList.toggle('gizli', B.ctx.yonetimAcik);
+  // Acilir kart: acikken ozet satiri gizlenir, govde gorunur.
+  function acilirKart(onEk, govde, acik) {
+    var buton = bolum(onEk + '-ac');
+    buton.setAttribute('aria-expanded', String(acik));
+    buton.querySelector('span').textContent = acik ? '▲' : '▼';
+    bolum(govde).classList.toggle('gizli', !acik);
+    bolum(onEk + '-ozet').classList.toggle('gizli', acik);
   }
+  function yonetimAcKapa() { acilirKart('yon', 'yonetim', B.ctx.yonetimAcik); }
+  function iletisimAcKapa() { acilirKart('ilt', 'iletisim', B.ctx.iletisimAcik); }
 
   function kadastroAcKapa() {
     var buton = bolum('kad-ac');
@@ -153,7 +162,7 @@ var TarlaDetay = (function () {
     });
   }
 
-  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kaydet: kaydet, sayi: sayi },
+  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, iletisimAcKapa: iletisimAcKapa, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kaydet: kaydet, sayi: sayi },
     TarlaDetayUrun.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B));
 
   return { ac: ac, kapat: kapat };

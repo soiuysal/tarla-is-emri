@@ -156,7 +156,7 @@ var TarlaDetayUrun = {
           var alt = (sz.tur === 'muvafakatname' ? 'Muvafakatname' : 'Kira') + ' · ' +
             (oran > 0.995 ? 'Tüm alan' : 'Pay ' + B.sayi(Math.round(oran * 10000) / 10000) + ' · ' + B.sayi(k.kira_alani_da) + ' da') +
             (sz.bitis ? ' · bitiş ' + B.esc(sz.bitis) : '');
-          return '<div data-sozlesme="' + k.kira_id + '">' + B.kisiKartiHtml(kisi, alt) + '<button type="button" class="td-sil" data-kira="' + k.kira_id + '">Sözleşmeyi iptal et</button></div>';
+          return '<div data-sozlesme="' + k.kira_id + '">' + B.kisiKartiHtml(kisi, alt, '<button type="button" class="td-sil" data-kira="' + k.kira_id + '">Sözleşmeyi iptal et</button>') + '</div>';
         }).join('') : '<p class="td-alt">Henüz kira ödenen kişi eklenmemiş.</p>') +
           '<h4>Kira ödenen kişi ekle</h4><div id="td-sahip-secici"></div>' +
           '<div class="td-izgara td-tek"><label>Pay (boş bırakırsan tüm alan; örn. 1/2 ya da 0.5)<input id="td-kira-pay" class="tc-girdi" maxlength="30"></label></div>' +
