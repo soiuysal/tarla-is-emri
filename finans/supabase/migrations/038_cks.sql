@@ -53,6 +53,7 @@ insert into cks_urun_adlari (mahsul, cks_adi) values
 create table cks_ayarlari (
   id integer primary key default 1 check (id = 1),
   il text,
+  ilce text,
   makam text,
   ciftci_adi text,
   adres text,
