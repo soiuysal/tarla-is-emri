@@ -156,3 +156,24 @@ test('Kayitlar saati tablonun saat dilimiyle okunur: 19:00 hareketi ayni aksam r
   o.g.gunSonuRaporuGonder();
   assert.strictEqual(o.giden.length, 1);
 });
+
+test('gecmis tarihe isaretlenen is bugunun sayilarina girmez, ayri bolumde tarihiyle gelir', () => {
+  const g = ortamKur().g;
+  const eski = is({ is_id: 'IE-9', tamamlanma: '2026-11-18T12:00:00', alan_da: 30, hava_durumu: 'Kapalı', hava_sicaklik_c: 18.7, hava_ruzgar_kmh: 23 });
+  const r = g.gunSonuRaporuOlustur_([is({ alan_da: 10 }), eski], [kayit(), kayit({ is_id: 'IE-9', eylem: 'yonetici_tamamla' })], ONCEKI, SIMDI, {});
+  const v = duz(r.veri);
+  assert.strictEqual(v.tamamlanan.length, 1);
+  assert.strictEqual(v.gecmis.length, 1);
+  assert.strictEqual(v.bitenDa, 10);
+  assert.deepStrictEqual(v.soforler, [{ ad: 'Hakkı', sayi: 1, da: 10, ilk: '14:32', son: '14:32' }]);
+  assert.ok(r.govde.includes('GEÇMİŞ TARİHLİ'));
+  assert.ok(r.govde.includes('(18.11.2026 12:00)'));
+  const html = g.gunSonuHtml_(r.veri, null, false);
+  assert.match(html, /Geçmiş tarihli işler/);
+  assert.match(html, /18\.11\.2026 12:00<br>Kapalı, 18,7 °C, rüzgar 23 km\/sa/);
+});
+
+test('yalniz gecmis tarihli is varsa da rapor gider', () => {
+  const r = olustur([is({ tamamlanma: '2026-11-18T12:00:00' })], [kayit({ eylem: 'yonetici_tamamla' })]);
+  assert.strictEqual(r.konu, 'Gün sonu: 1 geçmiş iş işlendi (11 Aralık)');
+});

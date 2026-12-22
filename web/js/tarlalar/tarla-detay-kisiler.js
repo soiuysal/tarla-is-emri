@@ -69,7 +69,7 @@ var TarlaDetayKisiler = {
     }
 
     // degisim null ise yalniz kart bilgisi duzenlenir. Degilse kisi de
-    // degistirilir: { tur, tutar (kira ise), bagla(kisiId, tutar) -> Promise }
+    // degistirilir: { tur, pay (kira ise), bagla(kisiId, pay) -> Promise }
     function kisiDuzenleFormu(kap, kisi, degisim) {
       var html = degisim ? '<label class="td-alt">Kişi<select class="tc-girdi td-degistir">' + kisiSecenekleri(kisi.id) +
         '<option value="yeni">+ Yeni kişi</option></select></label>' : '';
@@ -77,6 +77,9 @@ var TarlaDetayKisiler = {
       if (degisim && degisim.tutar !== undefined) {
         html += '<div class="td-izgara td-tek"><label>Kira tutarı TL (isteğe bağlı)<input class="tc-girdi td-tutar" type="number" inputmode="decimal" min="0" step="0.01" value="' +
           B.esc(degisim.tutar == null ? '' : degisim.tutar) + '"></label></div>';
+      }
+      if (degisim && degisim.pay !== undefined) {
+        html += '<div class="td-izgara td-tek"><label>Kira payı (örn. 1/2 ya da 0.5; tüm alan için 1)<input class="tc-girdi td-pay" maxlength="30" value="' + B.esc(degisim.pay) + '"></label></div>';
       }
       kap.innerHTML = html + '<div class="olcum-eylemler"><button type="button" class="td-vazgec">Vazgeç</button><button type="button" class="tc-birincil-satir">Kaydet</button></div>';
 
@@ -96,12 +99,16 @@ var TarlaDetayKisiler = {
         try { yeni = kisiOku(alanlar); } catch (e) { B.ctx.secenek.toast(e.message, 'hata'); return; }
         if (!secici) yeni.id = kisi.id;
         else yeni.id = secici.value === 'yeni' ? olusanId : Number(secici.value);
-        var girdi = kap.querySelector('.td-tutar');
-        var tutar = !girdi || girdi.value === '' ? null : Number(girdi.value);
+        var payGirdi = kap.querySelector('.td-pay');
+        var oran = null;
+        if (payGirdi) {
+          oran = B.hisseOrani(payGirdi.value);
+          if (oran == null) { B.ctx.secenek.toast('Payı 1/2 ya da 0.5 gibi yaz.', 'hata'); return; }
+        }
         B.kaydet(this, function () {
           return TarlaVeri.kisiKaydet(yeni, degisim ? degisim.tur : undefined).then(function (id) {
             if (secici && secici.value === 'yeni') olusanId = id;
-            return degisim ? degisim.bagla(id, tutar) : null;
+            return degisim ? degisim.bagla(id, oran) : null;
           });
         }, 'Kaydedildi.');
       });
@@ -170,6 +177,16 @@ var TarlaDetayKisiler = {
 
     function m2Metni(m2) { return Number(m2).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' m²'; }
 
+    // "1/4", "0.25" veya "0,25" -> 0.25; anlasilmazsa null.
+    function hisseOrani(metin) {
+      var m = String(metin).trim().replace(',', '.');
+      var oran = null;
+      var kesir = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(m);
+      if (kesir) oran = Number(kesir[2]) > 0 ? Number(kesir[1]) / Number(kesir[2]) : null;
+      else if (/^\d*\.?\d+$/.test(m)) oran = Number(m);
+      return oran != null && oran > 0 && oran <= 1 ? oran : null;
+    }
+
     function hissedarCiz(el) {
       var tarla = B.ctx.tarla;
       el.innerHTML = (B.ctx.detay.hissedarlar.length ? B.ctx.detay.hissedarlar.map(function (h) {
@@ -184,6 +201,17 @@ var TarlaDetayKisiler = {
         '<label>Hisse alanı m² (isteğe bağlı)<input id="td-hisse-m2" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
         '<button type="button" id="td-hissedar-ekle" class="tc-birincil">Hissedarı ekle</button>';
       var secici = kisiSecici(el.querySelector('#td-hissedar-secici'), 'hissedar');
+      // Pay yazilinca alan, tapu alanindan otomatik dolar; elle yazilan alana dokunulmaz.
+      var tapu = B.ctx.detay.kadastro ? Number(B.ctx.detay.kadastro.tapu_alani_m2) : 0;
+      var payGirdi = el.querySelector('#td-hisse');
+      var m2Girdi = el.querySelector('#td-hisse-m2');
+      var m2Elle = false;
+      m2Girdi.addEventListener('input', function () { m2Elle = m2Girdi.value !== ''; });
+      payGirdi.addEventListener('input', function () {
+        var oran = hisseOrani(payGirdi.value);
+        if (!tapu || m2Elle) return;
+        m2Girdi.value = oran == null ? '' : String(Math.round(tapu * oran * 100) / 100);
+      });
       el.querySelector('#td-hissedar-ekle').addEventListener('click', function () {
         var hisse = el.querySelector('#td-hisse').value.trim();
         var ham = el.querySelector('#td-hisse-m2').value;
@@ -202,6 +230,6 @@ var TarlaDetayKisiler = {
       kisiKartlariniBagla(el);
     }
 
-    return { hissedarCiz: hissedarCiz, iletisimCiz: iletisimCiz, kisiBul: kisiBul, kisiKartiHtml: kisiKartiHtml, kisiKartlariniBagla: kisiKartlariniBagla, kisiSecici: kisiSecici };
+    return { hisseOrani: hisseOrani, hissedarCiz: hissedarCiz, iletisimCiz: iletisimCiz, kisiBul: kisiBul, kisiKartiHtml: kisiKartiHtml, kisiKartlariniBagla: kisiKartlariniBagla, kisiSecici: kisiSecici };
   }
 };

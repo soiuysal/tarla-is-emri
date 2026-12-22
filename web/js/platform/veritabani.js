@@ -16,6 +16,7 @@ var Veritabani = (function () {
   var YOKSAY = ['sunucu_zamani', 'surum', 'kopya_guncel', 'konumlar'];
   var EN_COK_YOL = 20;
   var YOL_UZUNLUGU = 80;
+  var EN_COK_OTURUM = 3;            // cihazda saklanan kimlik sayisi
 
   var hazirlanan = null;            // suren yenileme/kopru (tek seferde bir tane)
   var kopruHatasi = 0;
@@ -29,17 +30,35 @@ var Veritabani = (function () {
     return t ? h.toString(36) : '';
   }
 
-  function oturumOku() {
+  // Oturumlar kimlik izine gore saklanir: ayni tarayicida iki sekme (yonetici
+  // ve sofor) birbirinin oturumunu ezip her okumada kopruye gitmez.
+  function oturumlar() {
     try {
-      var o = JSON.parse(localStorage.getItem(OTURUM_ANAHTARI) || 'null');
-      return o && o.erisim && o.kimlik === kimlikIzi() ? o : null;
-    } catch (e) { return null; }
+      var d = JSON.parse(localStorage.getItem(OTURUM_ANAHTARI) || 'null');
+      return d && typeof d === 'object' && !Array.isArray(d) && !d.erisim ? d : {};
+    } catch (e) { return {}; }
+  }
+
+  function oturumOku() {
+    var iz = kimlikIzi();
+    var o = iz ? oturumlar()[iz] : null;
+    return o && o.erisim ? o : null;
   }
 
   function oturumYaz(erisim, yenileme, bitisMs) {
-    var o = { erisim: erisim, yenileme: yenileme, bitis_ms: Number(bitisMs) || 0, kimlik: kimlikIzi() };
-    try { localStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(o)); } catch (e) { /* yoksay */ }
+    var o = { erisim: erisim, yenileme: yenileme, bitis_ms: Number(bitisMs) || 0, yazildi: Date.now() };
+    var d = oturumlar();
+    d[kimlikIzi()] = o;
+    var izler = Object.keys(d).sort(function (a, b) { return (d[b].yazildi || 0) - (d[a].yazildi || 0); });
+    izler.slice(EN_COK_OTURUM).forEach(function (k) { delete d[k]; });
+    try { localStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(d)); } catch (e) { /* yoksay */ }
     return o;
+  }
+
+  function oturumuBirak() {
+    var d = oturumlar();
+    delete d[kimlikIzi()];
+    try { localStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(d)); } catch (e) { /* yoksay */ }
   }
 
   function oturumSil() {
@@ -127,7 +146,7 @@ var Veritabani = (function () {
     return gecerliOturum(isaret).then(function (o) {
       return istek(ad, govde, o).then(function (c) {
         if (c.durum !== 401) return c;
-        try { localStorage.removeItem(OTURUM_ANAHTARI); } catch (e) { /* yoksay */ }
+        oturumuBirak();
         if (isaret.kopru) return kopruIsleMedi(c); // bu cagrida kopru zaten denendi
         return tekSefer(kopru).then(function (y) {
           return istek(ad, govde, y).then(function (c2) { return c2.durum === 401 ? kopruIsleMedi(c2) : c2; });

@@ -9,8 +9,7 @@
 var YoneticiFaaliyet = (function () {
   var FS = (typeof module !== 'undefined' && module.exports) ? require('./filtre-secici.js') : FiltreSecici;
   var TARIHLER = [
-    { anahtar: 'tumu', etiket: 'Tümü' }, { anahtar: 'bugun', etiket: 'Bugün' }, { anahtar: 'yarin', etiket: 'Yarın' },
-    { anahtar: 'hafta', etiket: 'Bu hafta' }, { anahtar: 'sec', etiket: 'Tarih seç' }
+    { anahtar: 'hafta', etiket: 'Bu hafta' }, { anahtar: 'ay', etiket: 'Bu ay' }, { anahtar: 'sec', etiket: 'Tarih seç' }
   ];
 
   var GRUPLAR = [
@@ -41,6 +40,12 @@ var YoneticiFaaliyet = (function () {
     if (anahtar === 'hafta') {
       var pzt = gunEkle(bugun, -((new Date(bugun + 'T00:00:00Z').getUTCDay() + 6) % 7));
       return aralik(pzt, gunEkle(pzt, 6), 'Bu hafta');
+    }
+    if (anahtar === 'ay') {
+      var ilk = bugun.slice(0, 8) + '01';
+      var d = new Date(ilk + 'T00:00:00Z');
+      d.setUTCMonth(d.getUTCMonth() + 1);
+      return aralik(ilk, gunEkle(d.toISOString().slice(0, 10), -1), 'Bu ay');
     }
     if (anahtar === 'sec') {
       var bas = secilen || bugun;
@@ -140,6 +145,7 @@ var YoneticiFaaliyet = (function () {
       dom: null,
       secici: null,
       seciciGirdi: null,
+      grupSayilari: null,
       harita: null,
       vurguKatman: null,
       // Harita gizliyken (telefonda Liste) fitBounds yanlis olcer; istenen

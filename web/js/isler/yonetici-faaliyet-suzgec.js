@@ -7,7 +7,7 @@ var YoneticiFaaliyetSuzgec = {
     function iskelet() {
       if (B.dom) return;
       var haritaId = 'yf-harita-' + B.haritaNo();
-      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-tarih"></div><div class="yf-secici"></div><div class="yf-suzgec-alan"></div></div>' +
+      B.opts.kap.innerHTML = '<div class="yf-ust"><div class="yf-ust-sira"><div class="yf-tarih"></div><div class="yf-sezon-kap"></div></div><div class="yf-secici"></div><div class="yf-suzgec-alan"></div></div>' +
         '<div class="yf-govde" data-gorunum="' + B.durum.gorunum + '">' +
         '<div class="yf-harita-alan"><div class="yf-harita" id="' + haritaId + '"></div>' +
         '<div class="yf-odak gizli"></div></div>' +
@@ -17,6 +17,7 @@ var YoneticiFaaliyetSuzgec = {
         tarih: B.opts.kap.querySelector('.yf-tarih'),
         suzgec: B.opts.kap.querySelector('.yf-suzgec-alan'),
         secici: B.opts.kap.querySelector('.yf-secici'),
+        sezonKap: B.opts.kap.querySelector('.yf-sezon-kap'),
         govde: B.opts.kap.querySelector('.yf-govde'),
         haritaEl: B.opts.kap.querySelector('.yf-harita'),
         odak: B.opts.kap.querySelector('.yf-odak'),
@@ -27,6 +28,12 @@ var YoneticiFaaliyetSuzgec = {
         alanlar: ['tur', 'urun', 'alt', 'sofor'],
         etiketler: { tur: 'İş türü', urun: 'Ürün', alt: 'Alt tür', sofor: 'Tamamlayan' },
         soforGoster: soforGorunur,
+        durum: {
+          etiket: 'Durum',
+          liste: function () { return B.grupSayilari || B.GRUPLAR.map(function (g) { return { deger: g.anahtar, etiket: g.etiket, adet: 0 }; }); },
+          secili: function () { return B.durum.grup; },
+          sec: function (g) { B.durum.grup = g; }
+        },
         grupla: function (ad) { return B.durum.kategoriler ? B.durum.kategoriler[ad] || '' : ''; },
         degisti: function () { B.suzgecDegisti(); }
       });
@@ -190,6 +197,9 @@ var YoneticiFaaliyetSuzgec = {
       var arsivde = B.durum.grup === 'tamam' || B.durum.grup === 'iptal';
       var sec = etkinSec();
       var liste = sirala(B.filtrele(gorunen, B.durum.grup, sec));
+      B.grupSayilari = B.GRUPLAR.map(function (g) {
+        return { deger: g.anahtar, etiket: g.etiket, adet: B.filtrele(gorunen, g.anahtar, sec).length };
+      });
       B.seciciGirdi = B.filtrele(gorunen, B.durum.grup, FiltreSecici.bos());
       B.secici.ciz(B.seciciGirdi);
       B.sonListe = liste;
@@ -197,17 +207,15 @@ var YoneticiFaaliyetSuzgec = {
 
       var aralik = B.tarihAraligi(B.durum.tarih, B.bugunStr(), B.durum.gun, B.durum.gunSon);
       tarihCiz();
+      // Sezon: her grupta en ustte, tarih cipleriyle ayni satirda sagda kucuk secim.
+      B.dom.sezonKap.innerHTML = '<select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
+        return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + '</option>';
+      }).join('') + '</select>';
       B.dom.suzgec.innerHTML = (aralik ? '<button type="button" class="faaliyet-ozet-satir yf-ozet-satir"></button>' : '') +
-        '<div class="yf-cipler">' + B.GRUPLAR.map(function (g) {
-        var n = B.filtrele(gorunen, g.anahtar, sec).length;
-        return '<button type="button" class="cip' + (g.anahtar === B.durum.grup ? ' secili' : '') + '" data-grup="' + g.anahtar + '">' + g.etiket + ' (' + n + ')</button>';
-      }).join('') + '</div>' +
-        (arsivde ? '<div class="yf-suzgec"><select class="tc-girdi yf-sezon" aria-label="Sezon">' + sezonlar().map(function (y) {
-          return '<option value="' + y + '"' + (y === B.durum.sezon ? ' selected' : '') + '>' + ArsivYardimci.sezonEtiketi(y) + ' sezonu</option>';
-        }).join('') + '</select></div>' : '') +
         '<div class="yf-toplam"><span>' + liste.length + ' iş · ' + Arayuz.sayiStr(Math.round(alan * 10) / 10) + ' da' +
         (B.durum.hata ? ' · ' + B.esc(B.durum.hata) : '') + '</span>' +
-        (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</div>' +
+        '<span class="yf-eylemler"><button type="button" class="yf-eylem yf-eylem-ana" data-eylem="is-olustur">İş oluştur</button>' +
+        (B.durum.grup === 'tamam' ? '<button type="button" class="yf-indir">Excel\'e indir</button>' : '') + '</span></div>' +
         '<nav class="yf-gecis">' + ['harita', 'liste'].map(function (g) {
           return '<button type="button" class="sekme-buton' + (B.durum.gorunum === g ? ' aktif' : '') + '" data-gorunum="' + g + '">' +
             (g === 'harita' ? 'Harita' : 'Liste') + '</button>';
@@ -238,7 +246,9 @@ var YoneticiFaaliyetSuzgec = {
       // Gun secilince o gunlerin butun isleri (yapilacak + biten) birlikte gorunur.
       B.dom.tarih.querySelectorAll('[data-tarih]').forEach(function (b) {
         b.addEventListener('click', function () {
-          B.durum.tarih = b.getAttribute('data-tarih');
+          // Secili duguyeye yeniden basmak suzgeci kaldirir (tumu).
+          var yeni = b.getAttribute('data-tarih');
+          B.durum.tarih = B.durum.tarih === yeni ? 'tumu' : yeni;
           if (B.durum.tarih !== 'tumu') B.durum.grup = 'hepsi';
           B.suzgecDegisti();
         });

@@ -52,6 +52,28 @@ test('oturum kisiye bagli: baska token ile acilan cihaz eski oturumu kullanmaz',
   assert.ok(!Object.values(v.depo).join('').includes('tokB'), 'token kopyasi saklanmaz');
 });
 
+test('ayni tarayicida iki sekme (yonetici + sofor) birbirinin oturumunu silmez', async () => {
+  // Iki sekme ayni localStorage'i paylasir; her biri kendi kimligiyle okur.
+  const depo = {};
+  const yonetici = kur({ ortakDepo: depo, token: 'tokY' });
+  const sofor = kur({ ortakDepo: depo, token: 'tokS' });
+  for (let i = 0; i < 3; i++) {
+    await yonetici.ctx.Veritabani.rpc('durum', {});
+    await sofor.ctx.Veritabani.rpc('durum', {});
+  }
+  assert.strictEqual(yonetici.kopruSayisi() + sofor.kopruSayisi(), 2);
+  assert.ok(!JSON.stringify(depo).includes('tokY') && !JSON.stringify(depo).includes('tokS'), 'token kopyasi saklanmaz');
+});
+
+test('cihazda en cok uc kimligin oturumu saklanir', async () => {
+  const depo = {};
+  for (const t of ['t1', 't2', 't3', 't4']) {
+    const v = kur({ ortakDepo: depo, token: t });
+    await v.ctx.Veritabani.rpc('durum', {});
+  }
+  assert.strictEqual(Object.keys(JSON.parse(depo.tarla_vt_oturum)).length, 3);
+});
+
 test('kopru reddederse rpc reddedilir ve 5 dakika yeniden kopru denenmez', async () => {
   const v = kur({ yanitlar: { as: () => cevap({ ok: false, hata: 'oturum_kurulamadi' }) } });
   await assert.rejects(v.ctx.Veritabani.rpc('durum', {}));

@@ -12,7 +12,7 @@ var TarlaDetay = (function () {
     harita: null // { map, katman, noktalar, duzenleme }
   };
 
-  var YONETIM = [['', 'Seçilmedi'], ['kendi_yeri', 'Kendi yerim'], ['icar', 'İcar'], ['musterek', 'Müşterek']];
+  var YONETIM = [['', 'Seçilmedi'], ['kendi_yeri', 'Kendi yeri'], ['icar', 'İcar'], ['musterek', 'Müşterek']];
   var KADASTRO = [['ilce', 'İlçe'], ['koy', 'Köy'], ['mahalle', 'Mahalle'], ['ada', 'Ada'], ['parsel', 'Parsel'],
     ['pafta', 'Pafta'], ['tapu_cinsi', 'Tapu cinsi'], ['belge_baglantisi', 'Belge bağlantısı'], ['notlar', 'Not']];
   var HATALAR = {
@@ -49,7 +49,7 @@ var TarlaDetay = (function () {
   function ac(tarla, secenek) {
     haritayiKaldir();
     B.acikTarlaId = tarla.tarla_id;
-    B.ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, detay: null, hissedarAcik: false, kadastroAcik: false };
+    B.ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, detay: null, hissedarAcik: false, kadastroAcik: false, yonetimAcik: false };
     var el = kap();
     el.classList.remove('gizli');
     el.innerHTML =
@@ -60,7 +60,8 @@ var TarlaDetay = (function () {
       '<section class="td-kart"><div id="td-harita"></div><div id="td-harita-eylem"></div>' +
       (tarla.yol_tarifi_url ? '<a class="td-link td-yol" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi ↗</a>' : '') + '</section>' +
       '<section class="td-kart"><h3>Mahsul geçmişi ve planı</h3><div id="td-gecmis" class="td-bos">Yükleniyor…</div></section>' +
-      '<section class="td-kart"><h3>Yönetim şekli</h3><div id="td-yonetim" class="td-bos">Yükleniyor…</div></section>' +
+      '<section class="td-kart"><button type="button" id="td-yon-ac" class="td-acilir" aria-expanded="false"><h3>Yönetim şekli</h3><span>▼</span></button>' +
+      '<div id="td-yon-ozet" class="td-alt">Yükleniyor…</div><div id="td-yonetim" class="td-bos gizli">Yükleniyor…</div></section>' +
       '<section class="td-kart"><h3>İletişim kişisi</h3><div id="td-iletisim" class="td-bos">Yükleniyor…</div></section>' +
       '<section class="td-kart"><button type="button" id="td-kad-ac" class="td-acilir" aria-expanded="false"><h3>Kadastro kaydı</h3><span>▼</span></button>' +
       '<div id="td-kad-ozet" class="td-alt">Yükleniyor…</div><div id="td-kadastro" class="td-bos gizli">Yükleniyor…</div></section>' +
@@ -71,6 +72,10 @@ var TarlaDetay = (function () {
     el.querySelector('#td-kad-ac').addEventListener('click', function () {
       B.ctx.kadastroAcik = !B.ctx.kadastroAcik;
       kadastroAcKapa();
+    });
+    el.querySelector('#td-yon-ac').addEventListener('click', function () {
+      B.ctx.yonetimAcik = !B.ctx.yonetimAcik;
+      yonetimAcKapa();
     });
     el.scrollTop = 0;
     B.haritaKur();
@@ -92,6 +97,14 @@ var TarlaDetay = (function () {
     // Giris yokken de bu sezonun mahsulu (Sheet'ten) gorunsun.
     if (B.ctx.tarla.mahsul) bolum('gecmis').insertAdjacentHTML('afterbegin', '<div>Bu sezon: <strong>' + esc(B.ctx.tarla.mahsul) + '</strong></div>');
     bolum('kad-ozet').textContent = 'Ayrıntı için dokun.';
+  }
+
+  function yonetimAcKapa() {
+    var buton = bolum('yon-ac');
+    buton.setAttribute('aria-expanded', String(B.ctx.yonetimAcik));
+    buton.querySelector('span').textContent = B.ctx.yonetimAcik ? '▲' : '▼';
+    bolum('yonetim').classList.toggle('gizli', !B.ctx.yonetimAcik);
+    bolum('yon-ozet').classList.toggle('gizli', B.ctx.yonetimAcik);
   }
 
   function kadastroAcKapa() {
@@ -142,7 +155,7 @@ var TarlaDetay = (function () {
     });
   }
 
-  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, kadastroAcKapa: kadastroAcKapa, kadastroOzeti: kadastroOzeti, kaydet: kaydet, sayi: sayi },
+  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kadastroOzeti: kadastroOzeti, kaydet: kaydet, sayi: sayi },
     TarlaDetayUrun.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B));
 
   return { ac: ac, kapat: kapat };

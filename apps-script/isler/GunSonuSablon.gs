@@ -39,7 +39,8 @@ function gunSonuHtml_(veri, hava, haritaVar) {
   var h = '<div style="max-width:600px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#111827">' +
     '<div style="font-size:12px;color:' + gri + '">Fieldmate · Gün sonu raporu</div>' +
     '<div style="font-size:20px;font-weight:bold;margin:2px 0 14px">' + d[2] + ' ' + AY_ADLARI_[d[1] - 1] + ' ' + gunAdi + ': ' +
-    (veri.tamamlanan.length ? veri.tamamlanan.length + ' iş tamamlandı, ' + s(veri.bitenDa) + ' da' : veri.suren.length + ' iş sürüyor') +
+    (veri.tamamlanan.length ? veri.tamamlanan.length + ' iş tamamlandı, ' + s(veri.bitenDa) + ' da' :
+      veri.suren.length ? veri.suren.length + ' iş sürüyor' : veri.gecmis.length + ' geçmiş iş işlendi') +
     '</div><table width="100%" cellpadding="0" cellspacing="6"><tr>' +
     kutu('Biten iş', veri.tamamlanan.length) + kutu('Biten alan', s(veri.bitenDa) + ' da') +
     kutu('Süren', veri.suren.length) + kutu('Bekleyen', veri.bekleyenSayi) + '</tr></table>' +
@@ -71,6 +72,19 @@ function gunSonuHtml_(veri, hava, haritaVar) {
         s(i.hava_sicaklik_c) + ' °C, rüzgar ' + k(i.hava_ruzgar_kmh);
       return [k(i.tarla), k(i.is_turu), k(i.tamamlayan) + ' ' + saat, havaMetni];
     }));
+  }
+  if (veri.gecmis.length) {
+    // Yonetici gecmis tarihe isaretlemis: bugunun sayilarina girmez. Tarih ve saat her satirda yazar;
+    // saat girilmediyse tamamlanma ogle 12:00 sayilir ve hava o saate gore alinir (04 bolum 4.9).
+    h += baslik('Geçmiş tarihli işler') +
+      '<div style="font-size:12px;color:' + gri + ';margin-bottom:6px">Bugünün sayılarına girmez. Hava, işin tamamlandığı tarih ve saate aittir.</div>' +
+      tablo(['Tarla', 'İş', 'Şoför', 'Tamamlanma ve hava'], veri.gecmis.map(function (i) {
+        var z = i.tamamlanma;
+        var an = z.slice(8, 10) + '.' + z.slice(5, 7) + '.' + z.slice(0, 4) + ' ' + z.slice(11, 16);
+        var hava = i.hava_sicaklik_c === '' || i.hava_sicaklik_c === undefined ? 'hava yok' :
+          k(i.hava_durumu) + ', ' + s(i.hava_sicaklik_c) + ' °C, rüzgar ' + k(i.hava_ruzgar_kmh) + ' km/sa';
+        return [k(i.tarla), k(i.is_turu), k(i.tamamlayan), an + '<br>' + hava];
+      }));
   }
   if (veri.girdiler.length) {
     h += baslik('Biten işlerde kullanılan girdi (plana göre)') + veri.girdiler.map(function (g) {

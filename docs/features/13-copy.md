@@ -39,6 +39,7 @@
 - Finance shares the Supabase project, and drivers now hold sessions there: `finans/test/paylasilan-proje.test.mjs` requires every `public` policy to use `yonetici_mi()`, every `public` view to be `security_invoker`, no `security definer` function other than `yonetici_mi` executable by `authenticated`, a non-manager session to see zero `public` rows, and migration numbers to be unique and consecutive.
 
 ## Known issues
+- Live state: `okuma_kaynagi` = `supabase` since 2026-12-21 after a shadow period with no differences; the fallback drill (copy marked stale, reads fall back to Apps Script until the next check) has not been run live yet.
 - The write-time push is synchronous inside the driver's request (one slow fetch at most per 5 minutes thanks to the breaker). A push that keeps failing fast (e.g. a duplicate key in `Tarlalar`) is retried on every write, costing two quick calls each time. `Konumlar` is pushed whole on every location ping.
 - The nightly compare is exact: if the database ever stores extra keys in `veri`, every row shows as different until the push format is aligned.
 - `Soforler` drift is not detected nightly.

@@ -148,8 +148,8 @@ var YoneticiFaaliyetListe = {
     }
 
     function bagla() {
-      B.dom.ust.querySelectorAll('[data-grup]').forEach(function (b) {
-        b.addEventListener('click', function () { B.durum.grup = b.getAttribute('data-grup'); suzgecDegisti(); });
+      B.dom.ust.querySelectorAll('[data-eylem]').forEach(function (b) {
+        b.addEventListener('click', function () { B.opts.isOlustur(); });
       });
       var sezonSec = B.dom.ust.querySelector('.yf-sezon');
       if (sezonSec) sezonSec.addEventListener('change', function () { B.durum.sezon = Number(sezonSec.value); suzgecDegisti(); });

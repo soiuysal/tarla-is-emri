@@ -187,7 +187,13 @@ var YoneticiAna = (function () {
         hal.tarlaBag = YoneticiTarlaBag.kur({
           hal: hal, betikYukle: betikYukle, toast: Arayuz.toastGoster,
           normalCiz: yoneticiEkraniGuncelle, mahsulDegisti: mahsulDegisti,
-          isOlusturuldu: function () { yoneticiDurumuYukle(false); },
+          isOlusturuldu: function () {
+            yoneticiDurumuYukle(false);
+            // Iş, Isler sekmesinden baslatildiysa kayittan sonra oraya doner.
+            var geri = hal.islerDonus && Date.now() - hal.islerDonus < 30 * 60 * 1000;
+            hal.islerDonus = 0;
+            if (geri) Kabuk.git('isler').then(function () { if (hal.faaliyet) hal.faaliyet.yukle(); });
+          },
           kartKapat: yoneticiKartiKapat, detayAc: yoneticiDetayAc
         });
       }
@@ -272,6 +278,14 @@ var YoneticiAna = (function () {
         detayAc: yoneticiDetayAc,
         duzenle: faaliyetDuzenle,
         isaretle: faaliyetIsaretle,
+        // "İş oluştur": Tarlalarim listesi (suzgec + secim + "Haritada gor") ayni
+        // is formunu acar; ikinci bir form kodu yoktur.
+        isOlustur: function () {
+          hal.islerDonus = Date.now();
+          Kabuk.git('tarlalar').then(function () {
+            Arayuz.toastGoster('İş için tarlaları seç, sonra "İş oluştur"a bas.', 'bilgi');
+          }).catch(function () { Arayuz.toastGoster('Liste açılamadı, internetini kontrol et.', 'hata'); });
+        },
         toast: Arayuz.toastGoster,
         degisti: function () { yoneticiDurumuYukle(false); }
       });

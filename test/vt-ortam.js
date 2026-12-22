@@ -12,7 +12,8 @@ const BASLANGIC = Date.UTC(2026, 11, 14, 9, 0, 0);
 const cevap = (govde, status = 200) => ({ status, govde });
 
 function kur(o = {}) {
-  const depo = Object.assign({}, o.depo);
+  // ortakDepo: ayni tarayicidaki iki sekme gibi ayni localStorage nesnesi.
+  const depo = o.ortakDepo || Object.assign({}, o.depo);
   const istekler = [];
   const saat = { simdi: o.simdi || BASLANGIC };
   let token = o.token || 'tokA';

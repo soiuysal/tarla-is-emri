@@ -32,12 +32,13 @@
 }
 .yf-cipler { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
 .yf-toplam { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--metin-ikincil); margin-top: 6px; }
-.yf-suzgec { display: flex; gap: 8px; }
+.yf-ust-sira { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.yf-ust-sira > .yf-tarih { flex: 1; min-width: 0; }
+.yf-sezon-kap select.yf-sezon { width: auto; min-height: 40px; margin: 0; font-size: 14px; }
 .yf-aralik { display: flex; gap: 8px; max-width: 420px; margin-bottom: 8px; }
 .yf-aralik label { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--metin-ikincil); }
 .yf-aralik .tc-girdi { width: 100%; margin: 2px 0 0; }
 .yf-ust .yf-ozet-satir { width: calc(100% + 28px); margin: 0 -14px 8px; }
-.yf-suzgec > select { flex: 1; min-width: 0; margin: 0; }
 .yf-indir { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--marka); border-radius: 8px; background: var(--zemin); color: var(--marka); font-weight: 700; font-size: 14px; }
 .yf-indir:active { background: var(--gri-acik); }
 .yf-detay .olcum-eylemler, .olcum-eylemler.yf-grup-eylem { flex-wrap: wrap; gap: 8px; }
@@ -106,3 +107,6 @@
 
 .td-izgara > label { min-width: 0; }
 .td-izgara input.tc-girdi, .td-izgara select.tc-girdi { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.yf-eylemler { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.yf-eylem { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--metin); font-weight: 700; font-size: 14px; }
+.yf-eylem-ana { background: var(--marka); border-color: var(--marka); color: var(--marka-yazi); }
