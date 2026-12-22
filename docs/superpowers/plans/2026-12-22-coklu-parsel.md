@@ -4,7 +4,7 @@
 
 **Goal:** A field's "Kadastro kaydı" section holds a list of parcels, each with a "Tapunun tamamı" checkbox, plus "+ Parsel ekle" and "Parseli sil".
 
-**Architecture:** `tarla_kadastro` loses `unique(tarla_id)` and gains a delete grant (migration 035). `tarla-veri.js` returns `parseller` (array) instead of `kadastro` and saves updates/inserts per row. `tarla-detay-urun.js` draws one form per parcel; pure helpers live on `TarlaDetayUrun` so node tests can call them.
+**Architecture:** `tarla_kadastro` loses `unique(tarla_id)` and gains a delete grant (migration 037). `tarla-veri.js` returns `parseller` (array) instead of `kadastro` and saves updates/inserts per row. `tarla-detay-urun.js` draws one form per parcel; pure helpers live on `TarlaDetayUrun` so node tests can call them.
 
 **Tech Stack:** Vanilla JS (classic scripts), Supabase JS client, PGlite tests.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 - Visible text Turkish, identifiers ASCII; touch targets ≥48 px; colours from `:root` variables.
 - Manager-only code; nothing new in `index.html`/driver bundle; no word "supabase"/"finans" in driver files.
-- Migrations append-only; applying 035 to the live project only after the owner confirms.
+- Migrations append-only; applying 037 to the live project only after the owner confirms.
 - `pafta`, `belge_baglantisi` columns stay; only the form drops them.
 
 ## Review Focus
@@ -25,11 +25,11 @@
 
 ---
 
-### Task 1: Migration 035 — many parcels per field, deletable
+### Task 1: Migration 037 — many parcels per field, deletable
 
 **Files:**
-- Create: `finans/supabase/migrations/035_coklu_parsel.sql`
-- Create: `finans/test/tarlalar/035_coklu_parsel.test.mjs`
+- Create: `finans/supabase/migrations/037_coklu_parsel.sql`
+- Create: `finans/test/tarlalar/037_coklu_parsel.test.mjs`
 - Modify: `finans/test/008_tarla_detay.test.mjs` (the "tarla basina tek kadastro" assertion now applies only with `sonGoc: 34`)
 
 - [ ] Test `iki parsel ayni tarlaya eklenir ve biri silinir`: manager inserts two rows for one tarla (ada 143 parsel 36 / 37), count = 2; `delete from tarla_kadastro where parsel = '37'` → count 1. Other user's insert/delete rejected or no-op.
@@ -65,4 +65,4 @@
 
 ### Task 4: Docs and finish
 - [ ] `docs/features/03-fields.md` §3.4: parcels list, checkbox rule, delete, shareholder autofill from total tapu. `docs/roadmap.md` if it lists the cadastre. Bump `ONBELLEK_ADI` only if a precached file changed (`web/sw.js`).
-- [ ] All three test suites pass. Commit. Ask owner before applying 035 live and pushing.
+- [ ] All three test suites pass. Commit. Ask owner before applying 037 live and pushing.

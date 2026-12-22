@@ -2,7 +2,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { yeniVeritabani, kullaniciOlarak, sor } from '../yardimci.mjs';
 
-// 035: bir tarlanin birden cok tapusu (parseli) olur; yanlis eklenen parsel silinir.
+// 037: bir tarlanin birden cok tapusu (parseli) olur; yanlis eklenen parsel silinir.
 const YONETICI = '11111111-1111-1111-1111-111111111111';
 const BASKASI = '22222222-2222-2222-2222-222222222222';
 let db, tarla;

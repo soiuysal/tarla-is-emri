@@ -1,4 +1,4 @@
--- Fieldmate, gocu 035: bir tarlanin birden cok tapusu (parseli) olabilir.
+-- Fieldmate, gocu 037: bir tarlanin birden cok tapusu (parseli) olabilir.
 -- Her satir bir parsel; ayni tarla altinda birden cok satir. Yanlis eklenen parsel silinebilir
 -- (mali kayit degildir). Pafta ve belge_baglantisi sutunlari kalir, formda gosterilmez.
 -- Tek basina calistirilabilir.
