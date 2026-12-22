@@ -228,6 +228,22 @@ var TarlaDetayUrun = {
     // Kadastro: tarlanin parselleri (tapu satirlari), her biri ayri form.
     function m2Sayi(v) { return v === '' || v == null || isNaN(Number(v)) ? null : Number(v); }
 
+    // Tapu cinsi: listeden secilir, listede yoksa "Diger" ile elle yazilir.
+    // Kaydedilen deger her zaman data-kadastro girdisinden okunur.
+    var TAPU_CINSLERI = ['Tarla', 'Zeytinlik', 'Bağ', 'Bahçe', 'Arsa', 'Meyve bahçesi', 'Fidanlık', 'Çayır',
+      'Mera', 'Sera', 'Kavaklık', 'Ham toprak', 'Orman'];
+
+    function tapuCinsiHtml(deger) {
+      var metin = String(deger || '').trim();
+      var kucuk = metin.toLocaleLowerCase('tr-TR');
+      var bulunan = TAPU_CINSLERI.filter(function (c) { return c.toLocaleLowerCase('tr-TR') === kucuk; })[0];
+      var diger = !!metin && !bulunan;
+      return '<div><label>Tapu cinsi<select class="tc-girdi" data-tapu-sec><option value="">Seçilmedi</option>' +
+        TAPU_CINSLERI.map(function (c) { return '<option value="' + c + '"' + (c === bulunan ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+        '<option value="diger"' + (diger ? ' selected' : '') + '>Diğer (kendim yazacağım)</option></select></label>' +
+        '<input class="tc-girdi' + (diger ? '' : ' gizli') + '" data-kadastro="tapu_cinsi" maxlength="300" aria-label="Tapu cinsi (elle yaz)" placeholder="Tapu cinsini yaz" value="' + B.esc(bulunan || metin) + '"></div>';
+    }
+
     function parselHtml(p, i, adet) {
       var tamami = p.tamami != null ? p.tamami : TarlaDetayUrun.tamamiMi(p);
       var tapu = p.tapu_alani_m2 != null ? p.tapu_alani_m2 : '';
@@ -239,6 +255,7 @@ var TarlaDetayUrun = {
         : '';
       return '<div class="td-parsel" data-parsel-id="' + B.esc(p.id || '') + '">' + bas + '<div class="td-izgara">' +
         B.KADASTRO.map(function (a) {
+          if (a[0] === 'tapu_cinsi') return tapuCinsiHtml(p[a[0]]);
           return '<label>' + a[1] + '<input class="tc-girdi" data-kadastro="' + a[0] + '" maxlength="300" value="' + B.esc(p[a[0]] || '') + '"></label>';
         }).join('') +
         '<label>Hisseli mi?<select class="tc-girdi" data-hisseli>' + [['', 'Seçilmedi'], ['true', 'Evet'], ['false', 'Hayır']].map(function (o) {
@@ -305,6 +322,14 @@ var TarlaDetayUrun = {
         }
       });
       liste.addEventListener('change', function (e) {
+        if (e.target.hasAttribute('data-tapu-sec')) {
+          var diger = e.target.value === 'diger';
+          var girdi = e.target.closest('.td-parsel').querySelector('[data-kadastro="tapu_cinsi"]');
+          girdi.value = diger ? '' : e.target.value;
+          girdi.classList.toggle('gizli', !diger);
+          if (diger) girdi.focus();
+          return;
+        }
         if (!e.target.hasAttribute('data-tamami')) return;
         var f = e.target.closest('.td-parsel');
         var kul = f.querySelector('[data-m2="kullanilan_alan_m2"]');
