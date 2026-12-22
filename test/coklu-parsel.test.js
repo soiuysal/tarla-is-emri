@@ -28,3 +28,24 @@ test('parselOzeti: bos, tek ve cok parsel', () => {
   const iki = [Object.assign({}, tek, { kullanilan_alan_m2: 7515 }), { ada: '143', parsel: '37', kullanilan_alan_m2: '4785' }];
   assert.strictEqual(U.parselOzeti(iki, 0), '2 parsel · 143/36, 143/37 · toplam 12,3 da');
 });
+
+// Kaydet: yeni parseller tek istekte eklenir. Ikinci satir hata verirse hicbiri
+// eklenmemis olur; tekrar Kaydet ilkini iki kez yazmaz.
+test('parselleriYaz: yeni parseller tek insert, guncellemeler id ile', async () => {
+  const veriBaglam = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'tarlalar', 'tarla-veri.js'), 'utf8'), veriBaglam);
+  const V = vm.runInContext('TarlaVeri', veriBaglam);
+  const cagri = [];
+  const db = {
+    from: (t) => ({
+      update: (alan) => ({ eq: (k, v) => { cagri.push(['update', t, v, alan]); return Promise.resolve({ data: null }); } }),
+      insert: (satirlar) => { cagri.push(['insert', t, satirlar]); return Promise.resolve({ error: { message: 'ag hatasi' } }); }
+    })
+  };
+  const parseller = [{ id: 5, ada: '143', parsel: '36' }, { id: null, ada: '143', parsel: '37' }, { ada: '143', parsel: '38' }];
+  await assert.rejects(V._parselleriYaz(db, 9, parseller), /ag hatasi/);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cagri)), [
+    ['update', 'tarla_kadastro', 5, { ada: '143', parsel: '36' }],
+    ['insert', 'tarla_kadastro', [{ tarla_id: 9, ada: '143', parsel: '37' }, { tarla_id: 9, ada: '143', parsel: '38' }]]
+  ]);
+});
