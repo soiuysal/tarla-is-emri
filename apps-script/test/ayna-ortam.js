@@ -37,10 +37,11 @@ function kur(secenek = {}) {
   betikDate.now = () => gercekNow() + saat.ek;
   const cagrilar = [];
   // sonOkuma: 035'teki gibi sekmenin kabul edilen son okuma zamani; daha eskisine 'eski' doner.
+  // kirli: kopyadaki kir (ayna_durumu.kirli), 035'teki kurallarla.
   // kanca(govde): itme cevaplanmadan once araya giren is (ornek baska bir calismanin yazmasi).
   // yazCevap: ayna_yaz icin 200 ile donen govde (ornek { ok: false, hata: 'tekrar_anahtar' }).
   const sunucu = { kod: 200, oku: {}, ozet: { ok: true, son_24_saat: 3 }, yavasMs: 0, yazCevap: null, sekmeCevap: {},
-    sonOkuma: {}, kanca: null };
+    sonOkuma: {}, kirli: new Set(), kanca: null };
   g.UrlFetchApp = { fetch(url, secenek2) {
     if (!url.includes('supabase.test')) return { getResponseCode: () => 500, getContentText: () => '' };
     const ad = url.split('/rpc/')[1];
@@ -56,7 +57,11 @@ function kur(secenek = {}) {
     if (ad === 'golge_ozet') cevap = sunucu.ozet;
     if (itme && sunucu.kod === 200 && cevap.ok) {
       if (govde.p_okuma_ms < sunucu.sonOkuma[govde.p_sekme]) cevap = { ok: true, satir_sayisi: 1, degisti: false, eski: true };
-      else sunucu.sonOkuma[govde.p_sekme] = govde.p_okuma_ms;
+      else { sunucu.sonOkuma[govde.p_sekme] = govde.p_okuma_ms; sunucu.kirli.delete(govde.p_sekme); }
+    }
+    if (sunucu.kod === 200 && ad === 'ayna_nabiz') govde.p_kirli.forEach((s) => sunucu.kirli.add(s));
+    if (sunucu.kod === 200 && ad === 'ayna_kirli') {
+      govde.p_kirli.filter((s) => !(sunucu.sonOkuma[s] >= govde.p_okuma_ms)).forEach((s) => sunucu.kirli.add(s));
     }
     const kod = sunucu.kod;
     return { getResponseCode: () => kod, getContentText: () => JSON.stringify(cevap) };
@@ -98,6 +103,9 @@ function ayriCalisma(o, is) {
   try { return is(); } finally { o.g.AYNA_BELLEK_ = bellek; }
 }
 const elle = (o, ad) => o.g.aynaDuzenlendi({ range: { getSheet: () => ({ getName: () => ad }) } });
+// Is_Emirleri'nde gercek aralik: satir 1 tabanli (1 = baslik), sutun adiyla.
+const isDuzenle = (o, satir, sutun, ns, nc) => o.g.aynaDuzenlendi({
+  range: o.sayfalar.Is_Emirleri.getRange(satir, o.B.Is_Emirleri.indexOf(sutun) + 1, ns, nc) });
 function makineEkle(o) {
   o.sekme('Makineler', [{ makine_id: 'M001', ad: 'Traktör', tur: 'Traktör', sayac: 'saat', durum: 'Çalışıyor', aktif: 'Evet' }]);
   o.sekme('Bakim_Planlari', [{ plan_id: 'P0001', makine_id: 'M001', bakim_adi: 'Yağ', aralik_saat: 250, onayli: 'Evet', aktif: 'Evet' }]);
@@ -107,4 +115,4 @@ function makineEkle(o) {
   return o;
 }
 
-module.exports = { ANAHTAR, S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, makineEkle, ayriCalisma };
+module.exports = { ANAHTAR, S, kur, yazilar, sekmeler, HESAPLI, HASSAS, IS_SEKMELERI, kopyayiEsitle, elle, isDuzenle, makineEkle, ayriCalisma };

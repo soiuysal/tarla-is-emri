@@ -288,13 +288,16 @@
 - [ ] **Step 5: Commit** with `12-machinery.md` (photos second call), `03-fields.md` (panels load at once), `docs/roadmap.md` (speed step 2: built, rollout pending).
 
 ### Task 8: Rollout with the owner (no code; plain Turkish, one step at a time)
-- [ ] Merge to `main` only after comparing it with `main` and with any other session that shares the deployment (memory: deploy from main).
-- [ ] Migrations 035 and 036: show the owner what they add, apply them only on the owner's yes, then `get_advisors` (security + performance) must be clean.
-- [ ] Quota gate, before the deploy: the owner opens Apps Script → Executions and reads the average `aynaKontrol` duration over today.
-- [ ] `clasp push`, then `clasp deploy -i <existing id>` from the main checkout. Run "Kopyayı kur" once, so the new tabs are pushed.
-- [ ] Quota gate, a day later: the average must stay well under 18 s per run, and the daily total under the quota. If it gets close, the computed tabs move to every 15 minutes in `aynaKontrol` (writes and edits still push them at once). That is a separate small change with its own test.
-- [ ] Frontend deploy (push to `main` touching `web/**`). Set Ayarlar `yonetici_okuma_kaynagi = golge` for a few days of normal use, and read `golge_farklari`: zero rows, or each explained and fixed.
-- [ ] Set `yonetici_okuma_kaynagi = supabase`. With `?olc=1`, all four `[vt]` must be under 1 s and the field detail panels must fill at once. Update `docs/roadmap.md`.
+Each live step needs Iso's yes. Do them in this order.
+- [ ] **0. Baseline.** Record today's total trigger time (Apps Script → Executions, all triggers) and the current `get_advisors` findings (security + performance). Do not merge or push `main` yet.
+- [ ] **1. Database.** Run `select ascii(E'\v')`: it must give 11 (036 trims with `\v`; any other value: stop, do not apply). Then apply migrations 035 and 036 at a quiet moment with a short `lock_timeout`. Check: no new advisor findings, drivers still fast, and the heartbeat still moving after 10 minutes on the old backend. The migrations are additive, so no rollback is needed; never remove them while the new backend is live.
+- [ ] **2. Merge and frontend.** Merge to `main` and push (after comparing with any other session that shares the deployment). This also publishes the frontend; the switch stays `sheet`. Check the Makineler list with photos and the field detail in the real app. Rollback: revert `web/` with a **new** cache name (`ONBELLEK_ADI`), never an old one.
+- [ ] **3. Backend.** `clasp push`, then `clasp deploy -i <existing id>` from the updated main checkout, then the menu "Kopyayı baştan kur" once (needed: the `Soforler` hash is unchanged, so `sira` would stay empty). Check: all 14 tabs pushed and clean in `isletme.ayna_durumu`, `uyelikler.sira` filled, drivers fast. Rollback: `yonetici_okuma_kaynagi` = `sheet`, push and deploy the old code, then "Kopyayı baştan kur" (the old code does not recognise the timestamp dirty marks).
+- [ ] **4. Quota gate, a day later.** The SUM of `aynaKontrol`, `aynaDuzenlendi` and all other triggers against 90 min/day, compared with step 0. If it gets close, the computed tabs move to every 15 minutes in `aynaKontrol` (writes and edits still push them at once): a separate small change with its own test.
+- [ ] **5. Shadow period.** Iso adds the row `yonetici_okuma_kaynagi` = `golge` to Ayarlar. After a few days of normal use: zero `golge_farklari` rows (or each explained and fixed) AND `?olc=1` shows the four reads as `[golge]` without `hata`. Neither shows a stale copy: that comparison is skipped silently (`kopya_guncel` false, no `hata`). So also check now and then that no tab is `kirli` in `isletme.ayna_durumu`.
+- [ ] **6. Fast mode.** `yonetici_okuma_kaynagi` = `supabase`. With `?olc=1` all four `[vt]` are under 1 s without `yedek`. A fallback of about 5 minutes after Istanbul midnight is expected. Rollback: `sheet`. Update `docs/roadmap.md`.
+
+Why the order matters: with the old schema the heartbeat refuses the new tab names, so after 10 minutes every driver falls back to Apps Script. `clasp push` alone can cause this, because triggers run the pushed code, not the deployed version.
 
 ## Next (not in this plan)
 - The live fallback drill from step 1.

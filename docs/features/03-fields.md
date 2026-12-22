@@ -49,6 +49,7 @@
 - Card view (owner, 2026-12-20): each card shows the field on satellite imagery (`TarlaListeYardimci.uydu`: up to four Esri tiles placed by CSS plus an SVG outline, no Leaflet instance, `loading="lazy"`), crop badge on the image, one Esri attribution line under the grid. Without geometry or network the box stays grey.
 
 ## Known issues
+- Field detail: if the job list (`tarla_isleri`) fails and the field has no finance cadastre row, the cadastre form opens with empty ada/parsel and can be saved that way.
 - The Sheet turns a parcel list like "2-3" into a date unless the cell is plain text; a re-import or hand edit can reintroduce this.
 
 ## 3.5 Crop plan (Select mode, see 6.3)

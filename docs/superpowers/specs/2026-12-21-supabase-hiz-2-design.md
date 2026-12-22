@@ -102,11 +102,17 @@ Never copied, unchanged: `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, 
 - Live: nightly compare per tab (includes the new tabs), then the shadow period with `golge_fark` reports for the four reads.
 
 ## Rollout (each step with the owner, in Turkish)
-1. Migration (next free numbers after pulling `main`, today 035 and 036; `main` took 033 and 034 for finance) reviewed and applied by the owner's yes; `get_advisors` clean.
-2. `clasp push` + `clasp deploy -i <existing id>` from the main checkout; the 5-minute check pushes the new tabs by itself.
-3. Quota gate (the account is a consumer Google account: 90 min/day of trigger time, shared): the owner reads today's average `aynaKontrol` run time in the Executions panel **before** the deploy and again a day after. The sum of the 5-minute runs, the new on-edit reactions and the other daily triggers must stay well under the quota (about 18 s per 5-minute run is the hard ceiling). If it gets close, the computed tabs move to every 15 minutes in the check (writes and edits still push them at once).
-4. Frontend deploy; Ayarlar `yonetici_okuma_kaynagi = golge` for a few days of normal use; zero differences (or each explained).
-5. `yonetici_okuma_kaynagi = supabase`; measure with `?olc=1`: all four `[vt]` under 1 s; field detail panels fill at once.
+Each live step needs Iso's yes. Order revised 2026-12-22 after the whole-branch review.
+
+0. **Baseline.** Record today's total trigger time (Apps Script → Executions, all triggers) and the current `get_advisors` findings (security + performance). Do not merge or push `main` yet.
+1. **Database.** Run `select ascii(E'\v')`: it must give 11 (036 trims with `\v`; any other value: stop, do not apply). Then apply migrations 035 and 036 at a quiet moment with a short `lock_timeout`. Check: no new advisor findings, drivers still fast, and the heartbeat still moving after 10 minutes on the old backend. The migrations are additive, so no rollback is needed; never remove them while the new backend is live.
+2. **Merge and frontend.** Merge to `main` and push (after comparing with any other session that shares the deployment). This also publishes the frontend; the switch stays `sheet`. Check the Makineler list with photos and the field detail in the real app. Rollback: revert `web/` with a **new** cache name (`ONBELLEK_ADI`), never an old one.
+3. **Backend.** `clasp push`, then `clasp deploy -i <existing id>` from the updated main checkout, then the menu "Kopyayı baştan kur" once (needed: the `Soforler` hash is unchanged, so `sira` would stay empty). Check: all 14 tabs pushed and clean in `isletme.ayna_durumu`, `uyelikler.sira` filled, drivers fast. Rollback: `yonetici_okuma_kaynagi` = `sheet`, push and deploy the old code, then "Kopyayı baştan kur" (the old code does not recognise the timestamp dirty marks).
+4. **Quota gate, a day later.** The SUM of `aynaKontrol`, `aynaDuzenlendi` and all other triggers against 90 min/day, compared with step 0. If it gets close, the computed tabs move to every 15 minutes in `aynaKontrol` (writes and edits still push them at once): a separate small change with its own test.
+5. **Shadow period.** Iso adds the row `yonetici_okuma_kaynagi` = `golge` to Ayarlar. After a few days of normal use: zero `golge_farklari` rows (or each explained and fixed) AND `?olc=1` shows the four reads as `[golge]` without `hata`. Neither shows a stale copy: that comparison is skipped silently (`kopya_guncel` false, no `hata`). So also check now and then that no tab is `kirli` in `isletme.ayna_durumu`.
+6. **Fast mode.** `yonetici_okuma_kaynagi` = `supabase`. With `?olc=1` all four `[vt]` are under 1 s without `yedek`. A fallback of about 5 minutes after Istanbul midnight is expected. Rollback: `sheet`. Update `docs/roadmap.md`.
+
+Why the order matters: with the old schema the heartbeat refuses the new tab names, so after 10 minutes every driver falls back to Apps Script. `clasp push` alone can cause this, because triggers run the pushed code, not the deployed version.
 
 ## Left to the builder
 - Exact table, function and file names; whether the tab → table → door map in `api.ayna_yaz` / `api.ayna_oku` becomes a small lookup table instead of a longer `values` list.

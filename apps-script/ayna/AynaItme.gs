@@ -75,10 +75,13 @@ function aynaKirliIsaretle_(sekme) {
   PropertiesService.getScriptProperties().setProperty('ayna_kirli_' + sekme, String(Date.now()));
 }
 
-// Okumadan sonra konan isaret kalir: gonderilen satirlar o yazmayi icermeyebilir. Eski bicim '1' her zaman silinir.
+// Okumadan sonra konan isaret kalir: gonderilen satirlar o yazmayi icermeyebilir. Itme kopyadaki kiri sildigi icin
+// yeniden bildirilir, isaretin kendi aniyla (ayna_kirli yalniz son okumadan yeni ana bakar). Eski bicim '1' silinir.
 function aynaKirliSil_(sekme, okumaMs) {
   var o = PropertiesService.getScriptProperties();
-  if (!(Number(o.getProperty('ayna_kirli_' + sekme)) > okumaMs)) o.deleteProperty('ayna_kirli_' + sekme);
+  var isaret = Number(o.getProperty('ayna_kirli_' + sekme));
+  if (isaret > okumaMs) aynaKirliBildir_([sekme], isaret);
+  else o.deleteProperty('ayna_kirli_' + sekme);
 }
 
 // Okunmus yuku gonderir (hassas sekme yalniz ayna_hassas_yaz'a); basarida kirli bayragini siler ve ozeti kaydeder.
@@ -154,6 +157,18 @@ function aynaEylemSonrasi_(eylem, sonuc) {
   } catch (e) { /* kopya yazmayi bozmaz */ }
 }
 
+// Is_Emirleri'nde tek hucre: hesaplanan sekmeler yalniz tamamlanan isleri sayar. 'durum' disinda bir hucre,
+// satir Tamamlandi degilse onlari degistirmez (basit onEdit ayni satira yazar ama durum'a dokunmaz).
+// Coklu hucre ya da okunamayan aralik: true.
+function aynaIsHesabiEtkiler_(aralik) {
+  try {
+    if (aralik.getNumRows() !== 1 || aralik.getNumColumns() !== 1) return true;
+    var durumSutunu = BASLIKLAR.Is_Emirleri.indexOf('durum') + 1;
+    return aralik.getColumn() === durumSutunu ||
+      aralik.getSheet().getRange(aralik.getRow(), durumSutunu).getValue() === 'Tamamlandı';
+  } catch (e) { return true; }
+}
+
 // Kurulu (installable) onEdit: elle duzenlenen sekmeyi ve ona bagli olanlari iter.
 function aynaDuzenlendi(e) {
   try {
@@ -162,6 +177,7 @@ function aynaDuzenlendi(e) {
     var bagli = Object.prototype.hasOwnProperty.call(AYNA_DUZENLEME_SEKMELERI, ad);
     if (!bagli && !Object.prototype.hasOwnProperty.call(AYNA_SEKMELERI, ad)) return;
     if (!supabaseAyarliMi_()) return;
+    if (ad === SEKME.IS_EMIRLERI && !aynaIsHesabiEtkiler_(e.range)) bagli = false;
     aynaIt_(bagli ? AYNA_DUZENLEME_SEKMELERI[ad] : [ad]);
   } catch (err) { /* yut */ }
 }
