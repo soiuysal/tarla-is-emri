@@ -213,7 +213,7 @@
   - GET `makine_fotolari` (roles `Y`) → `{ok, fotolar: {<makine_id>: <foto>}}` for machines with a non-empty `foto` only.
 
 - [ ] **Step 1: Write the failing tests**:
-  - `is-secenekleri`: `Gübre` twice (first `aktif = Evet`, last `aktif = Hayır`) → not in `girdiler`. `Çapa` twice with `girdi_gerekir` `Hayır` then `Evet` → one entry with `Evet`. `isOlusturDogrula_` for `Çapa` without inputs → refused, as the last row says.
+  - `is-secenekleri`: `Gübre` twice (first `aktif = Evet`, last `aktif = Hayır`) → not in `girdiler`. `Çapa` twice with `girdi_gerekir` `Hayır` then `Evet` → one entry with `Evet`. `isOlusturDogrula_` with an input whose last row is inactive → `girdi_gecersiz` (`girdi_gerekir` is form-only, the server never enforced it).
   - `makine`: `makine_fotolari` returns only machines with a photo. A driver call → `yetkisiz`.
   - `duman`: the four answers include `yonetici_okuma_kaynagi`, and the snapshot includes `makine_fotolari`.
 - [ ] **Step 2: Run** backend tests → fail.

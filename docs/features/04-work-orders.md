@@ -37,7 +37,7 @@
 
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
-- Job form options (`is_secenekleri`, `isSecenekleri_`): a job type or input typed twice in the Sheet counts once, the **last row** wins (order, `girdi_gerekir`, `birim`, doses, `aktif`); the `aktif` filter runs after that, so an input whose last row is `Hayır` is not offered. Names compare exactly (case and spaces). `is_olustur` / `is_guncelle` validate against the same list; the copy answers the same way (13).
+- Job form options (`is_secenekleri`, `isSecenekleri_`): a job type or input typed twice in the Sheet counts once, the **last row** wins (order, `girdi_gerekir`, `birim`, doses, `aktif`); the `aktif` filter runs after that, so an input whose last row is `Hayır` is not offered. Names compare exactly (case and spaces). `is_olustur` / `is_guncelle` check inputs against the same list (an edit also accepts inputs the job already has). `girdi_gerekir` only shows or hides form fields; the server does not enforce it. The copy answers the same way (13).
 - `su_lt_da` (water per da): optional in `is_olustur` / `is_guncelle`; number ≥ 0, comma or dot (`suDegeri_`), else `su_gecersiz`. Written only on rows whose `is_turu` is `SU_IS_TURU` (İlaçlama, `veri/Sabitler.gs`); ignored for other types. Blank = not recorded. Not shown on the map card.
 - `planli_makineler` (ids): optional in `is_olustur` / `is_guncelle`; unknown or sold → `makine_gecersiz`. `basla` / `yarim` / `tamamla` / `is_isaretle` may carry `traktor_id`, `ekipman_id` (12.4).
 - `is_guncelle` / `is_iptal`: take one or many ids (`is_idler`) and affect **only jobs still in Yapılacak**. `is_guncelle` validates every row before writing any and writes only the fields that were sent.
@@ -82,4 +82,5 @@
 ## Known issues
 - Very large pastes may exceed the 30 s simple-trigger limit (not measured). Ids are assigned first; doses/totals of later rows could be missed.
 - Undo window: the server counts 30 min from `Kayitlar.zaman` (arrival), the client from `tamamlanma_zamani` (tap time). They disagree after an offline sync.
+- `dozDoldur_` (dose fill when typing in the Sheet) uses the **first** row of a duplicated input; the app uses the last.
 - `eylemOzet_` and `bugununOzeti` duplicate the same counting logic.
