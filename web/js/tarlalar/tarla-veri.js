@@ -259,18 +259,23 @@ var TarlaVeri = (function () {
     });
   }
 
-  // Tarlanin parselleri (tapu satirlari): id'si olan guncellenir, olmayan eklenir; sirayla.
-  function parselleriKaydet(tarla, parseller) {
-    return yazarak(tarla, function (db, id) {
-      return parseller.reduce(function (is, p) {
-        return is.then(function () {
-          var alanlar = Object.assign({}, p);
-          delete alanlar.id;
-          if (p.id) return db.from('tarla_kadastro').update(alanlar).eq('id', p.id).then(al);
-          return db.from('tarla_kadastro').insert(Object.assign({ tarla_id: id }, alanlar)).then(al);
-        });
-      }, Promise.resolve());
+  // Tarlanin parselleri (tapu satirlari): id'si olanlar sirayla guncellenir, yeniler
+  // tek istekte eklenir (ya hepsi ya hicbiri). Yarida kalan kayit tekrar Kaydet'te
+  // ayni parseli iki kez yazmaz: guncelleme tekrar edilebilir, ekleme tek parca.
+  function parselleriYaz(db, tarlaId, parseller) {
+    var yeniler = [];
+    return parseller.reduce(function (is, p) {
+      var alanlar = Object.assign({}, p);
+      delete alanlar.id;
+      if (!p.id) { yeniler.push(Object.assign({ tarla_id: tarlaId }, alanlar)); return is; }
+      return is.then(function () { return db.from('tarla_kadastro').update(alanlar).eq('id', p.id).then(al); });
+    }, Promise.resolve()).then(function () {
+      if (yeniler.length) return db.from('tarla_kadastro').insert(yeniler).then(al);
     });
+  }
+
+  function parselleriKaydet(tarla, parseller) {
+    return yazarak(tarla, function (db, id) { return parselleriYaz(db, id, parseller); });
   }
 
   function parselSil(parselId) {
@@ -293,7 +298,7 @@ var TarlaVeri = (function () {
 
   return {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
-    parselleriKaydet: parselleriKaydet, parselSil: parselSil, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
+    parselleriKaydet: parselleriKaydet, parselSil: parselSil, _parselleriYaz: parselleriYaz, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     kiraEkle: kiraEkle, kiraPayDegistir: kiraPayDegistir, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
     planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
