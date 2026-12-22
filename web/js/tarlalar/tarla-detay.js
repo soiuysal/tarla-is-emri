@@ -14,7 +14,7 @@ var TarlaDetay = (function () {
 
   var YONETIM = [['', 'Seçilmedi'], ['kendi_yeri', 'Kendi yeri'], ['icar', 'İcar'], ['musterek', 'Müşterek']];
   var KADASTRO = [['ilce', 'İlçe'], ['koy', 'Köy'], ['mahalle', 'Mahalle'], ['ada', 'Ada'], ['parsel', 'Parsel'],
-    ['pafta', 'Pafta'], ['tapu_cinsi', 'Tapu cinsi'], ['belge_baglantisi', 'Belge bağlantısı'], ['notlar', 'Not']];
+    ['tapu_cinsi', 'Tapu cinsi'], ['notlar', 'Not']];
   var HATALAR = {
     ad_gerekli: 'Tarla adını yaz.', ad_mevcut: 'Bu adda bir tarla zaten var.', ad_gecersiz: 'Tarla adı en fazla 80 karakter olabilir.',
     koseler_yetersiz: 'En az 3 köşe gerekir.', kose_fazla: 'Çok fazla köşe var (en fazla 200).',
@@ -114,12 +114,6 @@ var TarlaDetay = (function () {
     bolum('kadastro').classList.toggle('gizli', !B.ctx.kadastroAcik);
   }
 
-  // Cubuk kapaliyken gorunen satir: yer, ada ve parsel.
-  function kadastroOzeti(deger) {
-    return [deger.mahalle && deger.mahalle + ' Mah.', deger.koy, deger.ilce,
-      deger.ada && 'Ada ' + deger.ada, deger.parsel && 'Parsel ' + deger.parsel].filter(Boolean).join(' · ') || 'Bilgi girilmemiş';
-  }
-
   function detayYukle() {
     var id = B.ctx.tarla.tarla_id;
     TarlaVeri.oturumVarMi().then(function (var_) {
@@ -155,7 +149,7 @@ var TarlaDetay = (function () {
     });
   }
 
-  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kadastroOzeti: kadastroOzeti, kaydet: kaydet, sayi: sayi },
+  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kaydet: kaydet, sayi: sayi },
     TarlaDetayUrun.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B));
 
   return { ac: ac, kapat: kapat };

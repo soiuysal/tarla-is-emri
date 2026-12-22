@@ -201,8 +201,8 @@ var TarlaDetayKisiler = {
         '<label>Hisse alanı m² (isteğe bağlı)<input id="td-hisse-m2" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
         '<button type="button" id="td-hissedar-ekle" class="tc-birincil">Hissedarı ekle</button>';
       var secici = kisiSecici(el.querySelector('#td-hissedar-secici'), 'hissedar');
-      // Pay yazilinca alan, tapu alanindan otomatik dolar; elle yazilan alana dokunulmaz.
-      var tapu = B.ctx.detay.kadastro ? Number(B.ctx.detay.kadastro.tapu_alani_m2) : 0;
+      // Pay yazilinca alan, parsellerin toplam tapu alanindan otomatik dolar; elle yazilan alana dokunulmaz.
+      var tapu = TarlaDetayUrun.toplamTapu(B.ctx.detay.parseller);
       var payGirdi = el.querySelector('#td-hisse');
       var m2Girdi = el.querySelector('#td-hisse-m2');
       var m2Elle = false;
