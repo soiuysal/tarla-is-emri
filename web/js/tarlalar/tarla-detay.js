@@ -8,7 +8,7 @@
 var TarlaDetay = (function () {
   var B = {
     acikTarlaId: null,
-    ctx: null, // { tarla, secenek, sheetKadastro, detay, hissedarAcik }
+    ctx: null, // { tarla, secenek, sheetKadastro, islerBitti, kadastroBekler, detay, hissedarAcik }
     harita: null // { map, katman, noktalar, duzenleme }
   };
 
@@ -49,7 +49,7 @@ var TarlaDetay = (function () {
   function ac(tarla, secenek) {
     haritayiKaldir();
     B.acikTarlaId = tarla.tarla_id;
-    B.ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, detay: null, hissedarAcik: false, kadastroAcik: false, yonetimAcik: false };
+    B.ctx = { tarla: tarla, secenek: secenek, sheetKadastro: null, islerBitti: false, kadastroBekler: false, detay: null, hissedarAcik: false, kadastroAcik: false, yonetimAcik: false };
     var el = kap();
     el.classList.remove('gizli');
     el.innerHTML =
@@ -80,16 +80,19 @@ var TarlaDetay = (function () {
     el.scrollTop = 0;
     B.haritaKur();
 
-    var id = tarla.tarla_id;
-    var islerSozu = TarlaVeri.isler(id).then(function (y) {
-      if (B.acikTarlaId !== id) return;
-      B.ctx.sheetKadastro = y.kadastro;
+    var ctx = B.ctx; // ayni tarla yeniden acilirsa da eski yanit yok sayilir
+    TarlaVeri.isler(tarla.tarla_id).then(function (y) {
+      if (B.ctx !== ctx) return;
+      ctx.sheetKadastro = y.kadastro;
       B.islerCiz(y.isler);
     }).catch(function (err) {
-      if (B.acikTarlaId === id) bolum('isler').textContent = err.message || 'İşler alınamadı.';
+      if (B.ctx === ctx) bolum('isler').textContent = err.message || 'İşler alınamadı.';
+    }).then(function () {
+      if (B.ctx !== ctx) return;
+      ctx.islerBitti = true;
+      if (ctx.kadastroBekler) B.kadastroCiz();
     });
-    // Kadastro formu Sheet'teki ada/parsel ile on dolduruldugu icin isler beklenir.
-    islerSozu.then(function () { if (B.acikTarlaId === id) detayYukle(); });
+    detayYukle(); // islerle birlikte; yalniz kadastro formu Sheet degerini bekler (kadastroCiz)
   }
 
   function detayBolumleriMesaj(html) {
@@ -121,24 +124,25 @@ var TarlaDetay = (function () {
   }
 
   function detayYukle() {
-    var id = B.ctx.tarla.tarla_id;
+    var ctx = B.ctx;
+    ctx.kadastroBekler = false; // formu bu okumanin sonucu cizer
     TarlaVeri.oturumVarMi().then(function (var_) {
-      if (B.acikTarlaId !== id) return;
+      if (B.ctx !== ctx) return;
       if (!var_) {
         detayBolumleriMesaj('Bu bölüm için veritabanı girişi gerekli. <a class="td-link" href="finans.html" target="_blank" rel="noopener">Giriş yap ↗</a> ve bu sayfaya dönüp <button type="button" class="td-yeniden">yeniden dene</button>.');
         kap().querySelectorAll('.td-yeniden').forEach(function (b) { b.addEventListener('click', detayYukle); });
         return;
       }
-      return TarlaVeri.detayGetir(B.ctx.tarla).then(function (detay) {
-        if (B.acikTarlaId !== id) return;
-        B.ctx.detay = detay;
+      return TarlaVeri.detayGetir(ctx.tarla).then(function (detay) {
+        if (B.ctx !== ctx) return;
+        ctx.detay = detay;
         B.gecmisCiz();
         B.yonetimCiz();
         B.iletisimCiz();
         B.kadastroCiz();
       });
     }).catch(function (err) {
-      if (B.acikTarlaId === id) detayBolumleriMesaj(esc(err.message || 'Veritabanına ulaşılamadı.'));
+      if (B.ctx === ctx) detayBolumleriMesaj(esc(err.message || 'Veritabanına ulaşılamadı.'));
     });
   }
 

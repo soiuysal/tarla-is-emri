@@ -1,6 +1,6 @@
 # 13. Supabase copy (ayna)
 
-**Purpose:** a read copy of the Sheet "Tarım Operasyon" in Supabase schema `isletme`, so the app can read `durum` and `tarlalar` fast. The Sheet stays the record; every write still goes through Apps Script.
+**Purpose:** a read copy of the Sheet "Tarım Operasyon" in Supabase schema `isletme`, so the app can read `durum`, `tarlalar` and the four manager reads (`makine_listesi`, `bakim_ozet`, `is_secenekleri`, `tarla_isleri`) fast. The Sheet stays the record; every write still goes through Apps Script.
 
 **Door:** `ayna`.
 

@@ -4,7 +4,7 @@
 
 **Door:** `tarlalar`
 
-**Files:** `apps-script/tarlalar/Geometri.gs`, `tarlalar/TarlaKimlik.gs`, `tarlalar/TarlaKaynak.gs`, `tarlalar/EylemTarlalar.gs`, `tarlalar/EylemTarlaEkle.gs`, `tarlalar/EylemTarlaGuncelle.gs`, `tarlalar/EylemTarlaDuzenle.gs`, `isler/EylemTarlaIsleri.gs`; `web/js/tarlalar/tarla-ciz.js`, `tarlalar/tarla-veri.js`, `tarlalar/tarla-detay.js` (entry `TarlaDetay`, shared state `B`) with sections `tarla-detay-urun.js` (crop history/plan, tenure, cadastre), `tarla-detay-sinir.js` (map, boundary, name), `tarla-detay-kisiler.js` (contact, shareholders), `tarla-detay-isler.js` (jobs); parts load before the entry and `test/kapi-parcalari.test.js` checks every `B.x` is provided; `web/css/tarlalar.css` (measure, draw) and `tarlalar-yonetici.css` (sections "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`.
+**Files:** `apps-script/tarlalar/Geometri.gs`, `tarlalar/TarlaKimlik.gs`, `tarlalar/TarlaKaynak.gs`, `tarlalar/EylemTarlalar.gs`, `tarlalar/EylemTarlaEkle.gs`, `tarlalar/EylemTarlaGuncelle.gs`, `tarlalar/EylemTarlaDuzenle.gs`, `isler/EylemTarlaIsleri.gs`; `web/js/tarlalar/tarla-ciz.js`, `tarlalar/tarla-veri.js`, `tarlalar/tarla-detay.js` (entry `TarlaDetay`, shared state `B`) with sections `tarla-detay-urun.js` (crop history/plan, tenure, cadastre), `tarla-detay-sinir.js` (map, boundary, name), `tarla-detay-kisiler.js` (contact, shareholders), `tarla-detay-isler.js` (jobs); parts load before the entry and `test/kapi-parcalari.test.js` checks every `B.x` is provided; `web/css/tarlalar.css` (measure, draw) and `tarlalar-yonetici.css` (sections "Tarla detay". Tests: `apps-script/test/geometri|tarla-ekle|tarla-guncelle|tarla-duzenle|tarla-isleri.test.js`, `test/tarla-detay-kadastro.test.js`.
 
 **Depends on:** `Tarlalar` tab (2.2); Supabase tables `tarla_mahsul_gecmisi`, tarla detail and person tables (migrations 008, 012, 013, 014).
 
@@ -35,6 +35,7 @@
 - Shareholder form: typing the share (`1/4`, `0.25`, `0,25`) fills the m² field as share × saved tapu alanı (`hisseOrani` in `tarla-detay-kisiler.js`); nothing is filled when the tapu area is empty, and a hand-typed m² is never overwritten.
 - Title-deed co-owners are persons of type `hissedar`: grouped last in the field-detail pickers and hidden from the purchase and sale pickers.
 - A field's cadastre areas are sums over its parcels. `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.
+- The finance panels load together with the job list (`tarla_isleri`), not after it. Only the cadastre form may wait: with a finance row it is drawn at once from that row; without one it stays "Yükleniyor…" (no form, no Kaydet) until the job list has brought the Sheet's ada/parsel, so an empty cadastre cannot be saved by accident. The gate is in `kadastroCiz` itself, so every caller obeys it. If the job list fails, the form opens without the Sheet's values. Late answers are ignored once another field, or the same field again, is opened.
 - Once a cadastre row exists it overrides the Sheet's ada/parsel on this screen.
 - Multi-parcel fields list every parcel number joined by "-" (no ranges). With several adas, `parsel` is grouped per ada ("124/…, 259/…"), except a single parcel per ada, which is just "31-7" with ada "175-176".
 

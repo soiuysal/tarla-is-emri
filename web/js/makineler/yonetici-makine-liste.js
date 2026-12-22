@@ -4,8 +4,11 @@
 
 var YoneticiMakineListe = {
   kur: function (B) {
+    var bosAvatarlar = []; // ekranda bas harfi gorunenler: { id, satir, oge }
+
     function listeCiz(govde) {
       govde.innerHTML = '';
+      bosAvatarlar = [];
       var acil = B.acilSayisi();
       B.rozet(acil);
       var secili = B.sekme || (acil ? 'bakim' : 'makine');
@@ -36,9 +39,45 @@ var YoneticiMakineListe = {
       var satirDugmesi = B.ekle(govde, 'button', 'makine-oge');
       satirDugmesi.type = 'button';
       satirDugmesi.addEventListener('click', function () { B.detayAc(m.makine_id); });
-      if (m.foto) B.gorselEkle(satirDugmesi, 'makine-avatar', m.foto);
-      else B.ekle(satirDugmesi, 'span', 'makine-avatar', String(m.ad).charAt(0).toLocaleUpperCase('tr'));
+      var foto = B.fotolar[m.makine_id];
+      if (foto) B.gorselEkle(satirDugmesi, 'makine-avatar', foto);
+      else {
+        var harf = B.ekle(satirDugmesi, 'span', 'makine-avatar', String(m.ad).charAt(0).toLocaleUpperCase('tr'));
+        bosAvatarlar.push({ id: m.makine_id, satir: satirDugmesi, oge: harf });
+      }
       return B.ekle(satirDugmesi, 'span', 'makine-oge-bilgi');
+    }
+
+    // ---- Kopya yanitinda fotograf yok: ikinci cagriyla gelir (12.2) ----
+
+    // Liste acikken yazilan fotograf, daha once istenmis yanittan yenidir.
+    function fotolariSakla(fotolar) {
+      B.fotolar = Object.assign({}, fotolar, B.fotoYazilan);
+    }
+
+    // Bas harfi gorunen avatarlari yerinde fotografa cevirir; liste yeniden cizilmez.
+    function fotolariDoldur(fotolar) {
+      bosAvatarlar = bosAvatarlar.filter(function (a) {
+        if (!fotolar[a.id]) return true;
+        var gorsel = document.createElement('img');
+        gorsel.className = 'makine-avatar';
+        gorsel.src = fotolar[a.id];
+        gorsel.alt = '';
+        a.satir.replaceChild(gorsel, a.oge);
+        return false;
+      });
+    }
+
+    // Basarisizsa sessiz kalir: bas harfler durur.
+    function fotolariIste() {
+      var benim = B.gorunum;
+      var yazilan = B.fotoYazilan;
+      Api.get('makine_fotolari').then(function (y) {
+        if (yazilan !== B.fotoYazilan) return; // liste yeniden acildi, yeni cagri var
+        if (!y || !y.ok || !y.fotolar) return;
+        fotolariSakla(y.fotolar);
+        if (benim === B.gorunum) fotolariDoldur(B.fotolar);
+      }).catch(function () { /* bas harfler kalir */ });
     }
 
     function durumRozeti(kap, durum) {
@@ -247,6 +286,6 @@ var YoneticiMakineListe = {
       }, servislerAc);
     }
 
-    return { durumRozeti: durumRozeti, listeCiz: listeCiz, makineFormu: makineFormu, satirIskeleti: satirIskeleti, telefonBaglantisi: telefonBaglantisi };
+    return { durumRozeti: durumRozeti, fotolariDoldur: fotolariDoldur, fotolariIste: fotolariIste, fotolariSakla: fotolariSakla, listeCiz: listeCiz, makineFormu: makineFormu, satirIskeleti: satirIskeleti, telefonBaglantisi: telefonBaglantisi };
   }
 };

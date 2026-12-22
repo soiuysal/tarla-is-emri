@@ -198,6 +198,14 @@ var TarlaDetayUrun = {
     function kadastroCiz() {
       var el = B.bolum('kadastro');
       var kayitli = B.ctx.detay.kadastro;
+      // Finans kaydi yoksa form Sheet'in ada/parsel'iyle dolar. O gelmeden form
+      // (ve Kaydet) cizilmez: bos kadastro yanlislikla kaydedilmesin.
+      B.ctx.kadastroBekler = !kayitli && !B.ctx.islerBitti;
+      if (B.ctx.kadastroBekler) {
+        el.textContent = 'Yükleniyor…';
+        B.bolum('kad-ozet').textContent = 'Yükleniyor…';
+        return;
+      }
       var deger = Object.assign({}, kayitli || B.ctx.sheetKadastro || {});
       if (!deger.koy) deger.koy = B.ctx.tarla.koy || '';
       var hisseli = kayitli && kayitli.hisseli != null ? String(kayitli.hisseli) : '';
