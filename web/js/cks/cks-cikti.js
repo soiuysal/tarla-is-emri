@@ -72,7 +72,7 @@ var CksCikti = (function () {
 
   function toplamSatiri(satirlar) {
     var p = daM2(toplam(satirlar, 'parsel_alani_m2')), k = daM2(toplam(satirlar, 'kullanilan_m2'));
-    return ['', '', '', '', '', 'Toplam', p[0], p[1], '', '', k[0], k[1]];
+    return ['', '', '', '', '', 'Toplam', p[0], p[1], '', '', k[0], k[1], '', '', '', '', '', '', '', '', '', '', ''];
   }
 
   function imzaSatiri(ayar) {

@@ -296,11 +296,33 @@ var TarlaVeri = (function () {
     });
   }
 
+  // CKS beyani (docs/features/14-cks.md): hesap veritabanindaki cks_hazirla islevinde.
+  function cksHazirla(yil) {
+    return istemci().then(function (db) { return db.rpc('cks_hazirla', { p_yil: yil }).then(al); });
+  }
+
+  function cksBeyanKaydet(yil) {
+    return istemci().then(function (db) { return db.rpc('cks_beyan_kaydet', { p_yil: yil }).then(al); });
+  }
+
+  function cksAyarGetir() {
+    return istemci().then(function (db) {
+      return db.from('cks_ayarlari').select('il, ilce, makam, ciftci_adi, adres').eq('id', 1).then(al);
+    }).then(function (r) { return r[0] || null; });
+  }
+
+  function cksAyarKaydet(ayar) {
+    return istemci().then(function (db) {
+      return db.from('cks_ayarlari').upsert(Object.assign({ id: 1 }, ayar), { onConflict: 'id' }).then(al);
+    });
+  }
+
   return {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
     parselleriKaydet: parselleriKaydet, parselSil: parselSil, _parselleriYaz: parselleriYaz, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     kiraEkle: kiraEkle, kiraPayDegistir: kiraPayDegistir, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
-    planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
+    planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile,
+    cksHazirla: cksHazirla, cksBeyanKaydet: cksBeyanKaydet, cksAyarGetir: cksAyarGetir, cksAyarKaydet: cksAyarKaydet
   };
 })();

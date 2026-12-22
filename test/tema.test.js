@@ -9,7 +9,7 @@ const HEX = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
 const renkler = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').split('{').slice(1)
   .flatMap((blok) => blok.split('}')[0].match(HEX) || []);
 
-const STILLER = ['css/ortak.css', 'css/sofor.css', 'css/isler.css', 'css/konum.css', 'css/tarlalar.css', 'css/makineler.css', 'css/kabuk.css', 'css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css', 'css/finans-ortak.css', 'css/finans-rapor.css', 'css/finans-defter.css'];
+const STILLER = ['css/ortak.css', 'css/sofor.css', 'css/isler.css', 'css/konum.css', 'css/tarlalar.css', 'css/makineler.css', 'css/kabuk.css', 'css/yonetici.css', 'css/tarlalar-yonetici.css', 'css/isler-yonetici.css', 'css/cks-yonetici.css', 'css/finans-ortak.css', 'css/finans-rapor.css', 'css/finans-defter.css'];
 for (const dosya of [...STILLER, 'css/hava.css']) {
   test(dosya + ': renk kodu yok, hepsi tema degiskeni', () => {
     const kalan = renkler(oku(dosya)).filter((r) => !(dosya === 'css/hava.css' && HAVA_GRAFIK.includes(r)));

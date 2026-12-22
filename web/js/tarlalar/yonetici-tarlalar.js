@@ -275,6 +275,7 @@ var YoneticiTarlalar = (function () {
     else if (ad === 'harita') { o.haritadaGor(seciliTarlalar().map(function (t) { return t.tarla_id; })); return; }
     else if (ad === 'plan') { TopluFormlar.planAc(formSecenekleri()); return; }
     else if (ad === 'is') { TopluFormlar.isAc(formSecenekleri()); return; }
+    else if (ad === 'cks') { Kabuk.git('cks'); return; }
     else return;
     ciz();
   }
@@ -302,7 +303,7 @@ var YoneticiTarlalar = (function () {
       '<select class="tc-girdi" data-tl="sirala" aria-label="Sırala"><option value="ad">Ada göre</option><option value="alan">Büyüklüğe göre</option></select>' +
       '<span class="tl-gorunum">' + [['tablo', 'Tablo'], ['kart', 'Kart']].map(function (g) {
         return '<button type="button" data-gorunum="' + g[0] + '"' + (d.gorunum === g[0] ? ' class="secili"' : '') + '>' + g[1] + '</button>';
-      }).join('') + '</span></div>' +
+      }).join('') + '</span><button type="button" class="tl-cks" data-tl="cks">ÇKS hazırla</button></div>' +
       '<div class="tl-satir" data-tl="suzgecler"></div><div data-tl="sonuc"></div></div>';
     $('sirala').value = d.sirala;
     kap.querySelector('.tl').addEventListener('click', tikla);

@@ -15,6 +15,7 @@ function kur(sheetUrl) {
   ctx.YoneticiMenu.kaydet({
     ana: { ac: bos, kapat: bos },
     tarlalar: bos,
+    cks: bos,
     isler: { ac: bos, kapat: bos },
     soforler: bos,
     makineler: { ac: bos, geri: () => false },
@@ -23,13 +24,14 @@ function kur(sheetUrl) {
   return kayitlar;
 }
 
-test('sekiz satir, dogru sira, baslik ve grup', () => {
+test('dokuz satir (CKS menude gizli), dogru sira, baslik ve grup', () => {
   const k = kur(null);
   assert.deepStrictEqual(
     k.map((s) => [s.kod, s.baslik, s.grup || null]),
     [
       ['', 'Ana ekran', null],
       ['tarlalar', 'Tarlalarım', null],
+      ['cks', 'ÇKS hazırla', null],
       ['isler', 'İşler', null],
       ['soforler', 'Şoförler', 'Ekip ve ekipman'],
       ['makineler', 'Makineler', 'Ekip ve ekipman'],
@@ -64,4 +66,10 @@ test('ana ekran ve Isler kabugun kutusunu kullanmaz; Makineler geri kancasini ta
   assert.strictEqual(bul('').kapKullan, false);
   assert.strictEqual(bul('isler').kapKullan, false);
   assert.strictEqual(typeof bul('makineler').geri, 'function');
+});
+
+test('CKS ekrani menude gorunmez, Tarlalarim dugmesiyle acilir', () => {
+  const cks = kur(null).find((s) => s.kod === 'cks');
+  assert.strictEqual(cks.gorunur(), false);
+  assert.strictEqual(typeof cks.ac, 'function');
 });
