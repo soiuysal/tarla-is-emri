@@ -44,11 +44,13 @@
 - Collapsed row (`TarlaDetayUrun.parselOzeti`): one parcel → place, ada, parsel; several → "N parsel · ada/parsel, … · toplam X da" (sum of kullanılan alan); then the shareholder count.
 - `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.
 - Once a parcel row exists it overrides the Sheet's ada/parsel on this screen; without one, the Sheet values prefill a single form.
+- ÇKS columns on a parcel (migration 038: `tarim_parsel_no`, `pay`, `payda`, `sulu`, `tasarruf_sekli`, `sozlesme_baslangic`, `sozlesme_bitis`) feed the ÇKS beyan (14); not shown in the parcel form yet.
 - Legacy: 11 fields still hold several parcels in one text row (numbers joined by "-", grouped per ada as "124/…, 259/…"); they are to be split into one row per parcel from the 2027 ÇKS beyan.
 
 ## 3.6 Tarlalarım screen (manager)
 - Menu row "Tarlalarım" (`#tarlalar`), `tarlalar/yonetici-tarlalar.js`; pure helpers `tarla-liste-yardimci.js` (`test/tarla-liste.test.js`); styles `css/tarlalar-liste.css`; loading in `uygulama/yonetici-tarla-bag.js`.
 - Table (default) or card view; the table needs no map tiles.
+- "ÇKS hazırla" button at the end of the top row opens the ÇKS screen (`#cks`, doc 14).
 - Filters: Sezon, Mahsul, Köy, Yönetim (today's value, needs database login), "Bekleyen işler" (no completed job of that type in the season; switched off if the job list cannot be read).
 - "Tümünü seç" adds the visible fields; selection survives filter changes and hidden ones are counted. "Haritada gör" opens Select mode with them.
 - "Ürün planla" / "İş oluştur" are the shared forms `isler/toplu-formlar.js`; they warn when a field already has an open job of that type.
