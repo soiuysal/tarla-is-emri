@@ -35,7 +35,7 @@ function oge() {
 
 const TARLA = { tarla_id: 'T001', ad: 'Tarla A', koy: 'Köy A', alan_da: 10 };
 const BASKA = { tarla_id: 'T002', ad: 'Tarla B', koy: 'Köy B', alan_da: 20 };
-const detayOlustur = (kadastro) => ({ yonetimTuru: '', iletisimId: null, kadastro: kadastro || null, gecmis: [], kiralar: [], hissedarlar: [], kisiler: [] });
+const detayOlustur = (kadastro) => ({ yonetimTuru: '', iletisimId: null, parseller: kadastro ? [Object.assign({ id: 1 }, kadastro)] : [], gecmis: [], kiralar: [], hissedarlar: [], kisiler: [] });
 
 // isler ve detayGetir yanitlari elle verilir.
 function kur({ oturum = true } = {}) {
@@ -55,7 +55,7 @@ function kur({ oturum = true } = {}) {
   });
   ['tarla-detay-urun.js', 'tarla-detay-kisiler.js', 'tarla-detay-isler.js', 'tarla-detay.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
   const metin = (ad) => kap.querySelector('#td-' + ad).innerHTML;
-  const alan = (ad) => { const m = metin('kadastro').match(new RegExp('data-kadastro="' + ad + '"[^>]*value="([^"]*)"')); return m && m[1]; };
+  const alan = (ad) => { const m = kap.querySelector('#td-kadastro').querySelector('#td-parseller').innerHTML.match(new RegExp('data-kadastro="' + ad + '"[^>]*value="([^"]*)"')); return m && m[1]; };
   return {
     ctx, istek, metin, alan, B: () => B,
     formVar: () => metin('kadastro').includes('td-kad-kaydet'),
@@ -80,7 +80,7 @@ test('finans kaydi yoksa form Sheet degeri gelene kadar cizilmez, sonra dolu gel
   await t.ac();
   t.istek.detay[0].coz(detayOlustur());
   await bekle();
-  assert.strictEqual(t.formVar(), false); // Kaydet yok: bos kadastro kaydedilemez
+  assert.strictEqual(t.formVar(), false); // Kaydet yok: Sheet yaniti yazilanlari silemez
   assert.strictEqual(t.metin('kadastro'), 'Yükleniyor…');
   t.B().kadastroCiz(); // kisi formundaki Vazgec bunu cagirir: form yine erken cizilmez
   assert.strictEqual(t.formVar(), false);
@@ -125,7 +125,7 @@ test('is listesi alinamazsa form yalniz finanstan dolar, mesaj Isler bolumunde',
     t.istek.isler[0].reddet(new Error('İşler alınamadı.'));
     await bekle();
     assert.strictEqual(t.metin('isler'), 'İşler alınamadı.');
-    assert.deepStrictEqual([t.formVar(), t.alan('ada'), t.alan('koy')], [true, kayit ? '99' : '', 'Köy A']);
+    assert.deepStrictEqual([t.formVar(), t.alan('ada'), t.alan('koy')], [true, kayit ? '99' : '', kayit ? '' : 'Köy A']); // kayitli parsel oldugu gibi gosterilir
   }
 });
 

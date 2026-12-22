@@ -2,6 +2,36 @@
 // ve kadastro bolumleri (docs/features/03-fields.md). Ortak durum B uzerinden.
 
 var TarlaDetayUrun = {
+  // 1 m2'den az fark (7515,22 / 7515 gibi yuvarlama) tapunun tamami sayilir.
+  tamamiMi: function (p) {
+    var tapu = p.tapu_alani_m2, kul = p.kullanilan_alan_m2;
+    if (tapu == null || kul == null || tapu === '' || kul === '') return false;
+    return Math.abs(Number(tapu) - Number(kul)) < 1;
+  },
+
+  toplamTapu: function (parseller) {
+    return (parseller || []).reduce(function (t, p) {
+      var v = Number(p.tapu_alani_m2);
+      return p.tapu_alani_m2 == null || p.tapu_alani_m2 === '' || isNaN(v) ? t : t + v;
+    }, 0);
+  },
+
+  // Bolum kapaliyken gorunen satir. Tek parsel: yer, ada, parsel. Cok parsel: ada/parsel listesi ve toplam alan.
+  parselOzeti: function (parseller, hissedarSayisi) {
+    var metin;
+    if (parseller.length > 1) {
+      var m2 = parseller.reduce(function (t, p) { return t + (Number(p.kullanilan_alan_m2) || 0); }, 0);
+      metin = parseller.length + ' parsel · ' + parseller.map(function (p) {
+        return [p.ada, p.parsel].filter(Boolean).join('/') || '—';
+      }).join(', ') + (m2 ? ' · toplam ' + String(Math.round(m2 / 100) / 10).replace('.', ',') + ' da' : '');
+    } else {
+      var d = parseller[0] || {};
+      metin = [d.mahalle && d.mahalle + ' Mah.', d.koy, d.ilce, d.ada && 'Ada ' + d.ada, d.parsel && 'Parsel ' + d.parsel]
+        .filter(Boolean).join(' · ') || 'Bilgi girilmemiş';
+    }
+    return metin + (hissedarSayisi ? ' · ' + hissedarSayisi + ' hissedar' : '');
+  },
+
   kur: function (B) {
     // xFarm'daki gibi yil seridi: son 4 yil, bu sezon, gelecek 2 yil ve kayitli diger yillar.
     function seritYillari(buYil, liste) {
@@ -195,63 +225,135 @@ var TarlaDetayUrun = {
       return m2 === '' || isNaN(Number(m2)) ? '' : '= ' + B.sayi(Math.round(Number(m2) / 100) / 10) + ' da';
     }
 
+    // Kadastro: tarlanin parselleri (tapu satirlari), her biri ayri form.
+    function m2Sayi(v) { return v === '' || v == null || isNaN(Number(v)) ? null : Number(v); }
+
+    function parselHtml(p, i, adet) {
+      var tamami = p.tamami != null ? p.tamami : TarlaDetayUrun.tamamiMi(p);
+      var tapu = p.tapu_alani_m2 != null ? p.tapu_alani_m2 : '';
+      var kul = tamami ? tapu : (p.kullanilan_alan_m2 != null ? p.kullanilan_alan_m2 : '');
+      var hisseli = p.hisseli != null ? String(p.hisseli) : '';
+      var bas = adet > 1 || p.id
+        ? '<div class="td-parsel-bas"><h4>' + (adet > 1 ? 'Parsel ' + (i + 1) : '') + '</h4>' +
+          '<button type="button" class="td-sil" data-parsel-sil>Parseli sil</button></div>'
+        : '';
+      return '<div class="td-parsel" data-parsel-id="' + B.esc(p.id || '') + '">' + bas + '<div class="td-izgara">' +
+        B.KADASTRO.map(function (a) {
+          return '<label>' + a[1] + '<input class="tc-girdi" data-kadastro="' + a[0] + '" maxlength="300" value="' + B.esc(p[a[0]] || '') + '"></label>';
+        }).join('') +
+        '<label>Hisseli mi?<select class="tc-girdi" data-hisseli>' + [['', 'Seçilmedi'], ['true', 'Evet'], ['false', 'Hayır']].map(function (o) {
+          return '<option value="' + o[0] + '"' + (o[0] === hisseli ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('') + '</select></label>' +
+        '<label>Tapu alanı (m²)<input class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01" data-m2="tapu_alani_m2" value="' + B.esc(tapu) + '"><span class="td-alt">' + daKarsiligi(tapu) + '</span></label>' +
+        '<div><label>Kullanılan alan (m²)<input class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01" data-m2="kullanilan_alan_m2" value="' + B.esc(kul) + '"' + (tamami ? ' disabled' : '') + '><span class="td-alt">' + daKarsiligi(kul) + '</span></label>' +
+        '<label class="td-kutu"><input type="checkbox" data-tamami' + (tamami ? ' checked' : '') + '> Tapunun tamamı</label></div>' +
+        '</div></div>';
+    }
+
+    // Ekrandaki formlarin o anki degerleri (yeniden cizerken yazilanlar kaybolmasin).
+    function parselFormlari(el) {
+      return Array.prototype.map.call(el.querySelectorAll('.td-parsel'), function (f) {
+        var p = { id: Number(f.getAttribute('data-parsel-id')) || null };
+        f.querySelectorAll('[data-kadastro]').forEach(function (g) { p[g.getAttribute('data-kadastro')] = g.value.trim() || null; });
+        var h = f.querySelector('[data-hisseli]').value;
+        p.hisseli = h === '' ? null : h === 'true';
+        p.tamami = f.querySelector('[data-tamami]').checked;
+        p.tapu_alani_m2 = m2Sayi(f.querySelector('[data-m2="tapu_alani_m2"]').value);
+        p.kullanilan_alan_m2 = p.tamami ? p.tapu_alani_m2 : m2Sayi(f.querySelector('[data-m2="kullanilan_alan_m2"]').value);
+        return p;
+      });
+    }
+
     function kadastroCiz() {
       var el = B.bolum('kadastro');
-      var kayitli = B.ctx.detay.kadastro;
-      // Finans kaydi yoksa form Sheet'in ada/parsel'iyle dolar. O gelmeden form
-      // (ve Kaydet) cizilmez: bos kadastro yanlislikla kaydedilmesin.
-      B.ctx.kadastroBekler = !kayitli && !B.ctx.islerBitti;
+      var kayitli = B.ctx.detay.parseller;
+      // Kayitli parsel yoksa form Sheet'in ada/parsel'iyle dolar. O gelmeden form
+      // (ve Kaydet) cizilmez: yazilanlar Sheet yaniti gelince silinmesin.
+      B.ctx.kadastroBekler = !kayitli.length && !B.ctx.islerBitti;
       if (B.ctx.kadastroBekler) {
         el.textContent = 'Yükleniyor…';
         B.bolum('kad-ozet').textContent = 'Yükleniyor…';
         return;
       }
-      var deger = Object.assign({}, kayitli || B.ctx.sheetKadastro || {});
-      if (!deger.koy) deger.koy = B.ctx.tarla.koy || '';
-      var hisseli = kayitli && kayitli.hisseli != null ? String(kayitli.hisseli) : '';
-      var html = '<div class="td-izgara">' + B.KADASTRO.map(function (a) {
-        return '<label>' + a[1] + '<input class="tc-girdi" data-kadastro="' + a[0] + '" maxlength="300" value="' + B.esc(deger[a[0]] || '') + '"></label>';
-      }).join('') +
-        '<label>Hisseli mi?<select id="td-hisseli" class="tc-girdi">' + [['', 'Seçilmedi'], ['true', 'Evet'], ['false', 'Hayır']].map(function (o) {
-          return '<option value="' + o[0] + '"' + (o[0] === hisseli ? ' selected' : '') + '>' + o[1] + '</option>';
-        }).join('') + '</select></label>' +
-        [['tapu_alani_m2', 'Tapu alanı (m²)'], ['kullanilan_alan_m2', 'Kullanılan alan (m²)']].map(function (a) {
-          var v = deger[a[0]] != null ? deger[a[0]] : '';
-          return '<label>' + a[1] + '<input class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01" data-m2="' + a[0] + '" value="' + B.esc(v) + '"><span class="td-alt">' + daKarsiligi(v) + '</span></label>';
-        }).join('') +
-        '</div><button type="button" id="td-kad-kaydet" class="tc-birincil">Kaydet</button>';
-      if (!kayitli && (deger.ada || deger.parsel)) html += '<p class="td-alt">Ada, parsel ve köy Sheet\'ten geldi, henüz veritabanına kaydedilmedi.</p>';
-      if (kayitli && /^https:\/\//.test(kayitli.belge_baglantisi || '')) {
-        html += '<a class="td-link" href="' + B.esc(kayitli.belge_baglantisi) + '" target="_blank" rel="noopener">Belgeyi aç ↗</a>';
-      }
-      html += '<button type="button" id="td-hissedar-ac" class="td-sil td-sil-genis td-notr">Hissedarlar (' + B.ctx.detay.hissedarlar.length + ') ' + (B.ctx.hissedarAcik ? '▲' : '▼') + '</button><div id="td-hissedarlar" class="gizli"></div>';
-      el.innerHTML = html;
+      var ilk = Object.assign({}, B.ctx.sheetKadastro || {});
+      if (!ilk.koy) ilk.koy = B.ctx.tarla.koy || '';
+      var hissedarSayisi = B.ctx.detay.hissedarlar.length;
+      el.innerHTML = '<div id="td-parseller"></div>' +
+        '<div class="td-parsel-ekle"><button type="button" id="td-parsel-ekle" class="td-sil">+ Parsel ekle</button></div>' +
+        '<button type="button" id="td-kad-kaydet" class="tc-birincil">Kaydet</button>' +
+        (!kayitli.length && (ilk.ada || ilk.parsel) ? '<p class="td-alt">Ada, parsel ve köy Sheet\'ten geldi, henüz veritabanına kaydedilmedi.</p>' : '') +
+        '<button type="button" id="td-hissedar-ac" class="td-sil td-sil-genis td-notr"></button><div id="td-hissedarlar" class="gizli"></div>';
       el.classList.remove('td-bos');
-      B.bolum('kad-ozet').textContent = B.kadastroOzeti(deger) + (B.ctx.detay.hissedarlar.length ? ' · ' + B.ctx.detay.hissedarlar.length + ' hissedar' : '');
+      B.bolum('kad-ozet').textContent = TarlaDetayUrun.parselOzeti(kayitli.length ? kayitli : [ilk], hissedarSayisi);
       B.kadastroAcKapa();
 
-      el.querySelectorAll('[data-m2]').forEach(function (g) {
-        g.addEventListener('input', function () { g.nextSibling.textContent = daKarsiligi(g.value); });
+      var liste = el.querySelector('#td-parseller');
+      function ciz(formlar) {
+        liste.innerHTML = formlar.map(function (p, i) { return parselHtml(p, i, formlar.length); }).join('');
+      }
+      ciz(kayitli.length ? kayitli : [ilk]);
+
+      liste.addEventListener('input', function (e) {
+        var g = e.target;
+        if (!g.hasAttribute('data-m2')) return;
+        g.nextSibling.textContent = daKarsiligi(g.value);
+        var f = g.closest('.td-parsel');
+        if (g.getAttribute('data-m2') === 'tapu_alani_m2' && f.querySelector('[data-tamami]').checked) {
+          var kul = f.querySelector('[data-m2="kullanilan_alan_m2"]');
+          kul.value = g.value;
+          kul.nextSibling.textContent = daKarsiligi(g.value);
+        }
+      });
+      liste.addEventListener('change', function (e) {
+        if (!e.target.hasAttribute('data-tamami')) return;
+        var f = e.target.closest('.td-parsel');
+        var kul = f.querySelector('[data-m2="kullanilan_alan_m2"]');
+        kul.disabled = e.target.checked;
+        if (e.target.checked) {
+          kul.value = f.querySelector('[data-m2="tapu_alani_m2"]').value;
+          kul.nextSibling.textContent = daKarsiligi(kul.value);
+        }
+      });
+      liste.addEventListener('click', function (e) {
+        var dugme = e.target.closest('[data-parsel-sil]');
+        if (!dugme) return;
+        var formlar = parselFormlari(el);
+        var sira = Array.prototype.indexOf.call(liste.children, dugme.closest('.td-parsel'));
+        var p = formlar[sira];
+        if (!p.id) {
+          formlar.splice(sira, 1);
+          ciz(formlar.length ? formlar : [{ koy: ilk.koy }]);
+          return;
+        }
+        var ad = [p.ada && 'Ada ' + p.ada, p.parsel && 'Parsel ' + p.parsel].filter(Boolean).join(' ') || 'Bu parsel';
+        Arayuz.onayAc(ad + ' tapu kaydından silinsin mi?', function () {
+          B.kaydet(dugme, function () { return TarlaVeri.parselSil(p.id); }, 'Parsel silindi.');
+        });
+      });
+      el.querySelector('#td-parsel-ekle').addEventListener('click', function () {
+        var formlar = parselFormlari(el);
+        var bir = formlar[0] || {};
+        formlar.push({ ilce: bir.ilce, koy: bir.koy, mahalle: bir.mahalle, tamami: true });
+        ciz(formlar);
+        var yeni = liste.lastElementChild.querySelector('[data-kadastro="ada"]');
+        if (yeni) yeni.focus();
       });
       el.querySelector('#td-kad-kaydet').addEventListener('click', function () {
-        var alanlar = {};
-        el.querySelectorAll('[data-kadastro]').forEach(function (g) {
-          alanlar[g.getAttribute('data-kadastro')] = g.value.trim() || null;
-        });
-        el.querySelectorAll('[data-m2]').forEach(function (g) {
-          alanlar[g.getAttribute('data-m2')] = g.value === '' ? null : Number(g.value);
-        });
-        var h = el.querySelector('#td-hisseli').value;
-        alanlar.hisseli = h === '' ? null : h === 'true';
+        var formlar = parselFormlari(el);
+        if (formlar.some(function (p) { return !p.id && (!p.ada || !p.parsel); })) {
+          B.ctx.secenek.toast('Yeni parselde ada ve parsel yaz.', 'hata');
+          return;
+        }
         var tarla = B.ctx.tarla;
-        B.kaydet(this, function () { return TarlaVeri.kadastroKaydet(tarla, alanlar); }, 'Kadastro kaydedildi.');
+        var kayit = formlar.map(function (p) { var k = Object.assign({}, p); delete k.tamami; return k; });
+        B.kaydet(this, function () { return TarlaVeri.parselleriKaydet(tarla, kayit); }, 'Kadastro kaydedildi.');
       });
 
       var kap = el.querySelector('#td-hissedarlar');
       var dugme = el.querySelector('#td-hissedar-ac');
       function goster() {
         kap.classList.toggle('gizli', !B.ctx.hissedarAcik);
-        dugme.textContent = 'Hissedarlar (' + B.ctx.detay.hissedarlar.length + ') ' + (B.ctx.hissedarAcik ? '▲' : '▼');
+        dugme.textContent = 'Hissedarlar (' + hissedarSayisi + ') ' + (B.ctx.hissedarAcik ? '▲' : '▼');
         if (B.ctx.hissedarAcik) B.hissedarCiz(kap);
       }
       dugme.addEventListener('click', function () { B.ctx.hissedarAcik = !B.ctx.hissedarAcik; goster(); });

@@ -32,12 +32,16 @@
 - A shareholder has a fraction (`hisse`, free text) and a share area (`hisse_m2`), one row per person per field; for multi-parcel fields the m² is summed and the fraction left empty.
 - Tenure card (owner, 2026-12-21): "Yönetim şekli" is collapsed by default (toggle like the cadastre card; closed row shows type and person count). Rent amounts are not shown or entered here: the add-owner and edit-person forms have no amount field, editing a person never touches `anlasilan_tutar`, and amounts are managed only in the finance Kira screen.
 - Rent recipients (owner, 2026-12-21): for `icar`/`musterek` the card lists only people who are paid rent, no separate "owner" concept. Add form: person + optional share (`1/2`, `0.5`; empty = whole field). Share × field area becomes `kira_alani_da` of the new contract (`kiraEkle(..., alanDa)`); shares of active contracts may not sum above 1. The share is stored in `kira_tarlalari.hisse_orani` and shown from it (not derived from the area); the person edit form has a share field that updates `hisse_orani` and `kira_alani_da` together (`kiraPayDegistir`).
-- Shareholder form: typing the share (`1/4`, `0.25`, `0,25`) fills the m² field as share × saved tapu alanı (`hisseOrani` in `tarla-detay-kisiler.js`); nothing is filled when the tapu area is empty, and a hand-typed m² is never overwritten.
+- Shareholder form: typing the share (`1/4`, `0.25`, `0,25`) fills the m² field as share × the sum of the saved parcels' tapu alanı (`hisseOrani` in `tarla-detay-kisiler.js`, `TarlaDetayUrun.toplamTapu`); nothing is filled when the tapu area is empty, and a hand-typed m² is never overwritten.
 - Title-deed co-owners are persons of type `hissedar`: grouped last in the field-detail pickers and hidden from the purchase and sale pickers.
-- A field's cadastre areas are sums over its parcels. `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.
-- The finance panels load together with the job list (`tarla_isleri`), not after it. Only the cadastre form may wait: with a finance row it is drawn at once from that row; without one it stays "Yükleniyor…" (no form, no Kaydet) until the job list has brought the Sheet's ada/parsel, so an empty cadastre cannot be saved by accident. The gate is in `kadastroCiz` itself, so every caller obeys it. If the job list fails, the form opens without the Sheet's values. Late answers are ignored once another field, or the same field again, is opened.
-- Once a cadastre row exists it overrides the Sheet's ada/parsel on this screen.
-- Multi-parcel fields list every parcel number joined by "-" (no ranges). With several adas, `parsel` is grouped per ada ("124/…, 259/…"), except a single parcel per ada, which is just "31-7" with ada "175-176".
+- The finance panels load together with the job list (`tarla_isleri`), not after it. Only the cadastre form may wait: with a saved parcel it is drawn at once; without one it stays "Yükleniyor…" (no form, no Kaydet) until the job list has brought the Sheet's ada/parsel. The gate is in `kadastroCiz` itself, so every caller obeys it. If the job list fails, the form opens without the Sheet's values. Late answers are ignored once another field, or the same field again, is opened.
+- Parcels (owner, 2026-12-22, migration 037): a field has 0..n rows in `tarla_kadastro`, one per title deed (spec `2026-12-22-coklu-parsel-design.md`). Each parcel form: ilçe, köy, mahalle, ada, parsel, tapu cinsi, not, hisseli mi, tapu alanı, kullanılan alan. `pafta` and `belge_baglantisi` stay in the table but are not shown. Shareholders stay per field.
+- "Tapunun tamamı" checkbox (not stored): shown ticked when both areas exist and differ by less than 1 m², and on a new parcel. Ticked → kullanılan alan is locked and follows tapu alanı, saved equal to it. It answers the EK-5 "whole parcel" question (no shareholders listed).
+- "+ Parsel ekle" adds a form with ilçe/köy/mahalle copied from the first parcel. One "Kaydet" saves all forms (`TarlaVeri.parselleriKaydet`: update by id, insert new); a new form needs ada and parsel. "Parseli sil" asks first and deletes at once (`parselSil`); an unsaved form is just removed.
+- Collapsed row (`TarlaDetayUrun.parselOzeti`): one parcel → place, ada, parsel; several → "N parsel · ada/parsel, … · toplam X da" (sum of kullanılan alan); then the shareholder count.
+- `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.
+- Once a parcel row exists it overrides the Sheet's ada/parsel on this screen; without one, the Sheet values prefill a single form.
+- Legacy: 11 fields still hold several parcels in one text row (numbers joined by "-", grouped per ada as "124/…, 259/…"); they are to be split into one row per parcel from the 2027 ÇKS beyan.
 
 ## 3.6 Tarlalarım screen (manager)
 - Menu row "Tarlalarım" (`#tarlalar`), `tarlalar/yonetici-tarlalar.js`; pure helpers `tarla-liste-yardimci.js` (`test/tarla-liste.test.js`); styles `css/tarlalar-liste.css`; loading in `uygulama/yonetici-tarla-bag.js`.
@@ -49,7 +53,6 @@
 - Card view (owner, 2026-12-20): each card shows the field on satellite imagery (`TarlaListeYardimci.uydu`: up to four Esri tiles placed by CSS plus an SVG outline, no Leaflet instance, `loading="lazy"`), crop badge on the image, one Esri attribution line under the grid. Without geometry or network the box stays grey.
 
 ## Known issues
-- Field detail: if the job list (`tarla_isleri`) fails and the field has no finance cadastre row, the cadastre form opens with empty ada/parsel and can be saved that way.
 - The Sheet turns a parcel list like "2-3" into a date unless the cell is plain text; a re-import or hand edit can reintroduce this.
 
 ## 3.5 Crop plan (Select mode, see 6.3)

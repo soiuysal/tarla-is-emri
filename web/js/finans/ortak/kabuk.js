@@ -1,6 +1,6 @@
 // Finans kabugu: acilis, giris, yonetici denetimi, alt gezinti (Ozet / Paneller), panel kutulari, geri baglantisi ve sezon secimi.
 // Her ekran modulu `export const ekran = { ad, goster(kapsayici) }` verir.
-import { el, bosalt, hataKutusu, yukleniyor, bildirim, acikKatmanlariKapat } from './ui.js';
+import { el, bosalt, hataKutusu, yukleniyor, bildirim, onayIste, acikKatmanlariKapat } from './ui.js';
 import { girisBaglantisiGonder, oturumuAl, cikis, yoneticiMi, MOCK } from './oturum.js';
 import { veriOrtak } from './veri-ortak.js';
 import { durum } from './durum.js';
@@ -55,7 +55,13 @@ function panellerEkrani(kap) {
     el('a', { class: 'panel-kutusu', href: '#' + p.kod },
       el('span', { class: 'panel-ikon' }, simge(p.ikon)),
       el('strong', { class: 'panel-adi' }, p.ad),
-      el('span', { class: 'panel-notu' }, p.not)))));
+      el('span', { class: 'panel-notu' }, p.not)))),
+  el('button', { type: 'button', class: 'cihazdan-cikis', onclick: cihazdanCik }, 'Bu cihazdan çıkış yap'));
+}
+
+async function cihazdanCik() {
+  if (!(await onayIste('Bu cihazda finanstan çıkılsın mı? Yeniden girmek için e-postana gelen bağlantı gerekir.', 'Çıkış yap'))) return;
+  try { await cikis(); } catch (e) { bildirim(e.message, 'hata'); }
 }
 
 /** Iki ekranli panelde ustte "Harcamalar | Kalemler" secimi. */
@@ -70,7 +76,8 @@ function ustBariKur(kod) {
   const g = geriHedefi(kod, ustKod);
   const bag = $('geri-baglantisi');
   bag.href = g.href;
-  bag.textContent = g.metin;
+  bag.setAttribute('aria-label', g.ad);
+  bag.title = g.ad;
 }
 
 function altBariIsaretle(kod) {

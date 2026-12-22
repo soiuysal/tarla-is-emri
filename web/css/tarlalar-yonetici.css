@@ -96,3 +96,14 @@
 .td-kart .td-link { display: block; }
 .td-sil-genis.td-notr { color: var(--marka); font-weight: 700; margin-top: 12px; }
 .td-yeni { margin-bottom: 4px; }
+
+/* Kadastro: tarla basina birden cok parsel (03-fields.md 3.4) */
+.td-parsel + .td-parsel { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--kenarlik); }
+.td-parsel-bas { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
+.td-parsel-bas h4 { margin: 0; }
+.td-parsel-bas .td-sil { color: var(--tehlike); }
+.td-parsel-ekle { display: flex; justify-content: flex-end; margin: 10px 0; }
+.td-parsel-ekle .td-sil { min-height: 48px; color: var(--marka); font-weight: 700; }
+.td-izgara .td-kutu { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 14px; color: var(--metin); }
+.td-izgara .td-kutu input { width: 22px; height: 22px; margin: 0; }
+.td-izgara input:disabled { opacity: 0.65; }
