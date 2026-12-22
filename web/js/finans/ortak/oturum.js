@@ -32,7 +32,7 @@ export async function oturumuAl() {
 
 export async function cikis() {
   if (MOCK) { location.reload(); return; }
-  await istemci().auth.signOut();
+  await istemci().auth.signOut({ scope: 'local' }); // yalniz bu cihaz (varsayilan 'global' butun cihazlari kapatir)
   location.reload();
 }
 
