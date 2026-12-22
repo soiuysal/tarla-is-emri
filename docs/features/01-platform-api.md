@@ -47,6 +47,7 @@
 | `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` | POST | manager | See 3.3 |
 | `tarla_isleri` | GET | manager | Reuses `eylemDurum_` serializer |
 | `is_secenekleri` | GET | manager | Options for the create/edit forms |
+| `makine_fotolari` | GET | manager | `{ok, fotolar: {makine_id: foto}}`, machines with a photo only (12) |
 | `is_olustur`, `is_guncelle`, `is_iptal`, `is_isaretle` | POST | manager | See 4.5 |
 
 ## 1.4 Write pipeline (`platform/YazmaHatti.gs` `yaziEylemi_`)
@@ -65,6 +66,8 @@ Never return a Sheet row as-is. Build each response from these fields only. `app
 - **Machines on jobs** (12.4): work order `planli_makineler[]` (ids), driver's own `makinem{traktor_id, ekipman_id}`, and top-level `makineler[{makine_id, ad, tur}]`; only when a listed job uses machines. Manager gets `makine_kullanimi[{sofor, traktor_id, ekipman_id}]` instead of `makinem`, and `makineler[{makine_id, ad, tur, durum}]` in `is_secenekleri`. A tractor whose hours are due (12.5) additionally carries, for drivers only, `saat_sor, son_saat, son_saat_tarihi` and `bakima_kalan_saat` when a service is near.
 - **Location:** `sofor, enlem, boylam, zaman`.
 - **Read source** (`durum`, every role): `okuma_kaynagi` (Ayarlar value, default `sheet`), so devices know which source to read (08 §8.5). Deliberate addition to `IZINLI.durumYaniti`; not sensitive. The Supabase copy also adds `kopya_guncel` to `durum` and `tarlalar` (and `degisiklik_no`).
+- **Manager read source** (`makine_listesi`, `bakim_ozet`, `is_secenekleri`, `tarla_isleri`): each success answer adds `yonetici_okuma_kaynagi` (Ayarlar value, default `sheet`), separate from `okuma_kaynagi` (13). Never in `durum`; error answers carry only `ok, hata`.
+- **Machine photos** (`makine_fotolari`, manager only): `fotolar{<makine_id>: foto}`, the same value as `foto` in `makine_listesi`; the copy holds no photos.
 - **History** (`gecmis`, manager only): `is_id, zaman, sofor, eylem, onceki_durum, yeni_durum, deger` (`eylemGecmis_`).
 - **Manager only**, added under `kimlik.rol === 'yonetici'`: `bitis_tarihi`, `grup_id`, `baslama_kaynagi`, `tamamlama_kaynagi`, `soforler` (active driver names, in `is_secenekleri`), `sheet_url`, `hava` (weather at completion, see 4.9; not sensitive, manager-only just because no driver screen uses it).
 - **Machinery** (`makine_listesi`, `makine_detay`, `bakim_anlatim`, `bakim_resim` and the write actions, see 12): manager only; drivers get only what 12.4, 12.5 and 12.7 list (`bakim_anlatim`, `bakim_resim` and `bakim_kaydi_ekle` are open to drivers).

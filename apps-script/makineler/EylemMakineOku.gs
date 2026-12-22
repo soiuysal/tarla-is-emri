@@ -80,8 +80,22 @@ function eylemMakineListesi_() {
     .filter(function (s) { return s.servis_id; })
     .map(servisSatiri_);
   var anlatimli = anlatimliPlanlar_();
-  var yaklasanlar = bakimDurumlariOku_().map(function (x) { return yaklasanSatiri_(x, anlatimli); });
-  return { ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler, yaklasanlar: yaklasanlar };
+  var ayarlar = makineAyarlari_();
+  var yaklasanlar = bakimDurumlariOku_(ayarlar).map(function (x) { return yaklasanSatiri_(x, anlatimli); });
+  return {
+    ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler, yaklasanlar: yaklasanlar,
+    yonetici_okuma_kaynagi: yoneticiOkumaKaynagi_(ayarlar)
+  };
+}
+
+// Kopyada fotograf yok: hizli liste avatarlari bununla doldurur (12).
+function eylemMakineFotolari_() {
+  makineSekmeleriniGarantile_();
+  var fotolar = {};
+  makineSatirlari_(SEKME.MAKINELER).forEach(function (m) {
+    if (m.makine_id && m.foto) fotolar[m.makine_id] = m.foto;
+  });
+  return { ok: true, fotolar: fotolar };
 }
 
 function eylemMakineDetay_(params) {

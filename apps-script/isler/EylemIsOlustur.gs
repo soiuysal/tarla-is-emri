@@ -5,14 +5,19 @@ var IS_OLUSTUR_EN_COK_TARLA = 200;
 var IS_ALT_TUR_EN_COK = 60;
 var IS_NOTU_EN_COK = 500;
 
-// Acilir listeler: is turleri ve aktif girdiler (dozlar dekar basina).
+// Acilir listeler: is turleri ve aktif girdiler (dozlar dekar basina). Elle tekrarlanan adda son satir
+// gecerlidir (kopya ve EylemDurum.gs ile ayni); aktif suzgeci ondan sonra.
 function isSecenekleri_(itBaslik, itSatirlar, gBaslik, gSatirlar) {
   function al(baslik, satir, ad) { return satir[baslik.indexOf(ad)]; }
+  function sonSatirlar(baslik, satirlar, ad) {
+    return aynaSonSatirKalir_(satirlar.map(function (r) { return { anahtar: String(al(baslik, r, ad)), veri: r }; }))
+      .map(function (s) { return s.veri; });
+  }
   return {
-    is_turleri: itSatirlar.filter(function (r) { return al(itBaslik, r, 'is_turu'); }).map(function (r) {
+    is_turleri: sonSatirlar(itBaslik, itSatirlar, 'is_turu').filter(function (r) { return al(itBaslik, r, 'is_turu'); }).map(function (r) {
       return { is_turu: al(itBaslik, r, 'is_turu'), girdi_gerekir: al(itBaslik, r, 'girdi_gerekir') !== 'Hayır' };
     }),
-    girdiler: gSatirlar.filter(function (r) {
+    girdiler: sonSatirlar(gBaslik, gSatirlar, 'girdi_adi').filter(function (r) {
       return al(gBaslik, r, 'girdi_adi') && al(gBaslik, r, 'aktif') !== 'Hayır';
     }).map(function (r) {
       return {
@@ -164,7 +169,10 @@ function eylemIsSecenekleri_() {
   var makineler = secilebilirMakineler_().map(function (m) {
     return { makine_id: m.makine_id, ad: m.ad, tur: m.tur, durum: m.durum };
   });
-  return { ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler, soforler: aktifSoforAdlari_(), makineler: makineler };
+  return {
+    ok: true, is_turleri: s.is_turleri, girdiler: s.girdiler, soforler: aktifSoforAdlari_(), makineler: makineler,
+    yonetici_okuma_kaynagi: yoneticiOkumaKaynagi_(ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR)))
+  };
 }
 
 // yaziEylemi_ kilidi altinda cagrilir.

@@ -407,3 +407,21 @@ test('sofor servis bilgisinde irtibat kisileri yok', () => {
   });
   assert.ok(!JSON.stringify(g.eylemSoforMakineler_ ? g.eylemSoforMakineler_({ ad: 'H', rol: 'sofor' }) : {}).includes('Ali'));
 });
+
+test('makine_fotolari: yalniz fotografi olan makineler, listedeki degerle', () => {
+  const { g } = kur({ Makineler: [
+    Object.assign({}, TRAKTOR, { foto: 'data:image/jpeg;base64,AA' }),
+    { makine_id: 'M002', ad: 'Pulluk', tur: 'Ekipman', foto: '' },
+    { makine_id: '', ad: 'Kimliksiz', foto: 'data:image/jpeg;base64,BB' }
+  ] });
+  assert.deepStrictEqual(d(g.eylemMakineFotolari_()), { ok: true, fotolar: { M001: 'data:image/jpeg;base64,AA' } });
+  assert.strictEqual(g.eylemMakineListesi_().makineler[0].foto, g.eylemMakineFotolari_().fotolar.M001);
+});
+
+test('makine_fotolari: sofor cagiramaz, yanitta baska sey yok', () => {
+  const { g } = kur({ Makineler: [Object.assign({}, TRAKTOR, { foto: 'GIZLI' })] });
+  g.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ s, setMimeType() { return this; } }) };
+  g.tokenDogrula_ = () => ({ rol: 'sofor', ad: 'Hakki' });
+  const y = g.doGet({ parameter: { action: 'makine_fotolari', token: 'x' } });
+  assert.deepStrictEqual(JSON.parse(y.s), { ok: false, hata: 'yetkisiz' });
+});

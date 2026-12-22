@@ -1,7 +1,8 @@
 // "durum" eylemi: gorunur is emirleri + sofor konumlari + sunucu zamani +
 // ayarlar (CLAUDE.md bolum 7.2, 7.3, 7.4).
 
-function eylemDurum_(params, kimlik) {
+// okunanAyarlar: cagiran Ayarlar'i zaten okuduysa (eylemTarlaIsleri_); verilmezse burada okunur.
+function eylemDurum_(params, kimlik, okunanAyarlar) {
   var tz = Session.getScriptTimeZone();
   var bugun = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
 
@@ -126,7 +127,7 @@ function eylemDurum_(params, kimlik) {
     isEmirleri.push(isEmri);
   });
 
-  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  var ayarlar = okunanAyarlar || ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
 
   var sonuc = {
     ok: true,
@@ -187,6 +188,11 @@ function ayarlarOkuMap_(sheet) {
     sheet.getRange(2, 1, sonSatir - 1, 2).getValues().forEach(function (r) { sonuc[r[0]] = r[1]; });
   }
   return sonuc;
+}
+
+// Yonetici okumalarinin kaynak anahtari (docs/features/13-copy.md); dort yonetici yanitina eklenir.
+function yoneticiOkumaKaynagi_(ayarlar) {
+  return ayarlar.yonetici_okuma_kaynagi || 'sheet';
 }
 
 function konumlariGetir_(tz) {

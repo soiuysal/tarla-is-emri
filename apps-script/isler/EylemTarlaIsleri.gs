@@ -27,7 +27,8 @@ function tarlaKadastroBul_(baslik, satirlar, tarlaId) {
 function eylemTarlaIsleri_(params, kimlik) {
   var tarlaId = String(params.tarla_id || '').trim();
   if (!tarlaId) return { ok: false, hata: 'tarla_gerekli' };
-  var durum = eylemDurum_({ baslangic: '1900-01-01', bitis: '2999-12-31' }, kimlik);
+  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  var durum = eylemDurum_({ baslangic: '1900-01-01', bitis: '2999-12-31' }, kimlik, ayarlar);
   if (!durum || durum.ok === false) return { ok: false, hata: 'sunucu_hatasi' };
   var sheet = sablonSheetGetir_(SEKME.TARLALAR);
   var baslik = BASLIKLAR.Tarlalar;
@@ -36,6 +37,7 @@ function eylemTarlaIsleri_(params, kimlik) {
   return {
     ok: true,
     isler: tarlaIsleriFiltrele_(durum.is_emirleri || [], tarlaId),
-    kadastro: tarlaKadastroBul_(baslik, satirlar, tarlaId)
+    kadastro: tarlaKadastroBul_(baslik, satirlar, tarlaId),
+    yonetici_okuma_kaynagi: yoneticiOkumaKaynagi_(ayarlar)
   };
 }

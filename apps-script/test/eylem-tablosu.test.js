@@ -16,6 +16,7 @@ const ROLLER = {
   mahsul_yenile: ['yonetici'], tarla_isleri: ['yonetici'], is_secenekleri: ['yonetici'], is_olustur: ['yonetici'],
   is_iptal: ['yonetici'], is_guncelle: ['yonetici'], is_isaretle: ['yonetici'], makine_listesi: ['yonetici'],
   bakim_ozet: ['yonetici'], makine_detay: ['yonetici'], bakim_anlatim: ['sofor', 'yonetici'], bakim_resim: ['sofor', 'yonetici'],
+  makine_fotolari: ['yonetici'],
   makine_kaydet: ['yonetici'], makine_foto: ['yonetici'], makine_ruhsat: ['yonetici'], makine_kilavuz: ['yonetici'],
   servis_kaydet: ['yonetici'], saat_ekle: ['yonetici'], saat_gecersiz: ['yonetici'], bakim_plani_kaydet: ['yonetici'],
   bakim_kaydi_ekle: ['sofor', 'yonetici'], bakim_kaydi_gecersiz: ['yonetici'],
@@ -29,7 +30,7 @@ const YONTEM = {
   sofor_makineler: 'GET', sofor_profilleri: 'GET', sofor_girisi: 'POST',
   ayarlarim: 'GET', ayar_telefon: 'POST', ayar_foto: 'POST', ayar_kod: 'POST',
   sofor_listesi: 'GET', sofor_kod_yenile: 'POST', sofor_ekle: 'POST', sofor_guncelle: 'POST',
-  makine_listesi: 'GET', bakim_ozet: 'GET', makine_detay: 'GET', bakim_anlatim: 'GET', bakim_resim: 'GET',
+  makine_listesi: 'GET', bakim_ozet: 'GET', makine_detay: 'GET', bakim_anlatim: 'GET', bakim_resim: 'GET', makine_fotolari: 'GET',
   makine_kaydet: 'POST', makine_foto: 'POST', makine_ruhsat: 'POST', makine_kilavuz: 'POST', servis_kaydet: 'POST', saat_ekle: 'POST', saat_gecersiz: 'POST',
   bakim_plani_kaydet: 'POST', bakim_kaydi_ekle: 'POST', bakim_kaydi_gecersiz: 'POST',
   oturum_koprusu: 'POST'

@@ -98,7 +98,7 @@ test('liste yaklasanlari, ozet sayiyi verir; ikisi de yalniz yoneticiye', () => 
   const y = d(g.eylemMakineListesi_()).yaklasanlar;
   assert.deepStrictEqual(y, [{ anlatim: false, makine_id: 'M001', tur: 'bakim', plan_id: 'P0001', ad: 'Motor yağı', durum: 'geldi', kalan_saat: -10, kalan_gun: null, kalan_dekar: null,
     aralik_saat: 250, aralik_ay: '', aralik_dekar: '', bitis: '' }]);
-  assert.deepStrictEqual(d(g.eylemBakimOzet_()), { ok: true, sayi: 1 });
+  assert.deepStrictEqual(d(g.eylemBakimOzet_()), { ok: true, sayi: 1, yonetici_okuma_kaynagi: 'sheet' });
   assert.deepStrictEqual(d(g.eylemTablosu_().bakim_ozet.roller), ['yonetici']);
   assert.strictEqual(g.eylemTablosu_().bakim_ozet.yontem, 'GET');
 });
