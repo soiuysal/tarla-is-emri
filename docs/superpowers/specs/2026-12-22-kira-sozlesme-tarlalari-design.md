@@ -100,7 +100,7 @@ For where the rules live:
 ## Build notes
 - One migration (next free number, 038 today; check `main` before naming): the field record table with RLS and the one-time fill; functions for open contract with fields, add and remove (Kira tab), set payees and tenure type (field card), and open season; an area trigger on `tarlalar` for rule 8; `kira_tarlalari.ozel_alan`; an "opened" flag on `sezonlar`, set for the current season; the past-season guard triggers; DELETE on `kira_tarlalari` for `authenticated`. Functions are `security invoker`; RLS keeps them manager-only. `revoke` from `public, anon` as in 024.
 - Add the new table to the backup list in Apps Script (`YEDEK_TABLOLARI_`); that needs a backend deploy with its own yes.
-- An old cached page writes contracts without the field record. Opening the new page once updates it, and the pages are used only by the manager, so this short gap is accepted.
+- An old cached page would write a contract without the field record. After publishing, compare the two once and reload the owner's open pages before any rent edit.
 - The rent part of `esitle` is removed once the trigger exists. An old cached page with the trigger live gives the same result, so order is: migration first, then the site.
 - The Kira tab stays the legacy root screen. New screen code goes to `web/js/finans/kira/` so the v2-c rebuild can keep it; `veri.js` and `veri-mock.js` get the same methods (`ui-uyum.test.mjs`).
 - Bump `ONBELLEK_ADI` in `web/sw.js` if a precached field-card file changes.
