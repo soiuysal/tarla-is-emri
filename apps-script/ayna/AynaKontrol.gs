@@ -1,5 +1,5 @@
 // Kopya denetimi: 5 dakikalik denetci, gece karsilastirmasi, kurulum menusu (13-copy.md).
-var AYNA_SEYREK_MS = 14 * 60000; // 15 dakikada bir; tetikleyici birkac saniye erken gelebilir
+var AYNA_SEYREK_MS = 13 * 60000; // 15 dakikada bir (her ucuncu calisma); tetikleyici biraz erken gelebilir
 var AYNA_TETIKLEYICILERI = ['aynaDuzenlendi', 'aynaKontrol', 'aynaGeceKarsilastir'];
 
 function aynaKirliSekmeler_() {
@@ -38,6 +38,7 @@ function aynaKontrolEt_() {
           !aynaGunuEski_(sekme, aynaIstanbulGunu_(), ozellikler)) return;
       var okunan = aynaOkuSekme_(sekme);
       var degisti = aynaOzetYap_(okunan.satirlar) !== ozellikler['ayna_ozet_' + sekme];
+      if (degisti && AYNA_HESAP_KAYNAKLARI.indexOf(sekme) > -1) seyrekSirasi = true; // ham sekmeler once gelir
       if (kirli || degisti || aynaGunuEski_(sekme, okunan.gun, ozellikler)) {
         aynaGonder_(sekme, okunan);
       }

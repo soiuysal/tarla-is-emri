@@ -135,6 +135,22 @@ test('aynaKontrol makine hesaplarini ve Servisler\'i 15 dakikada bir okur; diger
   assert.strictEqual(okunan.Saat_Okumalari, 1);
 });
 
+test('denetci hesaplarin kaynagini degismis bulursa hesaplari ayni calismada iter', () => {
+  const o = makineEkle(kur());
+  const b = o.B.Is_Emirleri;
+  o.sekme('Is_Makineleri', [{ is_id: 'IE-0002', sofor: 'Hakkı', traktor_id: 'M001' }]);
+  o.sekme('Is_Hizlari', [{ is_turu: 'Sürüm', dekar_saat: 10 }]);
+  const satir = o.sayfalar.Is_Emirleri.d.find((r) => r[b.indexOf('is_id')] === 'IE-0002');
+  satir[b.indexOf('is_turu')] = 'Sürüm';
+  satir[b.indexOf('tamamlanma_zamani')] = '2099-01-01T10:00:00';
+  o.g.aynaKontrol();
+  o.saat.ek += 5 * 60000; o.cagrilar.length = 0;
+  satir[b.indexOf('alan_da')] = 40; // betik yazdi, itme tetiklenmedi
+  o.g.aynaKontrol();
+  assert.deepStrictEqual(sekmeler(o).slice(0, 1), ['Is_Emirleri']);
+  assert.ok(sekmeler(o).includes('Makine_Saatleri'));
+});
+
 test('seyrek sekme kirliyse ya da gunu eskiyse sirasini beklemez', () => {
   const o = makineEkle(kur());
   o.g.aynaKontrol();
