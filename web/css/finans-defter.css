@@ -1,6 +1,10 @@
 /* Finans defteri: odeme sayfasi ("Öde" / "Tahsil et"), Harcama gir, Gelir gir. Renkler yalniz tema.css degiskenlerinden. */
 .kaydet-arka { position:fixed; inset:0; background:color-mix(in srgb, var(--metin) 45%, transparent); display:flex; align-items:flex-end; justify-content:center; z-index:40; }
 .kaydet-sayfa { background:var(--zemin); width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:16px 16px 0 0; padding:16px 16px 0; }
+@media (min-width:601px) {
+  .kaydet-arka { align-items:center; padding:16px; }
+  .kaydet-sayfa { border-radius:16px; }
+}
 .kaydet-ust { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 .kaydet-ust h3 { margin:0; }
 .kaydet-kapat { min-width:44px; min-height:44px; border:none; background:transparent; font-size:1.6rem; color:var(--metin-ikincil); cursor:pointer; }
