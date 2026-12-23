@@ -44,7 +44,7 @@ test('satirlar: taahhutname ve kira parselleri gelir, kendi mali ve mera gelmez'
   assert.equal(kira.parsel_sayisi, 1);
   const th = r.find((s) => s.ada === '208');
   assert.equal(th.tasarruf_sekli, 'Taahhütname');
-  assert.equal(th.parsel_sayisi, 2);
+  assert.equal(th.parsel_sayisi, 1, 'mera parseli sayilmaz');
   assert.equal(String(th.sozlesme_bitis instanceof Date ? th.sozlesme_bitis.toISOString().slice(0, 10) : th.sozlesme_bitis).slice(0, 10), '2030-09-30');
 });
 
@@ -52,7 +52,7 @@ test('satirlar: hissedarlar TC ile, alicilar isimle', async () => {
   const r = await satirlar();
   const th = r.find((s) => s.ada === '208');
   assert.deepEqual(th.hissedarlar.map((h) => h.ad), ['Ali Kaya', 'Ayşe Yılmaz']);
-  assert.deepEqual(Object.keys(th.hissedarlar[1]).sort(), ['ad', 'hisse', 'hisse_m2', 'tc']);
+  assert.deepEqual(Object.keys(th.hissedarlar[1]).sort(), ['ad', 'hisse', 'hisse_m2', 'id', 'tc']);
   assert.equal(th.hissedarlar[1].tc, '10000000146');
   assert.equal(Number(th.hissedarlar[1].hisse_m2), 13684);
   assert.deepEqual(th.alicilar, []);

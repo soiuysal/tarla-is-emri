@@ -125,7 +125,7 @@ var CksEkran = (function () {
       (b.beyan.length ? '<div class="cks-kaydet"><button type="button" class="buton buton-ikincil" data-cks-is="kaydet">Beyanı kaydet</button>' +
         '<p class="cks-alt">Beyanı verdikten sonra kaydet; gelecek sezonun dilekçeleri bu listeye göre çıkar.</p></div>' : '');
     ic.innerHTML = html;
-    CksTaahhutEkran.ac($('taahhut'), d.yil, d.ayar, yazdir);
+    CksTaahhutEkran.ac($('taahhut'), d.yil, d.ayar, yazdir, yukle);
   }
 
   // ---- Ciktilar ----

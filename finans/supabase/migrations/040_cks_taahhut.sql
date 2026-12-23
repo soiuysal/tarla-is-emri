@@ -14,9 +14,10 @@ returns table (
 )
 language sql stable security invoker set search_path = public as $$
   select k.id, h.koy, h.mahalle, h.ada, h.parsel, k.tapu_alani_m2, h.kullanilan_m2, h.tarla_id, h.tarla_ad,
-         (select count(*)::integer from tarla_kadastro x where x.tarla_id = h.tarla_id),
+         (select count(*)::integer from tarla_kadastro x
+           where x.tarla_id = h.tarla_id and coalesce(cks_metin(x.tapu_cinsi), '') not like '%mera%'),
          h.tasarruf_sekli, h.sozlesme_baslangic, h.sozlesme_bitis,
-         coalesce((select jsonb_agg(jsonb_build_object('ad', m.ad, 'tc', m.tc_no, 'hisse', th.hisse, 'hisse_m2', th.hisse_m2)
+         coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'ad', m.ad, 'tc', m.tc_no, 'hisse', th.hisse, 'hisse_m2', th.hisse_m2)
                                     order by m.ad collate "C", m.id)
                      from tarla_hissedarlari th join muhataplar m on m.id = th.muhatap_id
                     where th.tarla_id = h.tarla_id), '[]'::jsonb),

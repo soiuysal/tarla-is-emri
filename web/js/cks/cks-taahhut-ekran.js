@@ -3,7 +3,7 @@
 var CksTaahhutEkran = (function () {
   var T = CksTaahhut;
   var DURUM = { gecerli: 'Geçerli', yenilenmeli: 'Yenilenmeli', yok: 'Belgesi yok' };
-  var d = { yil: null, satirlar: null, hata: '', secim: {}, form: null, ayar: null, yazdir: null };
+  var d = { yil: null, satirlar: null, hata: '', secim: {}, form: null, ayar: null, yazdir: null, yenilendi: null };
   var kap = null, istek = 0;
 
   function esc(s) { return CksCikti.esc(s); }
@@ -132,7 +132,7 @@ var CksTaahhutEkran = (function () {
       TarlaVeri.cksBelgeYenile(f.ids, f.tur, f.bas, bitis).then(function (n) {
         Arayuz.toastGoster(n + ' parselin belgesi yenilendi.');
         d.form = null;
-        yukle();
+        if (d.yenilendi) d.yenilendi(); else yukle(); // beyan da yeni tarihlerle yeniden hazirlanir
       }).catch(function (e) {
         Arayuz.toastGoster('Yenilenemedi: ' + (e && e.message ? e.message : 'internetini kontrol et.'), 'hata');
         dugme.disabled = false;
@@ -141,10 +141,19 @@ var CksTaahhutEkran = (function () {
   }
 
   function yazdir() {
-    var sayfalar = T.sayfalar(secililer());
-    if (!sayfalar.length) { Arayuz.toastGoster('Yazdırılacak taahhütname yok: işaretli satırlarda tarihli taahhütname bulunmalı.'); return; }
-    if (!d.ayar || !d.ayar.ciftci) Arayuz.toastGoster('Taahhüt eden çiftçi seçilmemiş: çiftçi bilgileri boş basılır.');
-    d.yazdir(T.taahhutHtml(sayfalar, d.ayar), false);
+    var sec = secililer(), o = T.yazdirOzeti(sec, d.yil);
+    if (!o.basilan) { Arayuz.toastGoster('Yazdırılacak taahhütname yok: işaretli satırlarda tarihli taahhütname bulunmalı.'); return; }
+    var notlar = [];
+    if (o.atlanan) notlar.push(o.atlanan + ' işaretli satır basılmayacak (kira, tarihi ya da tapu alanı yok, ya da çok parselli tarlada kısmi parsel).');
+    if (!d.ayar || !d.ayar.ciftci) notlar.push('Taahhüt eden çiftçi seçilmemiş: çiftçi bilgileri boş basılır.');
+    var bas = function () { d.yazdir(T.taahhutHtml(T.sayfalar(sec), d.ayar), false); };
+    if (o.eski) {
+      Arayuz.onayAc(o.eski + ' parselin taahhütname dönemi ' + d.yil + ' sezonunu kapsamıyor; önce yenilemen gerekir. ' +
+        notlar.join(' ') + ' Yine de eski tarihlerle yazdırılsın mı?', bas);
+      return;
+    }
+    if (notlar.length) Arayuz.toastGoster(notlar.join(' '));
+    bas();
   }
 
   function tikla(e) {
@@ -169,8 +178,10 @@ var CksTaahhutEkran = (function () {
     }
   }
 
-  // el: bolumun kutusu; ayar: cksAyarGetir sonucu; yazdirIslev(html, yatay): CksEkran'in yazdirma kutusu.
-  function ac(el, yil, ayar, yazdirIslev) {
+  // el: bolumun kutusu; ayar: cksAyarGetir sonucu; yazdirIslev(html, yatay): CksEkran'in yazdirma kutusu;
+  // yenilendi: belge yenilenince butun ekrani (beyan dahil) yeniden hazirlar.
+  function ac(el, yil, ayar, yazdirIslev, yenilendi) {
+    d.yenilendi = yenilendi || null;
     if (yil !== d.yil) { d.secim = {}; d.form = null; }
     d.yil = yil;
     d.ayar = ayar;

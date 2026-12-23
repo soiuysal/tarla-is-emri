@@ -51,9 +51,11 @@ var CksTaahhut = (function () {
     var m2siz = h.filter(function (k) { return sayi(k.hisse_m2) === null; }).map(function (k) { return k.ad; });
     if (tcsiz.length) u.push("TC'si eksik: " + tcsiz.join(', ') + '.');
     if (m2siz.length) u.push('Hisse alanı eksik: ' + m2siz.join(', ') + '.');
-    if (Number(s.parsel_sayisi) > 1) u.push('Birden çok parselli tarlada kısmi parsel: hisseleri parsele göre kontrol et.');
+    if (cokParselli(s)) u.push('Birden çok parselli tarlada kısmi parsel: hissedarlar tarlanın tamamına ait olduğu için taahhütnamesi yazdırılmaz, elle hazırla.');
     return u;
   }
+
+  function cokParselli(s) { return Number(s.parsel_sayisi) > 1; }
 
   function adBicim(ad) {
     var p = String(ad || '').trim().split(/\s+/);
@@ -105,7 +107,8 @@ var CksTaahhut = (function () {
     var kimde = {};
     parseller.forEach(function (s, i) {
       (s.hissedarlar || []).forEach(function (k) {
-        if (kimde[k.ad] === undefined) kimde[k.ad] = i; else ana[bul(i)] = bul(kimde[k.ad]);
+        var kim = k.id !== undefined && k.id !== null ? 'i' + k.id : 'a' + k.ad; // ayni isimli farkli kisiler ayri
+        if (kimde[kim] === undefined) kimde[kim] = i; else ana[bul(i)] = bul(kimde[kim]);
       });
     });
     var gr = {};
@@ -125,11 +128,21 @@ var CksTaahhut = (function () {
     return h.length ? h.slice().sort(metinSira).join(', ') : String(s.tarla_ad || '');
   }
 
+  function basilirMi(s) {
+    return s.tasarruf_sekli === 'Taahhütname' && !!gun(s.sozlesme_baslangic) && !!gun(s.sozlesme_bitis) &&
+      sayi(s.tapu_alani_m2) !== null && (evetMi(s) || !cokParselli(s));
+  }
+
+  // Yazdirmadan once: kac secili satir basilir, kaci atlanir, kacinin donemi sezonu kapsamiyor.
+  function yazdirOzeti(satirlar, yil) {
+    var b = satirlar.filter(basilirMi);
+    return { basilan: b.length, atlanan: satirlar.length - b.length,
+      eski: b.filter(function (s) { return durum(s, yil) !== 'gecerli'; }).length };
+  }
+
   // Yazdirilacak sayfalar: muhtarlik > Evet/Hayir > donem > kisi.
   function sayfalar(satirlar) {
-    var uygun = satirlar.filter(function (s) {
-      return s.tasarruf_sekli === 'Taahhütname' && gun(s.sozlesme_baslangic) && gun(s.sozlesme_bitis) && sayi(s.tapu_alani_m2) !== null;
-    });
+    var uygun = satirlar.filter(basilirMi);
     var gruplar = {};
     uygun.forEach(function (s) {
       var evet = evetMi(s);
@@ -215,6 +228,6 @@ var CksTaahhut = (function () {
 
   return {
     evetMi: evetMi, durum: durum, oneri: oneri, varsayilanBaslangic: varsayilanBaslangic, bitisHesapla: bitisHesapla,
-    uyarilar: uyarilar, adBicim: adBicim, muhtarSatiri: muhtarSatiri, sayfalar: sayfalar, taahhutHtml: taahhutHtml
+    uyarilar: uyarilar, yazdirOzeti: yazdirOzeti, adBicim: adBicim, muhtarSatiri: muhtarSatiri, sayfalar: sayfalar, taahhutHtml: taahhutHtml
   };
 })();

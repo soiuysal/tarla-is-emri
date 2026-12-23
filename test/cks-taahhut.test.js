@@ -132,3 +132,27 @@ test('taahhutHtml: donem, muhtar, alanlar, isaret kutulari, kacis, bos TC noktal
   assert.strictEqual((h.match(/<tr class="cks-ek5-satir">/g) || []).length, 14);
   assert.match(h, /cks-ek5-bos/);
 });
+
+test('sayfalar: ayni isimli farkli kisiler ayri sayfa (kisi kimligiyle kumelenir)', () => {
+  const s = dz(T.sayfalar([
+    satir({ kullanilan_m2: 5000, hissedarlar: [Object.assign(kisi('Ali Ak', 5000), { id: 1 })] }),
+    satir({ kullanilan_m2: 5000, hissedarlar: [Object.assign(kisi('Ali Ak', 5000), { id: 2 })] }),
+    satir({ kullanilan_m2: 5000, hissedarlar: [Object.assign(kisi('Ali Ak', 5000), { id: 1 })] }),
+  ]));
+  assert.deepStrictEqual(s.map((p) => p.satirlar.length), [2, 1]);
+});
+
+test('sayfalar: cok parselli tarlada kismi parsel basilmaz, uyari bunu soyler', () => {
+  const r = satir({ kullanilan_m2: 5000, parsel_sayisi: 2, hissedarlar: [kisi('Ali Ak', 5000)] });
+  assert.strictEqual(T.sayfalar([r]).length, 0);
+  assert.strictEqual(T.sayfalar([satir({ parsel_sayisi: 2 })]).length, 1, 'tam parsel (Evet) basilir');
+  assert.match(T.uyarilar(r).join(' '), /yazdırılmaz/);
+});
+
+test('yazdirOzeti: basilmayan satirlar ve sezonu kapsamayan donemler sayilir', () => {
+  const o = dz(T.yazdirOzeti([
+    satir({}), satir({ sozlesme_bitis: '2028-08-30' }), satir({ sozlesme_bitis: null }),
+    satir({ tasarruf_sekli: 'Kira' }), satir({ tapu_alani_m2: null }),
+  ], 2028));
+  assert.deepStrictEqual(o, { basilan: 2, atlanan: 3, eski: 1 });
+});
