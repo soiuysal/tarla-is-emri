@@ -1,6 +1,6 @@
 # Rent contract fields: one record, two windows (design)
 
-Status: revised 2026-12-23 with the owner's notes, waiting for the owner's approval. Doors: `kira` (finance) and `tarlalar` (field card).
+Status: approved by the owner 2026-12-23, built (migration 038). Doors: `kira` (finance) and `tarlalar` (field card).
 
 ## Intent
 The owner wants to see which fields belong to each rent contract, add or remove fields, and have changes made on the field card show up in that list. Land ownership in Turkey is often shared, so the design must hold for one payee, several payees, and payees who are not in the title-deed list.
