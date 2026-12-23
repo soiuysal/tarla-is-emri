@@ -100,7 +100,7 @@ function isIsaretleIsle_(params, kimlik) {
 function isKaynaklari_() {
   var baslik = BASLIKLAR.Kayitlar;
   var yigin = {};
-  sayfaSatirlari_(sablonSheetGetir_(SEKME.KAYITLAR), baslik.length).forEach(function (r) {
+  aynaHamSatirlar_(SEKME.KAYITLAR).forEach(function (r) {
     var isId = r[baslik.indexOf('is_id')];
     var eylem = r[baslik.indexOf('eylem')];
     if (eylem === 'geri_al') { if (yigin[isId]) yigin[isId].pop(); return; }
