@@ -1,6 +1,6 @@
 # Taahhütname (EK-5) preparation (design)
 
-Status: draft for the owner, 2026-12-23. Door: `cks` (doc `docs/features/14-cks.md`).
+Status: approved by the owner 2026-12-23. Door: `cks` (doc `docs/features/14-cks.md`).
 
 ## Intent
 Before each ÇKS season the manager must know which parcels' land documents (EK-5 taahhütname or kira sözleşmesi) end before the season does, renew them for a chosen period, and print the taahhütnames ready for the muhtar to sign. Today this is done by hand in Word from the beyan and the shareholder lists (Drive "03 Taahhütnameler 2027 › Muhtar Onayı"). The app already holds everything needed: parcels, used areas, shareholders with share areas and TC, rent payees, and since 2026-12-23 each parcel's tasarruf şekli and contract dates (from the 2027 beyan).
@@ -45,7 +45,7 @@ Before each ÇKS season the manager must know which parcels' land documents (EK-
 - Rows: parcels with durum beyan/ekle in `cks_hazirla(yil)` whose tasarruf şekli is Taahhütname or Kira (from the parcel, or the yönetim türü default). Kendi Malı is not listed.
 - State per row:
   - "Geçerli · bitiş 30.09.2030" when the document covers the season.
-  - "Yenilenmeli" when bitiş is before 31 August of the season year, or start is after 1 October of the year before.
+  - "Yenilenmeli" when bitiş is before 31 August of the season year (the season ends then), or the start is not before that day.
   - "Belgesi yok" when no dates are stored.
 - Default tick: rows that are "Yenilenmeli" or "Belgesi yok". Sorted by muhtarlık, then person.
 - Each row shows: muhtarlık, ada/parsel, tarla name, person (rent payee, else shareholders), Evet/Hayır, type, dates, state.
