@@ -40,6 +40,8 @@
 - The crop is per tarla: a tarla that is only partly worked declares all its non-mera parcels (split the tarla or clear the parcel's kullanılan alan).
 - Parcel ÇKS fields (tarım parsel no, pay/payda, sulu, tasarruf, contract dates) have no form yet; filled once from the 2027 beyan.
 - Taahhütname (EK-5), kira sözleşmesi (EK-4) and expiry reminders: next slice.
+- A parcel worked by the farm but declared in someone else's ÇKS (owner, 2026-12-23: Kırlar Akşit 189/119) has no flag; today it stays out only because its kullanılan alan is empty. Planned: a "ÇKS'ye dahil" switch in the parcel form.
+- The saved 2027 beyan keeps what was declared (215/219 Kolza, then Arpa sown after the kanola failed; 2. ürün domates on 205/78, 205/79, 206/3 left in on purpose). The compare uses only the parcel key, so a crop change gives no dilekçe.
 
 ## Design history
 - `docs/superpowers/specs/2026-12-22-cks-hazirla-design.md`, `plans/2026-12-22-cks-hazirla.md`; parcels: `specs/2026-12-22-coklu-parsel-design.md`.
