@@ -1,6 +1,7 @@
 // Api.get okuma yonlendirmesi (docs/features/08-offline-pwa.md 8.5): durum ve
 // tarlalar okuma_kaynagi'na gore Apps Script ya da veritabani kopyasindan gelir;
 // kopya guncel degilse ya da cagri basarisizsa ekran yine Apps Script'ten dolar.
+// Yonetici okumalari: api-yonlendirme-yonetici.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
 const { kur, cevap, bekle, API_URL } = require('./vt-ortam');

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { yukle } = require('./yukle.js');
+const { ortamKur } = require('./sahte-sheet');
 
 const g = yukle(['isler/EylemTarlaIsleri.gs']);
 
@@ -33,4 +34,14 @@ test('tarlaKadastroBul_: yalniz ada ve parsel doner (ic_not ya da baska alan deg
   assert.strictEqual(JSON.stringify(g.tarlaKadastroBul_(baslik, satirlar, 'T001')), JSON.stringify({ ada: '101', parsel: '7' }));
   assert.strictEqual(JSON.stringify(g.tarlaKadastroBul_(baslik, satirlar, 'T002')), JSON.stringify({ ada: '', parsel: '' }));
   assert.strictEqual(g.tarlaKadastroBul_(baslik, satirlar, 'T009'), null);
+});
+
+test('tarla_isleri yonetici okuma kaynagini tasir; durum tasimaz; hata yanitinda baska sey yok', () => {
+  const { g, sekme } = ortamKur();
+  ['Tarlalar', 'Is_Emirleri', 'Is_Turleri', 'Girdiler', 'Konumlar'].forEach((ad) => sekme(ad, []));
+  sekme('Ayarlar', [{ anahtar: 'yonetici_okuma_kaynagi', deger: 'golge' }]);
+  const kimlik = { rol: 'yonetici', ad: 'Y' };
+  assert.strictEqual(g.eylemTarlaIsleri_({ tarla_id: 'T001' }, kimlik).yonetici_okuma_kaynagi, 'golge');
+  assert.ok(!('yonetici_okuma_kaynagi' in g.eylemDurum_({}, kimlik)));
+  assert.strictEqual(JSON.stringify(g.eylemTarlaIsleri_({}, kimlik)), JSON.stringify({ ok: false, hata: 'tarla_gerekli' }));
 });

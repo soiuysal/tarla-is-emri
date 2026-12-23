@@ -10,12 +10,14 @@ var TarlaDetayKisiler = {
 
     function tcMaske(tc) { return '•••••••' + String(tc).slice(-4); }
 
-    function kisiKartiHtml(k, alt) {
+    // ekDugme: Duzenle'nin yanina gelen dugme HTML'i (kaldir, iptal et...).
+    function kisiKartiHtml(k, alt, ekDugme) {
       var tel = k.telefon ? '<a class="td-link" href="tel:' + B.esc(k.telefon.replace(/[^+0-9]/g, '')) + '">' + B.esc(k.telefon) + '</a>' : '';
       return '<div class="td-kisi"><strong>' + B.esc(k.ad) + '</strong>' + (alt ? '<div class="td-alt">' + alt + '</div>' : '') +
         (k.tc_no ? '<div class="td-alt">TC: <button type="button" class="td-tc" data-tc="' + B.esc(k.tc_no) + '">' + tcMaske(k.tc_no) + '</button></div>' : '<div class="td-alt">TC girilmemiş</div>') +
         (tel ? '<div>' + tel + '</div>' : '') + (k.notlar ? '<div class="td-alt">' + B.esc(k.notlar) + '</div>' : '') +
-        '<div class="td-kisi-eylem" data-kisi="' + k.id + '"><button type="button" class="td-sil td-kisi-duzenle">Düzenle</button></div></div>';
+        '<div class="td-kisi-eylem" data-kisi="' + k.id + '"><div class="td-dugmeler"><button type="button" class="td-sil td-kisi-duzenle">Düzenle</button>' +
+        (ekDugme || '') + '</div></div></div>';
     }
 
     function kisiAlanlariHtml(k) {
@@ -125,7 +127,7 @@ var TarlaDetayKisiler = {
       });
       el.querySelectorAll('.td-kisi-duzenle').forEach(function (b) {
         b.addEventListener('click', function () {
-          var kap = b.parentNode;
+          var kap = b.closest('.td-kisi-eylem');
           var id = Number(kap.getAttribute('data-kisi'));
           var kisi = kisiBul(id) || { id: id, ad: '' };
           kisiDuzenleFormu(kap, kisi, degisimAl ? degisimAl(kap) : null);
@@ -137,9 +139,11 @@ var TarlaDetayKisiler = {
       var el = B.bolum('iletisim');
       var kisi = B.ctx.detay.iletisimId ? kisiBul(B.ctx.detay.iletisimId) : null;
       el.classList.remove('td-bos');
+      B.bolum('ilt-ozet').textContent = kisi ? kisi.ad : 'Eklenmemiş';
+      B.iletisimAcKapa();
       var tarla = B.ctx.tarla;
       if (kisi) {
-        el.innerHTML = kisiKartiHtml(kisi) + '<button type="button" id="td-iletisim-kaldir" class="td-sil">Bu tarladan kaldır</button>';
+        el.innerHTML = kisiKartiHtml(kisi, '', '<button type="button" id="td-iletisim-kaldir" class="td-sil">Bu tarladan kaldır</button>');
         el.querySelector('#td-iletisim-kaldir').addEventListener('click', function () {
           B.kaydet(this, function () { return TarlaVeri.iletisimAyarla(tarla, null); }, 'İletişim kişisi kaldırıldı.');
         });
@@ -193,16 +197,16 @@ var TarlaDetayKisiler = {
         var k = kisiBul(h.muhatap_id);
         if (!k) return '';
         var pay = [h.hisse ? B.esc(h.hisse) : '', h.hisse_m2 != null ? m2Metni(h.hisse_m2) : ''].filter(Boolean).join(' · ');
-        return kisiKartiHtml(k, pay ? 'Hisse: ' + pay : '') +
-          '<button type="button" class="td-sil" data-hissedar="' + h.id + '">Hissedarlıktan çıkar</button>';
+        return kisiKartiHtml(k, pay ? 'Hisse: ' + pay : '',
+          '<button type="button" class="td-sil" data-hissedar="' + h.id + '">Hissedarlıktan çıkar</button>');
       }).join('') : '<p class="td-alt">Henüz hissedar eklenmemiş.</p>') +
         '<h4>Hissedar ekle</h4><div id="td-hissedar-secici"></div>' +
         '<div class="td-izgara"><label>Hisse payı (isteğe bağlı, örn. 1/4)<input id="td-hisse" class="tc-girdi" maxlength="30"></label>' +
         '<label>Hisse alanı m² (isteğe bağlı)<input id="td-hisse-m2" class="tc-girdi" type="number" inputmode="decimal" min="0" step="0.01"></label></div>' +
         '<button type="button" id="td-hissedar-ekle" class="tc-birincil">Hissedarı ekle</button>';
       var secici = kisiSecici(el.querySelector('#td-hissedar-secici'), 'hissedar');
-      // Pay yazilinca alan, tapu alanindan otomatik dolar; elle yazilan alana dokunulmaz.
-      var tapu = B.ctx.detay.kadastro ? Number(B.ctx.detay.kadastro.tapu_alani_m2) : 0;
+      // Pay yazilinca alan, parsellerin toplam tapu alanindan otomatik dolar; elle yazilan alana dokunulmaz.
+      var tapu = TarlaDetayUrun.toplamTapu(B.ctx.detay.parseller);
       var payGirdi = el.querySelector('#td-hisse');
       var m2Girdi = el.querySelector('#td-hisse-m2');
       var m2Elle = false;

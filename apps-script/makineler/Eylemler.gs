@@ -8,6 +8,7 @@ function makineEylemleri_() {
     sofor_makineler: { roller: S, yontem: 'GET', yazar: false, isle: function () { return eylemSoforMakineler_(); } },
     makine_listesi: { roller: Y, yontem: 'GET', yazar: false, isle: function () { return eylemMakineListesi_(); } },
     bakim_ozet: { roller: Y, yontem: 'GET', yazar: false, isle: function () { return eylemBakimOzet_(); } },
+    makine_fotolari: { roller: Y, yontem: 'GET', yazar: false, isle: function () { return eylemMakineFotolari_(); } },
     makine_detay: { roller: Y, yontem: 'GET', yazar: false, isle: function (p) { return eylemMakineDetay_(p); } },
     bakim_anlatim: { roller: SY, yontem: 'GET', yazar: false, isle: function (p) { return eylemBakimAnlatim_(p); } },
     bakim_resim: { roller: SY, yontem: 'GET', yazar: false, isle: function (p) { return eylemBakimResim_(p); } },

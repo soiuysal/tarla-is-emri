@@ -41,14 +41,21 @@ var Api = (function () {
   }
 
   // ---- Okuma kopyasi yonlendirmesi (docs/features/08-offline-pwa.md 8.5) ----
-  // Yalniz durum ve tarlalar. okuma_kaynagi: sheet = Apps Script; golge =
+  // durum ve tarlalar okuma_kaynagi'na, YONETICI_OKUMALARI ayri anahtara
+  // (yonetici_okuma_kaynagi) bakar. Degerler: sheet = Apps Script; golge =
   // Apps Script + arka planda kopya karsilastirmasi (yalniz anahtar yollari);
   // Veritabani.KOPYA = kopya, guncel degilse ya da hata olursa Apps Script.
   // Deger: kapi degisiklik numaralari (onbellek gecerliligi).
   var OKUMA_KAPILARI = {
     durum: ['isler', 'konum', 'makineler', 'ayarlar', 'tarlalar', 'ekip'],
-    tarlalar: ['tarlalar']
+    tarlalar: ['tarlalar'],
+    makine_listesi: ['makineler', 'ayarlar'],
+    bakim_ozet: ['makineler', 'ayarlar'],
+    is_secenekleri: ['isler', 'makineler', 'ekip', 'ayarlar'],
+    tarla_isleri: ['isler', 'makineler', 'tarlalar', 'ayarlar']
   };
+  var YONETICI_OKUMALARI = ['makine_listesi', 'bakim_ozet', 'is_secenekleri', 'tarla_isleri'];
+  var GOLGE_YOKSAY = { makine_listesi: ['foto'] }; // fotograf yalniz Apps Script'te
   var VT_ONBELLEK_MS = 300000;
   var vtOnbellek = {}; // anahtar (eylem|parametre|Istanbul gunu) -> {metin, zaman, nolar}
   var istanbulGunBicimi = null;
@@ -59,17 +66,22 @@ var Api = (function () {
     return istanbulGunBicimi.format(Date.now());
   }
 
+  function yoneticiOkumasi(action) { return YONETICI_OKUMALARI.indexOf(action) >= 0; }
+
   function rpcParametreleri(ekParams) {
     var p = {};
     if (!ekParams) return p;
     if (ekParams.tumu) p.p_tumu = true;
     if (ekParams.baslangic) p.p_baslangic = String(ekParams.baslangic);
     if (ekParams.bitis) p.p_bitis = String(ekParams.bitis);
+    if (ekParams.tarla_id) p.p_tarla_id = String(ekParams.tarla_id);
     return p;
   }
 
   function kaynakIsle(action, y) {
-    if (action === 'durum' && y && y.ok && y.okuma_kaynagi) Veritabani.kaynakKaydet(y.okuma_kaynagi);
+    if (!y || !y.ok) return;
+    if (action === 'durum' && y.okuma_kaynagi) Veritabani.kaynakKaydet(y.okuma_kaynagi);
+    if (yoneticiOkumasi(action) && y.yonetici_okuma_kaynagi) Veritabani.kaynakKaydet(y.yonetici_okuma_kaynagi, 'yonetici');
   }
 
   function vtGet(action, ekParams) {
@@ -78,9 +90,11 @@ var Api = (function () {
     var params = rpcParametreleri(ekParams);
     var gun = istanbulGunu();
     var anahtar = action + '|' + JSON.stringify(params) + '|' + gun;
+    // Yonetici sekmelerinin kiri soforun okumasini etkilemez; yonetici okumalari hepsine bakar.
+    var tazelik = yoneticiOkumasi(action) ? 'kopya_guncel_yonetici' : 'kopya_guncel';
     return Veritabani.rpc('degisiklik_no', {}).then(function (d) {
       // Kopya guncel degilse (itme basarisiz, denetci durdu) onbellek de kopya da kullanilmaz.
-      if (!d || d.ok !== true || !d.no || d.kopya_guncel !== true) throw new Error('degisiklik_no');
+      if (!d || d.ok !== true || !d.no || d[tazelik] !== true) throw new Error('degisiklik_no');
       var nolar = OKUMA_KAPILARI[action].map(function (k) { return d.no[k]; }).join(',');
       var kayit = vtOnbellek[anahtar];
       if (kayit && kayit.nolar === nolar && Date.now() - kayit.zaman < VT_ONBELLEK_MS) return JSON.parse(kayit.metin);
@@ -109,13 +123,14 @@ var Api = (function () {
     Veritabani.rpc(action, rpcParametreleri(ekParams)).then(function (v) {
       olcKaydet(etiket, t0, v && v.ok ? '' : 'hata');
       if (!v || v.ok !== true || v.kopya_guncel === false) return;
-      var yollar = Veritabani.farkYollari(onceki, v).slice(0, 20);
+      var yollar = Veritabani.farkYollari(onceki, v, GOLGE_YOKSAY[action]).slice(0, 20);
       if (yollar.length) return Veritabani.rpc('golge_fark', { p_eylem: action, p_yollar: yollar });
     }).catch(function () { /* golge yalniz gozlem: kullaniciya yansimaz */ });
   }
 
   function get(action, ekParams) {
-    var kaynak = OKUMA_KAPILARI[action] && typeof Veritabani !== 'undefined' ? Veritabani.kaynak() : null;
+    var kaynak = OKUMA_KAPILARI[action] && typeof Veritabani !== 'undefined'
+      ? Veritabani.kaynak(yoneticiOkumasi(action) ? 'yonetici' : undefined) : null;
     if (kaynak && kaynak === Veritabani.KOPYA) return vtGet(action, ekParams);
     return sheetGet(action, ekParams).then(function (y) {
       if (kaynak) kaynakIsle(action, y);

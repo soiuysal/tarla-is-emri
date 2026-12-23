@@ -428,7 +428,13 @@ const IZINLI = {
   girdi: ['ad', 'doz', 'birim', 'toplam'],
   konum: ['sofor', 'enlem', 'boylam', 'zaman'],
   profil: ['ad'],
-  ayarlarim: ['ok', 'ad', 'telefon', 'foto']
+  ayarlarim: ['ok', 'ad', 'telefon', 'foto'],
+  // Yonetici okumalari (kopyayla ayni anahtarlar, docs/features/13).
+  makineListesi: ['ok', 'makineler', 'servisler', 'ekipman_turleri', 'yaklasanlar', 'yonetici_okuma_kaynagi'],
+  bakimOzet: ['ok', 'sayi', 'yonetici_okuma_kaynagi'],
+  isSecenekleri: ['ok', 'is_turleri', 'girdiler', 'soforler', 'makineler', 'yonetici_okuma_kaynagi'],
+  tarlaIsleri: ['ok', 'isler', 'kadastro', 'yonetici_okuma_kaynagi'],
+  makineFotolari: ['ok', 'fotolar']
 };
 const anahtarlar = (nesne, izinli, ad) => assert.deepStrictEqual(Object.keys(nesne).sort(), izinli.slice().sort(), ad);
 
@@ -662,4 +668,23 @@ test('beyaz liste: makineli iste sofora yalniz makine kimligi, adi ve turu gider
   const sorulu = JSON.parse(JSON.stringify(g.eylemDurum_({ baslangic: '2000-01-01' }, { rol: 'sofor', ad: 'Hakki' })));
   anahtarlar(sorulu.makineler[0], ['makine_id', 'ad', 'tur', 'saat_sor', 'son_saat', 'son_saat_tarihi'], 'sorulan makine');
   assert.ok(!JSON.stringify(sorulu).includes('GIZLI'));
+});
+
+test('beyaz liste: yonetici okumalari yonetici_okuma_kaynagi tasir (yoksa ya da bossa sheet)', () => {
+  const { g, sekme } = kur();
+  const Y = { rol: 'yonetici', ad: 'Y' };
+  const yanitlar = () => ({
+    makineListesi: g.eylemMakineListesi_(), bakimOzet: g.eylemBakimOzet_(), isSecenekleri: g.eylemIsSecenekleri_(),
+    tarlaIsleri: g.eylemTarlaIsleri_({ tarla_id: 'T001' }, Y)
+  });
+  const dene = (beklenen) => Object.entries(yanitlar()).forEach(([ad, y]) => {
+    anahtarlar(y, IZINLI[ad], ad);
+    assert.strictEqual(y.yonetici_okuma_kaynagi, beklenen, ad);
+  });
+  dene('sheet');
+  sekme('Ayarlar', [{ anahtar: 'yonetici_okuma_kaynagi', deger: '' }]);
+  dene('sheet');
+  sekme('Ayarlar', [{ anahtar: 'yonetici_okuma_kaynagi', deger: 'supabase' }]);
+  dene('supabase');
+  anahtarlar(g.eylemMakineFotolari_(), IZINLI.makineFotolari, 'makine_fotolari');
 });

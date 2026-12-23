@@ -90,9 +90,9 @@ var TarlaVeri = (function () {
       var kisilerSozu = db.from('muhataplar').select(KISI_ALANLARI).order('ad').then(al);
       return Promise.all([tarlaSatiri(db, tarla, false), kisilerSozu]).then(function (ilk) {
         var satir = ilk[0], kisiler = ilk[1];
-        if (!satir) return { yonetimTuru: '', iletisimId: null, kadastro: null, gecmis: [], kiralar: [], hissedarlar: [], kisiler: kisiler };
+        if (!satir) return { yonetimTuru: '', iletisimId: null, parseller: [], gecmis: [], kiralar: [], hissedarlar: [], kisiler: kisiler };
         return Promise.all([
-          db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).then(al),
+          db.from('tarla_kadastro').select('*').eq('tarla_id', satir.id).order('id').then(al),
           db.from('tarla_mahsul_gecmisi').select('id, yil, sira, mahsul, cins, notlar, ekim_tarihi').eq('tarla_id', satir.id).order('yil', { ascending: false }).then(al),
           db.from('kira_tarlalari').select('kira_id, kira_alani_da, hisse_orani, kira_sozlesmeleri(tur, anlasilan_tutar, bitis, iptal, muhatap_id)').eq('tarla_id', satir.id).then(al),
           db.from('tarla_hissedarlari').select('id, muhatap_id, hisse, hisse_m2').eq('tarla_id', satir.id).order('hisse_m2', { ascending: false, nullsFirst: false }).order('id').then(al)
@@ -100,7 +100,7 @@ var TarlaVeri = (function () {
           return {
             yonetimTuru: satir.yonetim_turu || '',
             iletisimId: satir.iletisim_muhatap_id || null,
-            kadastro: r[0][0] || null,
+            parseller: r[0],
             gecmis: r[1],
             kiralar: r[2].filter(function (k) { return k.kira_sozlesmeleri && !k.kira_sozlesmeleri.iptal; }),
             hissedarlar: r[3],
@@ -259,9 +259,28 @@ var TarlaVeri = (function () {
     });
   }
 
-  function kadastroKaydet(tarla, alanlar) {
-    return yazarak(tarla, function (db, id) {
-      return db.from('tarla_kadastro').upsert(Object.assign({ tarla_id: id }, alanlar), { onConflict: 'tarla_id' }).then(al);
+  // Tarlanin parselleri (tapu satirlari): id'si olanlar sirayla guncellenir, yeniler
+  // tek istekte eklenir (ya hepsi ya hicbiri). Yarida kalan kayit tekrar Kaydet'te
+  // ayni parseli iki kez yazmaz: guncelleme tekrar edilebilir, ekleme tek parca.
+  function parselleriYaz(db, tarlaId, parseller) {
+    var yeniler = [];
+    return parseller.reduce(function (is, p) {
+      var alanlar = Object.assign({}, p);
+      delete alanlar.id;
+      if (!p.id) { yeniler.push(Object.assign({ tarla_id: tarlaId }, alanlar)); return is; }
+      return is.then(function () { return db.from('tarla_kadastro').update(alanlar).eq('id', p.id).then(al); });
+    }, Promise.resolve()).then(function () {
+      if (yeniler.length) return db.from('tarla_kadastro').insert(yeniler).then(al);
+    });
+  }
+
+  function parselleriKaydet(tarla, parseller) {
+    return yazarak(tarla, function (db, id) { return parselleriYaz(db, id, parseller); });
+  }
+
+  function parselSil(parselId) {
+    return istemci().then(function (db) {
+      return db.from('tarla_kadastro').delete().eq('id', parselId).then(al);
     });
   }
 
@@ -279,7 +298,7 @@ var TarlaVeri = (function () {
 
   return {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
-    kadastroKaydet: kadastroKaydet, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
+    parselleriKaydet: parselleriKaydet, parselSil: parselSil, _parselleriYaz: parselleriYaz, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     kiraEkle: kiraEkle, kiraPayDegistir: kiraPayDegistir, kiraKaldir: kiraKaldir, kiraDegistir: kiraDegistir, tarlaDuzenle: tarlaDuzenle,
     planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile

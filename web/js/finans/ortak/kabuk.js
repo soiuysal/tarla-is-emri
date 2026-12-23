@@ -76,7 +76,8 @@ function ustBariKur(kod) {
   const g = geriHedefi(kod, ustKod);
   const bag = $('geri-baglantisi');
   bag.href = g.href;
-  bag.textContent = g.metin;
+  bag.setAttribute('aria-label', g.ad);
+  bag.title = g.ad;
 }
 
 function altBariIsaretle(kod) {

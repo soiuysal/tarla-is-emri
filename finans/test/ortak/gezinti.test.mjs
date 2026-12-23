@@ -45,9 +45,9 @@ test('ustEkranSec: Ozetten gelince Ozet, panel icinde gecince korunur, yoksa Pan
 });
 
 test('geriHedefi: bir ust ekran, yalniz Ozet finanstan cikar', () => {
-  assert.deepEqual(geriHedefi('ana', null), { href: 'index.html', metin: '← Fieldmate' });
-  assert.deepEqual(geriHedefi('paneller', null), { href: '#ana', metin: '‹ Özet' });
-  assert.deepEqual(geriHedefi('kira', 'paneller'), { href: '#paneller', metin: '‹ Paneller' });
-  assert.deepEqual(geriHedefi('cari', 'ana'), { href: '#ana', metin: '‹ Özet' });
-  assert.deepEqual(geriHedefi('cari', null), { href: '#paneller', metin: '‹ Paneller' });
+  assert.deepEqual(geriHedefi('ana', null), { href: 'index.html', ad: 'Fieldmate ana ekranına dön' });
+  assert.deepEqual(geriHedefi('paneller', null), { href: '#ana', ad: 'Özet ekranına dön' });
+  assert.deepEqual(geriHedefi('kira', 'paneller'), { href: '#paneller', ad: 'Paneller ekranına dön' });
+  assert.deepEqual(geriHedefi('cari', 'ana'), { href: '#ana', ad: 'Özet ekranına dön' });
+  assert.deepEqual(geriHedefi('cari', null), { href: '#paneller', ad: 'Paneller ekranına dön' });
 });

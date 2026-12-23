@@ -14,7 +14,9 @@ var YoneticiMakineler = (function () {
     sonraAcik: false, // "Daha sonra" grubu
     kabukta: false, // uygulama kabugunda acildi (ac(kap))
     suankiGeri: null,
-    onbellek: {} // okuma yanitlari; her yazma temizler
+    onbellek: {}, // okuma yanitlari; her yazma temizler
+    fotolar: {}, // {makine_id: foto}; liste avatarlari buradan cizilir
+    fotoYazilan: {} // liste acildigindan beri yazilan fotograflar
   };
 
   // ---- Kucuk DOM yardimcilari ----
@@ -97,6 +99,7 @@ var YoneticiMakineler = (function () {
   function yaz(eylem, params) {
     return Api.post(eylem, params).then(function (yanit) {
       B.onbellek = {};
+      if (eylem === 'makine_foto' && yanit.ok) B.fotolar[params.makine_id] = B.fotoYazilan[params.makine_id] = params.foto;
       return yanit;
     }, function (hata) {
       B.onbellek = {};
@@ -110,7 +113,8 @@ var YoneticiMakineler = (function () {
     var benim = B.gorunum;
     var anahtar = eylem + '|' + JSON.stringify(params || {});
     // Form acilirken eski sonuc gosterilmez: yazarken ekran degismesin.
-    var eski = formMu ? null : B.onbellek[anahtar];
+    var bellek = B.onbellek; // arada bir sey yazilirsa degisir, eski yanit yenisine girmez
+    var eski = formMu ? null : bellek[anahtar];
     govde.innerHTML = '';
     if (eski) ciz(eski.yanit);
     else ekle(govde, 'p', 'ayar-mesaj', 'Yükleniyor…');
@@ -118,7 +122,7 @@ var YoneticiMakineler = (function () {
       if (benim !== B.gorunum) return;
       if (!yanit.ok) throw new Error('yanit');
       var ham = JSON.stringify(yanit);
-      B.onbellek[anahtar] = { yanit: yanit, ham: ham };
+      bellek[anahtar] = { yanit: yanit, ham: ham };
       if (eski && eski.ham === ham) return; // degismedi, ekrana dokunma
       var konum = B.ekran.scrollTop;
       govde.innerHTML = '';
@@ -185,9 +189,18 @@ var YoneticiMakineler = (function () {
 
   function listeAc() {
     var govde = sayfa('Makineler', kapat);
+    var istendi = false; // onbellek + taze yanit icin tek fotograf cagrisi
+    B.fotoYazilan = {};
     yukle(govde, 'makine_listesi', undefined, 'Makineler yüklenemedi. İnternet bağlantını kontrol et.', function (yanit) {
       B.veri = yanit;
+      // Kopya yanitinda foto anahtari yoktur; Apps Script'te hep vardir (bos olsa da).
+      var fotosuz = !yanit.makineler.some(function (m) { return 'foto' in m; });
+      if (!fotosuz) B.fotolariSakla(yanit.makineler.reduce(function (f, m) { f[m.makine_id] = m.foto; return f; }, {}));
       B.listeCiz(govde);
+      if (fotosuz && yanit.makineler.length && !istendi) {
+        istendi = true;
+        B.fotolariIste();
+      }
     });
   }
 

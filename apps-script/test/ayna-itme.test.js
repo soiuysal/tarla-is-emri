@@ -1,85 +1,12 @@
 // Ayna itmesi: yazma sonrasi, denetci, gece karsilastirmasi, tetikleyiciler. Ag sahte UrlFetchApp ile.
 const test = require('node:test');
 const assert = require('node:assert');
-const crypto = require('node:crypto');
-const { ortamKur } = require('./sahte-sheet');
-
-const ANAHTAR = 'sb_secret_SAHTE_ANAHTAR_123';
-const S = { rol: 'sofor', ad: 'Hakkı' };
-
-function kur(secenek = {}) {
-  const o = ortamKur();
-  const { g, sekme } = o;
-  sekme('Tarlalar', [{ tarla_id: 'T001', ad: 'Dere', alan_da: 10, aktif: 'Evet', geometri: '{"type":"Polygon"}' }], 2);
-  sekme('Is_Emirleri', [
-    { is_id: 'IE-0001', planlanan_tarih: '2026-01-01', tarla: 'Dere', alan_da: 10, durum: 'Yapılacak' },
-    { is_id: 'IE-0002', planlanan_tarih: '2026-01-01', tarla: 'Dere', alan_da: 10, durum: 'Tamamlandı' }
-  ], 2);
-  sekme('Girdiler', []);
-  sekme('Is_Turleri', []);
-  ['Kayitlar', 'Konumlar'].forEach((ad) => sekme(ad, []));
-  sekme('Ayarlar', [{ anahtar: 'yonetici_eposta', deger: 'yonetici@ornek.test' }]);
-  sekme('Soforler', [{ ad: 'Hakkı', telefon: '0500', token: 'gizli', aktif: 'Evet', kisi_id: 'K-1' }]);
-
-  const ozellik = {};
-  if (secenek.ayarli !== false) { ozellik.SUPABASE_URL = 'https://x.supabase.test'; ozellik.SUPABASE_SERVICE_KEY = ANAHTAR; }
-  g.PropertiesService = { getScriptProperties: () => ({
-    getProperty: (k) => (k in ozellik ? ozellik[k] : null),
-    setProperty: (k, v) => { ozellik[k] = String(v); },
-    deleteProperty: (k) => { delete ozellik[k]; }
-  }) };
-  g.Utilities.DigestAlgorithm = { MD5: 'MD5' };
-  g.Utilities.computeDigest = (alg, s) => Array.from(crypto.createHash('md5').update(s).digest()).map((b) => (b > 127 ? b - 256 : b));
-  let uuid = 0;
-  g.Utilities.getUuid = () => 'uuid-' + (++uuid);
-  // Betik saati: sahte ag yavas cevap verirken ileri gider (yavasMs).
-  const saat = { ek: 0 };
-  const betikDate = require('vm').runInContext('Date', g);
-  const gercekNow = betikDate.now.bind(betikDate);
-  betikDate.now = () => gercekNow() + saat.ek;
-  const cagrilar = [];
-  // yazCevap: ayna_yaz icin 200 ile donen govde (ornek { ok: false, hata: 'tekrar_anahtar' }).
-  const sunucu = { kod: 200, oku: {}, ozet: { ok: true, son_24_saat: 3 }, yavasMs: 0, yazCevap: null };
-  g.UrlFetchApp = { fetch(url, secenek2) {
-    if (!url.includes('supabase.test')) return { getResponseCode: () => 500, getContentText: () => '' };
-    const ad = url.split('/rpc/')[1];
-    const govde = JSON.parse(secenek2.payload);
-    cagrilar.push({ ad, govde, url, secenek: secenek2 });
-    saat.ek += sunucu.yavasMs;
-    let cevap = { ok: true, satir_sayisi: 1, degisti: true };
-    if (ad === 'ayna_yaz' && sunucu.yazCevap) cevap = sunucu.yazCevap;
-    if (ad === 'ayna_oku') cevap = sunucu.oku[govde.p_sekme] || [];
-    if (ad === 'golge_ozet') cevap = sunucu.ozet;
-    return { getResponseCode: () => sunucu.kod, getContentText: () => JSON.stringify(cevap) };
-  } };
-  const tetik = [];
-  const yeniTetik = (ad) => {
-    const t = { ad, tur: '' };
-    const zincir = new Proxy({}, { get: (_, anahtar) => {
-      if (anahtar === 'create') return () => { tetik.push(t); };
-      return (...a) => { t.tur += anahtar + (a.length ? '(' + a.join(',') + ')' : '') + ';'; return zincir; };
-    } });
-    return zincir;
-  };
-  g.ScriptApp = {
-    getProjectTriggers: () => tetik.map((t) => ({ getHandlerFunction: () => t.ad, t })),
-    deleteTrigger: (x) => { tetik.splice(tetik.indexOf(x.t), 1); },
-    newTrigger: yeniTetik
-  };
-  const postalar = [];
-  g.MailApp = { sendEmail: (...a) => postalar.push(a) };
-  const gunluk = [];
-  g.Logger = { log: (...a) => gunluk.push(a.join(' ')) };
-  g.console = { log: (...a) => gunluk.push(a.join(' ')), error: (...a) => gunluk.push(a.join(' ')) };
-  return Object.assign(o, { ozellik, cagrilar, sunucu, tetik, postalar, gunluk });
-}
-const yazilar = (o, ad) => o.cagrilar.filter((c) => c.ad === ad);
+const { ANAHTAR, S, kur, yazilar, sekmeler, IS_SEKMELERI, kopyayiEsitle } = require('./ayna-ortam');
 
 test('yazma sonrasi eslenen sekmeler kilit disinda itilir; yanit itme kapaliyken ayniyla ayni', () => {
   const a = kur();
   const sonA = a.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'x1' }, S);
-  const yazilanlar = yazilar(a, 'ayna_yaz').map((c) => c.govde.p_sekme);
-  assert.deepStrictEqual(yazilanlar, ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  assert.deepStrictEqual(sekmeler(a), IS_SEKMELERI);
   const c = yazilar(a, 'ayna_yaz')[0];
   assert.strictEqual(c.govde.p_ciftlik_kod, 'pilot');
   assert.ok(c.govde.p_okuma_ms > 0 && Array.isArray(c.govde.p_satirlar));
@@ -105,7 +32,7 @@ test('itme basarisiz: yazma bozulmaz, sekme kirli; sonraki denetci yeniden dener
   o.sunucu.kod = 500;
   const sonuc = o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'x2' }, S);
   assert.strictEqual(sonuc.ok, true);
-  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  assert.ok(o.ozellik.ayna_kirli_Is_Emirleri);
   o.sunucu.kod = 200;
   o.g.aynaKontrol();
   assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, undefined);
@@ -136,9 +63,7 @@ test('gece karsilastirmasi: Senkron_Durumu satirlari, farkta yeniden itme ve deg
   const o = kur();
   o.g.kopyayiBastanKur();
   // kopya = Sheet yuku, yalniz Is_Emirleri'nde bir satir farkli
-  ['Tarlalar', 'Is_Emirleri', 'Is_Turleri', 'Girdiler', 'Konumlar', 'Makineler', 'Is_Makineleri', 'Ayarlar', 'Saat_Sorulari'].forEach((s) => {
-    o.sunucu.oku[s] = JSON.parse(JSON.stringify(o.g.aynaSatirlari_(s)));
-  });
+  kopyayiEsitle(o);
   o.sunucu.oku.Is_Emirleri[0].veri.durum = 'GIZLI-DEGER-XYZ';
   o.cagrilar.length = 0;
   const r = o.g.aynaGeceKarsilastir();
@@ -205,7 +130,7 @@ test('ilk basarisizlik cagriyi durdurur, kalanlar fetch edilmeden kirli', () => 
   assert.strictEqual(r.ok, false);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(r.basarisiz)), ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
   assert.strictEqual(yazilar(o, 'ayna_yaz').length, 1);
-  ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'].forEach((s) => assert.strictEqual(o.ozellik['ayna_kirli_' + s], '1'));
+  ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari'].forEach((s) => assert.ok(o.ozellik['ayna_kirli_' + s]));
 });
 
 test('devre: yavas basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz kirli isaretler', () => {
@@ -222,7 +147,7 @@ test('devre: yavas basarisizliktan sonra 5 dk yazma yolu fetch yapmaz, yalniz ki
   const sonuc = o.g.yaziEylemi_('basla', { is_id: 'IE-0001', istemci_islem_id: 'd2' }, S);
   assert.strictEqual(sonuc.ok, true);
   assert.strictEqual(o.cagrilar.length, 0);
-  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
+  assert.ok(o.ozellik.ayna_kirli_Is_Emirleri);
   // 5 dakika sonra yeniden denenir
   o.ozellik.ayna_ag_hatasi_ms = String(Date.now() - 6 * 60000);
   o.g.aynaEylemSonrasi_('yarim', { ok: true });
@@ -255,7 +180,7 @@ test('hizli basarisizlik (HTTP 500): sekmeler hemen kopyada kirli, devre acilmaz
   assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
   const kirli = yazilar(o, 'ayna_kirli');
   assert.strictEqual(kirli.length, 1);
-  assert.deepStrictEqual(kirli[0].govde.p_kirli, ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  assert.deepStrictEqual(kirli[0].govde.p_kirli, IS_SEKMELERI);
   assert.strictEqual(kirli[0].govde.p_ciftlik_kod, 'pilot');
   // p_okuma_ms: itme denemesinin basi; basarisiz okumadan once ya da ayni an.
   assert.ok(kirli[0].govde.p_okuma_ms > 0 && kirli[0].govde.p_okuma_ms <= yazilar(o, 'ayna_yaz')[0].govde.p_okuma_ms);
@@ -270,8 +195,8 @@ test('ok:false cevabi da hizli basarisizliktir: kirli bildirilir, devre acilmaz'
   o.sunucu.yazCevap = { ok: false, hata: 'tekrar_anahtar' };
   o.g.yaziEylemi_('tamamla', { is_id: 'IE-0001', istemci_islem_id: 'k1' }, S);
   assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
-  assert.strictEqual(o.ozellik.ayna_kirli_Is_Emirleri, '1');
-  assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, ['Is_Emirleri', 'Is_Makineleri', 'Saat_Sorulari']);
+  assert.ok(o.ozellik.ayna_kirli_Is_Emirleri);
+  assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, IS_SEKMELERI);
   // elle duzenleme de ayni: devre acilmaz, kirli bildirilir
   o.cagrilar.length = 0;
   o.g.aynaDuzenlendi({ range: { getSheet: () => ({ getName: () => 'Girdiler' }) } });
@@ -285,16 +210,14 @@ test('sekme okunamazsa (istisna) devre acilmaz, kirli bildirilir', () => {
   const r = o.g.aynaIt_(['Soforler']);
   assert.strictEqual(r.ok, false);
   assert.strictEqual(o.ozellik.ayna_ag_hatasi_ms, undefined);
-  assert.strictEqual(o.ozellik.ayna_kirli_Soforler, '1');
+  assert.ok(o.ozellik.ayna_kirli_Soforler);
   assert.deepStrictEqual(yazilar(o, 'ayna_kirli')[0].govde.p_kirli, ['Soforler']);
 });
 
 test('gece karsilastirmasi: yeniden itme basarisizsa e-posta onarilamadi der, Senkron_Durumu hata yazar', () => {
   const o = kur();
   o.g.kopyayiBastanKur();
-  ['Tarlalar', 'Is_Emirleri', 'Is_Turleri', 'Girdiler', 'Konumlar', 'Makineler', 'Is_Makineleri', 'Ayarlar', 'Saat_Sorulari'].forEach((s) => {
-    o.sunucu.oku[s] = JSON.parse(JSON.stringify(o.g.aynaSatirlari_(s)));
-  });
+  kopyayiEsitle(o);
   o.sunucu.oku.Is_Emirleri[0].veri.durum = 'GIZLI-DEGER-XYZ';
   o.sunucu.yazCevap = { ok: false, hata: 'tekrar_anahtar' };
   o.g.aynaGeceKarsilastir();

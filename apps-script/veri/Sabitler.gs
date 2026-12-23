@@ -75,7 +75,8 @@ var AYARLAR_VARSAYILAN = {
   yenileme_saniye: '20',
   konum_saniye: '60',
   saat_dilimi: 'Europe/Istanbul',
-  okuma_kaynagi: 'sheet'
+  okuma_kaynagi: 'sheet',
+  yonetici_okuma_kaynagi: 'sheet'
 };
 
 var IS_TURLERI_VARSAYILAN = [

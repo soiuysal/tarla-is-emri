@@ -30,9 +30,8 @@ test('yonetici mahsul gecmisi ve kadastro ekler, okur, gunceller', async () => {
   assert.deepEqual(k, { ada: '101', parsel: '7', pafta: 'H17' });
 });
 
-test('yil basina tek mahsul kaydi, tarla basina tek kadastro', async () => {
+test('yil basina tek mahsul kaydi (tarla basina cok parsel: 037)', async () => {
   await assert.rejects(olarak(YONETICI, "insert into tarla_mahsul_gecmisi (tarla_id, yil, mahsul) values ($1, 2025, 'Kanola')", [tarla.id]), /unique|duplicate/i);
-  await assert.rejects(olarak(YONETICI, "insert into tarla_kadastro (tarla_id, ada) values ($1, '5')", [tarla.id]), /unique|duplicate/i);
 });
 
 test('bos mahsul ve sacma yil reddedilir', async () => {

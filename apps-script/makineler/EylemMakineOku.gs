@@ -1,12 +1,15 @@
 // Makine parkuru okuma eylemleri (yalniz yonetici). Yanitlar alan alan kurulur.
 
-// Sekme satirlari nesne olarak: { satirNo, <baslik>: deger }.
+// Sekme satirlari nesne olarak: { satirNo, <baslik>: deger }. Kopya itmesinde
+// sonuc paylasilir (aynaBellek_): satirlar degistirilmez.
 function makineSatirlari_(sekmeAdi) {
-  var baslik = BASLIKLAR[sekmeAdi];
-  return sayfaSatirlari_(sablonSheetGetir_(sekmeAdi), baslik.length).map(function (r, i) {
-    var o = { satirNo: i + 2 };
-    baslik.forEach(function (k, j) { o[k] = r[j]; });
-    return o;
+  return aynaBellek_('satirlar_' + sekmeAdi, function () {
+    var baslik = BASLIKLAR[sekmeAdi];
+    return sayfaSatirlari_(sablonSheetGetir_(sekmeAdi), baslik.length).map(function (r, i) {
+      var o = { satirNo: i + 2 };
+      baslik.forEach(function (k, j) { o[k] = r[j]; });
+      return o;
+    });
   });
 }
 
@@ -26,6 +29,35 @@ function tahminiToplam_(son, ek) {
   return son && ek ? Math.round((son.saat + ek) * 10) / 10 : null;
 }
 
+// ---- Liste satirlari: eylemMakineListesi_ ve kopya (AynaSatirlar.gs) ortak kullanir ----
+
+// tahmin: tahminiSaatler_ ciktisi.
+function makineSaatBilgisi_(m, okumalar, tahmin, tz) {
+  var son = sonOkuma_(okumalar, m.makine_id);
+  return {
+    son_saat: son ? son.saat : null,
+    son_saat_tarihi: son ? tarihStrYap_(son.zaman, tz) : '',
+    tahmini_saat: tahminiToplam_(son, tahmin[m.makine_id])
+  };
+}
+
+// x: bakimDurumlari_ satiri; anlatimli: anlatimliPlanlar_ ciktisi.
+function yaklasanSatiri_(x, anlatimli) {
+  return {
+    anlatim: !!anlatimli[x.plan_id],
+    makine_id: x.makine_id, tur: x.tur, plan_id: x.plan_id, ad: x.ad, durum: x.durum,
+    kalan_saat: x.kalan_saat, kalan_gun: x.kalan_gun, kalan_dekar: x.kalan_dekar,
+    aralik_saat: x.aralik_saat, aralik_ay: x.aralik_ay, aralik_dekar: x.aralik_dekar, bitis: x.bitis
+  };
+}
+
+function servisSatiri_(s) {
+  return {
+    servis_id: s.servis_id, ad: s.ad, tur: s.tur, telefon: String(s.telefon).replace(/^'/, ''),
+    sofor_gorebilir: s.sofor_gorebilir, not: s.not, kisiler: kisileriOku_(s.kisiler)
+  };
+}
+
 function eylemMakineListesi_() {
   makineSekmeleriniGarantile_();
   var tz = Session.getScriptTimeZone();
@@ -36,34 +68,34 @@ function eylemMakineListesi_() {
     .filter(function (m) { return m.makine_id; })
     .map(function (m) {
       if (m.ekipman_turu && turler.indexOf(m.ekipman_turu) === -1) turler.push(m.ekipman_turu);
-      var son = sonOkuma_(okumalar, m.makine_id);
+      var saat = makineSaatBilgisi_(m, okumalar, tahmin, tz);
       return {
         makine_id: m.makine_id, ad: m.ad, tur: m.tur, ekipman_turu: m.ekipman_turu,
         marka: m.marka, model: m.model, durum: m.durum, sayac: m.sayac,
-        son_saat: son ? son.saat : null,
-        son_saat_tarihi: son ? tarihStrYap_(son.zaman, tz) : '',
-        tahmini_saat: tahminiToplam_(son, tahmin[m.makine_id]),
+        son_saat: saat.son_saat, son_saat_tarihi: saat.son_saat_tarihi, tahmini_saat: saat.tahmini_saat,
         aktif: m.aktif, foto: m.foto
       };
     });
   var servisler = makineSatirlari_(SEKME.SERVISLER)
     .filter(function (s) { return s.servis_id; })
-    .map(function (s) {
-      return {
-        servis_id: s.servis_id, ad: s.ad, tur: s.tur, telefon: String(s.telefon).replace(/^'/, ''),
-        sofor_gorebilir: s.sofor_gorebilir, not: s.not, kisiler: kisileriOku_(s.kisiler)
-      };
-    });
+    .map(servisSatiri_);
   var anlatimli = anlatimliPlanlar_();
-  var yaklasanlar = bakimDurumlariOku_().map(function (x) {
-    return {
-      anlatim: !!anlatimli[x.plan_id],
-      makine_id: x.makine_id, tur: x.tur, plan_id: x.plan_id, ad: x.ad, durum: x.durum,
-      kalan_saat: x.kalan_saat, kalan_gun: x.kalan_gun, kalan_dekar: x.kalan_dekar,
-      aralik_saat: x.aralik_saat, aralik_ay: x.aralik_ay, aralik_dekar: x.aralik_dekar, bitis: x.bitis
-    };
+  var ayarlar = makineAyarlari_();
+  var yaklasanlar = bakimDurumlariOku_(ayarlar).map(function (x) { return yaklasanSatiri_(x, anlatimli); });
+  return {
+    ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler, yaklasanlar: yaklasanlar,
+    yonetici_okuma_kaynagi: yoneticiOkumaKaynagi_(ayarlar)
+  };
+}
+
+// Kopyada fotograf yok: hizli liste avatarlari bununla doldurur (12).
+function eylemMakineFotolari_() {
+  makineSekmeleriniGarantile_();
+  var fotolar = {};
+  makineSatirlari_(SEKME.MAKINELER).forEach(function (m) {
+    if (m.makine_id && m.foto) fotolar[m.makine_id] = m.foto;
   });
-  return { ok: true, makineler: makineler, servisler: servisler, ekipman_turleri: turler, yaklasanlar: yaklasanlar };
+  return { ok: true, fotolar: fotolar };
 }
 
 function eylemMakineDetay_(params) {

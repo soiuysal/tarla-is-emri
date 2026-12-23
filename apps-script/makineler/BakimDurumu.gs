@@ -136,9 +136,14 @@ function bakimDurumlari_(veri, bugun, esik) {
   return sonuc;
 }
 
-function bakimDurumlariOku_() {
+function bakimDurumlariOku_(okunanAyarlar) {
   makineSekmeleriniGarantile_();
-  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  return bakimDurumlariHesapla_(okunanAyarlar);
+}
+
+// Sekmeler hazirken (kopya itmesi de bunu cagirir).
+function bakimDurumlariHesapla_(okunanAyarlar) {
+  var ayarlar = okunanAyarlar || makineAyarlari_();
   return bakimDurumlari_({
     makineler: makineSatirlari_(SEKME.MAKINELER),
     okumalar: makineSatirlari_(SEKME.SAAT_OKUMALARI),
@@ -159,7 +164,11 @@ function acilBakimlar_(durumlar) {
 
 // Ust cubuktaki kirmizi sayi.
 function eylemBakimOzet_() {
-  return { ok: true, sayi: acilBakimlar_(bakimDurumlariOku_()).length };
+  var ayarlar = makineAyarlari_();
+  return {
+    ok: true, sayi: acilBakimlar_(bakimDurumlariOku_(ayarlar)).length,
+    yonetici_okuma_kaynagi: yoneticiOkumaKaynagi_(ayarlar)
+  };
 }
 
 function kalanMetni_(x) {

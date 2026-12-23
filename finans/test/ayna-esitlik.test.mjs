@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import { yeniVeritabani, kullaniciOlarak, sor } from './yardimci.mjs';
+import { bicimle, gunKaydir } from './ortak/ayna-yonetici-veri.mjs';
 
 const require = createRequire(import.meta.url);
 const { ortamKur } = require('../../apps-script/test/sahte-sheet.js');
@@ -18,19 +19,7 @@ const AUTH = { A: 'eeeeeeee-0000-0000-0000-00000000000a', B: 'eeeeeeee-0000-0000
 const KIMLIK = { A: { rol: 'sofor', ad: 'Hakkı' }, B: { rol: 'sofor', ad: 'Ali' }, Y: { rol: 'yonetici', ad: 'Yonetici' } };
 const d = (x) => JSON.parse(JSON.stringify(x)); // doGet yaniti gibi JSON'a cevrilir
 
-// Sahte Utilities.formatDate saat dilimini yok sayar (UTC). Burada gercek dilimle bicimlenir; boylece
-// Apps Script "bugun"u ve zaman metinleri SQL'in Istanbul gunuyle her saatte ayni olur. Uretim koduna dokunulmaz.
-function bicimle(tarih, tz, bicim) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit',
-    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
-    .formatToParts(tarih).map((x) => [x.type, x.value]));
-  const gun = p.year + '-' + p.month + '-' + p.day;
-  if (bicim === 'yyyy-MM-dd') return gun;
-  if (bicim === "yyyy-MM-dd'T'HH:mm:ss") return gun + 'T' + p.hour + ':' + p.minute + ':' + p.second;
-  throw new Error('test: bilinmeyen bicim ' + bicim);
-}
 const IST = 'Europe/Istanbul';
-const gunKaydir = (gun, n) => new Date(Date.parse(gun + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 let db, o, G, D;
 

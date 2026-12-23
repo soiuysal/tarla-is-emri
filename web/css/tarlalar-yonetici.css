@@ -91,8 +91,20 @@
 .td-orta { width: 12px; height: 12px; margin: 5px; border-radius: 50%; background: var(--marka); border: 2px solid var(--zemin); opacity: 0.85; }
 .td-kisi { padding: 8px 0; border-top: 1px solid var(--kenarlik); font-size: 14px; }
 .td-kisi-eylem { margin-top: 6px; }
+.td-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; }
 .td-tc { border: none; background: var(--govde-zemin); border-radius: 6px; padding: 4px 8px; font-size: 13px; font-family: monospace; }
 .td-kart h4 { margin: 12px 0 6px; font-size: 13px; color: var(--metin-ikincil); }
 .td-kart .td-link { display: block; }
 .td-sil-genis.td-notr { color: var(--marka); font-weight: 700; margin-top: 12px; }
 .td-yeni { margin-bottom: 4px; }
+
+/* Kadastro: tarla basina birden cok parsel (03-fields.md 3.4) */
+.td-parsel + .td-parsel { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--kenarlik); }
+.td-parsel-bas { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
+.td-parsel-bas h4 { margin: 0; }
+.td-parsel-bas .td-sil { color: var(--tehlike); }
+.td-parsel-ekle { display: flex; justify-content: flex-end; margin: 10px 0; }
+.td-parsel-ekle .td-sil { min-height: 48px; color: var(--marka); font-weight: 700; }
+.td-izgara .td-kutu { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 14px; color: var(--metin); }
+.td-izgara .td-kutu input { width: 22px; height: 22px; margin: 0; }
+.td-izgara input:disabled { opacity: 0.65; }

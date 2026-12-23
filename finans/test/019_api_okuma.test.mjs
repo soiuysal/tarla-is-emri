@@ -285,7 +285,7 @@ test('degisiklik_no', async () => {
   assert.ok(Object.values(r.no).every((n) => typeof n === 'number' && n >= 1));
   assert.equal(r.kopya_guncel, false); // nabiz yok
   const bos = await cagir(AUTH.I, 'select api.degisiklik_no() as r');
-  assert.deepEqual(bos, { ok: true, no: { tarlalar: 0, isler: 0, konum: 0, makineler: 0, ayarlar: 0, ekip: 0 }, kopya_guncel: false });
+  assert.deepEqual(bos, { ok: true, no: { tarlalar: 0, isler: 0, konum: 0, makineler: 0, ayarlar: 0, ekip: 0 }, kopya_guncel: false, kopya_guncel_yonetici: false });
 });
 
 test('farm separation', async () => {

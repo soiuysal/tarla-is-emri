@@ -1,8 +1,13 @@
-// Supabase kopyasina itilecek satirlar: [{ anahtar, veri }]. Yalniz AYNA_SEKMELERI
-// sutunlari; her veri'de sira (Sheet satir sirasi, 0 tabanli). Ag yok, yazma yok.
+// Supabase kopyasina itilecek satirlar: [{ anahtar, veri }]. Ham sekmelerde yalniz AYNA_SEKMELERI
+// sutunlari, hesaplanan ve hassas sekmelerde yalniz asagida tek tek yazilan alanlar. Her veri'de sira
+// (satir sirasi, 0 tabanli). Ag yok; Sheet'e veri yazilmaz.
 
 function aynaSatirlari_(sekme) {
   if (sekme === 'Saat_Sorulari') return aynaSaatSorulari_();
+  if (sekme === 'Makine_Saatleri') return aynaMakineSaatleri_();
+  if (sekme === 'Bakim_Durumlari') return aynaBakimDurumlari_();
+  if (sekme === 'Servisler') return aynaServisler_();
+  if (sekme === 'Tarla_Kadastro') return aynaTarlaKadastro_();
   var tanim = AYNA_SEKMELERI[sekme];
   if (!tanim) throw new Error('bilinmeyen_sekme');
   if (sekme === 'Ayarlar') return aynaAyarlari_();
@@ -11,11 +16,11 @@ function aynaSatirlari_(sekme) {
 
   var tz = Session.getScriptTimeZone();
   var baslik = BASLIKLAR[sekme];
-  var satirlar = sayfaSatirlari_(sablonSheetGetir_(sekme), baslik.length);
+  var satirlar = sekme === 'Tarlalar' ? aynaTarlaSatirlari_() : sayfaSatirlari_(sablonSheetGetir_(sekme), baslik.length);
   var ek = null;
   if (sekme === 'Is_Emirleri') {
     ek = {
-      adToId: tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), BASLIKLAR.Tarlalar.length)),
+      adToId: tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, aynaTarlaSatirlari_()),
       gruplar: isGruplari_(),
       kaynaklar: isKaynaklari_()
     };
@@ -54,6 +59,13 @@ function aynaSatirlari_(sekme) {
   return AYNA_SON_KAZANIR.indexOf(sekme) > -1 ? aynaSonSatirKalir_(sonuc) : sonuc;
 }
 
+// Tarlalar, Is_Emirleri ve Tarla_Kadastro yukleri ayni okumayi paylasir.
+function aynaTarlaSatirlari_() {
+  return aynaBellek_('tarla_satirlari', function () {
+    return sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), BASLIKLAR.Tarlalar.length);
+  });
+}
+
 // Elle eklenen tekrar anahtar (ayni is_turu iki kez): Apps Script sozlugu gibi son satir kalir;
 // yoksa ayna_yaz butun sekmeyi tekrar_anahtar ile reddeder.
 function aynaSonSatirKalir_(satirlar) {
@@ -62,13 +74,14 @@ function aynaSonSatirKalir_(satirlar) {
   return satirlar.filter(function (s, i) { return son[s.anahtar] === i; });
 }
 
-// Anahtar = ayar adi; yalniz kopyalanan anahtarlar. okuma_kaynagi yoksa 'sheet'.
+// Anahtar = ayar adi; yalniz kopyalanan anahtarlar. Okuma kaynaklari yoksa 'sheet'.
 function aynaAyarlari_() {
   var harita = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
   var sonuc = [];
   AYNA_SEKMELERI.Ayarlar.sutunlar.forEach(function (anahtar) {
     var deger = harita[anahtar];
-    if (anahtar === 'okuma_kaynagi' && (deger === undefined || deger === '')) deger = 'sheet';
+    var kaynak = anahtar === 'okuma_kaynagi' || anahtar === 'yonetici_okuma_kaynagi';
+    if (kaynak && (deger === undefined || deger === '')) deger = 'sheet';
     if (deger === undefined) return;
     sonuc.push({ anahtar: anahtar, veri: { deger: deger, sira: sonuc.length } });
   });
@@ -85,6 +98,65 @@ function aynaSaatSorulari_() {
     if (s.bakima_kalan_saat !== undefined) veri.bakima_kalan_saat = s.bakima_kalan_saat;
     return { anahtar: id, veri: veri };
   });
+}
+
+// Makine kullanmayan kurulumda sekme acilmaz (false); eksik kalan makine sekmesi basligiyla acilir.
+function aynaMakineSekmeleriVar_() {
+  var kitap = SpreadsheetApp.getActiveSpreadsheet();
+  if (!kitap.getSheetByName(SEKME.MAKINELER)) return false;
+  if (MAKINE_SEKMELERI.some(function (ad) { return !kitap.getSheetByName(ad); })) makineSekmeleriniGarantile_();
+  return true;
+}
+
+// Her makinenin saat bilgisi; eylemMakineListesi_ ile ayni hesap.
+function aynaMakineSaatleri_() {
+  if (!aynaMakineSekmeleriVar_()) return [];
+  var tz = Session.getScriptTimeZone();
+  var okumalar = makineSatirlari_(SEKME.SAAT_OKUMALARI);
+  var tahmin = tahminiSaatler_(okumalar);
+  return makineSatirlari_(SEKME.MAKINELER).filter(function (m) { return m.makine_id; }).map(function (m, i) {
+    var veri = makineSaatBilgisi_(m, okumalar, tahmin, tz);
+    veri.sira = i;
+    return { anahtar: String(m.makine_id), veri: veri };
+  });
+}
+
+// eylemMakineListesi_ yaklasanlar'i, hesaplandigi Istanbul gunuyle.
+function aynaBakimDurumlari_() {
+  if (!aynaMakineSekmeleriVar_()) return [];
+  var gun = aynaIstanbulGunu_(); // hesaptan once: gece yarisi arada gecerse satirlar dunun sayilir, bugunun degil
+  var anlatimli = anlatimliPlanlar_();
+  return bakimDurumlariHesapla_().map(function (x, i) {
+    var veri = yaklasanSatiri_(x, anlatimli);
+    veri.gun = gun;
+    veri.sira = i;
+    return { anahtar: [x.tur, x.makine_id, x.plan_id].join('|'), veri: veri };
+  });
+}
+
+// Hassas: telefon, not, kisiler.
+function aynaServisler_() {
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SEKME.SERVISLER)) return [];
+  return makineSatirlari_(SEKME.SERVISLER).filter(function (s) { return s.servis_id; }).map(function (s, i) {
+    var veri = servisSatiri_(s);
+    veri.sira = i;
+    return { anahtar: String(s.servis_id), veri: veri };
+  });
+}
+
+// Hassas: ada ve parsel. Pasif tarlalar dahil; tekrar tarla_id'de tarlaKadastroBul_ gibi ilk satir kalir.
+function aynaTarlaKadastro_() {
+  var baslik = BASLIKLAR.Tarlalar;
+  var gorulen = {}, sonuc = [];
+  aynaTarlaSatirlari_().forEach(function (r, i) {
+    var id = String(r[baslik.indexOf('tarla_id')]);
+    if (!id || gorulen[id]) return;
+    gorulen[id] = true;
+    sonuc.push({ anahtar: id, veri: {
+      tarla_id: id, ada: String(r[baslik.indexOf('ada')]), parsel: String(r[baslik.indexOf('parsel')]), sira: i
+    } });
+  });
+  return sonuc;
 }
 
 // Bos Soforler.kisi_id hucrelerine kalici kimlik yazar; doldurulan sayiyi dondurur.
