@@ -31,9 +31,14 @@ grant delete on kira_tarlalari to authenticated;
 alter table kira_tarlalari add column ozel_alan boolean not null default false;
 alter table sezonlar add column kira_acildi boolean not null default false;
 
--- Bir kerelik doldurma. Alani tarla alani x pay olmayan satirlar ozel alandir.
+-- Bir kerelik doldurma. Payi yazilmamis (1) ama alani tarladan farkli satir ozel alandir;
+-- payi yazili satirda fark, tarla alani sonradan degistigi icindir: yeni alana gore duzeltilir.
 update kira_tarlalari kt set ozel_alan = true
-  from tarlalar t where t.id = kt.tarla_id and abs(kt.kira_alani_da - t.alan_da * kt.hisse_orani) > 0.05;
+  from tarlalar t where t.id = kt.tarla_id and kt.hisse_orani = 1 and abs(kt.kira_alani_da - t.alan_da) > 0.05;
+update kira_tarlalari kt set kira_alani_da = round(t.alan_da * kt.hisse_orani, 2)
+  from tarlalar t, kira_sozlesmeleri s, sezonlar z
+ where t.id = kt.tarla_id and s.id = kt.kira_id and z.id = s.sezon_id and z.bitis >= bugun()
+   and kt.hisse_orani < 1 and abs(kt.kira_alani_da - t.alan_da * kt.hisse_orani) > 0.05;
 insert into tarla_kira_alicilari (tarla_id, muhatap_id, tur, hisse_orani, ozel_alan_da)
 select kt.tarla_id, s.muhatap_id, s.tur, kt.hisse_orani, case when kt.ozel_alan then kt.kira_alani_da end
   from kira_tarlalari kt

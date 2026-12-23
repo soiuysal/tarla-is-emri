@@ -77,7 +77,7 @@ Under each contract, a "Tarlalar (n)" list: field name, share, area, "Çıkar". 
 
 ## Rules (enforced in the database)
 1. **Past seasons are closed.** If the season ended before today, existing contracts cannot gain, lose or move a field, change a share, change person or be cancelled.
-2. **Area = field area × share**, rounded to 2 decimals. Exception: own-area rows (part of a field, not a clean share) carry a flag `ozel_alan` and keep their area. The migration flags existing rows whose area differs from area × share by more than 0.05 da. Editing the share clears the flag.
+2. **Area = field area × share**, rounded to 2 decimals. Exception: own-area rows (part of a field, not a clean share) carry a flag `ozel_alan` and keep their area. The migration flags existing rows with share 1 whose area differs from the field's area by more than 0.05 da; rows with a share below 1 that differ are out of date (the field was resized later) and are recalculated. Editing the share clears the flag.
 3. **Shares of one field in one season may not pass 1** (tolerance 0.005). An own-area row counts as its area ÷ field area. Checked on the field record and on contracts when a row is added or its share raised.
 4. **Joining:** the person's active contract of the same type in that season, lowest id first; otherwise a new one is opened. Adding on the field card means type `kira`. The Kira tab adds to the contract the button belongs to.
 5. **Last field removed in the Kira tab:** without payments the contract is cancelled (kept as a record). With payments it is refused, so a contract with payments always has a field.

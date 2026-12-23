@@ -247,14 +247,14 @@ test('ileri tarihli kayit yeni sezonu erken acmaz', async () => {
   assert.deepEqual(await o.satirlar(id), [[a, t, 1, 20]]);
 });
 
-test('goc: mevcut sozlesmeler kayda doner, ozel alan isaretlenir, bu sezon yeniden acilmaz', async () => {
+test('goc: mevcut sozlesmeler kayda doner, ozel alan isaretlenir, eskimis payli alan duzelir, bu sezon yeniden acilmaz', async () => {
   const o = await ortam({ sonGoc: '037' });
-  const a = await o.kisi('A'), b = await o.kisi('B'), t1 = await o.tarla('T1', 18.2, 'musterek'), t2 = await o.tarla('T2', 8);
+  const a = await o.kisi('A'), b = await o.kisi('B'), t1 = await o.tarla('T1', 17.7, 'musterek'), t2 = await o.tarla('T2', 8);
   for (const [m, t, h, alan] of [[a, t1, 0.25, 4.55], [b, t2, 1, 3]]) {
     const [k] = await sor(o.db, 'insert into kira_sozlesmeleri (muhatap_id, sezon_id) values ($1, $2) returning id', [m, o.sezon]);
     await o.db.query('insert into kira_tarlalari (kira_id, tarla_id, kira_alani_da, hisse_orani) values ($1, $2, $3, $4)', [k.id, t, alan, h]);
   }
-  const once = await o.satirlar();
+  const once = [[a, t1, 0.25, 4.43], [b, t2, 1, 3]];
   await goclerUygula(o.db, { ilkGoc: '038' });
   await sor(o.db, "select sezon_garanti('2026-12-23')");
   assert.deepEqual(await o.satirlar(), once);
