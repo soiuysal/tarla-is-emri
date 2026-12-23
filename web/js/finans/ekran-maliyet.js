@@ -3,8 +3,9 @@ import { el, bosalt, tablo, hataKutusu } from './ortak/ui.js';
 import { veri } from './veri.js';
 import { durum } from './ortak/durum.js';
 import { Bicim } from './ortak/bicim.js';
+import { maliyetSatiri } from './paranin-maliyeti.js';
 
-const AYAR_HATALARI = ['Finansman oranı tanımlı değil.', 'Mahsul için satış tarihi tanımlı değil.'];
+const ORAN_YOK = 'Finansman oranı tanımlı değil.', SATIS_TARIHI_YOK = 'Mahsul için satış tarihi tanımlı değil.';
 const para = (n) => (n == null ? '-' : Bicim.paraStr(n));
 
 export const ekran = {
@@ -12,15 +13,18 @@ export const ekran = {
   async goster(kap) {
     const bugun = Bicim.bugunIso();
     const bolumler = [];
-    // Mahsul maliyeti: oran ya da satis tarihi tanimsizsa Turkce yonlendirme (diger gorunumler yine acilir)
+    try { bolumler.push(maliyetSatiri(await veri.paraMaliyeti(durum.sezonId))); } catch (e) { bolumler.push(hataKutusu(e)); }
+    // Mahsul maliyeti: faiz ya da satis tarihi yoksa Turkce aciklama (diger gorunumler yine acilir)
     try {
       const [bugune, satisa, bekleyenBugune, bekleyenSatisa] = await Promise.all([
         veri.mahsulMaliyeti(durum.sezonId, bugun), veri.mahsulMaliyeti(durum.sezonId, null),
         veri.stoktaBekleyenPara(durum.sezonId, bugun), veri.stoktaBekleyenPara(durum.sezonId, null)]);
       bolumler.push(mahsulTablosu(bugune, satisa), bekleyenSatiri(bekleyenBugune, bekleyenSatisa));
     } catch (e) {
-      if (AYAR_HATALARI.includes(e.message)) {
-        bolumler.push(el('div', { class: 'uyari' }, 'Önce paranın maliyeti oranını ve tahmini satış tarihlerini gir:', ' ', el('a', { href: '#krediler' }, 'Krediler'), ' · ', el('a', { href: '#satislar' }, 'Satışlar')));
+      if (e.message === SATIS_TARIHI_YOK) {
+        bolumler.push(el('div', { class: 'uyari' }, 'Önce mahsullerin tahmini satış tarihlerini gir: ', el('a', { href: '#satislar' }, 'Satışlar')));
+      } else if (e.message === ORAN_YOK) {
+        bolumler.push(el('div', { class: 'uyari' }, 'Mahsul maliyeti, TCMB mevduat faizi gelince hesaplanacak.'));
       } else bolumler.push(hataKutusu(e));
     }
     const [kategoriler, personel] = await Promise.all([veri.kategoriOzeti(durum.sezonId), veri.personelOzeti(durum.sezonId)]);

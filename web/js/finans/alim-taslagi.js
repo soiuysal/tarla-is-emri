@@ -42,12 +42,6 @@ export function firsatMaliyeti(tutar, oranYuzde, baslangic, bitis) {
   return gun > 0 ? yuvarla(tutar * oranYuzde / 100 * gun / 365) : 0;
 }
 
-/** Paranin maliyeti: kredi payi kadar kredi faizi, kalan icin mevduat faizi (DB tetikleyicisiyle ayni, 3 haneye yuvarlanir). */
-export function birlesikOran(krediYuzde, mevduatYuzde, krediPayiYuzde) {
-  const pay = krediPayiYuzde / 100;
-  return Math.round((pay * krediYuzde + (1 - pay) * mevduatYuzde + Number.EPSILON) * 1000) / 1000;
-}
-
 /** Tarihe gecerli oran (gecerliTarih <= tarih olan en son satir); yoksa null. */
 export function oranAl(oranlar, tarih) {
   let sonuc = null;

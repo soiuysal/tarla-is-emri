@@ -47,7 +47,6 @@ const S = {
     { id: 1, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 100000, baslangic: '2026-09-01', bitis: '2027-08-31', kira_alani_da: 100, odemeler: [{ id: 1, tarih: '2026-10-10', tutar: 40000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000001' }] },
     { id: 2, muhatap_id: 4, tur: 'muvafakatname', anlasilan_tutar: null, baslangic: '2026-09-01', bitis: gunEkle(Bicim.bugunIso(), 30), kira_alani_da: 50, odemeler: [] },
   ],
-  oranlar: [{ gecerliTarih: '2026-10-01', yillikYuzde: 25 }],
   satis: [{ mahsul: 'Buğday', tarih: '2027-07-10' }, { mahsul: 'Ayçiçeği', tarih: '2027-09-15' }],
   krediler: [
     { id: 90, banka: 'Ziraat Bankası', tutar: 1000000, faiz_yillik_yuzde: 25, kullanim_tarihi: '2026-10-01', vade_tarihi: '2027-07-01', masraf_tutari: 5000, kullanim_amaci: 'Gübre ve tohum alımı', notlar: null, iptal: false },
@@ -280,14 +279,10 @@ export const veri = {
     return { vadeli_ek_maliyet: vadeli, pesin_ek_maliyet: pesin, fark: yuvarla(vadeli - pesin) };
   },
 
-  async finansmanAyariniAl() { return { oranlar: structuredClone(S.oranlar), satisTarihleri: structuredClone(S.satis), mahsuller: ['Ayçiçeği', 'Buğday', 'Kanola'] }; },
-  async finansmanAyariniKaydet(sezonId, oranlar, satis) {
-    for (const o of oranlar) {
-      const m = S.oranlar.find((x) => x.gecerliTarih === o.gecerliTarih);
-      if (m && m.yillikYuzde !== o.yillikYuzde) throw new Error('Geçmiş oran değiştirilemez; yeni bir tarihle satır ekle.');
-      if (!m) S.oranlar.push({ krediYuzde: null, mevduatYuzde: null, krediPayiYuzde: null, ...o });
-    }
-    S.satis = satis.filter((s) => s.tarih).map((s) => ({ ...s }));
+  async satisTarihleriniAl() { return { satisTarihleri: structuredClone(S.satis), mahsuller: ['Ayçiçeği', 'Buğday', 'Kanola'] }; },
+  async satisTarihleriniKaydet(sezonId, satis) { S.satis = satis.filter((s) => s.tarih).map((s) => ({ ...s })); },
+  async paraMaliyeti() {
+    return { yillik: 33.02, krediPayi: 30, krediFaizi: 27.33, krediTutari: 1500000, odenen: 5000000, mevduatNet: 35.46, mevduatBrut: 42.98, stopaj: 17.5, hafta: '2026-12-11' };
   },
   async kredileriListele() { return structuredClone(S.krediler.filter((k) => !k.iptal)).sort((a, b) => b.kullanim_tarihi.localeCompare(a.kullanim_tarihi)); },
   async krediEkle(k) {

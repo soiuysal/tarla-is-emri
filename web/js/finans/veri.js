@@ -147,35 +147,28 @@ const gercek = {
     return Array.isArray(r) ? r[0] : r;
   },
 
-  /** {oranlar: [{gecerliTarih, yillikYuzde}], satisTarihleri: [{mahsul, tarih}], mahsuller: [ad]} */
-  async finansmanAyariniAl(sezonId) {
-    const oranlar = al(await db().from('finansman_oranlari').select('gecerli_tarih, yillik_yuzde, kredi_yuzde, mevduat_yuzde, kredi_payi_yuzde').order('gecerli_tarih'));
+  /** {satisTarihleri: [{mahsul, tarih}], mahsuller: [ad]} */
+  async satisTarihleriniAl(sezonId) {
     const satis = al(await db().from('mahsul_satis_tarihleri').select('mahsul, satis_tarihi').eq('sezon_id', sezonId));
     const tarlalar = al(await db().from('tarlalar').select('mahsul').eq('aktif', true).not('mahsul', 'is', null));
     return {
-      oranlar: oranlar.map((o) => ({ gecerliTarih: o.gecerli_tarih, yillikYuzde: Number(o.yillik_yuzde),
-        krediYuzde: o.kredi_yuzde == null ? null : Number(o.kredi_yuzde), mevduatYuzde: o.mevduat_yuzde == null ? null : Number(o.mevduat_yuzde),
-        krediPayiYuzde: o.kredi_payi_yuzde == null ? null : Number(o.kredi_payi_yuzde) })),
       satisTarihleri: satis.map((s) => ({ mahsul: s.mahsul, tarih: s.satis_tarihi })),
       mahsuller: [...new Set(tarlalar.map((t) => t.mahsul))].sort((a, b) => a.localeCompare(b, 'tr')),
     };
   },
-  /** Gecmis oran satiri degistirilemez; yalniz yeni gecerli_tarih eklenir. */
-  async finansmanAyariniKaydet(sezonId, oranlar, satisTarihleri) {
-    const mevcut = Object.fromEntries(al(await db().from('finansman_oranlari').select('gecerli_tarih, yillik_yuzde'))
-      .map((o) => [o.gecerli_tarih, Number(o.yillik_yuzde)]));
-    for (const o of oranlar) {
-      if (mevcut[o.gecerliTarih] !== undefined) {
-        if (mevcut[o.gecerliTarih] !== Number(o.yillikYuzde)) throw new Error('Geçmiş oran değiştirilemez; yeni bir tarihle satır ekle.');
-        continue;
-      }
-      al(await db().from('finansman_oranlari').insert({ gecerli_tarih: o.gecerliTarih, yillik_yuzde: o.yillikYuzde,
-        kredi_yuzde: o.krediYuzde ?? null, mevduat_yuzde: o.mevduatYuzde ?? null, kredi_payi_yuzde: o.krediPayiYuzde ?? null }));
-    }
+  async satisTarihleriniKaydet(sezonId, satisTarihleri) {
     for (const s of satisTarihleri) {
       if (!s.tarih) continue;
       al(await db().from('mahsul_satis_tarihleri').upsert({ sezon_id: sezonId, mahsul: s.mahsul, satis_tarihi: s.tarih }, { onConflict: 'sezon_id,mahsul' }));
     }
+  },
+  /** Otomatik oran ve bilesenleri (039); mevduat faizi henuz yoksa null. */
+  async paraMaliyeti(sezonId) {
+    const [r] = al(await db().rpc('sezon_para_maliyeti', { p_sezon_id: sezonId }));
+    if (!r) return null;
+    return { yillik: Number(r.yillik_yuzde), krediPayi: Number(r.kredi_payi_yuzde), krediFaizi: r.kredi_yuzde == null ? null : Number(r.kredi_yuzde),
+      krediTutari: Number(r.kredi_tutari), odenen: Number(r.odenen_tutar), mevduatNet: Number(r.mevduat_net_yuzde),
+      mevduatBrut: Number(r.mevduat_brut_yuzde), stopaj: Number(r.stopaj_yuzde), hafta: r.mevduat_haftasi };
   },
   async kredileriListele() {
     const k = al(await db().from('krediler').select('id, banka, tutar, faiz_yillik_yuzde, kullanim_tarihi, vade_tarihi, masraf_tutari, kullanim_amaci, notlar, iptal')

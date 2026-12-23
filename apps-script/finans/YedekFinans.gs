@@ -4,7 +4,7 @@ var YEDEK_TABLOLARI_ = ['sezonlar', 'muhataplar', 'tarlalar', 'girdiler', 'girdi
   'gider_kategorileri', 'ayarlar', 'finansman_oranlari', 'mahsul_satis_tarihleri', 'yoneticiler', 'alimlar',
   'alim_kalemleri', 'odemeler', 'sayimlar', 'stok_hareketleri', 'kullanim_dagitimlari', 'kira_sozlesmeleri',
   'kira_tarlalari', 'kira_odemeleri', 'krediler', 'satislar',
-  'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari', 'kredi_odemeleri', 'satis_tahsilatlari', 'gelirler'];
+  'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari', 'kredi_odemeleri', 'satis_tahsilatlari', 'gelirler', 'mevduat_faizleri'];
 
 // Kimlik numaralari yedek Sheet'ine kopyalanmaz.
 function yedekGizliAlanlariAt_(satirlar) {
@@ -16,7 +16,7 @@ function yedekGizliAlanlariAt_(satirlar) {
 }
 
 // Sayfalama icin kararli siralama: birincil anahtar (cogu tabloda id).
-var YEDEK_SIRA_ = { girdi_dozlari: 'girdi_id', ayarlar: 'anahtar', finansman_oranlari: 'gecerli_tarih', yoneticiler: 'kullanici_id' };
+var YEDEK_SIRA_ = { girdi_dozlari: 'girdi_id', ayarlar: 'anahtar', finansman_oranlari: 'gecerli_tarih', yoneticiler: 'kullanici_id', mevduat_faizleri: 'hafta' };
 
 // Yeni "sb_secret_..." anahtarlari JWT degildir: yalniz apikey basligiyla gonderilir. Eski service_role (eyJ...) JWT'si ikisiyle de gider.
 function yedekBasliklari_(anahtar) {
@@ -69,6 +69,7 @@ function yedekKopyasiAl_(ss) {
 }
 
 function finansYedegiAl_() {
+  mevduatFaiziniDene_(); // haftalik TCMB faizi; hatasi yedegi durdurmaz (finans/MevduatFaizi.gs)
   var url = yedekOzellik_('SUPABASE_URL'), anahtar = PropertiesService.getScriptProperties().getProperty('SUPABASE_SERVICE_KEY');
   if (!anahtar) throw new Error('Script Properties eksik: servis anahtari');
   var ss = SpreadsheetApp.openById(yedekOzellik_('YEDEK_SHEET_ID'));

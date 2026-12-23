@@ -131,7 +131,7 @@ export async function gelirGirAc(sonra) {
 async function urunSattim(sonra) {
   try {
     const { yeniSatisFormu } = await import('../ekran-satislar.js');
-    const ayar = await eskiVeri.finansmanAyariniAl(durum.sezonId);
+    const ayar = await eskiVeri.satisTarihleriniAl(durum.sezonId);
     await yeniSatisFormu(ayar, sonra || (async () => {}));
   } catch (e) { bildirim(e.message || 'Satış formu açılamadı.', 'hata'); }
 }

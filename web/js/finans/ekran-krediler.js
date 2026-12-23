@@ -1,10 +1,8 @@
-// Krediler: alinan krediler (banka, tutar, faiz, masraf, kullanim yeri) ve "paranin maliyeti" orani.
+// Krediler: alinan krediler (banka, tutar, faiz, masraf, kullanim yeri).
 import { el, bosalt, iletisim, alan, tablo, bildirim, hataKutusu } from './ortak/ui.js';
 import { veri } from './veri.js';
-import { durum } from './ortak/durum.js';
 import { Bicim } from './ortak/bicim.js';
 import { krediMaliyeti, ortalamaKrediFaizi, krediTaslagiDogrula } from './kredi-hesap.js';
-import { oranFormu } from './paranin-maliyeti.js';
 
 const kart = (etiket, deger) => el('div', { class: 'kart' }, el('div', { class: 'etiket' }, etiket), el('div', { class: 'deger' }, deger));
 const VADE_AYLARI = [3, 6, 9, 12, 24];
@@ -12,7 +10,7 @@ const VADE_AYLARI = [3, 6, 9, 12, 24];
 export const ekran = {
   ad: 'Krediler',
   async goster(kap) {
-    const [krediler, ayar] = await Promise.all([veri.kredileriListele(), veri.finansmanAyariniAl(durum.sezonId)]);
+    const krediler = await veri.kredileriListele();
     const ciz = (liste) => {
       const toplam = liste.reduce((s, k) => s + k.tutar, 0);
       const maliyetler = liste.map((k) => krediMaliyeti(k));
@@ -28,9 +26,7 @@ export const ekran = {
             Bicim.paraStr(k.masraf_tutari), maliyetler[i].faiz == null ? '-' : Bicim.paraStr(maliyetler[i].faiz), k.kullanim_amaci || '-',
             el('span', {}, el('button', { type: 'button', class: 'dugme kucuk', onclick: () => yeniKrediFormu(yenile, k) }, 'Düzenle'), ' ',
               el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: () => iptalSor(k, yenile) }, 'İptal'))]), { sagaYasla: [1, 2, 5, 6] })
-          : el('p', { class: 'bos' }, 'Henüz kredi girilmedi.'),
-        el('h2', {}, 'Paranın maliyeti (yıllık oran)'),
-        oranFormu(ayar, ortalama));
+          : el('p', { class: 'bos' }, 'Henüz kredi girilmedi.'));
     };
     const yenile = async () => ciz(await veri.kredileriListele());
     ciz(krediler);

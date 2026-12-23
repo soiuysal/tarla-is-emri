@@ -26,7 +26,14 @@
 ## 9.3 Cost model (three layers, no double counting)
 1. Goods cost: weighted average, VAT included.
 2. Payment-term interest: purchase date → due date, fixed, on the purchase total.
-3. Opportunity cost of money: payment day → crop sale, at the rate valid on the payment day (`paranin-maliyeti.js`).
+3. Opportunity cost of money: payment day → crop sale, at the rate valid on the payment day.
+- The rate is computed, never typed (039, owner 2026-12-23): loan share × loan rate + (1 − loan share) × net deposit rate, in `para_maliyeti(date)`; `finansman_orani(date)` keeps its signature, so every report uses it. Loan rate = amount-weighted average of the loans used in that season; loan share = those loans ÷ money paid in the season (purchase and rent payments, without mahsup and in-kind), at most 100%, and 100% when a loan exists but nothing is paid yet. No loan: deposit rate only.
+- Term purchases are not in the loan share: their interest is already layer 2 and layer 3 starts when they are paid.
+- The share is recomputed as loans and payments are entered, so earlier payments move during the season; it settles when the season ends (only records dated in the season count).
+- Deposit rate: `mevduat_faizleri`, weekly TCMB EVDS `TP.TRY.MT02` (new TL deposits up to 3 months, gross) minus withholding tax. The payment day uses the last week on or before it, or the first stored week if the data starts later. New weeks take the tax from `ayarlar` key `mevduat_stopaj_yuzde` (17.5 at creation); stored weeks keep theirs. When the law changes, update that key.
+- Fetch: `apps-script/finans/MevduatFaizi.gs`, at the start of the weekly backup and from the menu ("Mevduat faizini simdi al"); reads from 1 September each time, so missed weeks fill themselves. A failure never stops the backup; the last stored week stays in use. Needs Script Property `EVDS_API_KEY`.
+- `finansman_oranlari` (typed rates) is only a fallback while `mevduat_faizleri` is empty; no screen writes it.
+- UI: one line on Maliyet ("Paranın maliyeti: yılda %…", tap for the calculation, `maliyetSatiri` in `paranin-maliyeti.js`, sentences in `rapor/para-maliyeti-metin.js`); the form on Krediler is gone.
 - Unused stock is not charged to the crop; it is shown as "stokta bekleyen para".
 
 ## 9.4 Navigation
@@ -55,7 +62,7 @@
 
 ## 9.8 Sub-doors (single ledger, slice 1)
 - Finance is split into sub-doors: `ortak`, `defter`, `rapor`, `plan`, `stok`, `kira`, `kredi`, `urun`. Browser code lives in `web/js/finans/<door>/`, tests in `finans/test/<door>/`, migrations stay one global sequence named `NNN_<door>_<topic>.sql` (020 = `ortak`). Spec: `docs/superpowers/specs/2026-12-17-finans-tek-defter-design.md`.
-- Table ownership: `ortak` = `sezonlar`, `muhataplar`, `ayarlar`, `yoneticiler`, `gider_kategorileri`, `tarlalar` and the field-detail tables; `defter` = `finansman_oranlari`; `plan` = `mazot_katsayilari`, `mahsul_satis_tarihleri`; `stok` = `girdiler`, `girdi_dozlari`, `alimlar`, `alim_kalemleri`, `odemeler`, `sayimlar`, `stok_hareketleri`, `kullanim_dagitimlari`; `kira` = `kira_*`; `kredi` = `krediler`, `kredi_odemeleri`; `urun` = `satislar`, `satis_tahsilatlari`.
+- Table ownership: `ortak` = `sezonlar`, `muhataplar`, `ayarlar`, `yoneticiler`, `gider_kategorileri`, `tarlalar` and the field-detail tables; `defter` = `finansman_oranlari`, `mevduat_faizleri`; `plan` = `mazot_katsayilari`, `mahsul_satis_tarihleri`; `stok` = `girdiler`, `girdi_dozlari`, `alimlar`, `alim_kalemleri`, `odemeler`, `sayimlar`, `stok_hareketleri`, `kullanim_dagitimlari`; `kira` = `kira_*`; `kredi` = `krediler`, `kredi_odemeleri`; `urun` = `satislar`, `satis_tahsilatlari`.
 - `ortak` tables are shared reference data, readable by every sub-door.
 - Farm and permission helpers (020): `finans_ciftlik()` returns the pilot farm id, read from `ayarlar` key `ciftlik_id` (copied from `isletme.ciftlikler` kod `pilot` at migration time); it is not security definer, so a non-manager gets null. `finans_kapisi(ciftlik_id, door)` = `yonetici_mi()` and the farm is the pilot farm; `door` (`finans.defter`, `finans.kredi`, ...) is unused until roles R4.
 - Rule for every new table: column `ciftlik_id uuid not null default finans_ciftlik()`, RLS policy `yonetici_mi() and finans_kapisi(ciftlik_id, '<door>')` for both using and with check, no DELETE grant, no `anon` access. Test helper: `tabloKurallariniDogrula(db, table, door)` in `finans/test/yardimci.mjs`; `yeniVeritabani({ sonGoc })` and `goclerUygula` apply migrations up to / from a number.
@@ -161,6 +168,8 @@
 - Empty season (no spending slices): "Bu sezon henüz harcama yok." instead of total and ring; the upcoming lists (all seasons), both buttons and the backup line still show.
 
 ## Known issues
+- Cost of money: a loan carried over from an earlier season is not in the loan share. The withholding tax is not fetched; it must be updated by hand (`mevduat_stopaj_yuzde`).
+- Migration 039 (`defter_para_maliyeti`) must be live before `clasp push` (the backup reads `mevduat_faizleri` and stops if it is missing) and before the page is published.
 - Rent area is stored per contract field, not computed: correcting a field's area later does not change its rent area (edit the contract; v2-c Kira may compute it live).
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
 - The old panel tabs (Envanter, Kira, Satışlar, Kredi, Maliyet) stay until slices 2–6 replace them.

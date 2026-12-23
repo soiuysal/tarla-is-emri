@@ -15,7 +15,7 @@ const DURUM_ROZET = { tahsil: ['Tahsil edildi', 'yesil'], bekliyor: ['Bekliyor',
 export const ekran = {
   ad: 'Satışlar',
   async goster(kap) {
-    const [satislar, ayar] = await Promise.all([veri.satislariListele(durum.sezonId), veri.finansmanAyariniAl(durum.sezonId)]);
+    const [satislar, ayar] = await Promise.all([veri.satislariListele(durum.sezonId), veri.satisTarihleriniAl(durum.sezonId)]);
     const bugun = Bicim.bugunIso();
     const ciz = (liste) => {
       const brut = liste.reduce((s, x) => s + x.brut_tutar, 0), net = liste.reduce((s, x) => s + x.net_tutar, 0);
