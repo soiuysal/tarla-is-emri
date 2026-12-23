@@ -49,7 +49,7 @@ var YoneticiAna = (function () {
     yoneticiKartiKapat();
     Promise.all([
       'js/tarlalar/tarla-veri.js', 'js/tarlalar/tarla-detay-urun.js', 'js/tarlalar/tarla-detay-sinir.js',
-      'js/tarlalar/tarla-detay-kisiler.js', 'js/tarlalar/tarla-detay-isler.js'
+      'js/tarlalar/tarla-detay-yonetim.js', 'js/tarlalar/tarla-detay-kisiler.js', 'js/tarlalar/tarla-detay-isler.js'
     ].map(betikYukle)).then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
       TarlaDetay.ac(tarla, {
         toast: Arayuz.toastGoster,

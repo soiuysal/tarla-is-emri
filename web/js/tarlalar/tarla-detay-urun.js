@@ -136,91 +136,6 @@ var TarlaDetayUrun = {
         });
       });
     }
-    function kiraOrani(k) {
-      var da = Number(B.ctx.tarla.alan_da) || 0;
-      return k.hisse_orani != null ? Number(k.hisse_orani) : (da ? Number(k.kira_alani_da) / da : 1);
-    }
-    function yonetimCiz() {
-      var el = B.bolum('yonetim');
-      var tur = B.ctx.detay.yonetimTuru;
-      var html = '<select id="td-tur" class="tc-girdi">' + B.YONETIM.map(function (y) {
-        return '<option value="' + y[0] + '"' + (y[0] === tur ? ' selected' : '') + '>' + y[1] + '</option>';
-      }).join('') + '</select>';
-      var kiralik = tur === 'icar' || tur === 'musterek';
-      if (kiralik) {
-        var tarlaDa = Number(B.ctx.tarla.alan_da) || 0;
-        html += '<h4>Kira ödenen kişiler (bu sezon)</h4>' + (B.ctx.detay.kiralar.length ? B.ctx.detay.kiralar.map(function (k) {
-          var sz = k.kira_sozlesmeleri;
-          var kisi = B.kisiBul(sz.muhatap_id) || { id: sz.muhatap_id, ad: 'Kira alıcısı' };
-          var oran = kiraOrani(k);
-          var alt = (sz.tur === 'muvafakatname' ? 'Muvafakatname' : 'Kira') + ' · ' +
-            (oran > 0.995 ? 'Tüm alan' : 'Pay ' + B.sayi(Math.round(oran * 10000) / 10000) + ' · ' + B.sayi(k.kira_alani_da) + ' da') +
-            (sz.bitis ? ' · bitiş ' + B.esc(sz.bitis) : '');
-          return '<div data-sozlesme="' + k.kira_id + '">' + B.kisiKartiHtml(kisi, alt, '<button type="button" class="td-sil" data-kira="' + k.kira_id + '">Sözleşmeyi iptal et</button>') + '</div>';
-        }).join('') : '<p class="td-alt">Henüz kira ödenen kişi eklenmemiş.</p>') +
-          '<h4>Kira ödenen kişi ekle</h4><div id="td-sahip-secici"></div>' +
-          '<div class="td-izgara td-tek"><label>Pay (boş bırakırsan tüm alan; örn. 1/2 ya da 0.5)<input id="td-kira-pay" class="tc-girdi" maxlength="30"></label></div>' +
-          '<button type="button" id="td-sahip-ekle" class="tc-birincil">Kişiyi ekle</button>' +
-          '<a class="td-link" href="finans.html" target="_blank" rel="noopener">Ödemeler: finans Kira ekranı ↗</a>';
-      }
-      el.innerHTML = html;
-      el.classList.remove('td-bos');
-      var turAdi = (B.YONETIM.filter(function (y) { return y[0] === tur; })[0] || [0, 'Seçilmedi'])[1];
-      B.bolum('yon-ozet').textContent = turAdi + (kiralik && B.ctx.detay.kiralar.length ? ' · ' + B.ctx.detay.kiralar.length + ' kişi' : '');
-      B.yonetimAcKapa();
-      el.querySelector('#td-tur').addEventListener('change', function () {
-        var secici = this;
-        var tarla = B.ctx.tarla;
-        B.kaydet(secici, function () {
-          return TarlaVeri.yonetimKaydet(tarla, secici.value).catch(function (err) {
-            secici.value = tur; // kaydedilmediyse eski deger gorunsun
-            throw err;
-          });
-        }, 'Yönetim şekli kaydedildi.');
-      });
-      if (!kiralik) return;
-      var secici = B.kisiSecici(el.querySelector('#td-sahip-secici'), 'mal_sahibi');
-      el.querySelector('#td-sahip-ekle').addEventListener('click', function () {
-        var payMetni = el.querySelector('#td-kira-pay').value.trim();
-        var oran = payMetni === '' ? 1 : B.hisseOrani(payMetni);
-        var tarla = B.ctx.tarla;
-        if (oran == null) { B.ctx.secenek.toast('Payı 1/2 ya da 0.5 gibi yaz.', 'hata'); return; }
-        var mevcut = B.ctx.detay.kiralar.reduce(function (t, k) {
-          return t + kiraOrani(k);
-        }, 0);
-        if (mevcut + oran > 1.005) { B.ctx.secenek.toast('Kira paylarının toplamı 1\'i geçiyor.', 'hata'); return; }
-        var alan = Math.round((Number(tarla.alan_da) || 0) * oran * 100) / 100;
-        B.kaydet(this, function () {
-          return secici.degerAl().then(function (id) { return TarlaVeri.kiraEkle(tarla, id, null, alan, oran); });
-        }, 'Kira ödenen kişi eklendi.');
-      });
-      el.querySelectorAll('[data-kira]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          Arayuz.onayAc('Bu kira sözleşmesi iptal edilsin mi?', function () {
-            B.kaydet(b, function () { return TarlaVeri.kiraKaldir(Number(b.getAttribute('data-kira'))); }, 'Sözleşme iptal edildi.');
-          });
-        });
-      });
-      B.kisiKartlariniBagla(el, function (kutu) {
-        var kiraId = Number(kutu.closest('[data-sozlesme]').getAttribute('data-sozlesme'));
-        var sz = B.ctx.detay.kiralar.filter(function (k) { return k.kira_id === kiraId; })[0].kira_sozlesmeleri;
-        // Tutar bu ekranda gosterilmez; finans Kira ekranindan girilir.
-        var kayit = B.ctx.detay.kiralar.filter(function (k) { return k.kira_id === kiraId; })[0];
-        var eskiOran = kiraOrani(kayit);
-        return {
-          tur: 'mal_sahibi', pay: String(Math.round(eskiOran * 10000) / 10000),
-          bagla: function (id, oran) {
-            var digerleri = B.ctx.detay.kiralar.reduce(function (t, k) { return k.kira_id === kiraId ? t : t + kiraOrani(k); }, 0);
-            if (digerleri + oran > 1.005) throw new Error('Kira paylarının toplamı 1\'i geçiyor.');
-            var is = Promise.resolve();
-            if (id !== sz.muhatap_id) is = is.then(function () { return TarlaVeri.kiraDegistir(kiraId, { muhatap_id: id }); });
-            if (Math.abs(oran - eskiOran) > 0.00005) is = is.then(function () { return TarlaVeri.kiraPayDegistir(B.ctx.tarla, kiraId, oran); });
-            return is;
-          }
-        };
-      });
-    }
-
     function daKarsiligi(m2) {
       return m2 === '' || isNaN(Number(m2)) ? '' : '= ' + B.sayi(Math.round(Number(m2) / 100) / 10) + ' da';
     }
@@ -385,6 +300,6 @@ var TarlaDetayUrun = {
       goster();
     }
 
-    return { gecmisCiz: gecmisCiz, kadastroCiz: kadastroCiz, yonetimCiz: yonetimCiz };
+    return { gecmisCiz: gecmisCiz, kadastroCiz: kadastroCiz };
   }
 };

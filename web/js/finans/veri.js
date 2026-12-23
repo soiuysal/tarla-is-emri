@@ -86,11 +86,12 @@ const gercek = {
     return satirlar.map((k) => ({ ...k, sahip: muhatap[k.muhatap_id] || '-' })).sort((a, b) => a.sahip.localeCompare(b.sahip, 'tr'));
   },
   async kiraSozlesmeleri(sezonId, muhatapId) {
-    const soz = al(await db().from('kira_sozlesmeleri').select('id, tur, anlasilan_tutar, baslangic, bitis, notlar').eq('sezon_id', sezonId).eq('muhatap_id', muhatapId).eq('iptal', false));
+    const soz = al(await db().from('kira_sozlesmeleri').select('id, tur, anlasilan_tutar, baslangic, bitis, notlar, kira_tarlalari(tarla_id, kira_alani_da, hisse_orani, ozel_alan, tarlalar(ad))').eq('sezon_id', sezonId).eq('muhatap_id', muhatapId).eq('iptal', false).order('id'));
     const out = [];
-    for (const s of soz) {
+    for (const { kira_tarlalari: kt, ...s } of soz) {
+      const tarlalar = kt.map(({ tarlalar: t, ...x }) => ({ ...x, ad: t?.ad || '-' }));
       const odemeler = al(await db().from('kira_odemeleri').select('id, tarih, tutar, yontem').eq('kira_id', s.id).eq('iptal', false).order('tarih'));
-      out.push({ ...s, odemeler });
+      out.push({ ...s, tarlalar, odemeler });
     }
     return out;
   },
@@ -98,18 +99,19 @@ const gercek = {
     al(await db().from('kira_odemeleri').update({ iptal: true }).eq('id', odemeId));
   },
   async tarlalariListele() {
-    return al(await db().from('tarlalar').select('id, ad, mahsul, alan_da').eq('aktif', true).order('ad'));
+    return al(await db().from('tarlalar').select('id, ad, mahsul, alan_da, yonetim_turu').eq('aktif', true).order('ad'));
   },
-  /** s: {muhatap_id, tur, anlasilan_tutar, baslangic, bitis}; tarlalar: [{tarla_id, kira_alani_da}]. Tarla baglanamazsa sozlesme iptal edilir. */
+  /** s: {muhatap_id, tur, anlasilan_tutar, baslangic, bitis}; tarlalar: [{tarla_id, hisse_orani}]. Ya hep ya hic. */
   async kiraSozlesmesiEkle(sezonId, s, tarlalar) {
-    const yeni = al(await db().from('kira_sozlesmeleri').insert({ sezon_id: sezonId, muhatap_id: s.muhatap_id, tur: s.tur,
-      anlasilan_tutar: s.anlasilan_tutar ?? null, baslangic: s.baslangic || null, bitis: s.bitis || null }).select('id').single());
-    const { error } = await db().from('kira_tarlalari').insert(tarlalar.map((t) => ({ kira_id: yeni.id, tarla_id: t.tarla_id, kira_alani_da: t.kira_alani_da })));
-    if (error) {
-      await db().from('kira_sozlesmeleri').update({ iptal: true }).eq('id', yeni.id);
-      throw new Error(error.message || 'Tarlalar bağlanamadı.');
-    }
-    return yeni.id;
+    return al(await db().rpc('kira_sozlesmesi_ac', { p_sezon_id: sezonId, p_muhatap_id: s.muhatap_id, p_tur: s.tur, p_tutar: s.anlasilan_tutar ?? null,
+      p_baslangic: s.baslangic || null, p_bitis: s.bitis || null, p_notlar: s.notlar || null, p_tarlalar: tarlalar }));
+  },
+  async kiraTarlaEkle(kiraId, tarlaId, oran) {
+    al(await db().rpc('kira_tarla_ekle', { p_kira_id: kiraId, p_tarla_id: tarlaId, p_hisse: oran }));
+  },
+  /** 'cikti' ya da 'iptal' (son tarlaydi, odemesiz sozlesme iptal edildi). */
+  async kiraTarlaCikar(kiraId, tarlaId) {
+    return al(await db().rpc('kira_tarla_cikar', { p_kira_id: kiraId, p_tarla_id: tarlaId }));
   },
   async kiraTutariniGuncelle(kiraId, tutar) {
     al(await db().from('kira_sozlesmeleri').update({ anlasilan_tutar: tutar }).eq('id', kiraId));

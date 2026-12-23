@@ -2,6 +2,7 @@
 // Maliyet raporu rakamlari SQL testlerindeki elle hesapli ornek sezondan alinmistir (ornek veri).
 import { Bicim } from './ortak/bicim.js';
 import { satisHesapla } from './satis-hesap.js';
+import { kiraAlani } from './kira/pay-hesap.js';
 import { birimNormal } from './ortak/birim.js';
 import { kalemAdi, fiyatGecmisiSatirlari, KALEM_VAR_MESAJI } from './defter/harcama-liste-hesap.js';
 
@@ -17,6 +18,11 @@ const tahsilTarihi = (x) => {
   const t = S.satisTahsilatlari.filter((o) => o.satis_id === x.id && !o.iptal);
   return t.length && t.reduce((s, o) => s + o.tutar, 0) >= satisSutunlari(x).net_tutar ? t.map((o) => o.tarih).sort().pop() : null;
 };
+
+const mockTarlalari = (k) => k.tarlalar.map(({ ozel_alan_da, ...x }) => {
+  const t = S.tarlalar.find((y) => y.id === x.tarla_id);
+  return { ...x, ad: t?.ad || '-', ozel_alan: ozel_alan_da != null, kira_alani_da: ozel_alan_da ?? kiraAlani(t?.alan_da, x.hisse_orani) };
+});
 
 export const KATEGORILER = [
   ['Tohum', 'Girdi'], ['Gübre', 'Girdi'], ['İlaç', 'Girdi'], ['Mazot', 'Girdi'],
@@ -44,8 +50,14 @@ const S = {
   ],
   alimlar: [], kalemler: [], odemeler: [], sayimlar: [], hareketler: [],
   kira: [
-    { id: 1, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 100000, baslangic: '2026-09-01', bitis: '2027-08-31', kira_alani_da: 100, odemeler: [{ id: 1, tarih: '2026-10-10', tutar: 40000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000001' }] },
-    { id: 2, muhatap_id: 4, tur: 'muvafakatname', anlasilan_tutar: null, baslangic: '2026-09-01', bitis: gunEkle(Bicim.bugunIso(), 30), kira_alani_da: 50, odemeler: [] },
+    { id: 1, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 100000, baslangic: '2026-09-01', bitis: '2027-08-31', tarlalar: [{ tarla_id: 1, hisse_orani: 0.5 }, { tarla_id: 3, hisse_orani: 1 }, { tarla_id: 4, hisse_orani: 0.25 }], odemeler: [{ id: 1, tarih: '2026-10-10', tutar: 40000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000001' }] },
+    { id: 2, muhatap_id: 4, tur: 'muvafakatname', anlasilan_tutar: null, baslangic: '2026-09-01', bitis: gunEkle(Bicim.bugunIso(), 30), tarlalar: [{ tarla_id: 4, hisse_orani: 0.25 }, { tarla_id: 5, hisse_orani: 1, ozel_alan_da: 3 }], odemeler: [] },
+  ],
+  // 1 ve 2 numara diger mock ekranlarin da tarlalari.
+  tarlalar: [
+    { id: 1, ad: 'Alasdere', mahsul: 'Buğday', alan_da: 120, yonetim_turu: 'icar' }, { id: 2, ad: 'Sogutdere', mahsul: 'Ayçiçeği', alan_da: 60, yonetim_turu: 'icar' },
+    { id: 3, ad: 'Tarla A', mahsul: 'Buğday', alan_da: 30, yonetim_turu: 'icar' }, { id: 4, ad: 'Tarla B', mahsul: 'Kanola', alan_da: 40, yonetim_turu: 'musterek' },
+    { id: 5, ad: 'Tarla C', mahsul: 'Buğday', alan_da: 8, yonetim_turu: 'icar' }, { id: 6, ad: 'Tarla D', mahsul: 'Buğday', alan_da: 25, yonetim_turu: 'kendi_yeri' },
   ],
   oranlar: [{ gecerliTarih: '2026-10-01', yillikYuzde: 25 }],
   satis: [{ mahsul: 'Buğday', tarih: '2027-07-10' }, { mahsul: 'Ayçiçeği', tarih: '2027-09-15' }],
@@ -189,29 +201,46 @@ export const veri = {
     return { tur: 'yok', miktar: 0, tutar: 0, dagilim: [] };
   },
 
-  async kiraOzeti() {
+  async kiraOzeti(sezonId) {
     const gruplar = {};
-    for (const k of S.kira) (gruplar[k.muhatap_id] ||= []).push(k);
+    for (const k of S.kira.filter((x) => (x.sezon_id ?? 1) === (sezonId ?? 1))) (gruplar[k.muhatap_id] ||= []).push(k);
     const bugun = Bicim.bugunIso();
     return Object.entries(gruplar).map(([mid, liste]) => {
       const tutarlar = liste.map((k) => k.anlasilan_tutar);
       const od = liste.reduce((s, k) => s + k.odemeler.filter((o) => !o.iptal).reduce((x, o) => x + o.tutar, 0), 0);
       const bitis = liste.map((k) => k.bitis).sort()[0];
-      return { sezon_id: 1, muhatap_id: Number(mid), sahip: S.muhataplar.find((m) => m.id === Number(mid)).ad,
-        kira_alani_da: liste.reduce((s, k) => s + k.kira_alani_da, 0), anlasilan_tutar: tutarlar.reduce((s, t) => s + (t || 0), 0) || null,
+      return { sezon_id: sezonId ?? 1, muhatap_id: Number(mid), sahip: S.muhataplar.find((m) => m.id === Number(mid)).ad,
+        kira_alani_da: yuvarla(liste.reduce((s, k) => s + mockTarlalari(k).reduce((x, t) => x + t.kira_alani_da, 0), 0)), anlasilan_tutar: tutarlar.reduce((s, t) => s + (t || 0), 0) || null,
         odenen: od, kalan: tutarlar.includes(null) ? null : tutarlar.reduce((s, t) => s + t, 0) - od, en_yakin_bitis: bitis,
         bitis_uyarisi: gunFarki(bugun, bitis) <= 60 };
     });
   },
-  async kiraSozlesmeleri(sezonId, muhatapId) { return structuredClone(S.kira.filter((k) => k.muhatap_id === muhatapId)).map((k) => ({ ...k, odemeler: k.odemeler.filter((o) => !o.iptal) })); },
+  async kiraSozlesmeleri(sezonId, muhatapId) { return structuredClone(S.kira.filter((k) => k.muhatap_id === muhatapId && (k.sezon_id ?? 1) === sezonId)).map((k) => ({ ...k, tarlalar: mockTarlalari(k), odemeler: k.odemeler.filter((o) => !o.iptal) })); },
   async kiraOdemeIptal(odemeId) { for (const k of S.kira) { const o = k.odemeler.find((x) => x.id === odemeId); if (o) o.iptal = true; } },
-  async tarlalariListele() { return [{ id: 1, ad: 'Alasdere', mahsul: 'Buğday', alan_da: 120 }, { id: 2, ad: 'Sogutdere', mahsul: 'Ayçiçeği', alan_da: 60 }]; },
+  async tarlalariListele() { return structuredClone(S.tarlalar); },
   async kiraSozlesmesiEkle(sezonId, s, tarlalar) {
     if (!tarlalar.length) throw new Error('En az bir tarla seçilmeli.');
     const id = ++S.sonId;
     S.kira.push({ id, sezon_id: sezonId, muhatap_id: s.muhatap_id, tur: s.tur, anlasilan_tutar: s.anlasilan_tutar ?? null, baslangic: s.baslangic, bitis: s.bitis,
-      kira_alani_da: tarlalar.reduce((t, x) => t + x.kira_alani_da, 0), odemeler: [] });
+      tarlalar: structuredClone(tarlalar), odemeler: [] });
     return id;
+  },
+  async kiraTarlaEkle(kiraId, tarlaId, oran) {
+    const k = S.kira.find((x) => x.id === kiraId), sezon = k.sezon_id ?? 1;
+    const ayniTarla = S.kira.filter((x) => (x.sezon_id ?? 1) === sezon).flatMap((x) => x.tarlalar.filter((t) => t.tarla_id === tarlaId).map((t) => ({ ...t, kisi: x.muhatap_id })));
+    if (ayniTarla.some((t) => t.kisi === k.muhatap_id)) throw new Error('Bu kişi bu tarlada zaten var.');
+    if (ayniTarla.reduce((s, t) => s + t.hisse_orani, 0) + oran > 1.005) throw new Error("Kira paylarının toplamı 1'i geçiyor.");
+    k.tarlalar.push({ tarla_id: tarlaId, hisse_orani: oran });
+  },
+  async kiraTarlaCikar(kiraId, tarlaId) {
+    const k = S.kira.find((x) => x.id === kiraId);
+    if (k.tarlalar.length === 1) {
+      if (k.odemeler.some((o) => !o.iptal)) throw new Error('Bu, ödemesi olan sözleşmenin son tarlası; çıkarmak için önce ödemeleri iptal et.');
+      S.kira = S.kira.filter((x) => x !== k);
+      return 'iptal';
+    }
+    k.tarlalar = k.tarlalar.filter((t) => t.tarla_id !== tarlaId);
+    return 'cikti';
   },
   async kiraTutariniGuncelle(kiraId, tutar) {
     const k = S.kira.find((x) => x.id === kiraId), od = k.odemeler.filter((o) => !o.iptal).reduce((s, o) => s + o.tutar, 0);

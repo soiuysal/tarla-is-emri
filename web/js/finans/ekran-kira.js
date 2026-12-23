@@ -6,6 +6,7 @@ import { veri } from './veri.js';
 import { veriOrtak } from './ortak/veri-ortak.js';
 import { durum } from './ortak/durum.js';
 import { Bicim } from './ortak/bicim.js';
+import { tarlaListesi, tarlaSatiri, tarlaIpucu } from './kira/sozlesme-tarlalari.js';
 import { kiraDurumu, kiraSozlesmesiDogrula, kiraOdemesiDogrula, dekarBasiKira, kiraListesiOzeti } from './kira-hesap.js';
 
 const TUR_AD = { kira: 'Kira', muvafakatname: 'Muvafakatname' };
@@ -32,7 +33,7 @@ export const ekran = {
             [kalin('Toplam'), kalin(Bicim.sayiStr(o.alan, 1)), kalin(tlDa(o.dekarBasi)), kalin(Bicim.paraStr(o.anlasilan)),
               kalin(Bicim.paraStr(o.odenen)), kalin(para(o.kalan)), '', '', '']], { sagaYasla: [1, 2, 3, 4, 5] })
           : el('p', { class: 'bos' }, 'Bu sezonda kira kaydı yok.'),
-        el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. "Düzenle" ile sözleşme ve ödemeleri görür, değiştirir ya da iptal edersin. Durum, ödemelerden kendiliğinden hesaplanır.'));
+        el('p', { class: 'ipucu' }, 'Anlaşılan tutarı belirsiz (muvafakatname) sözleşmeler "Belirsiz" görünür ve kalan hesabına girmez. "Düzenle" ile sözleşmenin tarlalarını ve ödemelerini görür, değiştirir ya da iptal edersin. Durum, ödemelerden kendiliğinden hesaplanır.'));
     };
     const yenile = async () => ciz(await veri.kiraOzeti(durum.sezonId));
     ciz(await veri.kiraOzeti(durum.sezonId));
@@ -40,6 +41,7 @@ export const ekran = {
 };
 
 async function ayrinti(k, yenile) {
+  const gecmis = (durum.sezonlar.find((x) => x.id === durum.sezonId)?.bitis || '9999') < Bicim.bugunIso();
   const sozlesmeler = await veri.kiraSozlesmeleri(durum.sezonId, k.muhatap_id);
   if (!sozlesmeler.length) return;
   // Her degisiklikten sonra ozet ve bu pencere taze veriyle yeniden acilir.
@@ -48,6 +50,7 @@ async function ayrinti(k, yenile) {
     el('strong', {}, `${TUR_AD[s.tur] || s.tur} — ${Bicim.tarihStr(s.baslangic)} / ${Bicim.tarihStr(s.bitis)}`),
     el('div', {}, `Anlaşılan: ${para(s.anlasilan_tutar)}`),
     s.notlar ? el('div', { class: 'ipucu' }, s.notlar) : null,
+    tarlaListesi(s, { gecmis, tazele }),
     s.odemeler.length ? tablo(['Tarih', 'Tutar', 'Yöntem', ''], s.odemeler.map((o) => [Bicim.tarihStr(o.tarih), Bicim.paraStr(o.tutar), YONTEMLER[o.yontem] || o.yontem,
       el('span', {},
         el('button', { type: 'button', class: 'dugme kucuk', onclick: () => odemeDuzenleFormu(o, tazele) }, 'Düzenle'), ' ',
@@ -59,7 +62,7 @@ async function ayrinti(k, yenile) {
       el('button', { type: 'button', class: 'dugme kucuk birincil', onclick: () => odemeFormu(k, s, tazele) }, 'Ödeme gir'),
       el('button', { type: 'button', class: 'dugme kucuk', onclick: () => tutarFormu(s, tazele) }, 'Anlaşılan tutarı değiştir'),
       el('button', { type: 'button', class: 'dugme kucuk', onclick: () => sozlesmeDuzenleFormu(s, tazele) }, 'Sözleşmeyi düzenle'),
-      el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
+      gecmis ? null : el('button', { type: 'button', class: 'dugme kucuk tehlike', onclick: async () => {
         if (s.odemeler.length) { bildirim('Önce bu sözleşmenin ödemelerini iptal et.', 'hata'); return; }
         if (!confirm('Bu sözleşme iptal edilsin mi? Kayıt silinmez ama toplamlardan çıkar.')) return;
         try { await veri.kiraSozlesmesiIptal(s.id); await tazele(); bildirim('Sözleşme iptal edildi.'); } catch (e) { bildirim(e.message, 'hata'); }
@@ -138,22 +141,20 @@ async function sozlesmeFormu(yenile) {
   const satirlar = [];
   const kap = el('div', {});
   const satirEkle = () => {
-    const sec = el('select', {}, [el('option', { value: '' }, '— tarla —'), ...tarlalar.map((t) => el('option', { value: t.id }, `${t.ad} (${Bicim.sayiStr(t.alan_da, 1)} da)`))]);
-    const da = el('input', { type: 'number', step: '0.01', min: '0', placeholder: 'Kira alanı (da)' });
-    sec.addEventListener('change', () => { const t = tarlalar.find((x) => x.id === Number(sec.value)); if (t && !da.value) da.value = t.alan_da; });
-    const satir = { sec, da, kok: el('div', { class: 'iki-sutun' }, alan('Tarla', sec), alan('Kira alanı (da)', da)) };
+    const satir = tarlaSatiri(tarlalar);
     satirlar.push(satir); kap.append(satir.kok);
   };
   satirEkle();
   iletisim('Yeni kira sözleşmesi', el('div', {}, sahip.alan, alan('Tür', tur), alan('Anlaşılan tutar (TL, boş = belirsiz)', tutar),
     el('div', { class: 'iki-sutun' }, alan('Başlangıç', bas), alan('Bitiş', bit)), el('h3', { class: 'alt-baslik' }, 'Tarlalar'), kap,
-    el('button', { type: 'button', class: 'dugme kucuk', onclick: satirEkle }, '+ Tarla ekle')), [
+    el('button', { type: 'button', class: 'dugme kucuk', onclick: satirEkle }, '+ Tarla ekle'), tarlaIpucu()), [
     { ad: 'Vazgeç' },
     { ad: 'Kaydet', tur: 'birincil', tikla: async () => {
       const muhatapId = await sahip.degerAl();
       if (!muhatapId) throw new Error('Mal sahibi seçilmeli.');
-      const secili = satirlar.filter((r) => r.sec.value).map((r) => ({ tarla_id: Number(r.sec.value), kira_alani_da: Number(r.da.value) }));
-      if (!secili.length || secili.some((t) => !(t.kira_alani_da > 0))) throw new Error('En az bir tarla ve kira alanı (da) girilmeli.');
+      const secili = satirlar.map((r) => r.deger()).filter(Boolean);
+      if (!secili.length) throw new Error('En az bir tarla seçilmeli.');
+      if (new Set(secili.map((t) => t.tarla_id)).size < secili.length) throw new Error('Aynı tarla iki kez seçilmiş.');
       await veri.kiraSozlesmesiEkle(durum.sezonId, { muhatap_id: muhatapId, tur: tur.value, anlasilan_tutar: tutar.value === '' ? null : Number(tutar.value), baslangic: bas.value, bitis: bit.value }, secili);
       await yenile(); bildirim('Sözleşme kaydedildi.');
     } },

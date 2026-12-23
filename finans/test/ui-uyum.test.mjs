@@ -96,7 +96,7 @@ test('ana sayfa tek veri cagrisiyla yuklenir (V1)', () => {
 
 test('mock kira sozlesmesi sezonunu saklar (ana sayfa dogru sezonda sayar)', async () => {
   const once = (await mockRapor.anaSayfa(1, '2026-12-18')).harcama.kalemler.find((x) => x.ana_kalem === 'Kira')?.tutar ?? 0;
-  const id = await mock.kiraSozlesmesiEkle(2, { muhatap_id: 3, tur: 'kira', anlasilan_tutar: 5000, baslangic: '2027-09-01', bitis: '2028-08-31' }, [{ tarla_id: 'T1', kira_alani_da: 5 }]);
+  const id = await mock.kiraSozlesmesiEkle(2, { muhatap_id: 3, tur: 'kira', anlasilan_tutar: 5000, baslangic: '2027-09-01', bitis: '2028-08-31' }, [{ tarla_id: 1, hisse_orani: 1 }]);
   assert.equal(MOCK_DEPO.kira.find((k) => k.id === id).sezon_id, 2);
   const sonra = (await mockRapor.anaSayfa(1, '2026-12-18')).harcama.kalemler.find((x) => x.ana_kalem === 'Kira')?.tutar ?? 0;
   assert.equal(sonra, once);

@@ -16,5 +16,5 @@ test('yedek listesinde yeni tarla tablolari var', () => {
 
 test('yedek listesinde defter tablolari var', () => {
   const liste = JSON.parse(JSON.stringify(g.YEDEK_TABLOLARI_));
-  ['kredi_odemeleri', 'satis_tahsilatlari', 'gelirler'].forEach((t) => assert.ok(liste.includes(t), t));
+  ['kredi_odemeleri', 'satis_tahsilatlari', 'gelirler', 'tarla_kira_alicilari'].forEach((t) => assert.ok(liste.includes(t), t));
 });

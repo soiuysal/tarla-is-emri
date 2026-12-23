@@ -9,7 +9,7 @@ const path = require('path');
 const oku = (f) => fs.readFileSync(path.join(__dirname, '..', 'web', 'js', f), 'utf8');
 const GRUPLAR = {
   'makineler/yonetici-makineler.js': ['makineler/yonetici-makine-liste.js', 'makineler/yonetici-makine-detay.js', 'makineler/yonetici-makine-bakim.js'],
-  'tarlalar/tarla-detay.js': ['tarlalar/tarla-detay-urun.js', 'tarlalar/tarla-detay-sinir.js', 'tarlalar/tarla-detay-kisiler.js', 'tarlalar/tarla-detay-isler.js'],
+  'tarlalar/tarla-detay.js': ['tarlalar/tarla-detay-urun.js', 'tarlalar/tarla-detay-yonetim.js', 'tarlalar/tarla-detay-sinir.js', 'tarlalar/tarla-detay-kisiler.js', 'tarlalar/tarla-detay-isler.js'],
   'isler/yonetici-faaliyet.js': ['isler/yonetici-faaliyet-suzgec.js', 'isler/yonetici-faaliyet-harita.js', 'isler/yonetici-faaliyet-liste.js']
 };
 
