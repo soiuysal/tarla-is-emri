@@ -71,7 +71,7 @@ var TarlaDetayKisiler = {
     }
 
     // degisim null ise yalniz kart bilgisi duzenlenir. Degilse kisi de
-    // degistirilir: { tur, pay (kira ise), bagla(kisiId, pay) -> Promise }
+    // degistirilir: { tur, pay ve mesaj (kira ise), bagla(kisiId, pay) -> Promise }
     function kisiDuzenleFormu(kap, kisi, degisim) {
       var html = degisim ? '<label class="td-alt">Kişi<select class="tc-girdi td-degistir">' + kisiSecenekleri(kisi.id) +
         '<option value="yeni">+ Yeni kişi</option></select></label>' : '';
@@ -112,7 +112,7 @@ var TarlaDetayKisiler = {
             if (secici && secici.value === 'yeni') olusanId = id;
             return degisim ? degisim.bagla(id, oran) : null;
           });
-        }, 'Kaydedildi.');
+        }, (degisim && degisim.mesaj) || 'Kaydedildi.');
       });
     }
 
@@ -155,7 +155,7 @@ var TarlaDetayKisiler = {
       var kiralik = B.ctx.detay.yonetimTuru === 'icar' || B.ctx.detay.yonetimTuru === 'musterek';
       var sahipler = [];
       if (kiralik) B.ctx.detay.kiralar.forEach(function (k) {
-        var sahip = kisiBul(k.kira_sozlesmeleri.muhatap_id);
+        var sahip = kisiBul(k.muhatap_id);
         if (sahip && sahipler.indexOf(sahip) === -1) sahipler.push(sahip);
       });
       el.innerHTML = sahipler.map(function (k) {

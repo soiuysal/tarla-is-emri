@@ -34,7 +34,7 @@ export function dekarBasiKira(k) {
   return bilinen(k) && alan > 0 ? sayi(k.anlasilan_tutar) / alan : null;
 }
 
-/** Kira listesinin alt satirlari: toplamlar ve ortalamalar. Ortalamalar yalniz tutari bilinen satirlardan. */
+/** Kira listesinin Toplam satiri; dekarBasi yalniz tutari bilinen satirlardan, alana gore agirlikli. */
 export function kiraListesiOzeti(liste) {
   const topla = (alanAdi, l = liste) => l.reduce((s, k) => s + sayi(k[alanAdi]), 0);
   const bilinenler = liste.filter(bilinen);
@@ -45,8 +45,6 @@ export function kiraListesiOzeti(liste) {
     anlasilan: topla('anlasilan_tutar'),
     odenen: topla('odenen'),
     kalan: liste.some((k) => k.kalan != null) ? topla('kalan', liste.filter((k) => k.kalan != null)) : null,
-    ortalamaAlan: liste.length ? topla('kira_alani_da') / liste.length : null,
-    ortalamaKira: bilinenler.length ? bilinenTutar / bilinenler.length : null,
     dekarBasi: bilinenAlan > 0 ? bilinenTutar / bilinenAlan : null,
     belirsizSayi: liste.length - bilinenler.length,
   };

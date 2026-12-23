@@ -2,7 +2,7 @@
 // genel bilgi, mahsul gecmisi ve plani, yonetim sekli, kadastro, faaliyetler.
 // Veri TarlaVeri uzerinden gelir. Veritabani girisi yoksa yalniz Sheet'ten
 // gelen bolumler (genel bilgi, faaliyetler) gosterilir.
-// Bolumler: tarla-detay-urun.js, -sinir.js, -kisiler.js, -isler.js (once yuklenir);
+// Bolumler: tarla-detay-urun.js, -yonetim.js, -sinir.js, -kisiler.js, -isler.js (once yuklenir);
 // ortak durum ve dosyalar arasi cagrilar B nesnesinden gecer.
 
 var TarlaDetay = (function () {
@@ -149,12 +149,13 @@ var TarlaDetay = (function () {
     });
   }
 
+  // basariMetni: metin ya da sonuctan metin ureten fonksiyon.
   // Kaydet dugmesi: istek surerken kilitler, sonucu bildirir, bolumleri tazeler.
   function kaydet(buton, sozUret, basariMetni) {
     buton.disabled = true;
     var id = B.ctx.tarla.tarla_id;
-    sozUret().then(function () {
-      B.ctx.secenek.toast(basariMetni, 'bilgi');
+    sozUret().then(function (sonuc) {
+      B.ctx.secenek.toast(typeof basariMetni === 'function' ? basariMetni(sonuc) : basariMetni, 'bilgi');
       if (B.acikTarlaId === id) detayYukle();
     }).catch(function (err) {
       buton.disabled = false;
@@ -163,7 +164,7 @@ var TarlaDetay = (function () {
   }
 
   Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, iletisimAcKapa: iletisimAcKapa, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kaydet: kaydet, sayi: sayi },
-    TarlaDetayUrun.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B));
+    TarlaDetayUrun.kur(B), TarlaDetayYonetim.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B));
 
   return { ac: ac, kapat: kapat };
 })();

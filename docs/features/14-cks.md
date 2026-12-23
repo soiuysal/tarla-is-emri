@@ -36,7 +36,7 @@
 - `web/js/cks/` files never name the finance folder or the database (`finans/test/gizlilik.test.mjs`); data only through `TarlaVeri`.
 
 ## Known issues
-- `cks_urun_adlari` has no edit screen (seeded: Buğday, Ayçiçeği, Kanola, Domates; Arpa missing until the owner names it).
+- One ÇKS name per crop for the whole farm; planned: use type per tarla per year (roadmap). `cks_urun_adlari` has no edit screen (seeded: Buğday, Ayçiçeği, Kanola, Domates; Arpa → "ARPA / YEMLİK" added on live by the owner's answer, 2026-12-23; a new crop is added with SQL until then).
 - The crop is per tarla: a tarla that is only partly worked declares all its non-mera parcels (split the tarla or clear the parcel's kullanılan alan).
 - Parcel ÇKS fields (tarım parsel no, pay/payda, sulu, tasarruf, contract dates) have no form yet; filled once from the 2027 beyan.
 - Taahhütname (EK-5), kira sözleşmesi (EK-4) and expiry reminders: next slice.

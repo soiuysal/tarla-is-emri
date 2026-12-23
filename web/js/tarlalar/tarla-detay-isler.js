@@ -8,7 +8,8 @@ var TarlaDetayIsler = {
       el.classList.remove('td-bos');
       el.innerHTML = '<ul class="td-liste">' + isler.map(function (i, sira) {
         var girdiler = (i.girdiler || []).map(function (g) {
-          return B.esc(g.ad) + (g.toplam !== '' && g.toplam != null ? ' ' + B.sayi(g.toplam) + ' ' + B.esc(g.birim) : '');
+          return B.esc(g.ad) + (g.toplam !== '' && g.toplam != null ? ' ' + B.sayi(g.toplam) + ' ' + B.esc(g.birim) : '') +
+            (g.doz !== '' && g.doz != null ? ' (' + B.esc(Arayuz.dozStr(g.doz)) + ' ' + B.esc(g.birim) + '/da)' : '');
         }).join(', ');
         return '<li class="td-is' + (sira < 3 ? '' : ' gizli') + '"><div><strong>' + B.esc(i.is_turu) + (i.alt_tur ? ' · ' + B.esc(i.alt_tur) : '') + '</strong>' +
           '<div class="td-alt">' + B.esc(i.planlanan_tarih) + (i.bitis_tarihi ? ' – ' + B.esc(i.bitis_tarihi) : '') + ' · ' + B.esc(i.durum) + (i.tamamlayan ? ' · ' + B.esc(i.tamamlayan) : '') + '</div>' +
