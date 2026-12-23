@@ -1,4 +1,4 @@
--- Fieldmate, gocu 038: tarlanin kalici "kira odenen kisiler" kaydi ve sozlesme tarlalarinin kurallari.
+-- Fieldmate, gocu 039: tarlanin kalici "kira odenen kisiler" kaydi ve sozlesme tarlalarinin kurallari.
 -- Kayit (tarla_kira_alicilari) sezonsuzdur ve tarla kartindan duzenlenir; sezon sozlesmeleri ondan beslenir.
 -- Tasarim: docs/superpowers/specs/2026-12-22-kira-sozlesme-tarlalari-design.md
 -- Tum fonksiyonlar invoker; erisimi tablo politikalari belirler. Canliya arayuzden ONCE uygulanir.

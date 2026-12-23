@@ -1,6 +1,6 @@
 # Rent contract fields: one record, two windows (design)
 
-Status: approved by the owner 2026-12-23, built (migration 038). Doors: `kira` (finance) and `tarlalar` (field card).
+Status: approved by the owner 2026-12-23, built (migration 039). Doors: `kira` (finance) and `tarlalar` (field card).
 
 ## Intent
 The owner wants to see which fields belong to each rent contract, add or remove fields, and have changes made on the field card show up in that list. Land ownership in Turkey is often shared, so the design must hold for one payee, several payees, and payees who are not in the title-deed list.
@@ -98,7 +98,7 @@ For where the rules live:
 - **Each screen writes tables directly (today's way).** No new functions, but the rules exist twice and drift; that is how the current gap appeared.
 
 ## Build notes
-- One migration (next free number, 038 today; check `main` before naming): the field record table with RLS and the one-time fill; functions for open contract with fields, add and remove (Kira tab), set payees and tenure type (field card), and open season; an area trigger on `tarlalar` for rule 8; `kira_tarlalari.ozel_alan`; an "opened" flag on `sezonlar`, set for the current season; the past-season guard triggers; DELETE on `kira_tarlalari` for `authenticated`. Functions are `security invoker`; RLS keeps them manager-only. `revoke` from `public, anon` as in 024.
+- One migration (next free number, 039 today; check `main` before naming): the field record table with RLS and the one-time fill; functions for open contract with fields, add and remove (Kira tab), set payees and tenure type (field card), and open season; an area trigger on `tarlalar` for rule 8; `kira_tarlalari.ozel_alan`; an "opened" flag on `sezonlar`, set for the current season; the past-season guard triggers; DELETE on `kira_tarlalari` for `authenticated`. Functions are `security invoker`; RLS keeps them manager-only. `revoke` from `public, anon` as in 024.
 - Add the new table to the backup list in Apps Script (`YEDEK_TABLOLARI_`); that needs a backend deploy with its own yes.
 - An old cached page would write a contract without the field record. After publishing, compare the two once and reload the owner's open pages before any rent edit.
 - The rent part of `esitle` is removed once the trigger exists. An old cached page with the trigger live gives the same result, so order is: migration first, then the site.

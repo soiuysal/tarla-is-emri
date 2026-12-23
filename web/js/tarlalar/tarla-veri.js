@@ -49,7 +49,7 @@ var TarlaVeri = (function () {
   var KISI_ALANLARI = 'id, ad, tur, tc_no, telefon, notlar';
 
   // Veritabani Sheet'i izler: ad ya da alan degistiyse satir guncellenir. Kira alanlari
-  // veritabani tetikleyicisiyle paya gore uyar (goc 038).
+  // veritabani tetikleyicisiyle paya gore uyar (goc 039).
   function esitle(db, satir, tarla) {
     var alan = Number(tarla.alan_da) || 0;
     if (satir.ad === tarla.ad && (Number(satir.alan_da) || 0) === alan) return Promise.resolve(satir);
@@ -274,11 +274,33 @@ var TarlaVeri = (function () {
     });
   }
 
+  // CKS beyani (docs/features/14-cks.md): hesap veritabanindaki cks_hazirla islevinde.
+  function cksHazirla(yil) {
+    return istemci().then(function (db) { return db.rpc('cks_hazirla', { p_yil: yil }).then(al); });
+  }
+
+  function cksBeyanKaydet(yil) {
+    return istemci().then(function (db) { return db.rpc('cks_beyan_kaydet', { p_yil: yil }).then(al); });
+  }
+
+  function cksAyarGetir() {
+    return istemci().then(function (db) {
+      return db.from('cks_ayarlari').select('il, ilce, makam, ciftci_adi, adres').eq('id', 1).then(al);
+    }).then(function (r) { return r[0] || null; });
+  }
+
+  function cksAyarKaydet(ayar) {
+    return istemci().then(function (db) {
+      return db.from('cks_ayarlari').upsert(Object.assign({ id: 1 }, ayar), { onConflict: 'id' }).then(al);
+    });
+  }
+
   return {
     isler: isler, oturumVarMi: oturumVarMi, detayGetir: detayGetir, yonetimKaydet: yonetimKaydet,
     parselleriKaydet: parselleriKaydet, parselSil: parselSil, _parselleriYaz: parselleriYaz, mahsulKaydet: mahsulKaydet, mahsulSil: mahsulSil,
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     aliciEkle: aliciEkle, aliciDegistir: aliciDegistir, aliciCikar: aliciCikar, kiraBilgisi: kiraBilgisi, tarlaDuzenle: tarlaDuzenle,
-    planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile
+    planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile,
+    cksHazirla: cksHazirla, cksBeyanKaydet: cksBeyanKaydet, cksAyarGetir: cksAyarGetir, cksAyarKaydet: cksAyarKaydet
   };
 })();

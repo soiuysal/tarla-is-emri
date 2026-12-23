@@ -1,4 +1,4 @@
-// Kira sozlesmesinin tarlalari: liste, "Cikar", "+ Tarla ekle". Kurallar veritabaninda (goc 038);
+// Kira sozlesmesinin tarlalari: liste, "Cikar", "+ Tarla ekle". Kurallar veritabaninda (goc 039);
 // tarla kartindaki "Kira odenen kisiler" ile ayni kayit.
 import { el, alan, iletisim, bildirim, onayIste } from '../ortak/ui.js';
 import { Bicim } from '../ortak/bicim.js';

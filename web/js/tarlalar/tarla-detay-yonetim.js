@@ -1,5 +1,5 @@
 // Tarla detayi: yonetim sekli ve "Kira odenen kisiler" (03-fields.md). Kayit sezonsuzdur; bu sezonun
-// sozlesmesine yansitma ve kurallar veritabanindadir (goc 038). Tutar bu ekranda gosterilmez.
+// sozlesmesine yansitma ve kurallar veritabanindadir (goc 039). Tutar bu ekranda gosterilmez.
 
 var TarlaDetayYonetim = {
   kur: function (B) {

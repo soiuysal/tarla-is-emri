@@ -26,8 +26,8 @@
 
 ---
 
-### Task 1: Migration 038
-**Files:** Create `finans/supabase/migrations/038_kira_tarla_alicilari.sql`; test `finans/test/kira/038_kira_tarlalari.test.mjs`; modify `apps-script/finans/YedekFinans.gs` (+ its test list if it counts).
+### Task 1: Migration 039
+**Files:** Create `finans/supabase/migrations/039_kira_tarla_alicilari.sql`; test `finans/test/kira/039_kira_tarlalari.test.mjs`; modify `apps-script/finans/YedekFinans.gs` (+ its test list if it counts).
 
 **Produces:**
 - Table `tarla_kira_alicilari(tarla_id, muhatap_id, tur, hisse_orani, ozel_alan_da)`, unique `(tarla_id, muhatap_id)`; `kira_tarlalari.ozel_alan boolean`; `sezonlar.kira_acildi boolean`.
@@ -37,7 +37,7 @@
 - `kira_sezonunu_ac()`, called by `sezon_garanti` when the asked season contains today
 - Internal: `kira_sezonu_uyarla(p_tarla_id)`: unpaid rows not in the record leave, differing shares update, missing people join if the season's shares allow it; rows of a contract with payments stay.
 
-- [ ] Tests first. `bugun()` is replaced in the test database to move the date (`2026-12-23`, `2027-09-02`). One test per spec rule 1–9, the season opening, the five Review Focus lines (first four), the one-time fill (database stopped at 037, then 038 applied), and access (anon and non-manager see and write nothing).
+- [ ] Tests first. `bugun()` is replaced in the test database to move the date (`2026-12-23`, `2027-09-02`). One test per spec rule 1–9, the season opening, the five Review Focus lines (first four), the one-time fill (database stopped at 037, then 039 applied), and access (anon and non-manager see and write nothing).
 - [ ] Run `cd finans && npm test`: new tests fail. Write the migration. Run again: all pass.
 - [ ] Commit.
 

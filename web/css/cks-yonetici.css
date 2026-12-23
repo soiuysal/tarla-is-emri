@@ -1,0 +1,44 @@
+/* CKS hazirla ekrani ve yazdirma (docs/features/14-cks.md). Yalniz yoneticide yuklenir. */
+.cks { display: flex; flex-direction: column; gap: 12px; padding: 12px; max-width: 900px; margin: 0 auto; }
+.cks-ust { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.cks-etiket { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--metin); }
+.cks-etiket .tc-girdi { margin: 0; }
+.cks-ozet { padding: 12px; background: var(--zemin); border: 1px solid var(--kenarlik); border-radius: 10px; }
+.cks-ozet h2 { margin: 0 0 4px; font-size: 18px; }
+.cks-ozet p { margin: 0 0 8px; font-size: 14px; }
+.cks-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; }
+.cks-dugmeler .buton-birincil { min-height: 48px; }
+.cks .buton-ikincil { min-height: 40px; }
+.cks-mesaj { margin: 0; font-size: 14px; color: var(--metin); }
+.cks-alt { margin: 0; font-size: 13px; color: var(--metin-ikincil); }
+.cks-bolum { padding: 8px 12px; background: var(--zemin); border: 1px solid var(--kenarlik); border-radius: 10px; }
+.cks-bolum > summary { min-height: 40px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.cks-bolum[open] > summary { margin-bottom: 8px; }
+.cks-bolum .buton, .cks-bolum .cks-etiket { margin-top: 8px; }
+.cks-satir { display: flex; gap: 8px; align-items: flex-start; min-height: 40px; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--kenarlik); }
+.cks-satir input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.cks-liste { margin: 0; padding-left: 18px; font-size: 14px; }
+.cks-liste li { padding: 4px 0; }
+.cks-kaydet { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.tl-cks { margin-left: auto; }
+
+/* Yazdirma: yalniz #cks-yazdir basilir. */
+#cks-yazdir { display: none; }
+@media print {
+  body.cks-yazdir-acik > *:not(#cks-yazdir) { display: none !important; }
+  body.cks-yazdir-acik #cks-yazdir { display: block; color: black; background: white; font: 9pt/1.3 Arial, sans-serif; }
+  #cks-yazdir table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+  #cks-yazdir th, #cks-yazdir td { border: 0.5pt solid black; padding: 2px 3px; text-align: left; vertical-align: top; }
+  #cks-yazdir th { font-weight: bold; }
+  .cks-form { break-after: page; }
+  .cks-form:last-child { break-after: auto; }
+  .cks-form-bas, .cks-form-konum { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .cks-form-tablo { font-size: 7pt; }
+  .cks-dilekce { font-size: 11pt; }
+  .cks-dilekce-tablo { font-size: 9pt; }
+  .cks-sag { text-align: right; }
+  .cks-makam { text-align: center; margin: 16px 0; }
+  .cks-imza { margin-top: 24px; margin-left: 50%; }
+  .cks-imza p { margin: 4px 0; }
+  tr { break-inside: avoid; }
+}

@@ -33,7 +33,7 @@
 - Tenure card (owner, 2026-12-21): "Yönetim şekli" is collapsed by default (toggle like the cadastre card; closed row shows type and person count). Rent amounts are not shown or entered here: the add-owner and edit-person forms have no amount field, editing a person never touches `anlasilan_tutar`, and amounts are managed only in the finance Kira screen.
 - Contact card (owner, 2026-12-22): "İletişim kişisi" is collapsed by default too; the closed row shows the person's name or "Eklenmemiş" (`acilirKart` in `tarla-detay.js`).
 - Person cards (contact, rent recipient, shareholder): "Düzenle" and the remove button ("Bu tarladan kaldır", "Sözleşmeyi iptal et", "Hissedarlıktan çıkar") sit side by side in `.td-dugmeler` (`kisiKartiHtml(k, alt, ekDugme)`).
-- Rent recipients (owner, 2026-12-23; replaces the per-season list of 12-21): for `icar`/`musterek` the card lists the people paid rent, from the field's standing record `tarla_kira_alicilari` (no season; 9.8). Person + optional share (`1/2`, `0.5`; empty = whole field); title-deed shares are not used. `TarlaVeri.aliciEkle/aliciDegistir/aliciCikar` call the database functions of migration 038, which also update this season's contract, and return `simdi` or `yeni_sezon`.
+- Rent recipients (owner, 2026-12-23; replaces the per-season list of 12-21): for `icar`/`musterek` the card lists the people paid rent, from the field's standing record `tarla_kira_alicilari` (no season; 9.8). Person + optional share (`1/2`, `0.5`; empty = whole field); title-deed shares are not used. `TarlaVeri.aliciEkle/aliciDegistir/aliciCikar` call the database functions of migration 039, which also update this season's contract, and return `simdi` or `yeni_sezon`.
 - If this season's contract already has a payment, a change made on the card starts next season: the card shows "Bu sezon: … (ödeme yapıldı)" and marks the new person "Yeni sezondan itibaren" (`TarlaVeri.kiraBilgisi`).
 - "Bu tarladan çıkar" removes only this field from the person's contract. Switching to "Kendi yeri"/"Seçilmedi" with payees asks first, then removes them.
 - Shareholder form: typing the share (`1/4`, `0.25`, `0,25`) fills the m² field as share × the sum of the saved parcels' tapu alanı (`hisseOrani` in `tarla-detay-kisiler.js`, `TarlaDetayUrun.toplamTapu`); nothing is filled when the tapu area is empty, and a hand-typed m² is never overwritten.
@@ -46,11 +46,13 @@
 - Collapsed row (`TarlaDetayUrun.parselOzeti`): one parcel → place, ada, parsel; several → "N parsel · ada/parsel, … · toplam X da" (sum of kullanılan alan); then the shareholder count.
 - `tapu_alani_m2` comes from the land registry query, `kullanilan_alan_m2` from the ÇKS declaration.
 - Once a parcel row exists it overrides the Sheet's ada/parsel on this screen; without one, the Sheet values prefill a single form.
+- ÇKS columns on a parcel (migration 038: `tarim_parsel_no`, `pay`, `payda`, `sulu`, `tasarruf_sekli`, `sozlesme_baslangic`, `sozlesme_bitis`) feed the ÇKS beyan (14); not shown in the parcel form yet.
 - Legacy: 11 fields still hold several parcels in one text row (numbers joined by "-", grouped per ada as "124/…, 259/…"); they are to be split into one row per parcel from the 2027 ÇKS beyan.
 
 ## 3.6 Tarlalarım screen (manager)
 - Menu row "Tarlalarım" (`#tarlalar`), `tarlalar/yonetici-tarlalar.js`; pure helpers `tarla-liste-yardimci.js` (`test/tarla-liste.test.js`); styles `css/tarlalar-liste.css`; loading in `uygulama/yonetici-tarla-bag.js`.
 - Table (default) or card view; the table needs no map tiles.
+- "ÇKS hazırla" button at the end of the top row opens the ÇKS screen (`#cks`, doc 14).
 - Filters: Sezon, Mahsul, Köy, Yönetim (today's value, needs database login), "Bekleyen işler" (no completed job of that type in the season; switched off if the job list cannot be read).
 - "Tümünü seç" adds the visible fields; selection survives filter changes and hidden ones are counted. "Haritada gör" opens Select mode with them.
 - "Ürün planla" / "İş oluştur" are the shared forms `isler/toplu-formlar.js`; they warn when a field already has an open job of that type.

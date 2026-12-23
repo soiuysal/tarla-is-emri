@@ -317,6 +317,11 @@ var YoneticiAna = (function () {
         ana: { ac: yoneticiAnaAc, kapat: yoneticiAnaKapat },
         tarlalar: function (kap) { return tarlaBag().then(function (b) { return b.tarlalarAc(kap); }); },
         isler: { ac: yoneticiIslerAc, kapat: yoneticiIslerKapat },
+        cks: function (kap) {
+          return Promise.all(['js/tarlalar/tarla-veri.js', 'js/cks/cks-xlsx.js', 'js/cks/cks-cikti.js'].map(betikYukle))
+            .then(function () { return Promise.all([betikYukle('js/cks/cks-ekran.js'), Uygulama.stilYukle('css/cks-yonetici.css')]); })
+            .then(function () { CksEkran.ac(kap); });
+        },
         soforler: function (kap) {
           return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });
         },
