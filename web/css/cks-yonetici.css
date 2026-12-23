@@ -42,3 +42,31 @@
   .cks-imza p { margin: 4px 0; }
   tr { break-inside: avoid; }
 }
+
+/* Taahhutname bolumu (14.5) */
+.cks-th-gecerli { color: var(--yesil); }
+.cks-th-yenilenmeli { color: var(--uyari-yazi); }
+.cks-th-yok { color: var(--tehlike); }
+.cks-th-form { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--kenarlik); }
+.cks-th-dugmeler { margin-top: 8px; }
+.cks-th-dugmeler .buton { margin-top: 0; }
+
+/* EK-5: her taahhutname bir A4 dikey sayfa */
+@media print {
+  .cks-ek5 { break-after: page; font-size: 8.5pt; }
+  .cks-ek5:last-child { break-after: auto; }
+  .cks-ek5 h1 { text-align: center; font-size: 13pt; margin: 2px 0 6px; }
+  .cks-ek5-ek { margin: 0; font-size: 7.5pt; }
+  .cks-ek5-tablo th { text-align: center; vertical-align: middle; }
+  .cks-ek5-satir td { height: 15pt; vertical-align: middle; }
+  .cks-ek5-metin { margin: 6px 0; text-align: justify; }
+  .cks-ek5-baslik { margin: 6px 0 0; font-weight: bold; }
+  .cks-ek5-ciftci th { width: 55%; font-weight: normal; }
+  .cks-ek5-imza td, .cks-ek5-imza th { height: 30pt; }
+  .cks-ek5-muhtar th, .cks-ek5-muhtar td { width: 50%; }
+  .cks-ek5-not { font-size: 7.5pt; }
+  .cks-ek5-not p { margin: 4px 0 0; }
+  .cks-ek5-not ol { margin: 0; padding-left: 16px; }
+  .cks-ek5-bos { letter-spacing: 1px; }
+  #cks-yazdir .cks-sayi { text-align: right; }
+}

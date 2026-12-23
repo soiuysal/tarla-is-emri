@@ -61,7 +61,7 @@ Read the matching doc before changing a feature. Each feature is a door: its cod
 | 11.x | `docs/features/11-ui-guidelines.md` | `arayuz` | **Any UI change**: tokens, components, Turkish copy, formats, screen playbook |
 | 12.x | `docs/features/12-machinery.md` | `makineler` | Machines, hour readings, maintenance plans/logbook, service contacts |
 | 13.x | `docs/features/13-copy.md` | `ayna` | Supabase read copy of the Sheet: push paths, triggers, nightly compare |
-| 14.x | `docs/features/14-cks.md` | `cks` | ÇKS beyan list, çıkarma/ekleme dilekçes, Excel/print |
+| 14.x | `docs/features/14-cks.md` | `cks` | ÇKS beyan list, çıkarma/ekleme dilekçes, Excel/print, taahhütname |
 
 ## Documentation rules (keep this structure)
 - Changing behaviour, a rule or an edge case → update the matching `docs/features/NN-*.md` in the **same commit** as the code.

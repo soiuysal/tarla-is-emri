@@ -3,7 +3,7 @@
 // veritabaninda (TarlaVeri.cksHazirla), bu dosya yalniz gosterir ve toplar.
 var CksEkran = (function () {
   var C = CksCikti;
-  var d = { yil: null, satirlar: null, ayar: null, hata: '', secim: { cikar: {}, ekle: {} }, aciklama: { cikar: '', ekle: '' } };
+  var d = { yil: null, satirlar: null, ayar: null, kisiler: [], hata: '', secim: { cikar: {}, ekle: {} }, aciklama: { cikar: '', ekle: '' } };
   var kap = null, istek = 0;
 
   function esc(s) { return C.esc(s); }
@@ -39,11 +39,12 @@ var CksEkran = (function () {
     ciz();
     TarlaVeri.oturumVarMi().then(function (varMi) {
       if (!varMi) throw new Error('giris');
-      return Promise.all([TarlaVeri.cksHazirla(d.yil), TarlaVeri.cksAyarGetir()]);
+      return Promise.all([TarlaVeri.cksHazirla(d.yil), TarlaVeri.cksAyarGetir(), TarlaVeri.cksKisiler()]);
     }).then(function (r) {
       if (no !== istek) return;
       d.satirlar = r[0] || [];
       d.ayar = r[1] || {};
+      d.kisiler = r[2] || [];
       d.secim = { cikar: {}, ekle: {} };
       ciz();
     }).catch(function (e) {
@@ -92,7 +93,11 @@ var CksEkran = (function () {
     return '<details class="cks-bolum"><summary>Dilekçe ve form bilgileri</summary>' +
       alan('il', 'İl') + alan('ilce', 'İlçe') + alan('makam', 'Dilekçenin gideceği yer (ör. GELİBOLU ZİRAAT ODASI BAŞKANLIĞINA)') +
       alan('ciftci_adi', 'Çiftçinin adı soyadı') + alan('adres', 'Adres') +
-      '<p class="cks-alt">TC kimlik numarası basılmaz; formda ve dilekçede elle yazılır.</p>' +
+      '<label class="cks-etiket">Taahhüt eden çiftçi (adı ve TC\'si kişi kartından)<select class="tc-girdi" data-ayar="ciftci_muhatap_id">' +
+      '<option value="">Seçilmedi</option>' + d.kisiler.map(function (k) {
+        return '<option value="' + esc(k.id) + '"' + (String(k.id) === String(a.ciftci_muhatap_id) ? ' selected' : '') + '>' + esc(k.ad) + '</option>';
+      }).join('') + '</select></label>' +
+      '<p class="cks-alt">Beyanda ve dilekçede TC basılmaz, elle yazılır. Taahhütnamede kişilerin adı ve TC\'si basılır.</p>' +
       '<button type="button" class="buton buton-ikincil" data-cks-is="ayar">Bilgileri kaydet</button></details>';
   }
 
@@ -116,10 +121,11 @@ var CksEkran = (function () {
         farkHtml('cikar', 'Beyandan çıkarılacaklar', b.cikar) + farkHtml('ekle', 'Beyana eklenecekler', b.ekle);
     }
     html += listeHtml('Beyana girmeyenler', b.girmez, function (s) { return s.uyari || ''; }) +
-      listeHtml('Kontrol et', b.uyarilar, function (s) { return s.uyari; }) + ayarHtml() +
+      listeHtml('Kontrol et', b.uyarilar, function (s) { return s.uyari; }) + '<div data-cks="taahhut"></div>' + ayarHtml() +
       (b.beyan.length ? '<div class="cks-kaydet"><button type="button" class="buton buton-ikincil" data-cks-is="kaydet">Beyanı kaydet</button>' +
         '<p class="cks-alt">Beyanı verdikten sonra kaydet; gelecek sezonun dilekçeleri bu listeye göre çıkar.</p></div>' : '');
     ic.innerHTML = html;
+    CksTaahhutEkran.ac($('taahhut'), d.yil, d.ayar, yazdir);
   }
 
   // ---- Ciktilar ----
@@ -165,8 +171,11 @@ var CksEkran = (function () {
     kap.querySelectorAll('[data-ayar]').forEach(function (i) { ayar[i.getAttribute('data-ayar')] = i.value.trim() || null; });
     dugme.disabled = true;
     TarlaVeri.cksAyarKaydet(ayar).then(function () {
-      d.ayar = ayar;
+      return TarlaVeri.cksAyarGetir();
+    }).then(function (yeni) {
+      d.ayar = yeni || ayar;
       Arayuz.toastGoster('Bilgiler kaydedildi.');
+      ciz();
     }).catch(function () {
       Arayuz.toastGoster('Kaydedilemedi, internetini kontrol et.', 'hata');
     }).then(function () { dugme.disabled = false; });
@@ -223,5 +232,5 @@ var CksEkran = (function () {
     yukle();
   }
 
-  return { ac: ac, bolumler: bolumler };
+  return { ac: ac, bolumler: bolumler, yazdir: yazdir };
 })();

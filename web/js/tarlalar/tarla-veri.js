@@ -285,8 +285,27 @@ var TarlaVeri = (function () {
 
   function cksAyarGetir() {
     return istemci().then(function (db) {
-      return db.from('cks_ayarlari').select('il, ilce, makam, ciftci_adi, adres').eq('id', 1).then(al);
-    }).then(function (r) { return r[0] || null; });
+      return db.from('cks_ayarlari').select('il, ilce, makam, ciftci_adi, adres, ciftci_muhatap_id, ciftci:muhataplar(ad, tc_no)').eq('id', 1).then(al);
+    }).then(function (r) {
+      var a = r[0] || null;
+      if (a) a.ciftci = a.ciftci ? { ad: a.ciftci.ad, tc: a.ciftci.tc_no } : null; // TC yalniz bellekte, taahhutname icin
+      return a;
+    });
+  }
+
+  // Taahhutname listesi: kisilerin adi ve TC'si yalniz yonetici ekranina gelir, saklanmaz.
+  function cksTaahhutSatirlari(yil) {
+    return istemci().then(function (db) { return db.rpc('cks_taahhut_satirlari', { p_yil: yil }).then(al); });
+  }
+
+  function cksBelgeYenile(ids, tur, baslangic, bitis) {
+    return istemci().then(function (db) {
+      return db.rpc('cks_belge_yenile', { p_ids: ids, p_tur: tur, p_baslangic: baslangic, p_bitis: bitis }).then(al);
+    });
+  }
+
+  function cksKisiler() {
+    return istemci().then(function (db) { return db.from('muhataplar').select('id, ad').order('ad').then(al); });
   }
 
   function cksAyarKaydet(ayar) {
@@ -301,6 +320,7 @@ var TarlaVeri = (function () {
     kisiKaydet: kisiKaydet, hissedarEkle: hissedarEkle, hissedarSil: hissedarSil, iletisimAyarla: iletisimAyarla,
     aliciEkle: aliciEkle, aliciDegistir: aliciDegistir, aliciCikar: aliciCikar, kiraBilgisi: kiraBilgisi, tarlaDuzenle: tarlaDuzenle,
     planGetir: planGetir, yonetimGetir: yonetimGetir, planKaydet: planKaydet, mahsulYenile: mahsulYenile,
-    cksHazirla: cksHazirla, cksBeyanKaydet: cksBeyanKaydet, cksAyarGetir: cksAyarGetir, cksAyarKaydet: cksAyarKaydet
+    cksHazirla: cksHazirla, cksBeyanKaydet: cksBeyanKaydet, cksAyarGetir: cksAyarGetir, cksAyarKaydet: cksAyarKaydet,
+    cksTaahhutSatirlari: cksTaahhutSatirlari, cksBelgeYenile: cksBelgeYenile, cksKisiler: cksKisiler
   };
 })();
