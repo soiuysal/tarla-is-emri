@@ -17,7 +17,7 @@ The owner wants to see which fields belong to each rent contract, add or remove 
 3. Areas are not edited in the Kira field list.
 4. Next year's ownership changes must not affect past contracts.
 5. No copy button (2026-12-23, replaces the 12-22 decision): whether a field is rented is already in the field record, so the new season is filled from there.
-6. The share is suggested from the field's title-deed records (2026-12-23).
+6. Person and share come from the field card's "Kira ödenen kişiler" section, not from the title-deed records; the contract shows the shares too (2026-12-23).
 7. If the owner changes mid-season after this season's rent was paid, the change is allowed: this season's contract stays with the old person, the new person takes over from next season (2026-12-23).
 
 ## Situations covered
@@ -46,15 +46,15 @@ The owner wants to see which fields belong to each rent contract, add or remove 
 ## Behaviour
 
 ### Kira tab, "Düzenle" window
-Under each contract, a "Tarlalar (n)" list: field name, share when below 1, area, "Çıkar". Below it "+ Tarla ekle".
+Under each contract, a "Tarlalar (n)" list: field name, share, area, "Çıkar". Below it "+ Tarla ekle".
 
     Tarlalar (3)
-      Tarla A             30,0 da   [Çıkar]
+      Tarla A   Pay 1     30,0 da   [Çıkar]
       Tarla B   Pay 1/4    3,7 da   [Çıkar]
-      Tarla C             12,4 da   [Çıkar]
+      Tarla C   Pay 1     12,4 da   [Çıkar]
       [+ Tarla ekle]
 
-- "+ Tarla ekle" asks for a field and a share (empty = whole field) and shows the resulting area as read-only text.
+- Fields and shares entered on the field card are already in this list. "+ Tarla ekle" is the same action from this side: it asks for a field and a share (empty = whole field) and shows the resulting area as read-only text.
 - The picker offers active `icar`/`musterek` fields not already in the contract. A hint says that other fields need their "Yönetim şekli" set on the field card first.
 - The agreed amount never changes by itself. After adding or removing, the message says so when the contract has an amount.
 - For a past season the list is read-only (no "Çıkar", no "+ Tarla ekle") and "Sözleşmeyi iptal et" is hidden. Payments and amounts still work as today, because late payments are real. "+ Yeni sözleşme" still works, to record a forgotten contract; it alters no existing one.
@@ -63,7 +63,7 @@ Under each contract, a "Tarlalar (n)" list: field name, share when below 1, area
 
 ### Field card, "Kira ödenen kişiler"
 - Lists the field record: person, share, area. Amounts stay hidden here, as decided on 2026-12-21.
-- **Share suggestion:** when the chosen person is a shareholder of this field, the share box is filled from `hisse` (a fraction, ignoring a note such as "(elbirliği)"), or else from `hisse_m2` ÷ total title area. The source is written under the box ("Tapudan: 1/4") with a "Tüm tarla" button beside it. The value is only a suggestion: on live, 18 of 75 rent rows are paid to a shareholder, and 8 of those 18 are paid for the whole field on behalf of the other shareholders. Without a match the box stays empty, meaning the whole field. The same suggestion is used in the Kira tab.
+- The share is typed here once, as today (empty = whole field). Contracts take person and share from this section; title-deed shares are not used or suggested.
 - **Add, change person, change share, "Bu tarladan çıkar":** the field record changes at once. The current season follows by rule 6.
 - When the current season differs from the field record, the card says so: "Bu sezon: Kişi A (ödeme yapıldı) · Yeni sezondan itibaren: Kişi B".
 - Switching "Yönetim şekli" to "Kendi yeri" or "Seçilmedi" while there are payees asks for confirmation. Yes: the field record is emptied and the current season follows by rule 6. No: nothing changes.
@@ -107,7 +107,7 @@ For where the rules live:
 - Rent stays manager-only: nothing here reaches the driver API or driver scripts (`gizlilik.test.mjs`).
 
 ## Testing
-- SQL (`finans/test/kira/`): each rule above, both allowed and refused; two payees on one field; joining; past season refused; change with and without payments; season opening (once only, inactive and own fields skipped, owner changed after payment); share suggestion from fraction, note and m²; area trigger for full, share and own-area rows; anon and non-manager refused; direct writes to a past season refused.
+- SQL (`finans/test/kira/`): each rule above, both allowed and refused; two payees on one field; joining; past season refused; change with and without payments; season opening (once only, inactive and own fields skipped, owner changed after payment); area trigger for full, share and own-area rows; anon and non-manager refused; direct writes to a past season refused.
 - Mock data gets a contract with several fields, a 1/4 share, a paid contract with a next-season person, and a previous season. Kira tab checked in the browser with `?mock=1`, phone and desktop width.
 - The field card has no mock mode; it is checked in the browser with a stubbed data layer.
 - Live: the migration is dry-run in a rolled-back block first; applied only with the owner's explicit yes. Publishing the site needs a separate yes.
