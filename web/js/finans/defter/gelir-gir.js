@@ -1,16 +1,18 @@
 // "Gelir gir": "Ne geldi?" secimi (Urun sattim / Destek geldi / Diger gelir) ve destek-diger gelir formu.
 // Veri: defterVeri.gelirKaydet / gelirGuncelle. Hesap ve dogrulama gelir-hesap.js'de.
-import { el, alan, bildirim, katmanAc } from '../ortak/ui.js';
+import { el, alan, bildirim } from '../ortak/ui.js';
+import { sayfaKur } from './alt-sayfa.js';
 import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';
 import { veriOrtak } from '../ortak/veri-ortak.js';
+import { sezonlariYenile } from '../ortak/kabuk.js';
 import { kisiSuzgeci } from '../ortak/kisi-suzgec.js';
 import { muhatapSecici } from '../muhatap.js';
 import { veri as eskiVeri } from '../veri.js';
 import { defterVeri } from './veri-defter.js';
 import { YONTEMLER } from './kaydet-hesap.js';
 import { odemeAc } from './kaydet.js';
-import { DESTEK_ONERILERI, GELIR_TURLERI, gelirTaslagi, gelirDogrula, acikAlacakToplami } from './gelir-hesap.js';
+import { DESTEKLER, DIGER_DESTEK, destekSecimi, sezonSecenekleri, GELIR_TURLERI, gelirTaslagi, gelirDogrula, acikAlacakToplami } from './gelir-hesap.js';
 
 const yaziyaCevir = (n) => (n == null ? '' : String(n).replace('.', ','));
 
@@ -25,10 +27,22 @@ export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra, formuK
   const sezonlar = durum.sezonlar?.length ? durum.sezonlar : await veriOrtak.sezonlariListele();
 
   const destek = tur === 'destek';
-  const altTur = el('input', { type: 'text', maxlength: 80, value: mevcut?.alt_tur ?? '', ...(destek ? { list: 'gelir-destek-onerileri' } : {}) });
-  const oneriler = destek ? el('datalist', { id: 'gelir-destek-onerileri' }, DESTEK_ONERILERI.map((o) => el('option', { value: o }))) : null;
-  const sezon = el('select', {}, sezonlar.map((s) => el('option', { value: s.id }, s.ad)));
-  sezon.value = String(mevcut?.sezon_id ?? durum.sezonId ?? sezonlar[0]?.id ?? '');
+  const ilk = destekSecimi(destek ? mevcut?.alt_tur : null);
+  const altTur = el('input', { type: 'text', maxlength: 80, value: destek ? ilk.metin : mevcut?.alt_tur ?? '' });
+  const destekSec = destek ? el('select', {}, el('option', { value: '' }, '— seç —'), [...DESTEKLER, DIGER_DESTEK].map((d) => el('option', { value: d }, d))) : null;
+  const digerAlani = destek ? alan('Desteğin adı', altTur) : null;
+  if (destek) {
+    destekSec.value = ilk.secim;
+    digerAlani.hidden = ilk.secim !== DIGER_DESTEK;
+    destekSec.addEventListener('change', () => { digerAlani.hidden = destekSec.value !== DIGER_DESTEK; if (!digerAlani.hidden) altTur.focus(); });
+  }
+  const altTurDegeri = () => (destek && destekSec.value !== DIGER_DESTEK ? destekSec.value : altTur.value);
+
+  const secenekler = sezonSecenekleri(sezonlar, Bicim.bugunIso());
+  const sezon = el('select', {}, secenekler.map((s) => el('option', { value: s.deger }, s.ad)));
+  // Destek bir yil geriden gelir: yeni destekte bir onceki sezon secili gelir (Iso, 2026-12-23).
+  const gecenSezon = secenekler.filter((s) => s.baslangic <= Bicim.ayEkle(Bicim.bugunIso(), -12))[0]?.deger;
+  sezon.value = String(mevcut?.sezon_id ?? (destek ? gecenSezon : null) ?? durum.sezonId ?? secenekler[0].deger);
   const tutar = el('input', { type: 'text', inputmode: 'decimal', placeholder: '0,00', value: yaziyaCevir(mevcut?.tutar) });
   const tarih = el('input', { type: 'date', value: mevcut?.tarih ?? Bicim.bugunIso() });
   const yontem = el('select', {}, Object.entries(YONTEMLER).map(([k, v]) => el('option', { value: k }, v)));
@@ -49,8 +63,7 @@ export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra, formuK
   ipucuGuncelle();
 
   const kok = el('div', {},
-    ...(oneriler ? [oneriler] : []),
-    alan(destek ? 'Hangi destek?' : 'Ne için?', altTur),
+    destek ? [alan('Hangi destek?', destekSec), digerAlani] : alan('Ne için?', altTur),
     alan('Hangi sezonun?', sezon),
     el('div', { class: 'iki-sutun' }, alan('Tutar', tutar), alan('Tarih', tarih)),
     alan('Nereye geldi?', yontem),
@@ -61,29 +74,23 @@ export async function gelirFormu({ tur, mevcut = null }, { tahsilatSonra, formuK
     if (calisiyor) throw new Error('Kayıt sürüyor.');
     calisiyor = true;
     try {
-      const f = { tur, alt_tur: altTur.value, sezon_id: Number(sezon.value) || null, tarih: tarih.value, tutar: Bicim.sayiyiOku(tutar.value), yontem: yontem.value, muhatap_id: null };
+      const f = { tur, alt_tur: altTurDegeri(), sezon_id: sezon.value, tarih: tarih.value, tutar: Bicim.sayiyiOku(tutar.value), yontem: yontem.value, muhatap_id: null };
       // Dogrula once; yeni kisi gereksiz yere olusmasin.
       const hatalar = [...gelirDogrula(gelirTaslagi(f)), kimden.eksik()].filter(Boolean);
       if (hatalar.length) throw new Error(hatalar.join(' '));
+      const yeniSezon = sezon.value.startsWith('yeni:');
+      f.sezon_id = yeniSezon ? await veriOrtak.sezonGaranti(sezon.value.slice(5)) : Number(sezon.value);
       f.muhatap_id = await kimden.degerAl();
       const t = gelirTaslagi(f);
       // aciklama hep null: defterde "Hangi destek?/Ne için?" (alt_tur) gorunur, duzeltilen metin Nakit/Cari'ye yansir.
       if (mevcut) await defterVeri.gelirGuncelle(mevcut.id, t); else await defterVeri.gelirKaydet(t);
+      if (yeniSezon) await sezonlariYenile().catch(() => {});
+      // Baska sezona yazilan gelir acik listede gorunmez: nereye gittigi soylenir.
+      if (f.sezon_id !== durum.sezonId) return `Gelir ${sezon.selectedOptions[0].textContent} sezonuna kaydedildi. Görmek için üstten o sezonu seç.`;
       return mevcut ? 'Kaydedildi.' : 'Gelir kaydedildi.';
     } finally { calisiyor = false; }
   }
   return { kok, kaydet };
-}
-
-function sayfaKur(baslikMetni) {
-  const arka = el('div', { class: 'kaydet-arka' });
-  const sayfa = el('div', { class: 'kaydet-sayfa', role: 'dialog', 'aria-modal': 'true', 'aria-label': baslikMetni });
-  arka.append(sayfa);
-  const kapat = katmanAc(arka);
-  arka.addEventListener('click', (e) => { if (e.target === arka) kapat(); });
-  const baslik = (m) => el('div', { class: 'kaydet-ust' }, el('h3', {}, m),
-    el('button', { type: 'button', class: 'kaydet-kapat', 'aria-label': 'Kapat', onclick: kapat }, '×'));
-  return { sayfa, kapat, baslik };
 }
 
 /** Form sayfasi. tur: 'destek' | 'diger'; mevcut: duzenlenen gelir; sonra: kayit sonrasi yenileme. */

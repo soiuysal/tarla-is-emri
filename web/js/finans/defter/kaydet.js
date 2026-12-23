@@ -1,5 +1,6 @@
 // "Öde" / "Tahsil et": alttan acilan odeme sayfasi, secici yok (V11). Form govdesi kaydet-form.js odemeFormu.
-import { el, bildirim, katmanAc } from '../ortak/ui.js';
+import { el, bildirim } from '../ortak/ui.js';
+import { sayfaKur } from './alt-sayfa.js';
 import { Bicim } from '../ortak/bicim.js';
 import { odemeFormu } from './kaydet-form.js';
 
@@ -10,14 +11,8 @@ import { odemeFormu } from './kaydet-form.js';
 export function odemeAc({ yon = 'cikis', muhatapId, kod } = {}, sonra) {
   const giris = yon === 'giris';
   const ad = giris ? 'Tahsil et' : 'Öde';
-  const arka = el('div', { class: 'kaydet-arka' });
-  const sayfa = el('div', { class: 'kaydet-sayfa', role: 'dialog', 'aria-modal': 'true', 'aria-label': ad });
-  arka.append(sayfa);
-  const kapat = katmanAc(arka);
-  arka.addEventListener('click', (e) => { if (e.target === arka) kapat(); });
-
-  const baslik = el('div', { class: 'kaydet-ust' }, el('h3', {}, ad),
-    el('button', { type: 'button', class: 'kaydet-kapat', 'aria-label': 'Kapat', onclick: kapat }, '×'));
+  const { sayfa, kapat, baslik: baslikYap } = sayfaKur(ad);
+  const baslik = baslikYap();
 
   (async () => {
     sayfa.replaceChildren(baslik, el('div', { class: 'yukleniyor' }, 'Yükleniyor…'));

@@ -139,6 +139,11 @@ function altBariKur() {
 
 async function sezonSeciciKur() {
   durum.sezonId = await veriOrtak.sezonGaranti(Bicim.bugunIso());
+  await sezonlariYenile();
+}
+
+/** Sezon listesini yeniden okur ve ust cubuktaki secimi korur (formda onceki sezon olusunca). */
+export async function sezonlariYenile() {
   durum.sezonlar = await veriOrtak.sezonlariListele();
   const secici = $('sezon-secici');
   bosalt(secici);

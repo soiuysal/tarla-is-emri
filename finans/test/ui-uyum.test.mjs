@@ -88,6 +88,24 @@ test('gezinti: alt cubuk Ozet / Paneller, "+ Kaydet" yok, her ekran bir panel ku
   assert.ok(!/kaydetAc|pesinFormu/.test(oku('web/js/finans/defter/kaydet.js') + oku('web/js/finans/defter/kaydet-form.js')));
 });
 
+test('form sayfalari disari tiklayinca kapanmaz, genis ekranda ortada acilir', () => {
+  for (const d of ['harcama-gir', 'gelir-gir', 'kaydet']) {
+    const k = oku(`web/js/finans/defter/${d}.js`);
+    assert.match(k, /sayfaKur\(/, `${d} ortak alt sayfayi kullanmali`);
+    assert.ok(!/e\.target === arka/.test(k), `${d} disari tiklayinca kapaniyor`);
+  }
+  assert.ok(!/e\.target === arka|arka\.addEventListener/.test(oku('web/js/finans/defter/alt-sayfa.js')));
+  assert.match(oku('web/css/finans-defter.css'), /@media \(min-width:601px\) \{\s*\.kaydet-arka \{ align-items:center;/);
+});
+
+test('mock sezonGaranti: onceki sezonu bir kez olusturur', async () => {
+  const id = await mockOrtak.sezonGaranti('2025-09-01');
+  assert.equal(await mockOrtak.sezonGaranti('2026-03-01'), id);
+  assert.equal((await mockOrtak.sezonlariListele()).find((s) => s.id === id).ad, '2025-2026');
+  assert.equal(await mockOrtak.sezonGaranti('2026-12-23'), 1);
+  MOCK_DEPO.sezonlar = MOCK_DEPO.sezonlar.filter((s) => s.id !== id);
+});
+
 test('ana sayfa tek veri cagrisiyla yuklenir (V1)', () => {
   const a = oku('web/js/finans/rapor/ekran-ana.js');
   const cagrilar = [...a.matchAll(/\b(raporVeri|veriOrtak|defterVeri|veri)\.(\w+)\(/g)].map((m) => m[0]);

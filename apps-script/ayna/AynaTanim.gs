@@ -25,6 +25,11 @@ var AYNA_HESAPLI_SEKMELER = ['Saat_Sorulari', 'Makine_Saatleri', 'Bakim_Durumlar
 // Telefon, kisiler, not, ada ve parsel yalniz burada: yalniz yoneticinin okudugu ayri tablolar, ayri itme
 // fonksiyonu (api.ayna_hassas_yaz). Sutunlari aynaServisler_ / aynaTarlaKadastro_ kurar.
 var AYNA_HASSAS_SEKMELER = ['Servisler', 'Tarla_Kadastro'];
+// Denetcinin 15 dakikada bir okudugu sekmeler (tetikleyici suresi sinirli): cok sayida makine sekmesi okurlar.
+// Yazma ve elle duzenleme onlari yine aninda iter; kirli ya da gunu eskimis sekme beklemez.
+var AYNA_SEYREK_SEKMELER = AYNA_HESAPLI_SEKMELER.concat(['Servisler']);
+// Bunlardan biri denetcide degismis bulunursa seyrek sekmeler o calismada okunur (hesaplar bunlara dayanir).
+var AYNA_HESAP_KAYNAKLARI = ['Is_Emirleri', 'Is_Makineleri', 'Makineler', 'Ayarlar'];
 // Satirlari gune bagli sekmeler -> son itmenin Istanbul gununu tutan Script Property.
 var AYNA_GUNLUK_SEKMELER = { Saat_Sorulari: 'ayna_saat_gun', Bakim_Durumlari: 'ayna_bakim_gun' };
 

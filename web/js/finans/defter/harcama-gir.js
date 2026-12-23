@@ -1,6 +1,7 @@
 // "Harcama gir": alttan acilan tek sayfa. Ne aldin, ne kadar, kaca (kalem satirlari), kimden, ne zaman, nasil odedin.
 // Tek veri cagrisi (harcama_formu_verisi) + duzenlemede harcama_getir. Hesaplar ve dogrulama harcama-hesap.js'de.
-import { el, alan, bildirim, katmanAc } from '../ortak/ui.js';
+import { el, alan, bildirim } from '../ortak/ui.js';
+import { sayfaKur } from './alt-sayfa.js';
 import { Bicim } from '../ortak/bicim.js';
 import { durum } from '../ortak/durum.js';
 import { kisiSuzgeci } from '../ortak/kisi-suzgec.js';
@@ -42,13 +43,8 @@ function dugmeDizisi(etiket, secenekler, degisince) {
 export async function harcamaGirAc({ alimId = null, islemNo = null } = {}, sonra) {
   const duzenle = alimId != null || !!islemNo;
   const baslikMetni = duzenle ? 'Harcamayı düzelt' : 'Harcama gir';
-  const arka = el('div', { class: 'kaydet-arka' });
-  const sayfa = el('div', { class: 'kaydet-sayfa', role: 'dialog', 'aria-modal': 'true', 'aria-label': baslikMetni });
-  arka.append(sayfa);
-  const kapat = katmanAc(arka);
-  arka.addEventListener('click', (e) => { if (e.target === arka) kapat(); });
-  const baslik = el('div', { class: 'kaydet-ust' }, el('h3', {}, baslikMetni),
-    el('button', { type: 'button', class: 'kaydet-kapat', 'aria-label': 'Kapat', onclick: kapat }, '×'));
+  const { sayfa, kapat, baslik: baslikYap } = sayfaKur(baslikMetni);
+  const baslik = baslikYap();
   sayfa.replaceChildren(baslik, el('div', { class: 'yukleniyor' }, 'Yükleniyor…'));
 
   let v, kayit = null;

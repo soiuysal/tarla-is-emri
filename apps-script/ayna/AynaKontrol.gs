@@ -1,15 +1,16 @@
 // Kopya denetimi: 5 dakikalik denetci, gece karsilastirmasi, kurulum menusu (13-copy.md).
+var AYNA_SEYREK_MS = 13 * 60000; // 15 dakikada bir (her ucuncu calisma); tetikleyici biraz erken gelebilir
 var AYNA_TETIKLEYICILERI = ['aynaDuzenlendi', 'aynaKontrol', 'aynaGeceKarsilastir'];
 
 function aynaKirliSekmeler_() {
-  var o = PropertiesService.getScriptProperties();
-  return aynaTumSekmeler_().filter(function (s) { return !!o.getProperty('ayna_kirli_' + s); });
+  var ozellikler = PropertiesService.getScriptProperties().getProperties();
+  return aynaTumSekmeler_().filter(function (s) { return !!ozellikler['ayna_kirli_' + s]; });
 }
 
 // Satirlari gune bagli sekme verilen Istanbul gununde henuz itilmemis.
-function aynaGunuEski_(sekme, gun) {
+function aynaGunuEski_(sekme, gun, ozellikler) {
   var ozellik = AYNA_GUNLUK_SEKMELER[sekme];
-  return !!ozellik && PropertiesService.getScriptProperties().getProperty(ozellik) !== gun;
+  return !!ozellik && (ozellikler || PropertiesService.getScriptProperties().getProperties())[ozellik] !== gun;
 }
 
 // Butun calisma tek bellek: makine sekmeleri ve Tarlalar bir kez okunur (tetikleyici suresi sinirli).
@@ -23,20 +24,29 @@ function aynaKontrol() {
   }
 }
 
+// Ozellikler basta bir kez okunur. Arada baska bir calisma iterse eldeki ozet eskir: en fazla gereksiz bir itme
+// olur (kopya eski okumayi yok sayar). Nabiz icin kirli liste yeniden okunur.
 function aynaKontrolEt_() {
   var o = PropertiesService.getScriptProperties();
+  var ozellikler = o.getProperties();
+  var seyrekMs = Number(ozellikler.ayna_seyrek_ms) || 0;
+  var seyrekSirasi = aynaBellekMs_() - seyrekMs >= AYNA_SEYREK_MS;
   aynaTumSekmeler_().forEach(function (sekme) {
     try {
+      var kirli = !!ozellikler['ayna_kirli_' + sekme];
+      if (!seyrekSirasi && AYNA_SEYREK_SEKMELER.indexOf(sekme) > -1 && !kirli &&
+          !aynaGunuEski_(sekme, aynaIstanbulGunu_(), ozellikler)) return;
       var okunan = aynaOkuSekme_(sekme);
-      var kirli = !!o.getProperty('ayna_kirli_' + sekme);
-      var degisti = aynaOzetYap_(okunan.satirlar) !== o.getProperty('ayna_ozet_' + sekme);
-      if (kirli || degisti || aynaGunuEski_(sekme, okunan.gun)) {
+      var degisti = aynaOzetYap_(okunan.satirlar) !== ozellikler['ayna_ozet_' + sekme];
+      if (degisti && AYNA_HESAP_KAYNAKLARI.indexOf(sekme) > -1) seyrekSirasi = true; // ham sekmeler once gelir
+      if (kirli || degisti || aynaGunuEski_(sekme, okunan.gun, ozellikler)) {
         aynaGonder_(sekme, okunan);
       }
     } catch (e) {
       aynaKirliIsaretle_(sekme);
     }
   });
+  if (seyrekSirasi) o.setProperty('ayna_seyrek_ms', String(aynaBellekMs_()));
   var nabiz = supabaseServisRpc_('ayna_nabiz', { p_ciftlik_kod: CIFTLIK_KODU, p_kirli: aynaKirliSekmeler_() });
   var tamam = !!(nabiz && nabiz.ok === true);
   if (tamam && !aynaKirliSekmeler_().length) o.deleteProperty('ayna_ag_hatasi_ms'); // devre kapanir
