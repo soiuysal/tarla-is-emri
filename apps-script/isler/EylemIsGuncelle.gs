@@ -198,7 +198,7 @@ function isIptalIsle_(params, kimlik) {
 function isGruplari_() {
   var baslik = BASLIKLAR.Kayitlar;
   var gruplar = {};
-  sayfaSatirlari_(sablonSheetGetir_(SEKME.KAYITLAR), baslik.length).forEach(function (r) {
+  aynaHamSatirlar_(SEKME.KAYITLAR).forEach(function (r) {
     if (r[baslik.indexOf('eylem')] !== 'is_olustur') return;
     gruplar[r[baslik.indexOf('is_id')]] = r[baslik.indexOf('istemci_islem_id')];
   });

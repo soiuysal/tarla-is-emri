@@ -23,6 +23,7 @@ function kur(secenek = {}) {
   if (secenek.ayarli !== false) { ozellik.SUPABASE_URL = 'https://x.supabase.test'; ozellik.SUPABASE_SERVICE_KEY = ANAHTAR; }
   g.PropertiesService = { getScriptProperties: () => ({
     getProperty: (k) => (k in ozellik ? ozellik[k] : null),
+    getProperties: () => Object.assign({}, ozellik),
     setProperty: (k, v) => { ozellik[k] = String(v); },
     deleteProperty: (k) => { delete ozellik[k]; }
   }) };
@@ -85,7 +86,7 @@ function kur(secenek = {}) {
   const gunluk = [];
   g.Logger = { log: (...a) => gunluk.push(a.join(' ')) };
   g.console = { log: (...a) => gunluk.push(a.join(' ')), error: (...a) => gunluk.push(a.join(' ')) };
-  return Object.assign(o, { ozellik, cagrilar, sunucu, tetik, postalar, gunluk });
+  return Object.assign(o, { saat, ozellik, cagrilar, sunucu, tetik, postalar, gunluk });
 }
 const yazilar = (o, ad) => o.cagrilar.filter((c) => c.ad === ad);
 const sekmeler = (o, ad = 'ayna_yaz') => yazilar(o, ad).map((c) => c.govde.p_sekme);

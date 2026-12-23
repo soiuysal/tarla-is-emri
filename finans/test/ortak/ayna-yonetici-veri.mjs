@@ -32,6 +32,7 @@ export function yoneticiSheetKur() {
   const ozellik = { SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_KEY: 'sahte' };
   g.PropertiesService = { getScriptProperties: () => ({
     getProperty: (k) => ozellik[k] ?? null,
+    getProperties: () => ({ ...ozellik }),
     setProperty: (k, v) => { ozellik[k] = String(v); },
     deleteProperty: (k) => { delete ozellik[k]; },
   }) };
