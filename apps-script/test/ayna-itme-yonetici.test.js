@@ -99,17 +99,53 @@ test('okuma zamani bellegin acilisi: paylasilan eski okuma yeni sayilmaz; kirli 
 
 test('aynaKontrol ortak okur: her sekme en cok eski sayida okunur, bellek hatada da kapanir', () => {
   const o = makineEkle(kur());
+  o.sekme('Kayitlar', [{ is_id: 'IE-0001', eylem: 'is_olustur', istemci_islem_id: 'x1' }]);
   const okunan = {};
   Object.keys(o.sayfalar).forEach((ad) => {
     const asil = o.sayfalar[ad].getRange;
     o.sayfalar[ad].getRange = function (...a) { okunan[ad] = (okunan[ad] || 0) + 1; return asil.apply(this, a); };
   });
   o.g.aynaKontrol();
-  ['Tarlalar', 'Servisler', 'Saat_Okumalari', 'Bakim_Planlari'].forEach((ad) => assert.strictEqual(okunan[ad], 1, ad));
-  ['Makineler', 'Is_Emirleri', 'Ayarlar'].forEach((ad) => assert.ok(okunan[ad] <= 2, ad + ' ' + okunan[ad]));
+  ['Tarlalar', 'Servisler', 'Saat_Okumalari', 'Bakim_Planlari', 'Is_Emirleri', 'Kayitlar'].forEach((ad) => assert.strictEqual(okunan[ad], 1, ad));
+  ['Makineler', 'Ayarlar'].forEach((ad) => assert.ok(okunan[ad] <= 2, ad + ' ' + okunan[ad]));
   o.g.supabaseServisRpc_ = () => { throw new Error('ag'); };
   assert.throws(() => o.g.aynaKontrol(), /ag/);
   assert.strictEqual(o.g.AYNA_BELLEK_, null);
+});
+
+test('aynaKontrol makine hesaplarini ve Servisler\'i 15 dakikada bir okur; digerlerini her calismada', () => {
+  const o = makineEkle(kur());
+  o.g.aynaKontrol(); // ilk calisma hepsini okur
+  const okunan = {};
+  ['Saat_Okumalari', 'Bakim_Planlari', 'Bakim_Kayitlari', 'Servisler', 'Is_Emirleri', 'Tarlalar'].forEach((ad) => {
+    const asil = o.sayfalar[ad].getRange;
+    o.sayfalar[ad].getRange = function (...a) { okunan[ad] = (okunan[ad] || 0) + 1; return asil.apply(this, a); };
+  });
+  o.sayfalar.Saat_Okumalari.d[1][o.B.Saat_Okumalari.indexOf('saat')] = 150; // betikle yapilan degisiklik: itme tetiklenmez
+  const calistir = (dk) => { o.saat.ek += dk * 60000; o.cagrilar.length = 0; o.g.aynaKontrol(); };
+  [5, 5].forEach((dk) => {
+    calistir(dk);
+    assert.deepStrictEqual(sekmeler(o), []);
+    assert.strictEqual(yazilar(o, 'ayna_nabiz').length, 1);
+  });
+  assert.deepStrictEqual(okunan, { Is_Emirleri: 2, Tarlalar: 2 });
+  calistir(4.9); // tetikleyici birkac saniye erken
+  assert.ok(sekmeler(o).includes('Makine_Saatleri'));
+  calistir(5); // sayac yeniden basladi
+  assert.strictEqual(okunan.Saat_Okumalari, 1);
+});
+
+test('seyrek sekme kirliyse ya da gunu eskiyse sirasini beklemez', () => {
+  const o = makineEkle(kur());
+  o.g.aynaKontrol();
+  const calistir = () => { o.saat.ek += 60000; o.cagrilar.length = 0; o.g.aynaKontrol(); };
+  o.ozellik.ayna_kirli_Servisler = '1';
+  calistir();
+  assert.deepStrictEqual(sekmeler(o, 'ayna_hassas_yaz'), ['Servisler']);
+  assert.deepStrictEqual(sekmeler(o), []);
+  o.ozellik.ayna_bakim_gun = '2000-01-01';
+  calistir();
+  assert.deepStrictEqual(sekmeler(o), ['Bakim_Durumlari']);
 });
 
 test('gece karsilastirmasi yeni sekmeleri kapsar; ornek yalniz anahtar; dunun satirlari fark sayilmaz', () => {

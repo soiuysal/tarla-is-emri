@@ -16,11 +16,11 @@ function aynaSatirlari_(sekme) {
 
   var tz = Session.getScriptTimeZone();
   var baslik = BASLIKLAR[sekme];
-  var satirlar = sekme === 'Tarlalar' ? aynaTarlaSatirlari_() : sayfaSatirlari_(sablonSheetGetir_(sekme), baslik.length);
+  var satirlar = aynaHamSatirlar_(sekme);
   var ek = null;
   if (sekme === 'Is_Emirleri') {
     ek = {
-      adToId: tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, aynaTarlaSatirlari_()),
+      adToId: tarlaAdToIdHaritasi_(BASLIKLAR.Tarlalar, aynaHamSatirlar_(SEKME.TARLALAR)),
       gruplar: isGruplari_(),
       kaynaklar: isKaynaklari_()
     };
@@ -59,10 +59,11 @@ function aynaSatirlari_(sekme) {
   return AYNA_SON_KAZANIR.indexOf(sekme) > -1 ? aynaSonSatirKalir_(sonuc) : sonuc;
 }
 
-// Tarlalar, Is_Emirleri ve Tarla_Kadastro yukleri ayni okumayi paylasir.
-function aynaTarlaSatirlari_() {
-  return aynaBellek_('tarla_satirlari', function () {
-    return sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), BASLIKLAR.Tarlalar.length);
+// Sekmenin ham satirlari; bellek acikken bir kez okunur. Tarlalar (uc yuk), Is_Emirleri (yuk ve dekarKayitlari_)
+// ve Kayitlar (isGruplari_, isKaynaklari_) boylece paylasilir. Donen satirlar degistirilmez.
+function aynaHamSatirlar_(sekme) {
+  return aynaBellek_('ham_' + sekme, function () {
+    return sayfaSatirlari_(sablonSheetGetir_(sekme), BASLIKLAR[sekme].length);
   });
 }
 
@@ -148,7 +149,7 @@ function aynaServisler_() {
 function aynaTarlaKadastro_() {
   var baslik = BASLIKLAR.Tarlalar;
   var gorulen = {}, sonuc = [];
-  aynaTarlaSatirlari_().forEach(function (r, i) {
+  aynaHamSatirlar_(SEKME.TARLALAR).forEach(function (r, i) {
     var id = String(r[baslik.indexOf('tarla_id')]);
     if (!id || gorulen[id]) return;
     gorulen[id] = true;

@@ -200,7 +200,7 @@ function dekarKayitlariOku_() {
   var baslik = BASLIKLAR.Is_Emirleri;
   var al = function (r, ad) { return r[baslik.indexOf(ad)]; };
   var sonuc = [];
-  sayfaSatirlari_(sablonSheetGetir_(SEKME.IS_EMIRLERI), baslik.length).forEach(function (r) {
+  aynaHamSatirlar_(SEKME.IS_EMIRLERI).forEach(function (r) {
     var satirlar = kullanim[al(r, 'is_id')];
     if (!satirlar || al(r, 'durum') !== 'Tamamlandı' || !al(r, 'tamamlanma_zamani')) return;
     var pay = (Number(al(r, 'alan_da')) || 0) / satirlar.length;
