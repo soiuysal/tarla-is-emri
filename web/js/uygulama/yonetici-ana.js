@@ -216,7 +216,7 @@ var YoneticiAna = (function () {
   }
 
   function faaliyetDuzenle(isler, adlar, bitti) {
-    betikYukle('js/isler/yonetici-duzenle.js').then(function () {
+    betikYukle('js/isler/is-alanlari.js').then(function () { return betikYukle('js/isler/yonetici-duzenle.js'); }).then(function () {
       IsDuzenle.ac({
         isler: isler, adlar: adlar, toast: Arayuz.toastGoster,
         bitti: function () {

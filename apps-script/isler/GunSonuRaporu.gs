@@ -79,7 +79,7 @@ function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler, gec
     s.sayi++;
     s.da += Number(i.alan_da) || 0;
     if (i.tamamlanma) s.saatler.push(i.tamamlanma);
-    [1, 2, 3].forEach(function (n) {
+    [1, 2, 3, 4, 5, 6].forEach(function (n) { // veritabaninda is basina 6 girdi (054)
       var girdi = i['girdi_' + n], doz = Number(i['doz_' + n]);
       if (girdi && doz) girdiler[girdi] = (girdiler[girdi] || 0) + doz * (Number(i.alan_da) || 0);
     });

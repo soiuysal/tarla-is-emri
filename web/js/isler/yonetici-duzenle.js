@@ -6,7 +6,7 @@ var IsDuzenle = (function () {
   var HATALAR = {
     tarih_gecersiz: 'Başlangıç tarihini kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.',
     metin_uzun: 'Alt tür ya da not çok uzun.', girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', su_gecersiz: 'Su miktarı sayı olmalı.', makine_gecersiz: 'Makine listede yok, sayfayı yenile.',
-    is_bulunamadi: 'İş bulunamadı, sayfayı yenile.', sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
+    girdi_fazla: 'En çok 6 girdi.', is_bulunamadi: 'İş bulunamadı, sayfayı yenile.', sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
   };
   var secenekler = null;
 
@@ -76,15 +76,6 @@ var IsDuzenle = (function () {
       return '<div class="td-izgara td-tek"><label>' + etiket + '<input class="tc-girdi" data-f="' + ad + '" maxlength="' + uzunluk + '" value="' +
         esc(deger || '') + '"' + (deger === null ? ' placeholder="' + AYNI + '"' : '') + '></label></div>';
     }
-    function girdiSatiri(n) {
-      var g = ortakGirdiler[n - 1] || { ad: '', doz: '' };
-      var liste = secenek.girdiler.map(function (x) { return x.ad; });
-      if (g.ad && liste.indexOf(g.ad) === -1) liste.push(g.ad); // pasif ama bu iste kayitli
-      return '<div class="td-izgara secim-girdi"><label>Girdi ' + n + '<select class="tc-girdi" data-girdi="' + n + '"><option value="">Yok</option>' +
-        liste.map(function (ad) { return '<option' + (ad === g.ad ? ' selected' : '') + '>' + esc(ad) + '</option>'; }).join('') + '</select></label>' +
-        '<label>Doz / da<input type="number" inputmode="decimal" min="0" step="any" class="tc-girdi" data-doz="' + n + '" value="' + esc(g.doz) + '"' +
-        (g.farkli ? ' placeholder="tarlaya göre"' : '') + '></label></div>';
-    }
     var turBilgi = secenek.is_turleri.filter(function (t) { return t.is_turu === isler[0].is_turu; })[0];
     var girdiGoster = isler.some(function (i) { return (i.girdiler || []).length; }) || !turBilgi || turBilgi.girdi_gerekir;
 
@@ -93,10 +84,10 @@ var IsDuzenle = (function () {
       '<div class="td-izgara"><label>Başlangıç<input type="date" class="tc-girdi" data-f="bas" value="' + esc(bas || '') + '"></label>' +
       '<label>Bitiş (isteğe bağlı)<input type="date" class="tc-girdi" data-f="bit" value="' + esc(bit || '') + '"></label></div>' +
       (bas === null || bit === null ? '<p class="td-alt">Tarihler tarlalarda farklı. Boş bıraktığın tarih aynı kalır.</p>' : '') +
-      metinAlani('alt', 'Alt tür', altTur, 60) +
+      '<div data-f="alt-alani">' + IsAlanlari.altTurHtml(tur, altTur) + '</div>' +
       (!girdiGoster ? '' : (adlar === null
         ? '<p class="td-alt">Tarlaların girdileri farklı.</p><button type="button" class="td-sil td-sil-genis td-notr" data-f="girdi-ac">Hepsine yeni girdi yaz</button>'
-        : '') + '<div data-f="girdiler"' + (adlar === null ? ' class="gizli"' : '') + '>' + [1, 2, 3].map(girdiSatiri).join('') +
+        : '') + '<div data-f="girdiler"' + (adlar === null ? ' class="gizli"' : '') + '>' + IsAlanlari.girdilerHtml(secenek.girdiler.map(function (x) { return x.ad; }), ortakGirdiler) +
         '<p class="td-alt">Doz boşsa işin mevcut dozu kalır; yeni eklenen girdide tarlanın hazır dozu yazılır.</p></div>') +
       (suGoster ? '<div class="td-izgara td-tek"><label>Su (lt/da)<input type="text" inputmode="decimal" class="tc-girdi" data-f="su" value="' +
         esc(su || '') + '"' + (su === null ? ' placeholder="' + AYNI + '"' : ' placeholder="örn. 20"') + '></label></div>' : '') +
@@ -104,14 +95,10 @@ var IsDuzenle = (function () {
       (makineKutulari && planli === null ? '<p class="td-alt">Makineler işlerde farklı. İşaretlemezsen aynı kalır.</p>' : '') + makineKutulari +
       '<button type="button" class="tc-birincil" data-f="kaydet">Değişiklikleri kaydet</button>';
 
-    function girdiler() {
-      var sonuc = [];
-      [1, 2, 3].forEach(function (n) {
-        var ad = govde.querySelector('[data-girdi="' + n + '"]').value;
-        if (ad) sonuc.push({ ad: ad, doz: govde.querySelector('[data-doz="' + n + '"]').value });
-      });
-      return sonuc;
-    }
+    function girdiler() { return IsAlanlari.girdiOku(govde); }
+    IsAlanlari.altBagla(govde);
+    IsAlanlari.girdiBagla(govde);
+    IsAlanlari.fotolariKoy(govde);
     var ilkMakineler = JSON.stringify(MakineSecim.planliOku(govde));
     var kutu = govde.querySelector('[data-f="girdiler"]');
     var ilkGirdiler = kutu ? JSON.stringify(girdiler()) : '';
@@ -130,7 +117,9 @@ var IsDuzenle = (function () {
       if (deger('bas') && deger('bit') && deger('bit') < deger('bas')) { opts.toast(HATALAR.bitis_gecersiz, 'hata'); return; }
       degistiyse('planlanan_tarih', deger('bas'), bas);
       degistiyse('bitis_tarihi', deger('bit'), bit);
-      degistiyse('alt_tur', deger('alt'), altTur);
+      var yeniAlt = IsAlanlari.altOku(govde);
+      degistiyse('alt_tur', yeniAlt, altTur);
+      if (d.alt_tur !== undefined && isler.some(function (i) { return IsAlanlari.altTurEksik(i.is_turu, yeniAlt); })) { opts.toast('Ne yapılacağını yaz.', 'hata'); return; }
       degistiyse('plan_notu', deger('not'), not);
       if (suGoster) {
         if (deger('su') && deger('su') !== su && !/^\d+([.,]\d+)?$/.test(deger('su'))) { opts.toast(HATALAR.su_gecersiz, 'hata'); return; }

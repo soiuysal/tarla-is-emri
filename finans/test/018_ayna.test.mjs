@@ -43,8 +43,9 @@ test('ayna_yaz tam degistirme', async () => {
 
 test('ayna_yaz dogru kapiyi arttirir', async () => {
   const t = await no('tarlalar');
+  const i = await no('isler') ?? 0; // goclerdeki hazir kayitlar sayaci ilerletmis olabilir
   await yaz('Is_Turleri', [{ anahtar: 'Sürüm', veri: { is_turu: 'Sürüm', kisaltma: 'SR', sira: 0 } }]);
-  assert.equal(await no('isler'), 1);
+  assert.equal(await no('isler'), i + 1);
   assert.equal(await no('tarlalar'), t);
   await yaz('Konumlar', [{ anahtar: 'Hakki', veri: { sofor: 'Hakki', enlem: 1, boylam: 2, zaman: 'x', sira: 0 } }]);
   assert.equal(await no('konum'), 1);

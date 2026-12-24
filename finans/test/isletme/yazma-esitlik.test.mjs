@@ -51,7 +51,7 @@ test('is_olustur: birden cok tarla, hazir ve elle doz, su, makine', async () => 
   await adim(Y, 'is_olustur', { ...is, bitis_tarihi: G(1), su_lt_da: 0, girdiler: undefined, planli_makineler: undefined }, { adet: 2 });
   const hatalar = [[{ planlanan_tarih: '2026-02-30' }, 'tarih_gecersiz'], [{ planlanan_tarih: '' }, 'tarih_gecersiz'], [{ bitis_tarihi: G(0) }, 'bitis_gecersiz'],
     [{ bitis_tarihi: 'x' }, 'bitis_gecersiz'], [{ is_turu: 'Yok' }, 'is_turu_gecersiz'], [{ alt_tur: 'x'.repeat(61) }, 'metin_uzun'], [{ plan_notu: 'x'.repeat(501) }, 'metin_uzun'],
-    [{ su_lt_da: '-1' }, 'su_gecersiz'], [{ su_lt_da: 'çok' }, 'su_gecersiz'], [{ girdiler: [{ ad: 'DAP' }, { ad: 'DAP' }, { ad: 'DAP' }, { ad: 'DAP' }] }, 'girdi_fazla'],
+    [{ su_lt_da: '-1' }, 'su_gecersiz'], [{ su_lt_da: 'çok' }, 'su_gecersiz'], [{ girdiler: Array(7).fill({ ad: 'DAP' }) }, 'girdi_fazla'],
     [{ girdiler: [{ ad: 'Eski ilaç' }] }, 'girdi_gecersiz'], [{ girdiler: [null] }, 'girdi_gecersiz'], [{ girdiler: [{ ad: 'DAP', doz: -1 }] }, 'doz_gecersiz'], [{ girdiler: [{ ad: 'DAP', doz: 'a' }] }, 'doz_gecersiz'],
     [{ tarla_idler: [] }, 'tarla_gerekli'], [{ tarla_idler: 'T001' }, 'tarla_gerekli'], [{ tarla_idler: Array.from({ length: 201 }, (_, i) => 'T' + i) }, 'tarla_fazla'],
     [{ tarla_idler: ['T003'] }, 'tarla_bulunamadi'], [{ tarla_idler: ['T001', 'T999'] }, 'tarla_bulunamadi'], [{ planli_makineler: ['M006'] }, 'makine_gecersiz'], [{ istemci_islem_id: null }, 'islem_id_gerekli']];

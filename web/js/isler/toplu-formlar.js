@@ -9,6 +9,7 @@ var TopluFormlar = (function () {
     tarih_gecersiz: 'Tarihi kontrol et.', bitis_gecersiz: 'Bitiş tarihi başlangıçtan önce olamaz.', is_turu_gecersiz: 'İş türü seç.', metin_uzun: 'Alt tür ya da not çok uzun.',
     girdi_gecersiz: 'Girdi listede yok, sayfayı yenile.', doz_gecersiz: 'Doz sayı olmalı.', makine_gecersiz: 'Makine listede yok, sayfayı yenile.', su_gecersiz: 'Su miktarı sayı olmalı.', tarla_gerekli: 'Tarla seç.',
     tarla_fazla: 'Tek seferde en çok 200 tarla.', tarla_bulunamadi: 'Seçilen tarlalardan biri bulunamadı, sayfayı yenile.',
+    alt_tur_gerekli: 'Ne yapılacağını yaz.', girdi_fazla: 'En çok 6 girdi.',
     sunucu_yogun: 'Sunucu meşgul, tekrar dene.'
   };
   var SU_IS_TURU = 'İlaçlama'; // sunucudaki SU_IS_TURU ile ayni
@@ -174,10 +175,6 @@ var TopluFormlar = (function () {
     if (!govde) return;
     var secili = o.secili;
     var id = islemId(); // ayni form tekrar gonderilirse ikinci kez is acilmaz
-    var girdiSecenek = '<option value="">Yok</option>' + secenekler.girdiler.map(function (g) {
-      return '<option value="' + esc(g.ad) + '">' + esc(g.ad) + ' (' + esc(g.birim) + ')</option>';
-    }).join('');
-
     govde.classList.remove('td-bos');
     govde.innerHTML = '<div class="td-izgara">' +
       '<label>Başlangıç<input type="date" class="tc-girdi" data-f="tarih" value="' + bugunStr() + '"></label>' +
@@ -185,11 +182,8 @@ var TopluFormlar = (function () {
       '<div class="td-izgara td-tek"><label>İş türü<select class="tc-girdi" data-f="tur"><option value="">Seç…</option>' + secenekler.is_turleri.map(function (t) {
         return '<option>' + esc(t.is_turu) + '</option>';
       }).join('') + '</select></label></div>' +
-      '<div class="td-izgara td-tek"><label>Alt tür (isteğe bağlı)<input class="tc-girdi" data-f="alt" maxlength="60" placeholder="örn. 2. ilaçlama, pulluk"></label></div>' +
-      '<div data-f="girdiler">' + [1, 2, 3].map(function (n) {
-        return '<div class="td-izgara secim-girdi"><label>Girdi ' + n + '<select class="tc-girdi" data-girdi="' + n + '">' + girdiSecenek + '</select></label>' +
-          '<label>Doz / da<input type="number" inputmode="decimal" min="0" step="any" class="tc-girdi" data-doz="' + n + '" placeholder="hazır doz"></label></div>';
-      }).join('') + '</div>' +
+      '<div data-f="alt-alani">' + IsAlanlari.altTurHtml('', '') + '</div>' +
+      '<div data-f="girdiler" class="gizli">' + IsAlanlari.girdilerHtml(secenekler.girdiler, []) + '</div>' +
       '<div class="td-izgara td-tek gizli" data-f="su-kutu"><label>Su (lt/da)<input type="text" inputmode="decimal" class="tc-girdi" data-f="su" placeholder="örn. 20"></label></div>' +
       '<div class="td-izgara td-tek"><label>Not (şoför görür)<input class="tc-girdi" data-f="not" maxlength="500"></label></div>' +
       MakineSecim.planKutulari(secenekler.makineler, []) +
@@ -198,12 +192,7 @@ var TopluFormlar = (function () {
 
     function girdiler() {
       if (govde.querySelector('[data-f="girdiler"]').classList.contains('gizli')) return [];
-      var sonuc = [];
-      [1, 2, 3].forEach(function (n) {
-        var ad = govde.querySelector('[data-girdi="' + n + '"]').value;
-        if (ad) sonuc.push({ ad: ad, doz: govde.querySelector('[data-doz="' + n + '"]').value });
-      });
-      return sonuc;
+      return IsAlanlari.girdiOku(govde);
     }
 
     // Girdi basina toplam miktar; hazir dozu olmayan tarlalar ayrica sayilir.
@@ -232,11 +221,15 @@ var TopluFormlar = (function () {
     govde.addEventListener('change', onizle);
     govde.querySelector('[data-f="tur"]').addEventListener('change', function (e) {
       var tur = secenekler.is_turleri.filter(function (t) { return t.is_turu === e.target.value; })[0];
-      govde.querySelector('[data-f="girdiler"]').classList.toggle('gizli', !!tur && !tur.girdi_gerekir);
+      govde.querySelector('[data-f="girdiler"]').classList.toggle('gizli', !tur || !tur.girdi_gerekir);
+      govde.querySelector('[data-f="alt-alani"]').innerHTML = IsAlanlari.altTurHtml(e.target.value, '');
       // Dekara su yalniz ilaclamada sorulur.
       govde.querySelector('[data-f="su-kutu"]').classList.toggle('gizli', e.target.value !== SU_IS_TURU);
       onizle();
     });
+    IsAlanlari.altBagla(govde);
+    IsAlanlari.girdiBagla(govde);
+    IsAlanlari.fotolariKoy(govde);
     onizle();
 
     var buton = govde.querySelector('[data-f="olustur"]');
@@ -246,7 +239,7 @@ var TopluFormlar = (function () {
         planlanan_tarih: govde.querySelector('[data-f="tarih"]').value,
         bitis_tarihi: govde.querySelector('[data-f="bitis"]').value,
         is_turu: govde.querySelector('[data-f="tur"]').value,
-        alt_tur: govde.querySelector('[data-f="alt"]').value.trim(),
+        alt_tur: IsAlanlari.altOku(govde),
         girdiler: girdiler(),
         plan_notu: govde.querySelector('[data-f="not"]').value.trim(),
         planli_makineler: MakineSecim.planliOku(govde),
@@ -258,6 +251,7 @@ var TopluFormlar = (function () {
         istek.su_lt_da = su;
       }
       if (!istek.is_turu) { o.toast('İş türü seç.', 'hata'); return; }
+      if (IsAlanlari.altTurEksik(istek.is_turu, istek.alt_tur)) { o.toast(HATALAR.alt_tur_gerekli, 'hata'); return; }
       if (!istek.planlanan_tarih) { o.toast('Başlangıç tarihi seç.', 'hata'); return; }
       if (istek.bitis_tarihi && istek.bitis_tarihi < istek.planlanan_tarih) { o.toast(HATALAR.bitis_gecersiz, 'hata'); return; }
       buton.disabled = true;

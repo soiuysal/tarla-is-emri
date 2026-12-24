@@ -38,6 +38,11 @@
 
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
+- Job form fields are shared by create and edit (`web/js/isler/is-alanlari.js`):
+  - Sub-type: `Toprak işleme` offers a list (Pulluk, Çizel, Diskaro, Kültivatör, Tırmık, Merdane, or typed text), optional; other types take free text.
+  - `Diğer` job type is a field job not in the list; what to do goes into `alt_tur` and is required (`alt_tur_gerekli` on create, both sides; on edit the form checks it). Jobs without fields are not this.
+  - Product rows show only for types with `girdi_gerekir`; one row, `+ Girdi ekle` up to 6. The database holds 6 (054); the Sheet has 3 columns, so Apps Script still refuses more and going back to the Sheet drops rows 4–6.
+  - Machines show small profile photos (`makine_fotolari`), names only if they cannot load.
 - Job form options (`is_secenekleri`, `isSecenekleri_`): a job type or input typed twice in the Sheet counts once, the **last row** wins (order, `girdi_gerekir`, `birim`, doses, `aktif`); the `aktif` filter runs after that, so an input whose last row is `Hayır` is not offered. Names compare exactly (case and spaces). `is_olustur` / `is_guncelle` check inputs against the same list (an edit also accepts inputs the job already has). `girdi_gerekir` only shows or hides form fields; the server does not enforce it. The copy answers the same way (13).
 - `su_lt_da` (water per da): optional in `is_olustur` / `is_guncelle`; number ≥ 0, comma or dot (`suDegeri_`), else `su_gecersiz`. Written only on rows whose `is_turu` is `SU_IS_TURU` (İlaçlama, `veri/Sabitler.gs`); ignored for other types. Blank = not recorded. Not shown on the map card.
 - `planli_makineler` (ids): optional in `is_olustur` / `is_guncelle`; unknown or sold → `makine_gecersiz`. `basla` / `yarim` / `tamamla` / `is_isaretle` may carry `traktor_id`, `ekipman_id` (12.4).

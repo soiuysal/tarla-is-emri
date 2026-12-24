@@ -71,6 +71,7 @@ function isOlusturDogrula_(params, baslik, satirlar, secenekler) {
   var altTur = String(params.alt_tur || '').trim();
   var not = String(params.plan_notu || '').trim();
   if (altTur.length > IS_ALT_TUR_EN_COK || not.length > IS_NOTU_EN_COK) return { ok: false, hata: 'metin_uzun' };
+  if (isTuru === DIGER_IS_TURU && !altTur) return { ok: false, hata: 'alt_tur_gerekli' };
   var su = suDegeri_(params.su_lt_da);
   if (!su.ok) return { ok: false, hata: 'su_gecersiz' };
 

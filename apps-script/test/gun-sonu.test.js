@@ -83,7 +83,7 @@ test('pano verisi: yuzdeler, sofor ozeti, girdi toplami, kalan is turleri', () =
   const g = ortamKur().g;
   const r = g.gunSonuRaporuOlustur_([
     is({ girdi_1: 'Ilac', doz_1: 0.25, alan_da: 30 }),
-    is({ is_id: 'IE-2', tamamlanma: '2026-12-11T09:10:00', girdi_1: 'Ilac', doz_1: 1, alan_da: 10 }),
+    is({ is_id: 'IE-2', tamamlanma: '2026-12-11T09:10:00', girdi_1: 'Ilac', doz_1: 1, alan_da: 10, girdi_6: 'Ilac', doz_6: 1 }),
     is({ is_id: 'IE-3', durum: 'Yapılacak', is_turu: 'Ekim', alan_da: 60 }),
     is({ is_id: 'IE-4', durum: 'İptal' })
   ], [kayit(), kayit({ is_id: 'IE-2' })], ONCEKI, SIMDI, { Ilac: 'L' });
@@ -94,7 +94,7 @@ test('pano verisi: yuzdeler, sofor ozeti, girdi toplami, kalan is turleri', () =
   assert.match(html, /Sezonda tamamlanan: 2 iş/);
   assert.doesNotMatch(html, /Sezon toplamı/);
   assert.deepStrictEqual(v.soforler, [{ ad: 'Hakkı', sayi: 2, da: 40, ilk: '09:10', son: '14:32' }]);
-  assert.deepStrictEqual(v.girdiler, [{ ad: 'Ilac', miktar: 17.5, birim: 'L' }]);
+  assert.deepStrictEqual(v.girdiler, [{ ad: 'Ilac', miktar: 27.5, birim: 'L' }]);
   assert.deepStrictEqual(v.kalan, [{ is_turu: 'Ekim', sayi: 1, da: 60 }]);
 });
 

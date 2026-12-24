@@ -110,3 +110,7 @@
 .yf-eylemler { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .yf-eylem { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--metin); font-weight: 700; font-size: 14px; }
 .yf-eylem-ana { background: var(--marka); border-color: var(--marka); color: var(--marka-yazi); }
+
+/* Is formu: girdi ekleme ve makine fotografi */
+.secim-girdi-ekle { min-height: 48px; padding: 0 16px; border: 1px dashed var(--kenarlik); border-radius: 8px; background: var(--zemin); color: var(--marka); font-weight: 600; font: inherit; cursor: pointer; }
+.secim-makine-foto { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }

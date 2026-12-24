@@ -8,6 +8,7 @@ var YoneticiTarlaBag = (function () {
 
     function ortakBetikler() {
       return Promise.all(['js/tarlalar/tarla-veri.js', 'js/tarlalar/tarla-liste-yardimci.js'].map(b.betikYukle))
+        .then(function () { return b.betikYukle('js/isler/is-alanlari.js'); })
         .then(function () { return b.betikYukle('js/isler/toplu-formlar.js'); });
     }
 

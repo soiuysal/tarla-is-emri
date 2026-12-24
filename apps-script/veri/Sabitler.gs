@@ -84,8 +84,12 @@ var IS_TURLERI_VARSAYILAN = [
   ['Gübreleme', 'Evet', 'GÜ'],
   ['Toprak işleme', 'Hayır', 'Tİ'],
   ['Ekim', 'Evet', 'EK'],
-  ['Hasat', 'Hayır', 'HS']
+  ['Hasat', 'Hayır', 'HS'],
+  ['Diğer', 'Hayır', 'Dİ']
 ];
+
+// Tarlada yapilacak, listede olmayan is: ne yapilacagi alt_tur'a yazilir ve zorunludur.
+var DIGER_IS_TURU = 'Diğer';
 
 // Dekara su (Is_Emirleri.su_lt_da) yalniz bu is turunde yazilir.
 var SU_IS_TURU = 'İlaçlama';

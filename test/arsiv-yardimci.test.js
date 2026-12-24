@@ -30,9 +30,9 @@ test('csv: Excel icin BOM, noktali virgul, virgullu sayi, kacislar', () => {
   assert.ok(metin.startsWith('﻿İş no;Grup no;Durum;Tarla no;Tarla;İş türü;'));
   const satirlar = metin.slice(1).split('\r\n');
   assert.strictEqual(satirlar.length, 3);
-  assert.strictEqual(satirlar[1], 'IE-0001;g1;Tamamlandı;T001;Dere;İlaçlama;\'=1+1;12,5;2026-10-01;;Ilac;0,28;L;3,5;;;;;;;;;' +
+  assert.strictEqual(satirlar[1], 'IE-0001;g1;Tamamlandı;T001;Dere;İlaçlama;\'=1+1;12,5;2026-10-01;;Ilac;0,28;L;3,5;;;;;;;;;;;;;;;;;;;;;' +
     'Hakkı;2026-10-01 08:00;şoför;Hakkı;2026-10-01 12:00;yönetici;"a;""b""\nc";;20,5');
-  assert.strictEqual(satirlar[0].split(';').length, 31);
+  assert.strictEqual(satirlar[0].split(';').length, 43);
   assert.ok(satirlar[0].endsWith(';Su (lt/da)'));
-  assert.strictEqual(satirlar[2].split(';').length, 31);
+  assert.strictEqual(satirlar[2].split(';').length, 43);
 });
