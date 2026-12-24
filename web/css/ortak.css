@@ -225,3 +225,9 @@ button {
 
 /* Kucuk ikincil yazi: soforun saat penceresi (#saat-bilgi) ve yonetici formlari. */
 .td-alt { font-size: 13px; color: var(--metin-ikincil); margin: 2px 0; }
+
+/* Deneme ciftligi uyarisi: gorunur ama dokunusu engellemez. */
+#ciftlik-uyarisi {
+  position: fixed; top: env(safe-area-inset-top, 0); left: 50%; transform: translateX(-50%); z-index: 99998;
+  padding: 1px 12px; border-radius: 0 0 8px 8px; background: var(--uyari-zemin); color: var(--uyari-yazi); font-size: 13px; font-weight: 700; pointer-events: none;
+}

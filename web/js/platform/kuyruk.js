@@ -38,7 +38,8 @@ var Kuyruk = (function () {
       params: Object.assign({}, params, { istemci_islem_id: uuid(), istemci_zamani: Date.now() }),
       // token: islemi yapan kisi; paylasilan cihazda kullanici degisse de
       // islem onu ekleyene yazilir.
-      token: Oturum.token()
+      token: Oturum.token(),
+      cift: Oturum.cift()
     };
     liste.push(kayit);
     yaz(liste);
@@ -70,7 +71,7 @@ var Kuyruk = (function () {
     gonderiliyor = true;
 
     var ilk = liste[0];
-    Api.post(ilk.eylem, ilk.params, ilk.token).then(function (yanit) {
+    Api.post(ilk.eylem, ilk.params, ilk.token, ilk.cift || '').then(function (yanit) {
       // Basari ve is mantigi hatasi (yetkisiz, is_bulunamadi vb.) kaydi
       // kuyruktan cikarir; ag hatasi ve gecici sunucu yaniti birakir.
       var guncelListe = oku();

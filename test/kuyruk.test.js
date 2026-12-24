@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function kur(baslangicTokeni, yanitlar = []) {
+function kur(baslangicTokeni, yanitlar = [], cift = '') {
   const depolama = {};
   const gonderilenler = [];
   let guncelToken = baslangicTokeni;
@@ -18,8 +18,8 @@ function kur(baslangicTokeni, yanitlar = []) {
       setItem: (k, v) => { depolama[k] = v; }
     },
     setInterval: () => {},
-    Oturum: { token: () => guncelToken },
-    Api: { post: (eylem, params, token) => { gonderilenler.push({ eylem, params, token }); return Promise.resolve(yanitlar.length ? yanitlar.shift() : { ok: true }); } }
+    Oturum: { token: () => guncelToken, cift: () => cift },
+    Api: { post: (eylem, params, token, istekCifti) => { gonderilenler.push({ eylem, params, token, cift: istekCifti }); return Promise.resolve(yanitlar.length ? yanitlar.shift() : { ok: true }); } }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'platform', 'kuyruk.js'), 'utf8'), ctx, { filename: 'kuyruk.js' });
   return { ctx, gonderilenler, tokenDegistir: (t) => { guncelToken = t; } };
@@ -34,6 +34,14 @@ test('Kuyruk.ekle: islem, eklendigi andaki token ile gonderilir, sonradan oturum
 });
 
 const bekle = () => new Promise((r) => setImmediate(r));
+
+test('islem, eklendigi ciftlige gonderilir; ciftligi yazilmamis eski kayit pilotundur', async () => {
+  const { ctx, gonderilenler } = kur('t', [], 'deneme');
+  ctx.localStorage.setItem('tarla_kuyruk', JSON.stringify([{ id: '1', eylem: 'basla', params: {}, token: 'eski' }]));
+  ctx.Kuyruk.ekle('tamamla', {});
+  for (let i = 0; i < 4; i++) await bekle();
+  assert.deepStrictEqual(gonderilenler.map((g) => [g.token, g.cift]), [['eski', ''], ['t', 'deneme']]);
+});
 
 test('sunucu mesgulse kayit kuyrukta kalir ve ayni islem kimligiyle yeniden gonderilir', async () => {
   const yogun = { ok: false, hata: 'sunucu_yogun' };

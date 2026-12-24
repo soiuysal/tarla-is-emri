@@ -97,7 +97,17 @@ var Uygulama = (function () {
     return true;
   }
 
+  // Pilot disindaki ciftlikte (link &c=...) ekranin ustunde surekli gorunen uyari.
+  function ciftlikUyarisi() {
+    if (!Oturum.cift() || document.getElementById('ciftlik-uyarisi')) return;
+    var el = document.createElement('div');
+    el.id = 'ciftlik-uyarisi';
+    el.textContent = Oturum.cift().toLocaleUpperCase('tr-TR');
+    document.body.appendChild(el);
+  }
+
   function baslat() {
+    ciftlikUyarisi();
     if (Oturum.girisBekliyorMu()) {
       document.getElementById('sofor-giris-ekran').classList.remove('gizli');
       SoforGiris.baslat(document.getElementById('sofor-giris-ekran'), function (ad, token) {
