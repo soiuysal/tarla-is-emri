@@ -25,7 +25,8 @@ test('public: sayfalama birincil anahtar sutunuyla siralanir', async () => {
 test('isletme: kopya ve kopya durumu disindaki her tablo yedekte', async () => {
   const YEDEKSIZ = ['nabiz', 'degisiklikler', 'golge_farklari', // kopyanin durumu; asil veri degil
     'cihaz_oturumlari', // acik oturum anahtarlari: geri yuklenince yeniden giris yapilir
-    'islemler']; // tekrar istek korumasi: yanitlar kisa omurlu
+    'islemler', // tekrar istek korumasi: yanitlar kisa omurlu
+    'tasima_ham']; // aktarmanin ara satirlari; asil tablolara yazilir
   const asil = (await tablolar('isletme')).filter((t) => !t.startsWith('ayna_') && !YEDEKSIZ.includes(t));
   assert.deepEqual([...isletme].sort(), asil);
 });
