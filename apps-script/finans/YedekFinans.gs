@@ -8,7 +8,10 @@ var YEDEK_TABLOLARI_ = ['sezonlar', 'muhataplar', 'tarlalar', 'girdiler', 'girdi
   'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari', 'kredi_odemeleri', 'satis_tahsilatlari', 'gelirler',
   'tarla_kira_alicilari', 'cks_beyanlari', 'cks_urun_adlari', 'cks_ayarlari', 'mevduat_faizleri'];
 // `isletme` semasinin asil tablolari (ayna_* Sheet'in kopyasidir): api.yedek_oku ile okunur, yalniz JSON'a yazilir.
-var YEDEK_ISLETME_TABLOLARI_ = ['ciftlikler', 'kisiler', 'uyelikler', 'rol_izinleri'];
+// Kod ozetleri (sofor_bilgileri) veritabaninda atilir; cihaz_oturumlari ve islemler hic yedeklenmez.
+var YEDEK_ISLETME_TABLOLARI_ = ['ciftlikler', 'kisiler', 'uyelikler', 'rol_izinleri', 'tarlalar', 'is_turleri', 'is_hizlari',
+  'is_emirleri', 'is_girdileri', 'kayitlar', 'konumlar', 'servisler', 'makineler', 'bakim_planlari', 'bakim_kayitlari',
+  'saat_okumalari', 'bakim_anlatimlari', 'makine_belgeleri', 'is_makineleri', 'ayarlar', 'sofor_bilgileri'];
 var YEDEK_DOSYA_DESENI_ = /^Tarım Yedek (\d{4}-\d\d)-\d\d\.json$/;
 var YEDEK_GUN_ = 14;
 var YEDEK_AY_ = 12;
