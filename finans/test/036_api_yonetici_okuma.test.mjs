@@ -112,7 +112,7 @@ beforeEach(async () => {
   await yaz('Is_Makineleri', satirlar((v) => `${v.is_id}|${v.sofor}`, [{ is_id: 'IE-11', sofor: 'Ali', traktor_id: 'M2', ekipman_id: '' }]));
   await yaz('Tarlalar', satirlar('tarla_id', [{ tarla_id: 'T1', ad: 'Kuyu', aktif: 'Evet' }, { tarla_id: 'T2', ad: 'Dere', aktif: 'Evet' }]));
   await hassasYaz('Tarla_Kadastro', satirlar('tarla_id', [{ tarla_id: 'T1', ada: '101', parsel: '12' }, { tarla_id: 'T2', ada: '', parsel: '' }]));
-  assert.deepEqual(await rpc('ayna_nabiz', 'pilot', []), { ok: true });
+  assert.equal((await rpc('ayna_nabiz', 'pilot', [])).ok, true);
 });
 
 test('sofor, muhasebeci ve uyeliksiz oturum dort okumada da yetkisiz; anon calistiramaz', async () => {

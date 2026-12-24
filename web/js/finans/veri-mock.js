@@ -48,6 +48,7 @@ const S = {
     { id: 4, ad: 'Buğday tohumu', kategori: 'Tohum', birim: 'kg', stoklu: true },
     { id: 5, ad: 'Biçerdöver hizmeti', kategori: 'Hizmet', birim: 'da', stoklu: false },
   ],
+  dozlar: {}, // girdi_id -> {mahsul: dekara doz}
   alimlar: [], kalemler: [], odemeler: [], sayimlar: [], hareketler: [],
   kira: [
     { id: 1, muhatap_id: 3, tur: 'kira', anlasilan_tutar: 100000, baslangic: '2026-09-01', bitis: '2027-08-31', tarlalar: [{ tarla_id: 1, hisse_orani: 0.5 }, { tarla_id: 3, hisse_orani: 1 }, { tarla_id: 4, hisse_orani: 0.25 }], odemeler: [{ id: 1, tarih: '2026-10-10', tutar: 40000, yontem: 'havale', islem_no: 'a0000000-0000-4000-8000-000000000001' }] },
@@ -172,8 +173,12 @@ export const veri = {
     if ((birimDegisti || stoklu !== x.stoklu) && (S.kalemler.some((k) => k.girdi_id === girdiId) || S.hareketler.some((h) => h.girdi_id === girdiId))) {
       throw new Error('Bu girdinin alımı var; birimi değiştirilemez.');
     }
-    Object.assign(x, { ad: g.ad, kategori: g.kategori || null, birim: birimDegisti ? birim : x.birim, stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null });
+    Object.assign(x, { ad: g.ad, kategori: g.kategori || null, birim: birimDegisti ? birim : x.birim, stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null, ...(g.aktif === undefined ? {} : { aktif: !!g.aktif }) });
   },
+  async girdiKullan(girdiId) { S.girdiler.find((g) => g.id === girdiId).aktif = true; },
+  async pasifGirdiler() { return S.girdiler.filter((g) => g.aktif === false).map(({ id, ad, kategori }) => ({ id, ad, kategori })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); },
+  async girdiDozlari(girdiId) { return { ...S.dozlar[girdiId] }; },
+  async girdiDozKaydet(girdiId, dozlar) { S.dozlar[girdiId] = { ...S.dozlar[girdiId], ...dozlar }; },
   async fiyatGecmisi(girdiId) {
     const satirlar = S.kalemler.filter((k) => k.girdi_id === girdiId).map((k) => ({ k, a: S.alimlar.find((x) => x.id === k.alim_id) })).filter((x) => x.a && !x.a.iptal)
       .map(({ k, a }) => ({ ...k, tarih: a.tarih, muhatap_id: a.muhatap_id }));
@@ -181,7 +186,7 @@ export const veri = {
   },
 
   async stokOzeti() {
-    return S.girdiler.filter((g) => g.stoklu).map((g) => {
+    return S.girdiler.filter((g) => g.stoklu && (g.aktif !== false || stokMiktari(g.id) !== 0)).map((g) => {
       const miktar = stokMiktari(g.id), ort = ortalamaMaliyet(g.id);
       return { girdi_id: g.id, ad: g.ad, birim: g.birim, miktar, ortalama_maliyet: ort, deger: miktar * ort };
     });

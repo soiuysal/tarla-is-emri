@@ -140,7 +140,7 @@ test('yonetici sekmesi kirliyse sofor yavaslamaz', async () => {
   await hassasYaz('Servisler', [servisSatiri('S1')]);
   assert.deepEqual(await taze(), [true, true]);
   // Dort sekme de nabizla kirlenebilir; ortak sekme herkesi etkiler.
-  for (const s of YENI_SEKMELER) assert.deepEqual(await rpc('ayna_nabiz', 'pilot', [s]), { ok: true }, s);
+  for (const s of YENI_SEKMELER) assert.equal((await rpc('ayna_nabiz', 'pilot', [s])).ok, true, s);
   assert.deepEqual(await taze(), [true, false]);
   await rpc('ayna_nabiz', 'pilot', ['Tarlalar']);
   assert.deepEqual(await taze(), [false, false]);

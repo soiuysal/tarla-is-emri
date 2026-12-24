@@ -16,7 +16,7 @@
 
 ## 4.2 Sheet entry & `onEdit`
 - The owner fills `planlanan_tarih`, `tarla` (dropdown from Tarlalar!ad), `is_turu` (dropdown), `alt_tur` (free text: "pulluk", "2. ilaçlama"), `girdi_1..3` + `doz_1..3`, `plan_notu` (visible to drivers), optional `bitis_tarihi` (last day; blank = one-day job; driver visibility still uses `planlanan_tarih`), optional `su_lt_da` (water litres per da, İlaçlama only).
-- `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it.
+- `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it. `Girdiler` itself is filled from the database (2.4).
 - `alan_da` comes from Tarlalar; `toplam_ozet` reads like "Enforcer 0,28 L/da × 12,5 da = 3,5 L + …".
 - A dose is always **input unit / da**.
 - `onEdit` handles the whole edited range (multi-row, multi-column paste), not just the first cell.

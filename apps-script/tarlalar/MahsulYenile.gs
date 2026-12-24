@@ -71,11 +71,13 @@ function mahsulYenileIsle_(params) {
   }
 }
 
-// Ileri tarihli ekimler gunu gelince haritaya yansisin diye her gece calisir.
+// Ileri tarihli ekimler gunu gelince haritaya yansisin diye her gece calisir; Girdiler sekmesini de onarir.
 function gunlukMahsulYenile() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
   try {
+    // Urunler: elle degistirilen satir da duzelir (denetci yalniz iz degisince bakar).
+    try { girdiSheetiYenile_(); } catch (e) { console.error(e.message); }
     mahsulSheetiYenile_([]);
   } finally {
     lock.releaseLock();

@@ -29,3 +29,15 @@ test('bolumler: beyan listesi eklenecekleri de icerir; uyarili beyan satiri Kont
 test('bolumler: onceki beyan yoksa oncekiYil bos', () => {
   assert.strictEqual(E.bolumler([{ durum: 'beyan', onceki_yil: null }]).oncekiYil, null);
 });
+
+test('taahhutname bolumu: yalniz yenilenmeli ve belgesi olmayan parseller baslangicta isaretli', () => {
+  const b = vm.createContext({});
+  for (const f of ['cks-cikti.js', 'cks-taahhut.js', 'cks-taahhut-ekran.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'cks', f), 'utf8'), b);
+  }
+  const TE = vm.runInContext('CksTaahhutEkran', b);
+  const s = (id, bas, bit) => ({ kadastro_id: id, sozlesme_baslangic: bas, sozlesme_bitis: bit });
+  assert.deepStrictEqual(Array.from(TE.secimVarsayilan([
+    s(1, '2026-10-01', '2030-09-30'), s(2, '2023-10-01', '2028-08-30'), s(3, null, null)
+  ], 2028)), [2, 3]);
+});

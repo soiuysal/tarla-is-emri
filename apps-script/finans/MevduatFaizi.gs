@@ -1,5 +1,5 @@
 // Haftalik TL mevduat faizi: TCMB EVDS -> Supabase mevduat_faizleri (paranin maliyeti hesabi icin, 09 §9.3).
-// Haftalik finans yedeginin basinda calisir; menuden elle de calistirilir. Hata metinlerinde anahtar ve adres yoktur.
+// Gunluk yedegin basinda calisir; menuden elle de calistirilir. Hata metinlerinde anahtar ve adres yoktur.
 // Script Properties'e Iso elle girer (sohbete/repoya yazilmaz): EVDS_API_KEY.
 var EVDS_ADRESI_ = 'https://evds3.tcmb.gov.tr/igmevdsms-dis/';
 var EVDS_MEVDUAT_SERISI_ = 'TP.TRY.MT02'; // 3 aya kadar vadeli TL mevduat, agirlikli ortalama

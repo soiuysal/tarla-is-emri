@@ -11,13 +11,11 @@ export function nakitOzeti(aylar) {
   return { ihtiyac, enSikisikAy: ihtiyac > 0 ? String(en.ay) : null };
 }
 
-/** Yedek 8 gunden eskiyse uyari (yedek haftalik, pazar 03:00, 9.5). 48 saate kadar saat, sonra gun. */
+/** Yedek 48 saatten eskiyse uyari (yedek her gece 02:00, 9.5). */
 export function yedekSatiri(sonYedekIso, simdiMs) {
   if (!sonYedekIso) return { metin: 'Henüz yedek alınmamış.', uyari: true };
   const saat = Math.max(0, (simdiMs - Date.parse(sonYedekIso)) / 3600000);
-  const gun = Math.floor(saat / 24);
-  if (saat > 8 * 24) return { metin: `Son yedek ${gun} gün önce alındı. Yedek betiğini kontrol et.`, uyari: true };
-  if (saat >= 48) return { metin: `Son yedek: ${gun} gün önce.`, uyari: false };
+  if (saat > 48) return { metin: `Son yedek ${Math.floor(saat / 24)} gün önce alındı. Yedek betiğini kontrol et.`, uyari: true };
   return { metin: `Son yedek: ${Math.round(saat)} saat önce.`, uyari: false };
 }
 

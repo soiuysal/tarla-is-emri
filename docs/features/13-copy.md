@@ -21,7 +21,9 @@
 - Never copied: `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Bakim_Anlatimlari`, `Is_Hizlari`, `Makine_Belgeleri`, `Kayitlar` and every photo.
 - `okuma_kaynagi` and `yonetici_okuma_kaynagi` are pushed as `sheet` when missing or empty in `Ayarlar`.
 - Duplicate keys: in `Is_Turleri` and `Girdiler` (`AYNA_SON_KAZANIR`) only the last row per key is pushed (`aynaSonSatirKalir_`), like the Apps Script dictionaries in `EylemDurum.gs`. In every other tab `api.ayna_yaz` refuses a duplicate key (`tekrar_anahtar`), the push fails and devices fall back for as long as the duplicate stays.
-- `isletme` tables are a copy of the Sheet and are deliberately NOT in the finance backup list `YEDEK_TABLOLARI_`: the Sheet is the record.
+- `ayna_*` tables are a copy of the Sheet and are deliberately not backed up: the Sheet is the record. The original tables of `isletme` are in the daily backup (9.5).
+- `Girdiler` flows database → Sheet → copy: the products' record is `public.girdiler` (2.4). The heartbeat answer carries `girdi_ozet`; the list is fetched only when it changed, so an unchanged run makes no extra request.
+- Frozen since 2026-12-23 (owner): no new copied tab; new features store data in Supabase.
 
 ## 13.2 Push paths
 - After a write: `yaziEylemi_` calls `aynaEylemSonrasi_` last (after the weather step, lock released). Tabs per action: `AYNA_EYLEM_SEKMELERI`; unknown action, `tekrar`, failed write: no push. Actions that can change completed jobs also push `Makine_Saatleri` and `Bakim_Durumlari` (`AYNA_IS_HESAPLI_SEKMELERI`; hours and dekar count only completed jobs, so `not_ekle`, `is_olustur` and a normal `basla` / `yarim` do not; on an already completed job `basla` / `yarim` still write the machine choice, so a `zatenTamam` answer uses this list too); so do all machine writes. `servis_kaydet` adds `Servisler`; `tarla_ekle`, `tarla_guncelle`, `tarla_duzenle` add `Tarla_Kadastro` (`mahsul_yenile` never writes `ada`/`parsel`). It never changes the response and swallows every error.

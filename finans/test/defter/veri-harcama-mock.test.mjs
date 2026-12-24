@@ -220,5 +220,5 @@ test('Kalemler fiyat gecmisi: stoklu olmayan kalem de gorunur, alim birimi basin
 test('girdiEkle: ayni ad ikinci kez eklenirse Turkce ileti (girdiler.ad unique)', async () => {
   const g = await veri.girdiEkle({ ad: 'Deneme kalemi', kategori: 'Genel', birim: 'adet', stoklu: false });
   assert.ok(g.id);
-  await assert.rejects(veri.girdiEkle({ ad: 'Deneme kalemi', kategori: 'Genel', birim: 'adet', stoklu: false }), /Bu adla bir kalem zaten var\./);
+  await assert.rejects(veri.girdiEkle({ ad: 'Deneme kalemi', kategori: 'Genel', birim: 'adet', stoklu: false }), /^Error: Bu adla bir kalem zaten var\. Listede görünmüyorsa Kalemler ekranında Kullanılmayanlar'a bak\.$/);
 });
