@@ -183,7 +183,7 @@
 
 ## Known issues
 - Cost of money: a loan carried over from an earlier season is not in the loan share. The withholding tax is not fetched; it must be updated by hand (`mevduat_stopaj_yuzde`).
-- Migration 043 (`defter_para_maliyeti`) must be live before `clasp push` (the backup reads `mevduat_faizleri` and stops if it is missing) and before the page is published.
+- Cost of money: the first real TCMB fetch (series and values) is not checked yet (2026-12-24).
 - A field card change that waits for next season cannot be forced into the current season from the card; use the Kira tab. The automatic season opening (039) is first used live on 2027-09-01.
 - Contract end dates live in two places: `kira_sozlesmeleri.bitis` and, per parcel, `tarla_kadastro.sozlesme_bitis` (ÇKS, 14). Which one is the record is not decided; 039 reads and writes neither parcel date.
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).
