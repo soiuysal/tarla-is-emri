@@ -51,11 +51,17 @@ export async function yeniVeritabani({ sonGoc } = {}) {
   if (sablon) {
     const db = new PGlite({ loadDataDir: new Blob([sablon]) });
     await db.waitReady;
-    return db;
+    return canliAyari(db);
   }
   const db = new PGlite();
   for (const m of sqller) await db.exec(m);
   if (yol) await sablonYaz(db, yol);
+  return canliAyari(db);
+}
+
+/** Canli veritabani ondalik sayiyi 15 haneyle yazar (PGlite 17): testler ayni ayarla calisir. */
+async function canliAyari(db) {
+  await db.exec('set extra_float_digits = 0');
   return db;
 }
 

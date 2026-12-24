@@ -4,7 +4,7 @@
 
 **Door:** `ayna` (switch tools), `platform` (gateway, app routing), schema `isletme` / `api` in `finans/`.
 
-**Files:** migrations 045–052; `apps-script/platform/Gecit.gs`, `ayna/Gecis.gs`; `web/js/platform/veritabani.js`, `api.js`, `kuyruk.js`, `oturum.js`; `web/js/uygulama/yonetici-listeler.js`, `web/js/tarlalar/tarla-detay-not.js`; `finans/araclar/deneme-ciftligi.sql`. Tests: `finans/test/isletme/`, `apps-script/test/gecit.test.js`, `gecis.test.js`, `test/kayit-yeri.test.js`, `yonetici-listeler.test.js`, `deneme-finans.test.js`.
+**Files:** migrations 045–053; `apps-script/platform/Gecit.gs`, `ayna/Gecis.gs`; `web/js/platform/veritabani.js`, `api.js`, `kuyruk.js`, `oturum.js`; `web/js/uygulama/yonetici-listeler.js`, `web/js/tarlalar/tarla-detay-not.js`; `finans/araclar/deneme-ciftligi.sql`. Tests: `finans/test/isletme/`, `apps-script/test/gecit.test.js`, `gecis.test.js`, `test/kayit-yeri.test.js`, `yonetici-listeler.test.js`, `deneme-finans.test.js`.
 
 **Depends on:** 1 (API), 8 (queue, sessions), 13 (copy). Status: built, not live; `docs/roadmap.md`.
 
@@ -49,6 +49,7 @@
 
 ## 15.7 Menu "Geçiş" (`Gecis.gs`)
 - "Prova yap": sends all 16 tabs, places them, compares with a fresh copy. Shows counts, or tab/row/column of every problem. Changes nothing live. Refused once the record is not in the Sheet.
+- The compare treats two numbers as equal when they differ only by print rounding (relative 1e-12, `hucre_ayni`, 053): the live database prints `float8` with 15 digits (`extra_float_digits = 0`), a phone sends 17. Tests run with the same setting (`yardimci.mjs` `canliAyari`).
 - "Geçişi yap": needs a clean rehearsal and a backup file from the same day, and the published web app must already run this code (`gecisYayinGuncelMi_` asks the address in the app's `config.js`; menus run the pushed code, phones the deployed version). Order: `gecis` → running write finishes → tabs → place → compare → database `vt` → `vt` → weather trigger. A fault before the database step returns to `sheet`; a lost answer is resolved by reading the database value.
 - "Sheet'e geri dön": `gecis` → database `sheet` → all tabs read, then written → new codes → `sheet` → lists, products and copy refreshed. A fault returns to `vt`. `ada`, `parsel`, `token`, `kod`, `link` cells are kept by id. Phones that signed in after the switch stay signed in: their token hashes are kept as Script Properties `cihazlar_<kisi_id>` (`soforSatirNo_`) and go back to the database at the next switch. Drivers added or given a new code after the switch get a new code, shown once in the final message.
 - Interrupted (time limit): stays in `gecis`, nobody can write, phones keep their requests. Running the menu again after 7 minutes finishes or undoes it. After an interrupted way back, "Sheet'e geri dön" starts it over and "Geçişi yap" gives it up (the database rows were not touched).
