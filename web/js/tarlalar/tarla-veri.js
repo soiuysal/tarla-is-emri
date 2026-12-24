@@ -18,7 +18,11 @@ var TarlaVeri = (function () {
     });
   }
 
+  // Deneme ciftliginde baglanilmaz: tarla kodlari gercek ciftliginkiyle ayni olabilir, kayit yanlis yere gider.
+  function denemeMi() { return !!Oturum.cift(); }
+
   function istemci() {
+    if (denemeMi()) return Promise.reject(new Error('Deneme çiftliğinde bu bölüm kapalı.'));
     if (_istemci) return Promise.resolve(_istemci);
     return kutuphaneYukle().then(function () {
       return import(new URL('js/finans/ayar.js', document.baseURI).href);
@@ -42,6 +46,7 @@ var TarlaVeri = (function () {
   }
 
   function oturumVarMi() {
+    if (denemeMi()) return Promise.resolve(false);
     return istemci().then(function (db) { return db.auth.getSession(); })
       .then(function (s) { return !!al(s).session; });
   }
