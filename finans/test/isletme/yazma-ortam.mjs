@@ -75,16 +75,31 @@ export async function yazmaOrtami(secenek) {
     a.yaklasanlar.forEach((x) => { x.ad = METIN('ad', x.ad); });
     assert.deepEqual(v, a, ad + ' > makine_listesi');
   };
+  // Tarla ve sofor satirlari. ada/parsel ve giris bilgileri Sheet disinda baska yerde durur.
+  const tarlaIzle = async (ad) => {
+    for (const s of ['Tarlalar', 'Soforler']) {
+      const [b, ...satirlar] = o.sayfalar[s].d, atla = ['ada', 'parsel', 'token', 'kod', 'link', 'kisi_id'];
+      const cevir = (al) => Object.fromEntries(b.filter((k) => !atla.includes(k)).map((k) => {
+        const h = al(k);
+        return [k, k === 'geometri' ? (h ? (typeof h === 'string' ? JSON.parse(h) : h) : null) : METIN(k, h)];
+      }));
+      const v = (await servis(db, 'arsiv_oku', { p_ciftlik_kod: 'pilot', p_sekme: s })).satirlar;
+      assert.deepEqual(v.map((r) => cevir((k) => r[k])), satirlar.map((r) => cevir((k) => r[b.indexOf(k)])), ad + ' > ' + s);
+    }
+  };
   /** Iki tarafta calistirir; beklenen verilirse yanitin bu alanlari da denetlenir. */
   const adim = async (ad, eylem, params = {}, beklenen = null) => {
     const p = { istemci_islem_id: ISLEM(), ...params };
     if (p.istemci_islem_id === null) delete p.istemci_islem_id;
     const isim = `${ad} ${eylem} ${JSON.stringify(params)}`;
     const a = apps(ad, eylem, p), v = await vt(ad, eylem, p);
-    yakinEsit(v, a, isim);
+    const vEs = { ...v };
+    if (a.kod && v.kod) { assert.match(v.kod, /^\d{4}$/); vEs.kod = a.kod; } // rastgele kod
+    yakinEsit(vEs, a, isim);
     if (beklenen) for (const [k, x] of Object.entries(beklenen)) assert.deepEqual(a[k], x, isim + ' ' + k + ' ' + JSON.stringify(a));
     await izle(isim);
     if (ort.makineler) await makineIzle(isim);
+    if (ort.tarlalar) await tarlaIzle(isim);
     return v;
   };
   /** Son kayitlari iki tarafta da n dakika geriye alir (geri alma suresi icin). */
