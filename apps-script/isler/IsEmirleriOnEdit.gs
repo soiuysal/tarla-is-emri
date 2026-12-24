@@ -2,6 +2,7 @@
 // girdi secilince doz otomatik gelmesi (CLAUDE.md bolum 6.4).
 
 function onEdit(e) {
+  if (!kayitSheetteMi_()) return;
   var sheet = e.range.getSheet();
   if (sheet.getName() === SEKME.TARLALAR) { tarlaAdiElleDegisti_(e); return; }
   if (sheet.getName() !== SEKME.IS_EMIRLERI) return;

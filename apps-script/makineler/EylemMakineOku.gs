@@ -188,9 +188,12 @@ function eylemBakimResim_(params) {
   makineSekmeleriniGarantile_();
   var a = anlatimBul_(params.plan_id);
   var resim = a && /^\d{1,2}$/.test(String(params.no)) && a.resimler[Number(params.no)];
-  if (!resim) return { ok: false, hata: 'resim_yok' };
+  return resim ? bakimResmiOku_(resim.id) : { ok: false, hata: 'resim_yok' };
+}
+
+function bakimResmiOku_(dosyaId) {
   try {
-    var blob = DriveApp.getFileById(resim.id).getBlob();
+    var blob = DriveApp.getFileById(dosyaId).getBlob();
     return { ok: true, veri: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
   } catch (err) {
     return { ok: false, hata: 'resim_yok' };

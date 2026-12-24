@@ -71,6 +71,40 @@ function havaSatiri_(yanit, saat) {
   ];
 }
 
+// O anin degerleri (HAVA_KOLONLARI sirasiyla); alinamazsa hata firlatir. onbellek: url -> yanit.
+function havaAl_(zaman, onbellek) {
+  var saat = havaSaati_(zaman);
+  var url = havaUrl_(saat.slice(0, 10), new Date());
+  if (!onbellek[url]) {
+    var yanit = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (yanit.getResponseCode() !== 200) throw new Error('open-meteo http ' + yanit.getResponseCode());
+    onbellek[url] = JSON.parse(yanit.getContentText());
+  }
+  var degerler = havaSatiri_(onbellek[url], saat);
+  if (!degerler) throw new Error('open-meteo saat yok ' + saat);
+  return degerler;
+}
+
+// Kayit veritabanindayken 15 dakikalik tetikleyici: tamamlanan islerin havasini doldurur. Bekleyen is
+// yoksa hava servisine gidilmez. Alinamayan is sonraki calismaya kalir; 24 saat sonra veritabani vazgecer.
+function havaDoldur() {
+  var ciftlikler = kayitYeri_() === 'vt' ? [CIFTLIK_KODU] : [];
+  if (PropertiesService.getScriptProperties().getProperty('DENEME_YONETICI_TOKEN')) ciftlikler.push(DENEME_CIFTLIGI);
+  var onbellek = {};
+  ciftlikler.forEach(function (ciftlik) {
+    var y = supabaseServisRpc_('hava_bekleyenler', { p_ciftlik_kod: ciftlik });
+    (y && y.ok === true ? y.isler : []).forEach(function (i) {
+      try {
+        var d = havaAl_(new Date(i.tamamlanma_ms), onbellek);
+        supabaseServisRpc_('hava_yaz', { p_ciftlik_kod: ciftlik, p_is_id: i.is_id, p_tamamlanma_ms: i.tamamlanma_ms, p_hava: {
+          durum: d[0], sicaklik_c: d[1], ruzgar_kmh: d[2], ruzgar_yonu: d[3], hamle_kmh: d[4], yagis_mm: d[5], nem_yuzde: d[6] } });
+      } catch (err) {
+        Logger.log('Tamamlama havasi alinamadi: ' + err.message);
+      }
+    });
+  });
+}
+
 // yaziEylemi_ kilidi birakildiktan sonra cagrilir: Open-Meteo yavassa diger
 // soforler beklemesin. Hata tamamlamayi bozmaz, hava bos kalir. onbellek
 // (istege bagli, url -> yanit): toplu isaretlemede ayni gun bir kez cekilir.
@@ -83,16 +117,7 @@ function tamamlamaHavasiKaydet_(isId, onbellek) {
     if (r[b.indexOf('durum')] !== 'Tamamlandı' || !(zaman instanceof Date)) return false;
     if (r[b.indexOf('hava_durumu')]) return false;
 
-    var saat = havaSaati_(zaman);
-    var url = havaUrl_(saat.slice(0, 10), new Date());
-    onbellek = onbellek || {};
-    if (!onbellek[url]) {
-      var yanit = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-      if (yanit.getResponseCode() !== 200) throw new Error('open-meteo http ' + yanit.getResponseCode());
-      onbellek[url] = JSON.parse(yanit.getContentText());
-    }
-    var degerler = havaSatiri_(onbellek[url], saat);
-    if (!degerler) throw new Error('open-meteo saat yok ' + saat);
+    var degerler = havaAl_(zaman, onbellek || {});
 
     var lock = LockService.getScriptLock();
     if (!lock.tryLock(10000)) return false;

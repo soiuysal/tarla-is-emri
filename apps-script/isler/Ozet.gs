@@ -1,6 +1,7 @@
 // Menu > "Bugunun ozeti": sadece bilgi kutusu (CLAUDE.md bolum 6.9).
 
 function bugununOzeti() {
+  if (sheetMenusuKapali_()) return;
   var tz = Session.getScriptTimeZone();
   var bugun = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
 

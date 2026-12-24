@@ -79,6 +79,8 @@ function ortamKur(secenek = {}) {
       })
     },
     Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
+    // Bos ozellikler; deger isteyen test kendi sahtesini koyar.
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, getProperties: () => ({}), setProperty() {}, deleteProperty() {} }) },
     Utilities: {
       formatDate: (d, tz, bicim) => d.toISOString().slice(0, bicim.length > 12 ? 19 : 10)
     }

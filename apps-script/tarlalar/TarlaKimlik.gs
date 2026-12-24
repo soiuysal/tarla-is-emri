@@ -86,6 +86,7 @@ function isEmirleriniGuncelle_(tarlaId, yeni) {
 
 // Menu: eski is emirlerine tarla kodunu bir kez yazar.
 function isEmriKodlariniYazMenu() {
+  if (sheetMenusuKapali_()) return;
   isEmriKodlariniDoldur_();
   SpreadsheetApp.getUi().alert('Is emirlerine tarla kodlari yazildi.');
 }

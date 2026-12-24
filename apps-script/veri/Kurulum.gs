@@ -3,6 +3,7 @@
 // calistirmak guvenlidir (idempotent): mevcut veriyi silmez.
 
 function ilkKurulum() {
+  if (sheetMenusuKapali_()) return;
   // Tablo ciftligin saatinde olmali; yoksa metin olarak yazilan saatler kayar.
   SpreadsheetApp.getActiveSpreadsheet().setSpreadsheetTimeZone('Europe/Istanbul');
   Object.keys(BASLIKLAR).forEach(function (ad) {

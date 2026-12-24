@@ -182,9 +182,13 @@ function kalanMetni_(x) {
 // Gunluk tetikleyici. Yeni yaklasan / zamani gelen maddeler tek e-postada;
 // ayni madde ayni durumda ikinci kez yazilmaz.
 function bakimUyarisiGonder() {
-  var ayarlar = ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
+  var yer = kayitYeri_();
+  if (yer === 'gecis') return;
+  var vt = yer === 'vt' ? supabaseServisRpc_('bakim_acil', { p_ciftlik_kod: CIFTLIK_KODU }) : null;
+  if (yer === 'vt' && (!vt || vt.ok !== true)) throw new Error('bakim_acil alinamadi');
+  var ayarlar = vt ? vt.ayarlar : ayarlarOkuMap_(sablonSheetGetir_(SEKME.AYARLAR));
   if (ayarlar.eposta_bildirimi !== 'Evet' || !ayarlar.yonetici_eposta) return;
-  var acil = acilBakimlar_(bakimDurumlariOku_());
+  var acil = vt ? vt.maddeler : acilBakimlar_(bakimDurumlariOku_());
   var ozellikler = PropertiesService.getScriptProperties();
   var gonderilen = JSON.parse(ozellikler.getProperty('BAKIM_BILDIRILEN') || '[]');
   var yeni = acil.filter(function (x) { return gonderilen.indexOf(x.anahtar) === -1; });

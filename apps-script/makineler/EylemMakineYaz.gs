@@ -80,20 +80,38 @@ function makineFotoIsle_(params, kimlik) {
 // Ruhsat okunakli kalsin diye Drive'a dosya olarak yazilir; '' baglantiyi
 // kaldirir (eski dosya Drive'da kalir).
 function makineRuhsatIsle_(params, kimlik) {
-  var dosya = String(params.dosya || '');
-  var parca = null;
-  if (dosya) {
-    if (dosya.length > RUHSAT_EN_COK_UZUNLUK) return { ok: false, hata: 'dosya_buyuk' };
-    parca = dosya.match(/^data:(image\/jpeg|application\/pdf);base64,([A-Za-z0-9+\/]+=*)$/);
-    if (!parca) return { ok: false, hata: 'dosya_gecersiz' };
-  }
+  var parca = makineDosyasiCoz_(params.dosya, RUHSAT_EN_COK_UZUNLUK);
+  if (parca && parca.hata) return { ok: false, hata: parca.hata };
   return kartAlaniYaz_(params, kimlik, 'makine_ruhsat', 'ruhsat_dosya_id', function (makine) {
-    if (!parca) return '';
-    var uzanti = parca[1] === 'application/pdf' ? '.pdf' : '.jpg';
-    var blob = Utilities.newBlob(Utilities.base64Decode(parca[2]), parca[1],
-      'Ruhsat ' + makine.makine_id + ' ' + String(makine.ad).replace(/^'/, '') + uzanti);
-    return ruhsatKlasoru_().createFile(blob).getId();
+    return parca ? ruhsatDosyasiYaz_(makine, parca).getId() : '';
   });
+}
+
+// -> null (dosya yok) | { hata } | { tip, veri }. Govde buyuk olabilir: desen yalniz yasak karakter arar.
+function makineDosyasiCoz_(ham, enCok) {
+  var dosya = String(ham || '');
+  if (!dosya) return null;
+  if (dosya.length > enCok) return { hata: 'dosya_buyuk' };
+  var bas = dosya.slice(0, 40).match(/^data:(image\/jpeg|application\/pdf);base64,/);
+  var veri = bas ? dosya.slice(bas[0].length) : '';
+  if (!veri || /[^A-Za-z0-9+\/=]/.test(veri)) return { hata: 'dosya_gecersiz' };
+  return { tip: bas[1], veri: veri };
+}
+
+function makineDosyasi_(parca, adsizUzanti) {
+  return Utilities.newBlob(Utilities.base64Decode(parca.veri), parca.tip, adsizUzanti + (parca.tip === 'application/pdf' ? '.pdf' : '.jpg'));
+}
+
+function ruhsatDosyasiYaz_(makine, parca) {
+  return ruhsatKlasoru_().createFile(makineDosyasi_(parca, 'Ruhsat ' + makine.makine_id + ' ' + String(makine.ad).replace(/^'/, '')));
+}
+
+function kilavuzAdi_(ham) {
+  return metin_(ham).replace(/\.(pdf|jpe?g|png|heic)$/i, '').slice(0, MAKINE_METIN_EN_COK) || 'Kılavuz';
+}
+
+function kilavuzDosyasiYaz_(makine, ad, parca) {
+  return tarimAltKlasoru_(KILAVUZ_KLASOR_ADI).createFile(makineDosyasi_(parca, 'Kilavuz ' + makine.makine_id + ' ' + String(makine.ad).replace(/^'/, '') + ' - ' + ad));
 }
 
 function ruhsatKlasoru_() {
@@ -110,16 +128,8 @@ function tarimAltKlasoru_(ad) {
 // Kilavuzlar (makine basina birden fazla). dosya gelirse eklenir, gelmezse
 // belge_id listeden kaldirilir; Drive'daki dosya silinmez.
 function makineKilavuzIsle_(params, kimlik) {
-  var dosya = String(params.dosya || '');
-  var parca = null;
-  if (dosya) {
-    if (dosya.length > KILAVUZ_EN_COK_UZUNLUK) return { ok: false, hata: 'dosya_buyuk' };
-    var bas = dosya.slice(0, 40).match(/^data:(image\/jpeg|application\/pdf);base64,/);
-    // Govde buyuk olabilir: desen yalniz yasak karakter arar.
-    var veri = bas ? dosya.slice(bas[0].length) : '';
-    if (!veri || /[^A-Za-z0-9+\/=]/.test(veri)) return { ok: false, hata: 'dosya_gecersiz' };
-    parca = { tip: bas[1], veri: veri };
-  }
+  var parca = makineDosyasiCoz_(params.dosya, KILAVUZ_EN_COK_UZUNLUK);
+  if (parca && parca.hata) return { ok: false, hata: parca.hata };
   makineSekmeleriniGarantile_();
   var makine = kimlikleBul_(makineSatirlari_(SEKME.MAKINELER), 'makine_id', params.makine_id);
   if (!makine) return { ok: false, hata: 'makine_bulunamadi' };
@@ -133,11 +143,8 @@ function makineKilavuzIsle_(params, kimlik) {
     return { ok: true };
   }
 
-  var ad = metin_(params.dosya_adi).replace(/\.(pdf|jpe?g|png|heic)$/i, '').slice(0, MAKINE_METIN_EN_COK) || 'Kılavuz';
-  var blob = Utilities.newBlob(Utilities.base64Decode(parca.veri), parca.tip,
-    'Kilavuz ' + makine.makine_id + ' ' + String(makine.ad).replace(/^'/, '') + ' - ' + ad +
-    (parca.tip === 'application/pdf' ? '.pdf' : '.jpg'));
-  var dosyaId = tarimAltKlasoru_(KILAVUZ_KLASOR_ADI).createFile(blob).getId();
+  var ad = kilavuzAdi_(params.dosya_adi);
+  var dosyaId = kilavuzDosyasiYaz_(makine, ad, parca).getId();
   satirEkle_(SEKME.MAKINE_BELGELERI, {
     belge_id: siradakiKimlik_('B', belgeler.map(function (b) { return b.belge_id; }), 4),
     makine_id: makine.makine_id, ad: duzMetin_(ad), dosya_id: dosyaId, zaman: new Date(), aktif: 'Evet'

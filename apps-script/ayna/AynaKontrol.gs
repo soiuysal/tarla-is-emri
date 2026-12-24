@@ -15,6 +15,7 @@ function aynaGunuEski_(sekme, gun, ozellikler) {
 
 // Butun calisma tek bellek: makine sekmeleri ve Tarlalar bir kez okunur (tetikleyici suresi sinirli).
 function aynaKontrol() {
+  if (!kayitSheetteMi_()) return { ok: true }; // kayit veritabaninda: kopya yok
   if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
   aynaBellekAc_();
   var sonuc;
@@ -90,6 +91,7 @@ function aynaDurumSatiri_(sekme, sonuc, fark, ornek) {
 // Gune bagli sekme bugun itilmemisse once itilir: dunun satirlari fark degildir.
 // Bellek acilmaz: her sekme kendi kopyasindan hemen once okunur, arada yapilan yazma fark gorunmesin.
 function aynaGeceKarsilastir() {
+  if (!kayitSheetteMi_()) return { ok: true };
   if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
   var toplam = 0, onarilan = [], onarilamayan = [];
   aynaTumSekmeler_().forEach(function (sekme) {
@@ -154,6 +156,7 @@ function aynaAyarKontrol_() {
 
 // Menu: tetikleyicileri kurar, kisi kimliklerini yazar, her sekmeyi gonderir.
 function kopyayiKur() {
+  if (sheetMenusuKapali_()) return { ok: false, hata: 'kayit_yeri' };
   if (!aynaAyarKontrol_()) return { ok: false, hata: 'ayar_eksik' };
   aynaTetikleyicileriKur_();
   kisiKimligiGarantile_();
@@ -164,6 +167,7 @@ function kopyayiKur() {
 
 // Menu: tetikleyicilere dokunmadan her sekmeyi bastan gonderir.
 function kopyayiBastanKur() {
+  if (sheetMenusuKapali_()) return { ok: false, hata: 'kayit_yeri' };
   if (!aynaAyarKontrol_()) return { ok: false, hata: 'ayar_eksik' };
   var sonuc = aynaTumunuIt_();
   aynaBildir_(sonuc);
