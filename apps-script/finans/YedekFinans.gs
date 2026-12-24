@@ -6,7 +6,7 @@ var YEDEK_TABLOLARI_ = ['sezonlar', 'muhataplar', 'tarlalar', 'girdiler', 'girdi
   'alim_kalemleri', 'odemeler', 'sayimlar', 'stok_hareketleri', 'kullanim_dagitimlari', 'kira_sozlesmeleri',
   'kira_tarlalari', 'kira_odemeleri', 'krediler', 'satislar',
   'tarla_mahsul_gecmisi', 'tarla_kadastro', 'tarla_hissedarlari', 'kredi_odemeleri', 'satis_tahsilatlari', 'gelirler',
-  'tarla_kira_alicilari', 'cks_beyanlari', 'cks_urun_adlari', 'cks_ayarlari'];
+  'tarla_kira_alicilari', 'cks_beyanlari', 'cks_urun_adlari', 'cks_ayarlari', 'mevduat_faizleri'];
 // `isletme` semasinin asil tablolari (ayna_* Sheet'in kopyasidir): api.yedek_oku ile okunur, yalniz JSON'a yazilir.
 var YEDEK_ISLETME_TABLOLARI_ = ['ciftlikler', 'kisiler', 'uyelikler', 'rol_izinleri'];
 var YEDEK_DOSYA_DESENI_ = /^Tarım Yedek (\d{4}-\d\d)-\d\d\.json$/;
@@ -26,7 +26,7 @@ function yedekGizliAlanlariAt_(satirlar) {
 
 // Sayfalama icin kararli siralama: birincil anahtar (cogu tabloda id).
 var YEDEK_SIRA_ = { girdi_dozlari: 'girdi_id', ayarlar: 'anahtar', finansman_oranlari: 'gecerli_tarih', yoneticiler: 'kullanici_id',
-  cks_urun_adlari: 'mahsul' };
+  cks_urun_adlari: 'mahsul', mevduat_faizleri: 'hafta' };
 
 // Yeni "sb_secret_..." anahtarlari JWT degildir: yalniz apikey basligiyla gonderilir. Eski service_role (eyJ...) JWT'si ikisiyle de gider.
 function yedekBasliklari_(anahtar) {
@@ -110,6 +110,7 @@ function yedekIsletmeOku_(tablo) {
 }
 
 function finansYedegiAl_() {
+  mevduatFaiziniDene_(); // haftalik TCMB faizi; hatasi yedegi durdurmaz (finans/MevduatFaizi.gs)
   var url = yedekOzellik_('SUPABASE_URL'), anahtar = PropertiesService.getScriptProperties().getProperty('SUPABASE_SERVICE_KEY');
   if (!anahtar) throw new Error('Script Properties eksik: servis anahtari');
   var ss = SpreadsheetApp.openById(yedekOzellik_('YEDEK_SHEET_ID'));

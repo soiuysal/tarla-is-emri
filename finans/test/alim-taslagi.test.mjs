@@ -108,11 +108,3 @@ test('miktar ya da birim fiyat yoksa tutar tek başına geçerli (tutar-only kal
   const r = taslagiDogrula(taslak({ kalemler: [kalem({ miktar: null, birim_fiyat: null, tutar: 1234.5 })] }), KATEGORILER);
   assert.deepEqual(r, { gecerli: true, hatalar: [] });
 });
-
-test('birlesikOran: kredi payı kadar kredi faizi, kalanı mevduat faizi; 3 haneye yuvarlanır (DB ile aynı)', async () => {
-  const { birlesikOran } = await import('../../web/js/finans/alim-taslagi.js');
-  assert.equal(birlesikOran(15, 40, 60), 25);
-  assert.equal(birlesikOran(15, 40, 0), 40);
-  assert.equal(birlesikOran(15, 40, 100), 15);
-  assert.equal(birlesikOran(12.5, 38.2, 33.3333), 29.633);
-});

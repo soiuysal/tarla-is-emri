@@ -101,6 +101,8 @@ th.sag, td.sag { text-align:right; font-variant-numeric:tabular-nums; white-spac
 .kalem { border:1px solid var(--kenarlik); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--govde-zemin); }
 .alim-ozeti { margin:12px 0; }
 .ipucu { color:var(--metin-ikincil); font-size:.9rem; }
+.para-maliyeti { margin:12px 0; }
+.para-maliyeti summary { cursor:pointer; min-height:44px; padding:10px 0; }
 .kiyas-kutusu { display:flex; flex-direction:column; gap:2px; }
 .alt-baslik { margin:16px 0 8px; }
 .baslik-satiri { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:16px 0 8px; }
