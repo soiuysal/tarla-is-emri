@@ -78,6 +78,6 @@ export async function eksikTablolar(db, yedek) {
   const { rows } = await db.query(`
     select n.nspname || '.' || c.relname as tablo from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where c.relkind in ('r', 'p') and (n.nspname = 'public' or (n.nspname = 'isletme'
-       and c.relname !~ '^ayna_' and c.relname not in ('nabiz', 'degisiklikler', 'golge_farklari', 'cihaz_oturumlari', 'islemler', 'tasima_ham'))) order by 1`);
+       and c.relname !~ '^ayna_' and c.relname not in ('nabiz', 'degisiklikler', 'golge_farklari', 'cihaz_oturumlari', 'islemler', 'eylemler', 'tasima_ham'))) order by 1`);
   return rows.map((r) => r.tablo).filter((t) => !(t in yedek.tablolar));
 }

@@ -50,6 +50,31 @@ export async function yazmaOrtami(secenek) {
     assert.deepEqual(v.slice(-12), a.slice(-12), ad + ' > kayitlar');
     assert.equal(v.length, a.length, ad + ' > kayit sayisi');
   };
+  // Makine sekmeleri satir satir (Sheet'te elle bos birakilan onay kutusu varsayilaniyla esit).
+  const METIN = (k, h) => {
+    let v = h instanceof o.GDate ? new Date(h.getTime() + 3 * 3600000).toISOString().slice(0, 19) : String(h ?? '').replace(/^'/, '');
+    if (/^(tarih|sigorta_bitis|garanti_bitis|muayene_bitis)$/.test(k)) v = v.slice(0, 10);
+    if (k === 'zaman') v = v.slice(0, 15);
+    if (k === 'kisiler') v = v.replace(/\n\n/g, '\n');
+    if (v === '') v = { aktif: 'Evet', sofor_gorebilir: 'Hayır' }[k] ?? '';
+    return v;
+  };
+  const makineIzle = async (ad) => {
+    for (const s of ['Makineler', 'Servisler', 'Saat_Okumalari', 'Bakim_Planlari', 'Bakim_Kayitlari', 'Makine_Belgeleri', 'Is_Makineleri']) {
+      const [b, ...satirlar] = o.sayfalar[s].d;
+      const v = (await servis(db, 'arsiv_oku', { p_ciftlik_kod: 'pilot', p_sekme: s })).satirlar;
+      const cevir = (al) => Object.fromEntries(b.map((k) => [k, METIN(k, al(k))]));
+      const ap = satirlar.map((r) => cevir((k) => r[b.indexOf(k)])), vp = v.map((r) => cevir((k) => r[k]));
+      ap.forEach((r, i) => { if (r.zaman === '' && vp[i]) vp[i].zaman = ''; }); // Sheet'te bos zaman aktarmada aktarma ani olur
+      assert.deepEqual(vp, ap, ad + ' > ' + s);
+    }
+    const a = d(g.eylemMakineListesi_()), v = await oku('Yonetici', 'makine_listesi()');
+    delete v.kopya_guncel; delete v.kayit_yeri;
+    a.makineler.forEach((m) => { delete m.foto; for (const k of ['ad', 'marka', 'model', 'ekipman_turu']) m[k] = METIN(k, m[k]); m.aktif = METIN('aktif', m.aktif); });
+    a.servisler.forEach((x) => { for (const k of ['ad', 'not']) x[k] = METIN(k, x[k]); x.sofor_gorebilir = METIN('sofor_gorebilir', x.sofor_gorebilir); });
+    a.yaklasanlar.forEach((x) => { x.ad = METIN('ad', x.ad); });
+    assert.deepEqual(v, a, ad + ' > makine_listesi');
+  };
   /** Iki tarafta calistirir; beklenen verilirse yanitin bu alanlari da denetlenir. */
   const adim = async (ad, eylem, params = {}, beklenen = null) => {
     const p = { istemci_islem_id: ISLEM(), ...params };
@@ -59,6 +84,7 @@ export async function yazmaOrtami(secenek) {
     yakinEsit(v, a, isim);
     if (beklenen) for (const [k, x] of Object.entries(beklenen)) assert.deepEqual(a[k], x, isim + ' ' + k + ' ' + JSON.stringify(a));
     await izle(isim);
+    if (ort.makineler) await makineIzle(isim);
     return v;
   };
   /** Son kayitlari iki tarafta da n dakika geriye alir (geri alma suresi icin). */
