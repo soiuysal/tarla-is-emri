@@ -41,6 +41,7 @@ export function temizSheet() {
   at('Makineler', (h) => h('makine_id')); at('Servisler', (h) => h('servis_id')); at('Is_Turleri', (h) => h('is_turu'));
   const GDate = vm.runInContext('Date', o.g);
   const once = (dk) => new GDate(Date.now() - dk * 60000);
+  o.g.Utilities.base64EncodeWebSafe = () => 'surum-test-disi-xxxxxxxx';
   const B = o.B;
   o.sayfalar.Kayitlar.d.slice(1).forEach((r) => { if (!r[0]) r[0] = once(3000); });
   o.sayfalar.Soforler.d.slice(1).forEach((r) => { r[B.Soforler.indexOf('token')] = 'gizli-token-' + r[0]; });
