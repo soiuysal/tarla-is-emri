@@ -12,9 +12,11 @@ var YoneticiMenu = (function () {
     Kabuk.ekranEkle({ kod: 'makineler', baslik: 'Makineler', ikon: 'traktor', grup: 'Ekip ve ekipman', sira: 30, ac: bag.makineler.ac, geri: bag.makineler.geri });
     Kabuk.ekranEkle({ kod: 'finans', baslik: 'Finans', ikon: 'para', grup: 'Para', sira: 40, href: 'finans.html' });
     Kabuk.ekranEkle({ kod: 'hava', baslik: 'Hava tahmini', ikon: 'hava', grup: 'Diğer', sira: 50, href: 'hava.html' });
+    // Kayit veritabanindayken Sheet'in yerini bu ekran alir.
+    Kabuk.ekranEkle({ kod: 'listeler', baslik: 'Ayarlar ve listeler', ikon: 'tablo', grup: 'Diğer', sira: 55, ac: bag.listeler, gorunur: function () { return bag.kayitVt(); } });
     Kabuk.ekranEkle({
       kod: 'sheet', baslik: "Sheet'i aç", ikon: 'tablo', grup: 'Diğer', sira: 60, yeniSekme: true,
-      href: bag.sheetUrl, gorunur: function () { return !!bag.sheetUrl(); }
+      href: bag.sheetUrl, gorunur: function () { return !!bag.sheetUrl() && !bag.kayitVt(); }
     });
   }
 

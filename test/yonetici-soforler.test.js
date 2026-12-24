@@ -37,6 +37,7 @@ function kur({ liste, yenile } = {}) {
     Arayuz: { onayAc: (mesaj, evet) => onaylar.push({ mesaj, evet }) },
     Kuyruk: { uuid: () => 'islem-1' },
     Api: {
+      kayitVt: () => false,
       get: () => (liste ? liste() : Promise.resolve(IKI)),
       post: (eylem, params) => {
         gonderilen.push(Object.assign({ eylem }, params));

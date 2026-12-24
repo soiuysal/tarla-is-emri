@@ -200,5 +200,8 @@ var Api = (function () {
 
   function postGenel(action, params) { return sheetPost(action, params, null, Oturum.cift()); }
 
-  return { get: get, post: post, getGenel: getGenel, postGenel: postGenel };
+  // Kayit veritabaninda mi (son sunucu yanitina gore): yalniz orada calisan ekranlar icin.
+  function kayitVt() { return kayitVtMi('', Oturum.cift()); }
+
+  return { get: get, post: post, kayitVt: kayitVt, getGenel: getGenel, postGenel: postGenel };
 })();
