@@ -8,7 +8,8 @@ test('kredi varsa: pay, kredi faizi, mevduat ve hesap satiri', () => {
   const c = maliyetAciklamasi(TEMEL);
   assert.equal(c.length, 4);
   assert.match(c[0], /Kredi payı: %30/);
-  assert.match(c[2], /TCMB/);
+  assert.match(c[2], /32 günlük hesapta faiziyle yenilenirdi/);
+  assert.match(c[2], /TCMB.*%45.*her yenilemede %20,0 stopaj/);
   assert.match(c[3], /= %40,2$/);
 });
 

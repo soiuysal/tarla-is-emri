@@ -22,3 +22,5 @@
 - Fetch from the browser: would expose the EVDS key.
 
 **Left out:** loans carried over from an earlier season, a rate per payment day for the loan share.
+
+**Change, 2026-12-24 (owner):** TCMB publishes the series as a yearly compound rate, and money left in the bank earns interest on interest. The deposit part therefore compounds: a 32-day account renewed with its interest, withholding tax taken at every renewal (up-to-6-months rate). The loan part stays simple interest. Left out: choosing a longer deposit term (lower tax, its own rate) when the money waits more than 6 months.
