@@ -6,7 +6,7 @@
 
 **Files:** migrations 045–053; `apps-script/platform/Gecit.gs`, `ayna/Gecis.gs`; `web/js/platform/veritabani.js`, `api.js`, `kuyruk.js`, `oturum.js`; `web/js/uygulama/yonetici-listeler.js`, `web/js/tarlalar/tarla-detay-not.js`; `finans/araclar/deneme-ciftligi.sql`. Tests: `finans/test/isletme/`, `apps-script/test/gecit.test.js`, `gecis.test.js`, `test/kayit-yeri.test.js`, `yonetici-listeler.test.js`, `deneme-finans.test.js`.
 
-**Depends on:** 1 (API), 8 (queue, sessions), 13 (copy). Status: built, not live; `docs/roadmap.md`.
+**Depends on:** 1 (API), 8 (queue, sessions), 13 (copy). Status: live, the pilot farm is `vt` since 2026-12-25 00:25 Istanbul; the Sheet is an archive, the way back stays open for a week (`docs/roadmap.md`).
 
 ## 15.1 The two values
 - Database: `isletme.ciftlikler.kayit_yeri` = `sheet` (default) or `vt`. While `sheet`, `api.yaz` refuses (`kayit_yeri`) and nobody reads the new tables.

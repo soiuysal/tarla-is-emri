@@ -3,9 +3,9 @@
 Field work planning and tracking for a family farm in Gelibolu/Evreşe (108 fields, ~1,127 da): work orders on a field map, a shared job pool for drivers, live driver locations, and a manager-only finance module. Today a pilot with 2-3 drivers; the goal is a proper app that can later be commercialised for other farms. Status and direction: `docs/roadmap.md`.
 
 **Stack**
-- Backend: Google Apps Script Web App (`apps-script/`, managed with `clasp`) on the Google Sheet "Tarım Operasyon".
+- Backend: Google Apps Script Web App (`apps-script/`, managed with `clasp`) on the Google Sheet "Tarım Operasyon" (archive since 2026-12-25; the record is in Supabase, 15).
 - Frontend: static PWA on GitHub Pages (`web/`). Vanilla HTML/CSS/JS, Leaflet via CDN, **no framework, no build step**.
-- Finance + operational read copy: Supabase Postgres + RLS (`finans/`, `web/finans.html`). Finance in `public`, manager only; read copy of the Sheet in `isletme`, read through `api` (13).
+- Database: Supabase Postgres + RLS (`finans/`, `web/finans.html`). Finance in `public`, manager only; operational record in `isletme`, read and written through `api` (15).
 - Roles by URL: driver `?s=sofor` (then name + 4-digit code), manager `?y=<token>`.
 
 ## Working with the owner
@@ -29,7 +29,7 @@ Bump `ONBELLEK_ADI` in `web/sw.js` whenever a precached file changes.
 ## Hard rules (non-negotiable)
 **Privacy.** If a feature conflicts with these, stop and ask.
 1. Drivers never see money, prices, costs, rent, owners, shares or tenure (own land / lease). This covers UI, API responses, page source and browser cache.
-2. Operational data: the separate Sheet "Tarım Operasyon" is the record (no price, rent or owner columns), except products (record: `public.girdiler`, 2.4); Supabase `isletme` holds a read copy of whitelisted columns only (13). Every write goes through Apps Script.
+2. Operational data: Supabase `isletme` is the record since 2026-12-25 (15; no price, rent or owner columns); products in `public.girdiler` (2.4). Writes go only through `api.yaz` or the Apps Script gateway, never directly to a table. The Sheet "Tarım Operasyon" is an archive: never write operational data there while `kayit_yeri` is `vt`.
 3. API responses are built from a **whitelist** (`docs/features/01-platform-api.md` §1.5). Never return a Sheet row as-is.
 4. `ic_not`, `ada`, `parsel`, phone numbers, tokens and codes never go to drivers. One exception (Iso, 2026-12-09): a driver sees **their own** phone number in settings. Second exception (Iso, 2026-12-11): a service contact marked `sofor_gorebilir` (12.7).
 5. The repo may be public: no data files (GeoJSON, field lists), tokens, e-mails or file IDs in it. Secrets go in Apps Script Script Properties or the Sheet.
@@ -38,7 +38,7 @@ Bump `ONBELLEK_ADI` in `web/sw.js` whenever a precached file changes.
 
 **Data and backend**
 - **Never write to "2027 Mahsul Planı".** Only the import functions read it, and only the allowed tabs/columns (`02-data-model.md` §2.1).
-- Every write uses `LockService` and the `istemci_islem_id` dedupe through `yaziEylemi_`. Responses are always `{ok, hata?}`.
+- Every write carries `istemci_islem_id` and is deduped: `api.yaz` in the database (15), `yaziEylemi_` with `LockService` in Sheet mode. Responses are always `{ok, hata?}`.
 - "Today" is always computed in Europe/Istanbul.
 - Sheet columns are only appended at the end (`BASLIKLAR` in `veri/Sabitler.gs`).
 - Tokens: crypto-random, ≥24 chars, never logged or shown in errors.
@@ -60,7 +60,7 @@ Read the matching doc before changing a feature. Each feature is a door: its cod
 | 10.x | `docs/features/10-weather.md` | `hava` | Top-bar weather badge, forecast page, Open-Meteo/Windy |
 | 11.x | `docs/features/11-ui-guidelines.md` | `arayuz` | **Any UI change**: tokens, components, Turkish copy, formats, screen playbook |
 | 12.x | `docs/features/12-machinery.md` | `makineler` | Machines, hour readings, maintenance plans/logbook, service contacts |
-| 13.x | `docs/features/13-copy.md` | `ayna` | Supabase read copy of the Sheet: push paths, triggers, nightly compare |
+| 13.x | `docs/features/13-copy.md` | `ayna` | Supabase read copy of the Sheet (only used in Sheet mode): push paths, triggers, nightly compare |
 | 14.x | `docs/features/14-cks.md` | `cks` | ÇKS beyan list, çıkarma/ekleme dilekçes, Excel/print, taahhütname |
 | 15.x | `docs/features/15-record-place.md` | `ayna`, `platform` | `kayit_yeri` (Sheet or database), direct writes, Apps Script gateway, menu "Geçiş", trial farm |
 
