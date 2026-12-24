@@ -16,7 +16,7 @@ function ilkKurulum() {
   dosyayiTarimKlasorüneTasi_();
 
   SpreadsheetApp.getUi().alert('Ilk kurulum tamamlandi. Simdi "Operasyon" menusunden ' +
-    '"Tarlalari ice aktar" ve "Girdileri ice aktar" calistirabilirsin.');
+    '"Tarlalari ice aktar" ve "Girdileri yenile" calistirabilirsin.');
 }
 
 function varsayilanlariDoldur_() {

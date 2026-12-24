@@ -179,7 +179,7 @@ function eylemIsSecenekleri_() {
 function isOlusturIsle_(params, kimlik) {
   if (!params.istemci_islem_id) return { ok: false, hata: 'islem_id_gerekli' };
   yeniSutunlariGarantile_();
-  var secenekler = isSecenekleriOku_();
+  var secenekler = isSecenekleriTaze_(params.girdiler);
   var tBaslik = BASLIKLAR.Tarlalar;
   var dogru = isOlusturDogrula_(params, tBaslik,
     sayfaSatirlari_(sablonSheetGetir_(SEKME.TARLALAR), tBaslik.length), secenekler);

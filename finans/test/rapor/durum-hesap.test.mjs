@@ -17,13 +17,12 @@ test('nakitOzeti: en derin nokta ve hep pozitif cizgi', () => {
   assert.deepEqual(nakitOzeti(AYLAR.map((r) => ({ ...r, kumulatif: 10 }))), { ihtiyac: 0, enSikisikAy: null });
 });
 
-test('yedekSatiri: yok, 8 gunu asan, birkac gunluk, taze (yedek haftalik)', () => {
+test('yedekSatiri: yok, 48 saati asan, taze (yedek her gun)', () => {
   const simdi = Date.parse('2026-12-15T12:00:00Z'), once = (saat) => new Date(simdi - saat * 3600000).toISOString();
   assert.deepEqual(yedekSatiri(null, simdi), { metin: 'Henüz yedek alınmamış.', uyari: true });
   assert.deepEqual(yedekSatiri(once(9 * 24), simdi), { metin: 'Son yedek 9 gün önce alındı. Yedek betiğini kontrol et.', uyari: true });
-  assert.deepEqual(yedekSatiri(once(3 * 24), simdi), { metin: 'Son yedek: 3 gün önce.', uyari: false });
-  assert.deepEqual(yedekSatiri(once(49), simdi), { metin: 'Son yedek: 2 gün önce.', uyari: false });
-  assert.deepEqual(yedekSatiri(once(8 * 24), simdi), { metin: 'Son yedek: 8 gün önce.', uyari: false });
+  assert.deepEqual(yedekSatiri(once(49), simdi), { metin: 'Son yedek 2 gün önce alındı. Yedek betiğini kontrol et.', uyari: true });
+  assert.deepEqual(yedekSatiri(once(48), simdi), { metin: 'Son yedek: 48 saat önce.', uyari: false });
   assert.deepEqual(yedekSatiri(once(5), simdi), { metin: 'Son yedek: 5 saat önce.', uyari: false });
 });
 

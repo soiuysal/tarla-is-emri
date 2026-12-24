@@ -2,8 +2,18 @@
 import { Bicim } from '../ortak/bicim.js';
 import { TABAN_BIRIMLERI, STOK_BIRIMLERI } from '../ortak/birim.js';
 
-export const KALEM_VAR_MESAJI = 'Bu adla bir kalem zaten var.';
+export const KALEM_VAR_MESAJI = 'Bu adla bir kalem zaten var. Listede görünmüyorsa Kalemler ekranında Kullanılmayanlar\'a bak.';
 export const KILIT_IPUCU = 'Alımı olan kalemin birimi değişmez.';
+/** Is emrinde kullanilan kategoriler (goc 042 ile ayni liste, test baglar): yalniz bunlarin adi, birimi ve dozu uygulamaya gider. */
+export const IS_KATEGORILERI = ['Tohum', 'Gübre', 'Yaprak gübresi', 'İlaç', 'Herbisit', 'Fungisit', 'İnsektisit'];
+export const DOZ_MAHSULLERI = ['Buğday', 'Ayçiçeği', 'Kanola'];
+export const isteKullanilir = (kategori) => IS_KATEGORILERI.includes(kategori);
+/** Dekara doz kutusu: bos = 0 (doz yok), gecersiz ya da eksi = null. */
+export function dozOku(metin) {
+  if (String(metin ?? '').trim() === '') return 0;
+  const n = Bicim.sayiyiOku(metin);
+  return n === null || n < 0 ? null : n;
+}
 const ANA_SIRA = ['Tohum', 'Gübre', 'İlaç', 'Mazot', 'İşçilik', 'Makine ve bakım', 'Hizmet ve nakliye', 'Faiz ve banka', 'Yatırım', 'Kira', 'Genel'];
 
 /**

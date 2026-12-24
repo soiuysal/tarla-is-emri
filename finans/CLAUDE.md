@@ -4,7 +4,7 @@ Supabase schema and tests for the manager-only finance module. Full context: `do
 
 - Migrations in `supabase/migrations/NNN_name.sql` are numbered and append-only. Never edit a migration that has been applied; add a new one.
 - Every new table: `ciftlik_id uuid not null default finans_ciftlik()`, RLS policy `yonetici_mi() and finans_kapisi(ciftlik_id, '<door>')`, no DELETE grant (9.8). Check with `tabloKurallariniDogrula`.
-- Every new table must also be added to `YEDEK_TABLOLARI_` in `apps-script/finans/YedekFinans.gs`.
+- Every new table must also be added to `YEDEK_TABLOLARI_` in `apps-script/finans/YedekFinans.gs` (test `ortak/yedek-kapsami`).
 - `tc_no` never leaves the database (not in Sheet, driver side, repo or backup).
 - The project is shared with the operational read copy (`isletme`, `api`, 13) and drivers sign in too: `authenticated` is not "manager". Every `public` policy, view and function stays `yonetici_mi()`-only (`test/paylasilan-proje.test.mjs`). Pick the next free migration number after `git pull`; never touch `isletme`/`api` from finance work.
 - `seed/` is gitignored except its `.gitignore`: never commit real data.

@@ -52,9 +52,24 @@ const gercek = {
     if (r.error?.code === '23505') throw new Error(KALEM_VAR_MESAJI); // girdiler.ad unique (001)
     return al(r);
   },
-  /** g: {ad, kategori, birim, stoklu, ambalaj_miktari}. Alimi olan girdinin birimini veritabani kilitler (028). */
+  /** g: {ad, kategori, birim, stoklu, ambalaj_miktari, aktif?}. aktif verilmezse degismez. Alimi olan girdinin birimini veritabani kilitler (028). */
   async girdiGuncelle(girdiId, g) {
-    al(await db().from('girdiler').update({ ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null }).eq('id', girdiId));
+    al(await db().from('girdiler').update({ ad: g.ad, kategori: g.kategori || null, birim: g.birim, stoklu: !!g.stoklu, ambalaj_miktari: g.ambalaj_miktari ?? null, ...(g.aktif === undefined ? {} : { aktif: !!g.aktif }) }).eq('id', girdiId));
+  },
+  async girdiKullan(girdiId) {
+    al(await db().from('girdiler').update({ aktif: true }).eq('id', girdiId));
+  },
+  async pasifGirdiler() {
+    return al(await db().from('girdiler').select('id, ad, kategori').eq('aktif', false).order('ad'));
+  },
+  /** {mahsul: dekara doz}; satiri olmayan mahsul yoktur. */
+  async girdiDozlari(girdiId) {
+    return Object.fromEntries(al(await db().from('girdi_dozlari').select('mahsul, doz_da').eq('girdi_id', girdiId)).map((d) => [d.mahsul, Number(d.doz_da)]));
+  },
+  /** Verilen mahsullerin dozunu yazar, digerlerine dokunmaz. 0 = doz yok. */
+  async girdiDozKaydet(girdiId, dozlar) {
+    const satirlar = Object.entries(dozlar).map(([mahsul, doz_da]) => ({ girdi_id: girdiId, mahsul, doz_da }));
+    if (satirlar.length) al(await db().from('girdi_dozlari').upsert(satirlar, { onConflict: 'girdi_id,mahsul' }));
   },
   async fiyatGecmisi(girdiId) {
     // Kaynak harcama_formu_verisi.son_fiyatlar ile ayni (030): coalesce(birim_fiyat, tutar/miktar) alim birimi basina; stoklu olmayan kalem de gorunur.

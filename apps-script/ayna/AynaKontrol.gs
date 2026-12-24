@@ -17,11 +17,14 @@ function aynaGunuEski_(sekme, gun, ozellikler) {
 function aynaKontrol() {
   if (!supabaseAyarliMi_()) return { ok: false, hata: 'ayar_eksik' };
   aynaBellekAc_();
+  var sonuc;
   try {
-    return aynaKontrolEt_();
+    sonuc = aynaKontrolEt_();
   } finally {
     aynaBellekKapat_();
   }
+  try { girdiIzleGerekirse_(sonuc.girdiOzet); } catch (e) { /* sonraki calisma yeniden dener */ }
+  return { ok: sonuc.ok };
 }
 
 // Ozellikler basta bir kez okunur. Arada baska bir calisma iterse eldeki ozet eskir: en fazla gereksiz bir itme
@@ -50,7 +53,7 @@ function aynaKontrolEt_() {
   var nabiz = supabaseServisRpc_('ayna_nabiz', { p_ciftlik_kod: CIFTLIK_KODU, p_kirli: aynaKirliSekmeler_() });
   var tamam = !!(nabiz && nabiz.ok === true);
   if (tamam && !aynaKirliSekmeler_().length) o.deleteProperty('ayna_ag_hatasi_ms'); // devre kapanir
-  return { ok: tamam };
+  return { ok: tamam, girdiOzet: tamam ? nabiz.girdi_ozet : undefined };
 }
 
 // Deger esitligi: anahtar sirasindan bagimsiz.

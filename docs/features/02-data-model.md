@@ -4,13 +4,13 @@
 
 **Door:** `veri`
 
-**Files:** `apps-script/veri/Sabitler.gs` (`SEKME`, `BASLIKLAR`: authoritative tab and column order), `veri/Kurulum.gs`, `veri/Menu.gs`, `tarlalar/IceAktarTarlalar.gs`, `veri/IceAktarGirdiler.gs`, `tarlalar/TarlaKaynak.gs`, `isler/Ozet.gs`. Test: `apps-script/test/ice-aktar.test.js`.
+**Files:** `apps-script/veri/Sabitler.gs` (`SEKME`, `BASLIKLAR`: authoritative tab and column order), `veri/Kurulum.gs`, `veri/Menu.gs`, `tarlalar/IceAktarTarlalar.gs`, `veri/GirdiYenile.gs`, `tarlalar/TarlaKaynak.gs`, `isler/Ozet.gs`. Tests: `apps-script/test/ice-aktar.test.js`, `girdi-yenile.test.js`.
 
 ## 2.1 Source: "2027 Mahsul Planı" (read-only)
 - File ID: Script Property `MAHSUL_PLANI_ID` (prompted on first run, `ozellikGetirVeSor_`), not in code. **Never write to it.** It is opened only by the import functions. Proof of no writes: its revision history stays unchanged.
 - Read **only** these tabs:
   - **"Tarla Koordinatları"** (header row 1): A name (key), B crop 2027 (may be blank), D drawn area ha (the **only** area source: `alan_da = D × 10`, 1 decimal), G village, H ada, I parsel, J/K centre lat/lng, M encoded polyline (geometry fallback), O note (copied **only** to `ic_not`). Do not read E, F, L (formula), N. Build `yol_tarifi_url` from J/K (`yolTarifiUret_`), never from L.
-  - **"Girdi Tablosu"** (header row 5, data from row 6): A category (keep only Tohum, Gübre, Herbisit, Fungisit, İnsektisit, Yaprak gübresi; skip blank-category total rows and Yakıt, İşçilik, Makine, Hizmet), B name, C unit (drop the parenthesis: "kg (fiyat TL/ton)" → "kg"), E/F/G default dose per da for Buğday/Ayçiçeği/Kanola. **Never read D (price) or anything after G.**
+  - "Girdi Tablosu" is no longer read: products are recorded in the database (2.4).
 - **Never read by the operational import or anything driver-facing:** "Tarla Listesi" (owner-based areas, split fields), Kira Listesi, Kira Detay, Kira Ödemeleri, Masraf Defteri, Masraf Özeti, Özet, Maliyet, Nakit Akışı, Girdi Fiyatları.
 - Exception (owner permission, 2026-12-06): **manager-only** features may read Tarla Listesi and the Kira tabs, provided nothing from them can reach drivers. Add a leak check whenever you do.
 - Exception (owner permission, 2026-12-20): the manager-only finance work may read **Masraf Defteri** once, to move the season's expenses into finance (spec `superpowers/specs/2026-12-20-masraf-defteri-tasima-design.md`). After the move, expenses are entered in finance and the tab is not read again.
@@ -20,7 +20,7 @@
 ## 2.2 Operasyon Sheet "Tarım Operasyon"
 In the same Drive folder; owner's account only, **never shared with drivers**, and it contains **no price, rent or owner columns**. Column order: `BASLIKLAR`. Non-obvious semantics:
 - **Tarlalar:** `tarla_id` (`T001`…, assigned once, never changes); `ad` (unique display name); `alan_da` (worked area, owner may correct it); `yol_tarifi_url` (owner may replace it with an entry point); `geometri` (GeoJSON geometry as a JSON string); `aktif` (Hayır = hidden on maps); `ic_not` (manager only); `kaynak` (see 2.3); `kaynak_ad` (source name of a renamed field).
-- **Girdiler:** no price column; the owner may add rows.
+- **Girdiler:** no price column; filled from the database, a hand-added row is erased (2.4).
 - **Is_Turleri:** defaults İlaçlama İL, Gübreleme GÜ, Toprak işleme Tİ, Ekim EK, Hasat HS; `girdi_gerekir` Evet/Hayır. Extendable.
 - **Is_Emirleri:** see 4.2. Last columns: `tarla_id`, `bitis_tarihi`, `su_lt_da` (added by `yeniSutunlariGarantile_` on the first write), then the seven `hava_*` columns holding the weather at completion (4.9), then `planli_makineler` (12.4). System columns are listed in `IS_EMIRLERI_SISTEM_KOLONLARI` (grey, warning-only protection).
 - **Soforler:** `ad, telefon, token, aktif, link, kod, foto, not`. `not` is the manager's private note about a team member (manager-only, never in driver responses). `link` is the same shared link for everyone (no token in it). `kod` is the 4-digit login code, stored as text. `foto` is a small JPEG data URL uploaded by the driver (1.8); drivers also edit their own `telefon` and `kod`. Last column `kisi_id`: permanent person id (UUID) filled by `kisiKimligiGarantile_` (`ayna/AynaSatirlar.gs`); it is the key of the Supabase copy.
@@ -46,11 +46,18 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - Crops follow the file: after a confirmation, the database replaces the `MAHSUL_PLANI_SEZONU` entries of every field the file gives a crop (second crops of that season are removed; later seasons stay). If the database call fails nothing is written. Raise the constant when a new season's plan is imported.
 - 4 fields have no crop: `gultekinin mehmet bademin arkasi`, `kavak mehmet kazanin yer`, `kavak seralilarin yer`, `Kirlar Salih Yorgancinin Yer`. Doses are not auto-filled for them (see 4.2).
 
-## 2.4 Input import (`veri/IceAktarGirdiler.gs`)
-Only the allowed categories and dose columns (2.1). Doses are interpreted as **input unit per dekar**.
+## 2.4 Products: recorded in the database (migration 042, `veri/GirdiYenile.gs`)
+- The record is `public.girdiler` + `girdi_dozlari`; the owner edits name, unit, default dose per dekar and "Kullanımda" in Finans > Kalemler (9.17). The Sheet tab `Girdiler` is filled from there; hand edits are undone at night. The import from "Girdi Tablosu" is gone.
+- `api.girdi_listesi` (service role only) sends exactly the seven tab columns, and only the categories Tohum, Gübre, Yaprak gübresi, İlaç, Herbisit, Fungisit, İnsektisit. No price, purchase or stock. "İlaç" is what "Harcama gir" gives a new pesticide.
+- Refresh: (a) `ayna_nabiz` returns `girdi_ozet`, the list's fingerprint; `aynaKontrol` asks for the list only when it differs from Script Property `girdi_ozet`, then pushes the tab to the copy; (b) `is_olustur` / `is_guncelle` refresh once when a product is not in the tab (`isSecenekleriTaze_`); (c) every night in `gunlukMahsulYenile`; (d) menu "Girdileri yenile".
+- An empty or incomplete answer never touches the tab (`girdiListesiGecerli_`).
+- Jobs store the product **name**. On a rename the old name goes to `girdiler.eski_adlar` and stays in the list as an `aktif = Hayır` row with the same unit, so old jobs keep their unit and total. A real product with that name wins.
+- A crop without a ready dose is sent as null and is a blank cell: 0 would count as a real dose in jobs.
+- A new product is offered in the job form after the next five-minute check; menu "Girdileri yenile" is immediate. The refresh in (b) is for forms opened with an older list.
+- The dose is only the value a new job starts with; different fields may get different doses (owner, 2026-12-23). Finished jobs are never recomputed from it. Finance also uses it to split a counted usage between crops (9.3).
 
 ## 2.5 Menu "Operasyon" (`veri/Menu.gs`)
-Import fields · Import inputs · New driver (`kullanicilar/Soforler.gs` `yeniSoforEkle`, shows the code once; the manager app does the same via `sofor_ekle`) · Renew driver code (`soforKoduYenile`) · Today's summary (info dialog, `isler/Ozet.gs` `bugununOzeti`).
+Import fields · Refresh products (2.4) · New driver (`kullanicilar/Soforler.gs` `yeniSoforEkle`, shows the code once; the manager app does the same via `sofor_ekle`) · Renew driver code (`soforKoduYenile`) · Today's summary (info dialog, `isler/Ozet.gs` `bugununOzeti`).
 
 ## Known issues
 - `tarlaSatiriniBul_` still matches by name; the rest of the code links by `tarla_id`.

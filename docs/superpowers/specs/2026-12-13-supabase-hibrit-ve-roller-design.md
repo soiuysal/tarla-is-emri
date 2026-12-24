@@ -2,6 +2,8 @@
 
 Discussed with the owner on 2026-12-13. Status: design, approved by the owner on 2026-12-13. Builds on `2026-12-12-supabase-gecis-notlari.md` (measurements, options A/B/C) and `2026-12-13-kapi-mimarisi-design.md` (doors, per-door action tables). Nothing here is built.
 
+**The "Phase order" below is replaced since 2026-12-23** by `2026-12-23-supabase-tek-veritabani-yol-haritasi.md` (owner approved). The permission model, login rules and driver privacy stay valid.
+
 ## Why
 - Every API call takes 4–9 s (Apps Script opens the Sheet each time; floor ~2 s even before a Sheet read). It grows with every feature.
 - The app should later serve thousands of users and several farms and be sold. That needs a real database, one login system and farm separation.

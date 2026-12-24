@@ -27,7 +27,7 @@
 
 ## 3.4 Field detail (manager, Supabase)
 - `tarla-detay.js` + `tarla-veri.js` read and write cadastre, crop history, tenure, shareholders, contact person and landowner (lease) in Supabase. `tarla-veri.js` is the **only** bridge to Supabase from the field screens.
-- TC ID numbers exist only in the database: never in the Sheet, driver side, repo or weekly backup. UI masks them (`tcMaske`).
+- TC ID numbers exist only in the database: never in the Sheet, driver side, repo or daily backup. UI masks them (`tcMaske`).
 - These scripts are lazy-loaded by path from `uygulama/yonetici-ana.js` so driver files never mention Supabase (see 9.1).
 - A shareholder has a fraction (`hisse`, free text) and a share area (`hisse_m2`), one row per person per field; for multi-parcel fields the m² is summed and the fraction left empty. The list holds only the people whose shares the farm works (owner, 2026-12-23): they print on the EK-5 taahhütname (14.5).
 - Tenure card (owner, 2026-12-21): "Yönetim şekli" is collapsed by default (toggle like the cadastre card; closed row shows type and person count). Rent amounts are not shown or entered here: the add-owner and edit-person forms have no amount field, editing a person never touches `anlasilan_tutar`, and amounts are managed only in the finance Kira screen.

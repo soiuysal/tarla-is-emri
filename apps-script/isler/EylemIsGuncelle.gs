@@ -129,13 +129,14 @@ function isGuncelleIsle_(params, kimlik) {
   var sheet = secim.sheet, baslik = secim.baslik;
   var al = function (satir, ad) { return satir[baslik.indexOf(ad)]; };
 
-  var secenekler = isSecenekleriOku_();
+  var isAdlari = []; // isin kendi urunleri: listeden kalksa da gecerli
+  secim.satirlar.forEach(function (s) {
+    [1, 2, 3].forEach(function (n) { if (al(s.veri, 'girdi_' + n)) isAdlari.push(al(s.veri, 'girdi_' + n)); });
+  });
+  var secenekler = isSecenekleriTaze_(params.girdiler, isAdlari);
   var bilgiler = {};
   secenekler.girdiler.forEach(function (g) { bilgiler[g.ad] = g; });
-  var girdiAdlari = secenekler.girdiler.map(function (g) { return g.ad; });
-  secim.satirlar.forEach(function (s) {
-    [1, 2, 3].forEach(function (n) { if (al(s.veri, 'girdi_' + n)) girdiAdlari.push(al(s.veri, 'girdi_' + n)); });
-  });
+  var girdiAdlari = secenekler.girdiler.map(function (g) { return g.ad; }).concat(isAdlari);
   var dogru = isGuncelleDogrula_(params, girdiAdlari);
   if (!dogru.ok) return dogru;
 

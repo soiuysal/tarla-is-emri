@@ -32,6 +32,8 @@
 .hg-yeni > strong { display:block; margin-bottom:8px; }
 .hg-onay { display:flex; align-items:center; gap:10px; min-height:44px; margin-bottom:12px; }
 .hg-onay input { width:22px; height:22px; flex:none; }
+.kalem-dozlar { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.kalem-dozlar input { width:100%; }
 .hg-satir { display:grid; grid-template-columns:minmax(0, 1fr) 7.5rem; gap:8px; }
 .hg-satir input, .hg-satir select { font:inherit; padding:10px; border:1px solid var(--kenarlik); border-radius:8px; min-height:44px; background:var(--zemin); min-width:0; width:100%; }
 .hg-bilgi { display:block; color:var(--metin-ikincil); font-size:.85rem; margin:-8px 0 12px; }
