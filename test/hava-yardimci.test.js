@@ -66,7 +66,7 @@ test('gunlukListesi: daily dizilerini birlestirir', () => {
     precipitation_sum: [0, 2.5], weathercode: [0, 61]
   }});
   assert.strictEqual(liste.length, 2);
-  assert.deepStrictEqual(liste[1], { tarih: '2026-12-10', maksSicaklik: 16, minSicaklik: 6, yagisMm: 2.5, ikon: '🌧️', metin: 'Yağmurlu', kod: 61 });
+  assert.deepStrictEqual(liste[1], { tarih: '2026-12-10', maksSicaklik: 16, minSicaklik: 6, yagisMm: 2.5, ikon: '🌧️', metin: 'Hafif yağmur', kod: 61 });
 });
 
 test('gunlukListesi: daily eksikse bos dizi doner', () => {
@@ -717,4 +717,59 @@ test('saatlikListesi: hava kodunu ve saate uygun simgeyi tasir; eski onbellekte 
   assert.deepStrictEqual(yeni.map(s => [s.havaKodu, s.ikon]), [[1, '🌤️'], [0, '🌙']]);
   const eski = HavaYardimci.saatlikListesi({ hourly: temel }, 0, 1);
   assert.deepStrictEqual([eski[0].havaKodu, eski[0].ikon], [null, null]);
+});
+
+// --- Gunluk kart: yagis miktarina gore sinif, yagissiz gunde gunduz saatlerine gore gokyuzu ---
+function gunVerisi(kod, mm, saatKodlari, tarih) {
+  const t = tarih || '2026-12-18';
+  const saatler = [];
+  for (let i = 0; i < 24; i++) saatler.push(t + 'T' + String(i).padStart(2, '0') + ':00');
+  const kodlar = saatler.map((_, i) => (i >= 9 && i <= 16 && saatKodlari) ? saatKodlari[(i - 9) % saatKodlari.length] : 0);
+  const api = { daily: { time: [t], temperature_2m_max: [10], temperature_2m_min: [1],
+    precipitation_sum: [mm], weathercode: [kod], sunrise: [t + 'T08:32'], sunset: [t + 'T17:48'] } };
+  if (saatKodlari) api.hourly = { time: saatler, weathercode: kodlar };
+  return HavaYardimci.gunlukListesi(api)[0];
+}
+
+test('gunlukListesi: yagis sinifi miktara gore - cisenti, hafif, yagmurlu, kuvvetli', () => {
+  assert.deepStrictEqual([gunVerisi(61, 0.4).metin, gunVerisi(61, 0.4).ikon], ['Çisenti', '🌦️']);
+  assert.strictEqual(gunVerisi(61, 1).metin, 'Hafif yağmur');
+  assert.strictEqual(gunVerisi(63, 4.9).metin, 'Hafif yağmur');
+  assert.strictEqual(gunVerisi(63, 5).metin, 'Yağmurlu');
+  assert.strictEqual(gunVerisi(65, 14.9).metin, 'Yağmurlu');
+  assert.strictEqual(gunVerisi(65, 15).metin, 'Kuvvetli yağmur');
+});
+
+test('gunlukListesi: 0,2 mm altinda yagmur kodu yagmur sayilmaz; gokyuzu gunduz saatlerinden gelir', () => {
+  // salidaki gibi: gunluk kod yagmurlu ama yagis 0 mm -> gunduz hep kapali
+  assert.strictEqual(gunVerisi(61, 0, [3]).metin, 'Kapalı');
+  assert.strictEqual(gunVerisi(61, 0.1, [3]).metin, 'Kapalı');
+  // bugunku gibi: gunluk kod kapali ama gunduz cogunlukla acik
+  assert.strictEqual(gunVerisi(3, 0, [0, 0, 1, 0, 0, 1, 3, 3]).metin, 'Az bulutlu');
+  assert.strictEqual(gunVerisi(3, 0, [0, 0, 0, 0]).metin, 'Açık');
+  assert.strictEqual(gunVerisi(3, 0, [2, 2, 2]).metin, 'Parçalı bulutlu');
+});
+
+test('gunlukListesi: kar, dolu ve saganak resmi kodda kalir; gunduz cogunlukla sisliyse sisli', () => {
+  assert.strictEqual(gunVerisi(73, 0, [0]).metin, 'Kar');
+  assert.strictEqual(gunVerisi(96, 0, [0]).metin, 'Gök gürültülü sağanak');
+  assert.strictEqual(gunVerisi(45, 0, [45, 45, 45, 1]).metin, 'Sisli');
+  assert.strictEqual(gunVerisi(45, 0, [0, 1, 0, 45]).metin, 'Açık');
+});
+
+test('gunlukListesi: saatlik veri yoksa eski davranis; yagmur kodu ve 0 mm ise kapali', () => {
+  assert.strictEqual(gunVerisi(2, 0).metin, 'Parçalı bulutlu');
+  assert.strictEqual(gunVerisi(61, 0).metin, 'Kapalı');
+  assert.strictEqual(gunVerisi(61, null).metin, 'Yağmurlu');
+});
+
+test('gunlukListesi: kod alani resmi gunluk kod olarak kalir (dolu/kar kurallari icin)', () => {
+  assert.strictEqual(gunVerisi(61, 0, [3]).kod, 61);
+});
+
+test('saatlikListesi: yagmur kodu ama yagis 0 mm ise saat kapali gosterilir; gercek yagista kalir', () => {
+  const api = { hourly: { time: ['2026-12-29T00:00', '2026-12-29T01:00'], temperature_2m: [5, 5], windspeed_10m: [2, 2],
+    winddirection_10m: [90, 90], windgusts_10m: [4, 4], precipitation: [0, 0.6], weathercode: [61, 61] } };
+  const l = HavaYardimci.saatlikListesi(api, 0, 2);
+  assert.deepStrictEqual(l.map(s => [s.havaKodu, s.ikon]), [[3, '☁️'], [61, '🌧️']]);
 });

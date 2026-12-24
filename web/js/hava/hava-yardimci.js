@@ -7,7 +7,7 @@ var HavaYardimci = (function () {
     { kodlar: [2], ikon: '⛅', metin: 'Parçalı bulutlu' },
     { kodlar: [3], ikon: '☁️', metin: 'Kapalı' },
     { kodlar: [45, 48], ikon: '🌫️', metin: 'Sisli' },
-    { kodlar: [51, 53, 55, 56, 57], ikon: '🌦️', metin: 'Çiseleme' },
+    { kodlar: [51, 53, 55, 56, 57], ikon: '🌦️', metin: 'Çisenti' },
     { kodlar: [61, 63, 65, 66, 67, 80, 81, 82], ikon: '🌧️', metin: 'Yağmurlu' },
     { kodlar: [71, 73, 75, 77, 85, 86], ikon: '❄️', metin: 'Kar' },
     { kodlar: [95, 96, 99], ikon: '⛈️', metin: 'Gök gürültülü sağanak' }
@@ -24,6 +24,51 @@ var HavaYardimci = (function () {
 
   function ikon(weathercode) { return bul(weathercode).ikon; }
   function metin(weathercode) { return bul(weathercode).metin; }
+
+  // Yagis kodlari (cisenti + yagmur + saganak yagmuru). Yagis miktari yoksa kod yagmur sayilir.
+  var YAGMUR_KODLARI = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82];
+  var SAATLIK_YAGIS_ESIGI_MM = 0.1; // bunun altinda saatlik yagmur kodu yagmur sayilmaz
+  var GUNLUK_YAGIS_ESIGI_MM = 0.2; // bunun altinda gunluk yagis yok sayilir
+  // Gunluk yagis sinifi, buyukten kucuge (toplam mm).
+  var YAGIS_SINIFLARI = [
+    { enAz: 15, ikon: '🌧️', metin: 'Kuvvetli yağmur' },
+    { enAz: 5, ikon: '🌧️', metin: 'Yağmurlu' },
+    { enAz: 1, ikon: '🌧️', metin: 'Hafif yağmur' },
+    { enAz: GUNLUK_YAGIS_ESIGI_MM, ikon: '🌦️', metin: 'Çisenti' }
+  ];
+  var RESMI_KALAN_KODLAR = [71, 73, 75, 77, 85, 86, 95, 96, 99]; // kar, dolu, saganak: miktardan bagimsiz resmi kodla gosterilir
+
+  // Gunluk kartin simgesi ve yazisi. Open-Meteo gunluk kodu gunun EN KOTU saatini verir
+  // (bir saatlik yagmur ya da kapali bulut butun gunu boyar), bu yuzden:
+  // kar/dolu/saganak resmi kodda kalir; yagis 0,2 mm ve ustuyse miktara gore sinif;
+  // yoksa gunduz saatlerinin ortalama gokyuzu durumu. Saatlik veri yoksa gunluk koda doner.
+  function gunDurumu(kod, yagisMm, gunduzKodlari) {
+    if (RESMI_KALAN_KODLAR.indexOf(kod) > -1 || typeof yagisMm !== 'number') return bul(kod);
+    for (var i = 0; i < YAGIS_SINIFLARI.length; i++) {
+      if (yagisMm >= YAGIS_SINIFLARI[i].enAz) return YAGIS_SINIFLARI[i];
+    }
+    var sis = gunduzKodlari.filter(function (k) { return k === 45 || k === 48; }).length;
+    if (gunduzKodlari.length && sis * 2 >= gunduzKodlari.length) return bul(45);
+    var gokyuzu = gunduzKodlari.filter(function (k) { return k >= 0 && k <= 3; });
+    if (gokyuzu.length) {
+      var toplam = gokyuzu.reduce(function (a, k) { return a + k; }, 0);
+      return bul(Math.round(toplam / gokyuzu.length));
+    }
+    return bul(YAGMUR_KODLARI.indexOf(kod) > -1 ? 3 : kod); // yagis yok: yagmur kodu kapali say
+  }
+
+  // Bir gunun gunduz (gun dogumu-batimi) saatlik hava kodlari; saatlik veri yoksa bos.
+  function gunduzKodlari(apiYaniti, tarih, gunDogumu, batim) {
+    var h = apiYaniti.hourly;
+    if (!h || !h.time || !h.weathercode) return [];
+    var ilk = gunDogumu || tarih + 'T07:00';
+    var son = batim || tarih + 'T19:00';
+    var kodlar = [];
+    h.time.forEach(function (saat, i) {
+      if (saat.slice(0, 10) === tarih && saat >= ilk && saat < son && typeof h.weathercode[i] === 'number') kodlar.push(h.weathercode[i]);
+    });
+    return kodlar;
+  }
 
   // Veri rüzgârın GELDİĞİ yönü verir (270 = batıdan eser); ok gittiği yönü gösterir.
   // Derece cinsinden, yukarı (0) = kuzey. Geçersiz değerde null.
@@ -91,13 +136,15 @@ var HavaYardimci = (function () {
     var d = apiYaniti && apiYaniti.daily;
     if (!d || !d.time) return [];
     return d.time.map(function (tarih, i) {
+      var durum = gunDurumu(d.weathercode[i], d.precipitation_sum[i],
+        gunduzKodlari(apiYaniti, tarih, d.sunrise ? d.sunrise[i] : null, d.sunset ? d.sunset[i] : null));
       return {
         tarih: tarih,
         maksSicaklik: d.temperature_2m_max[i],
         minSicaklik: d.temperature_2m_min[i],
         yagisMm: d.precipitation_sum[i],
-        ikon: ikon(d.weathercode[i]),
-        metin: metin(d.weathercode[i]),
+        ikon: durum.ikon,
+        metin: durum.metin,
         kod: d.weathercode[i]
       };
     });
@@ -254,6 +301,8 @@ var HavaYardimci = (function () {
       var gunDogumu = gunIndeksi > -1 && d.sunrise ? d.sunrise[gunIndeksi] : null;
       var gunBatimi = gunIndeksi > -1 && d.sunset ? d.sunset[gunIndeksi] : null;
       var havaKodu = h.weathercode ? h.weathercode[i] : null; // eski onbellekte yok
+      // Model bazen yagis olmayan saati yagmurlu etiketler (onceki gunun yagmuru): yagis 0 ise kapali say.
+      if (YAGMUR_KODLARI.indexOf(havaKodu) > -1 && typeof h.precipitation[i] === 'number' && h.precipitation[i] < SAATLIK_YAGIS_ESIGI_MM) havaKodu = 3;
       return {
         saat: saat,
         sicaklik: h.temperature_2m[i],
