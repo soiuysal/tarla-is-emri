@@ -21,6 +21,7 @@
 - Blank-screen guard (inline in `index.html`): if a script does not arrive, the app does not start or the login screen stays empty, it shows "Sayfa açılamadı", the reason and "Yenile" (clears the file cache, keeps stored data and the queue).
 
 ## 8.3 Outbox queue (`kuyruk.js`)
+- In `vt` mode the queue sends to the database first and through Apps Script if that fails, with the same id (15.6). Each entry also keeps its farm (`cift`).
 - The machine chosen for a job rides in the same queued action; the machine names are cached with `durum` (12.4).
 - The driver's Makineler screen is cached (`sofor_makineler`, cleared on user switch); `saat_gir` and `bakim_kaydi_ekle` go through the queue (12.7).
 - The tractor hour answer is queued as `saat_gir`; the "ask or not" flag is cached with `durum` (12.5).
@@ -37,6 +38,7 @@
 - Two-phone sync test (completion visible on the other phone within 30 s) not yet done.
 
 ## 8.5 Reads from the copy (`api.js`, `veritabani.js`)
+- In `vt` mode there is no copy: all reads come from the tables, without the freshness check and the switches below (15.4).
 - Six reads can come from the Supabase copy (13): `durum`, `tarlalar` and the four manager reads (`YONETICI_OKUMALARI` in `api.js`: `makine_listesi`, `bakim_ozet`, `is_secenekleri`, `tarla_isleri`); every other read and every write stays on Apps Script. Callers do not know the source: same answer shape (only `foto` of `makine_listesi` is missing in the copy), a rejection only where Apps Script itself would reject.
 - Switch: Ayarlar `okuma_kaynagi`, carried by every `durum` answer (both sources) and stored on the device (`tarla_okuma_kaynagi`, default `sheet`; unknown values ignored). `tarlalar` follows the stored value.
 - Second switch, for the four manager reads only: Ayarlar `yonetici_okuma_kaynagi`, same values and rules, carried by each of the four answers (both sources), stored as `tarla_yonetici_okuma_kaynagi` (`Veritabani.kaynak('yonetici')`). Neither switch affects the other.
@@ -49,5 +51,5 @@
 - Both switches are device settings and stay on logout; the in-memory cache goes with the page reload of `Uygulama.cikisYap`.
 - Params: `tumu → p_tumu` (true), `baslangic → p_baslangic`, `bitis → p_bitis`, `tarla_id → p_tarla_id`; unset ones are omitted. Istanbul date is computed in `api.js` with `Intl.DateTimeFormat` (it loads before the `Arayuz` helpers).
 - Session: from `oturum_koprusu` (01 §1.9), stored in localStorage `tarla_vt_oturum` as a map keyed by a short hash of the login token (another login never reuses it; two tabs of one browser, e.g. manager and driver, keep their own; at most 3 identities, oldest dropped). Refreshed via `/auth/v1/token?grant_type=refresh_token` when <60 s remain; a failed refresh or an RPC 401 calls the bridge once per call, then falls back. After a failed bridge, or a 401 again right after a fresh session (e.g. a setup error), no bridge for 5 min (Apps Script answers meanwhile). Cleared on logout and on a new login (`Oturum.cikisYap` / `girisYap`).
-- Privacy: `veritabani.js` calls only the eight RPCs in `RPC_ADLARI` (the six reads, `degisiklik_no`, `golge_fark`) with `Content-Profile: api`; it is the only driver file allowed the word "supabase" or `/rest/v1/`, `/auth/v1/` (`finans/test/gizlilik.test.mjs`). Tests: `test/api-yonlendirme.test.js`, `test/api-yonlendirme-yonetici.test.js`, `test/veritabani.test.js`.
+- Privacy: `veritabani.js` calls only the RPCs in `RPC_ADLARI` (reads, `degisiklik_no`, `golge_fark`, and `yaz` for `vt` farms) with `Content-Profile: api`; it is the only driver file allowed the word "supabase" or `/rest/v1/`, `/auth/v1/` (`finans/test/gizlilik.test.mjs`). Tests: `test/api-yonlendirme.test.js`, `test/api-yonlendirme-yonetici.test.js`, `test/veritabani.test.js`.
 - `?olc=1` labels: `<action>[vt]` (copy read; `yedek` = fell back), `<action>[golge]` (background comparison).

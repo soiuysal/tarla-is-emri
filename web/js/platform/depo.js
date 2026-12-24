@@ -2,7 +2,11 @@
 // ekran bu veriyle acilir (CLAUDE.md bolum 11).
 
 var Depo = (function () {
-  function anahtar(ad) { return 'tarla_onbellek_' + ad; }
+  // Deneme ciftliginin verisi pilotun onbellegine karismaz.
+  function anahtar(ad) {
+    var cift = typeof Oturum !== 'undefined' && Oturum.cift ? Oturum.cift() : '';
+    return 'tarla_onbellek_' + (cift ? cift + '_' : '') + ad;
+  }
 
   function kaydet(ad, veri) {
     try {

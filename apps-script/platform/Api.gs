@@ -36,6 +36,13 @@ function istekIsle_(e, yontem) {
     }
 
     var action = params.action;
+    var ciftlik = istekCiftligi_(params.cift);
+    if (!ciftlik) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
+    var yer = ciftlik === CIFTLIK_KODU ? kayitYeri_() : 'vt';
+    if (yer === 'vt') return jsonYanit_(gecitIste_(ciftlik, action, yontem, params));
+    // Geri donuste sekmeler yarim dolu: okuma, giris ve anahtar denetimi de bekler. 'yetkisiz' telefonun sakladigi isi sildirirdi.
+    if (yer === 'gecis' && PropertiesService.getScriptProperties().getProperty('GECIS_YON') === 'geri') return jsonYanit_({ ok: false, hata: 'sunucu_yogun' });
+
     var tablo = eylemTablosu_();
     var tanim = Object.prototype.hasOwnProperty.call(tablo, action) ? tablo[action] : null;
 
@@ -50,6 +57,7 @@ function istekIsle_(e, yontem) {
     if (!tanim) return jsonYanit_({ ok: false, hata: 'bilinmeyen_eylem' });
     if (tanim.yontem !== yontem) return jsonYanit_({ ok: false, hata: 'yontem_hatali' });
     if (tanim.roller.indexOf(kimlik.rol) === -1) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
+    if (yer === 'gecis' && tanim.yazar) return jsonYanit_({ ok: false, hata: 'sunucu_yogun' });
     sekmeGenislikleriniGarantile_(); // yeni sutunlu yayindan sonra dar sekme okumayi bozmasin
 
     var sonuc = tanim.yazar ? yaziEylemi_(action, params, kimlik) : tanim.isle(params, kimlik);

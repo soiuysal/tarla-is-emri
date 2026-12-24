@@ -11,6 +11,8 @@
 **Why the frontend is on GitHub Pages, not HtmlService:** HtmlService pages run inside an iframe where `navigator.geolocation` is unreliable.
 
 ## 1.1 Request flow
+- Everything below describes Script Property `KAYIT_YERI` = `sheet`. In `gecis` writes answer `sunucu_yogun`; in `vt` this Web App is only a gateway to the database (15.5). Optional parameter `cift` = `deneme` selects the trial farm; any other unknown value is `yetkisiz`.
+- Gateway-only actions (no Sheet twin): `listeler` (GET), `tarla_ek`, `ayar_kaydet`, `is_turu_kaydet`, `is_hizi_kaydet` (POST), all manager.
 - GET: `API_URL?action=...&token=...`.
 - POST: body is a JSON string sent as `Content-Type: text/plain;charset=utf-8`, which avoids the CORS preflight. Server side: `JSON.parse(e.postData.contents)`.
 - Responses use `ContentService` JSON. Apps Script 302-redirects to googleusercontent; `fetch` follows it.
@@ -51,6 +53,7 @@
 | `is_olustur`, `is_guncelle`, `is_iptal`, `is_isaretle` | POST | manager | See 4.5 |
 
 ## 1.4 Write pipeline (`platform/YazmaHatti.gs` `yaziEylemi_`)
+- The record place is checked before the lock and again under it (15.1).
 - Every POST carries `istemci_islem_id` (UUID). `kayitVarMi_` is checked before and after `LockService.getScriptLock().tryLock(10000)`; a repeat returns the earlier result and writes nothing.
 - Exceptions: `konum` skips dedupe; `tarla_ekle` uses `tarlaEkleOncekiSonuc_` (returns the original `tarla_id`).
 - `is_olustur`, `is_guncelle`, `tarla_duzenle` reject requests without an id.

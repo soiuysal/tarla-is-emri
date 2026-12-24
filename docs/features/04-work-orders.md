@@ -15,6 +15,7 @@
 - All "today" logic uses Europe/Istanbul even though the owner is in Munich.
 
 ## 4.2 Sheet entry & `onEdit`
+- Only while the record is in the Sheet; in `vt` mode jobs are created in the app and `onEdit` does nothing (15.5).
 - The owner fills `planlanan_tarih`, `tarla` (dropdown from Tarlalar!ad), `is_turu` (dropdown), `alt_tur` (free text: "pulluk", "2. ilaçlama"), `girdi_1..3` + `doz_1..3`, `plan_notu` (visible to drivers), optional `bitis_tarihi` (last day; blank = one-day job; driver visibility still uses `planlanan_tarih`), optional `su_lt_da` (water litres per da, İlaçlama only).
 - `onEdit` assigns `is_id` (`IE-0001`…) and `tarla_id`. If a dose is blank, it fills the default for the field's crop from `Girdiler` (`dozDoldur_`). Fields without a crop get no default; the owner types it. `Girdiler` itself is filled from the database (2.4).
 - `alan_da` comes from Tarlalar; `toplam_ozet` reads like "Enforcer 0,28 L/da × 12,5 da = 3,5 L + …".
@@ -69,6 +70,7 @@
 - `ozet`: today's counts and completed jobs per driver.
 
 ## 4.9 Weather at completion (`isler/TamamlamaHavasi.gs`)
+- In `vt` mode the completion marks the job `hava_bekliyor` and `havaDoldur` fills it within 15 minutes, giving up after 24 h (15.5).
 - After a new `tamamla` (not a repeat, not `zatenTamam`), `yaziEylemi_` releases the script lock, then `tamamlamaHavasiKaydet_` fetches Open-Meteo hourly data with `UrlFetchApp` and writes it under a second short lock. A slow Open-Meteo never blocks other drivers.
 - Hour used: `tamamlanma_zamani` (the driver's tap time, see 1.4) rounded to the nearest full hour, Istanbul time. An offline completion synced hours later still gets the weather of the tap hour (`start_date=end_date=` that day).
 - Manager marks (`is_isaretle` with Tamamlandı, owner decision 2026-12-10) also get weather, for the time the manager entered (noon if no time was entered). `isIsaretleIsle_` returns the internal `_havaIsleri` list, and `yaziEylemi_` deletes it before the response. One fetch per day per request (`onbellek`). Days older than 80 days use the same data from `historical-forecast-api.open-meteo.com`, because `api.open-meteo.com` serves only about the last 92 days (`havaUrl_`).

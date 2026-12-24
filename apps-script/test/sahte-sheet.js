@@ -7,7 +7,7 @@ function sahteSayfa(ad, satirlar, siki = false) {
   const d = satirlar.map((r) => r.slice());
   const hucre = (r, c) => (d[r] && d[r][c] !== undefined ? d[r][c] : '');
   const yaz = (r, c, v) => { while (d.length <= r) d.push([]); d[r][c] = v; };
-  let maxKolon = 26;
+  let maxKolon = 26, maxSatir = Math.max(1000, d.length);
   const bicimler = {}; // 'satir:sutun' -> sayi bicimi (1 tabanli)
   return {
     d,
@@ -17,11 +17,15 @@ function sahteSayfa(ad, satirlar, siki = false) {
     getLastRow: () => d.length,
     getMaxColumns: () => maxKolon,
     insertColumnsAfter: (sonra, adet) => { maxKolon += adet; },
-    getMaxRows: () => 1000,
-    appendRow: (r) => d.push(r.slice()),
+    getMaxRows: () => maxSatir,
+    insertRowsAfter: (sonra, adet) => { maxSatir += adet; },
+    satirSiniri: (n) => { maxSatir = n; },
+    appendRow: (r) => { d.push(r.slice()); maxSatir = Math.max(maxSatir, d.length); },
+    deleteRow: (no) => { d.splice(no - 1, 1); },
     getRange(satir, sutun, ns = 1, nc = 1) {
       // siki: canli Sheet gibi sayfa genisligi disindaki aralik hata verir.
       if (siki && sutun + nc - 1 > maxKolon) throw new Error('aralik sayfanin disinda');
+      if (satir + ns - 1 > Math.max(maxSatir, d.length)) throw new Error('aralik sayfanin disinda');
       const aralik = {
         getSheet: () => this,
         getRow: () => satir,
@@ -32,6 +36,13 @@ function sahteSayfa(ad, satirlar, siki = false) {
         getValues: () => Array.from({ length: ns }, (_, i) => Array.from({ length: nc }, (_, j) => hucre(satir - 1 + i, sutun - 1 + j))),
         setValue(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
         setValues(v) { v.forEach((r, i) => r.forEach((x, j) => yaz(satir - 1 + i, sutun - 1 + j, x))); return aralik; },
+        // Canlidaki gibi: bosaltilan son satirlar getLastRow'dan duser.
+        clearContent() {
+          for (let i = 0; i < ns; i++) for (let j = 0; j < nc; j++) if (d[satir - 1 + i]) d[satir - 1 + i][sutun - 1 + j] = '';
+          while (d.length && d[d.length - 1].every((x) => x === '' || x === undefined)) d.pop();
+          return aralik;
+        },
+        clearDataValidations: () => aralik,
         setFontWeight: () => aralik,
         setBackground: () => aralik,
         setNumberFormat(b) {
@@ -78,6 +89,8 @@ function ortamKur(secenek = {}) {
       })
     },
     Session: { getScriptTimeZone: () => 'Europe/Istanbul' },
+    // Bos ozellikler; deger isteyen test kendi sahtesini koyar.
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, getProperties: () => ({}), setProperty() {}, deleteProperty() {} }) },
     Utilities: {
       formatDate: (d, tz, bicim) => d.toISOString().slice(0, bicim.length > 12 ? 19 : 10)
     }

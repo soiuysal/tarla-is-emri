@@ -66,6 +66,7 @@ var TarlaDetay = (function () {
       '<div id="td-ilt-ozet" class="td-alt">Yükleniyor…</div><div id="td-iletisim" class="td-bos gizli">Yükleniyor…</div></section>' +
       '<section class="td-kart"><button type="button" id="td-kad-ac" class="td-acilir" aria-expanded="false"><h3>Kadastro kaydı</h3><span>▼</span></button>' +
       '<div id="td-kad-ozet" class="td-alt">Yükleniyor…</div><div id="td-kadastro" class="td-bos gizli">Yükleniyor…</div></section>' +
+      '<section class="td-kart gizli" id="td-not"></section>' +
       '<section class="td-kart"><h3>İşler</h3><div id="td-isler" class="td-bos">Yükleniyor…</div></section>' +
       '</div>';
     el.querySelector('#td-kapat').addEventListener('click', kapat);
@@ -84,6 +85,7 @@ var TarlaDetay = (function () {
     });
     el.scrollTop = 0;
     B.haritaKur();
+    B.notCiz();
 
     var ctx = B.ctx; // ayni tarla yeniden acilirsa da eski yanit yok sayilir
     TarlaVeri.isler(tarla.tarla_id).then(function (y) {
@@ -163,8 +165,8 @@ var TarlaDetay = (function () {
     });
   }
 
-  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, bolum: bolum, esc: esc, iletisimAcKapa: iletisimAcKapa, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kaydet: kaydet, sayi: sayi },
-    TarlaDetayUrun.kur(B), TarlaDetayYonetim.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B));
+  Object.assign(B, { HATALAR: HATALAR, KADASTRO: KADASTRO, YONETIM: YONETIM, ac: ac, kapat: kapat, bolum: bolum, esc: esc, iletisimAcKapa: iletisimAcKapa, kadastroAcKapa: kadastroAcKapa, yonetimAcKapa: yonetimAcKapa, kaydet: kaydet, sayi: sayi },
+    TarlaDetayUrun.kur(B), TarlaDetayYonetim.kur(B), TarlaDetaySinir.kur(B), TarlaDetayKisiler.kur(B), TarlaDetayIsler.kur(B), TarlaDetayNot.kur(B));
 
   return { ac: ac, kapat: kapat };
 })();

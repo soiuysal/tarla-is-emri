@@ -9,6 +9,7 @@
 **Depends on:** tabs `Makineler`, `Servisler`, `Saat_Okumalari`, `Bakim_Planlari`, `Bakim_Kayitlari`, `Kayitlar`; actions `makine_listesi`, `makine_fotolari`, `makine_detay`, `bakim_ozet`, `bakim_anlatim`, `bakim_resim` (GET), `makine_kaydet`, `makine_foto`, `makine_ruhsat`, `makine_kilavuz`, `servis_kaydet`, `saat_ekle`, `saat_gecersiz`, `bakim_plani_kaydet`, `bakim_kaydi_ekle`, `bakim_kaydi_gecersiz` (POST).
 
 ## 12.1 Data
+- In `vt` mode the same data lives in `isletme` tables and hours and maintenance states are calculated in the database (15.4); files stay on Drive.
 - The tabs are created on first use (`makineSekmeleriniGarantile_`). Column order: `BASLIKLAR`. **No price, value or amount column in any of them**; money belongs to finance only.
 - Ids are assigned once: `M001`, `S001`, `O00001`, `P0001`, `B0001`. Names of machines and services are unique ignoring case (Turkish İ/I).
 - `sayac` (saat / dekar / yok) decides which intervals a plan may use. Default: Traktör saat, Römork yok, Ekipman dekar.

@@ -19,6 +19,7 @@
 - Calls `Api.post` directly, not the outbox queue.
 
 ## 7.3 Storage & delete
+- In `vt` mode the same rule holds in `isletme.konumlar`: one row per person, overwritten or deleted (15.2).
 - `Konumlar` keeps one row per driver, overwritten. **Never** append to a history table.
 - Turning the toggle off sends `konum` with `{sil:true}`; the row is cleared. If offline, the delete is retried later (`SIL_BEKLIYOR_ANAHTARI`).
 

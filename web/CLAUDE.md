@@ -21,6 +21,7 @@ Read `docs/features/11-ui-guidelines.md` before any UI change. Do not restyle un
 - Driver files (`index.html`, `sw.js`, everything under `web/js/` except `finans/` and the lazy manager bridges) must never contain the words "finans" or "supabase" (`finans/test/gizlilik.test.mjs`).
 - When any file in `sw.js` `ONBELLEK_DOSYALARI` changes, bump `ONBELLEK_ADI` (`tarla-is-emri-vNN`).
 - Location is sent only while the page is visible and the toggle is on; only the last position is stored.
+- `Api` decides where a request goes (Apps Script or database, 15.6); no other file may ask `Veritabani` directly.
 - Job and field lists may come from Supabase (`Veritabani`, 13): a new field the screen reads from `durum`/`tarlalar` must also exist in `api.durum`/`api.tarlalar` (see `apps-script/CLAUDE.md`).
 
 ## Test & deploy

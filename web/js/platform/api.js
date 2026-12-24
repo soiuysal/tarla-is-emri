@@ -24,10 +24,11 @@ var Api = (function () {
     if (window.console) console.log('[olc]', action, ms + ' ms', sonuc || '');
   }
 
-  function getUrl(action, ekParams) {
+  function getUrl(action, ekParams, genel) {
     var p = new URLSearchParams(ekParams || {});
     p.set('action', action);
-    p.set('token', Oturum.token());
+    if (!genel) p.set('token', Oturum.token());
+    if (Oturum.cift()) p.set('cift', Oturum.cift());
     return AYARLAR_CONFIG.API_URL + '?' + p.toString();
   }
 
@@ -38,6 +39,23 @@ var Api = (function () {
       olcKaydet(etiket, t0, y && y.ok ? '' : 'hata');
       return y;
     }, function (e) { olcKaydet(etiket, t0, 'ag-hatasi'); throw e; });
+  }
+
+  // ---- Kayit yeri veritabani ('vt') ----
+  // Bunlar disinda her istek veritabanina gider: dosya Drive'da, oturumu Apps Script acar.
+  var APPS_SCRIPT_EYLEMLERI = ['oturum_koprusu', 'bakim_resim', 'makine_ruhsat', 'makine_kilavuz'];
+  // Oturum reddi (hicbir sey yazilmadi): kararini Apps Script versin. Diger ok:false yanitlari kesindir.
+  var OTURUM_REDLERI = ['yetkisiz', 'ciftlik_sec', 'kayit_yeri'];
+
+  function kayitVtMi(action, cift) {
+    return typeof Veritabani !== 'undefined' && APPS_SCRIPT_EYLEMLERI.indexOf(action) < 0 && Veritabani.kayitYeri(cift) === 'vt';
+  }
+
+  // Red ise hata firlatir: cagiran Apps Script'e duser. 'kayit_yeri': kayit Sheet'e donmus.
+  function redDenetle(y, cift) {
+    if (!y || y.ok || OTURUM_REDLERI.indexOf(y.hata) < 0) return y;
+    if (y.hata === 'kayit_yeri') Veritabani.kayitYeriKaydet(cift, null);
+    throw new Error(y.hata);
   }
 
   // ---- Okuma kopyasi yonlendirmesi (docs/features/08-offline-pwa.md 8.5) ----
@@ -72,19 +90,22 @@ var Api = (function () {
     var p = {};
     if (!ekParams) return p;
     if (ekParams.tumu) p.p_tumu = true;
-    if (ekParams.baslangic) p.p_baslangic = String(ekParams.baslangic);
-    if (ekParams.bitis) p.p_bitis = String(ekParams.bitis);
-    if (ekParams.tarla_id) p.p_tarla_id = String(ekParams.tarla_id);
+    ['baslangic', 'bitis', 'tarla_id', 'is_id', 'makine_id', 'plan_id'].forEach(function (k) {
+      if (ekParams[k]) p['p_' + k] = String(ekParams[k]);
+    });
     return p;
   }
 
   function kaynakIsle(action, y) {
-    if (!y || !y.ok) return;
+    if (!y || !y.ok || typeof Veritabani === 'undefined') return;
+    if (action === 'durum') Veritabani.kayitYeriKaydet(Oturum.cift(), y.kayit_yeri);
+    if (Oturum.cift()) return; // okuma anahtarlari pilotundur
     if (action === 'durum' && y.okuma_kaynagi) Veritabani.kaynakKaydet(y.okuma_kaynagi);
     if (yoneticiOkumasi(action) && y.yonetici_okuma_kaynagi) Veritabani.kaynakKaydet(y.yonetici_okuma_kaynagi, 'yonetici');
   }
 
-  function vtGet(action, ekParams) {
+  // kayitVt: kayit veritabaninda; tazelik sorulmaz, ok:false yaniti kesindir (oturum reddi haric).
+  function vtGet(action, ekParams, kayitVt) {
     var t0 = performance.now();
     var etiket = action + '[vt]' + (ekParams && ekParams.tumu ? '(tumu)' : '');
     var params = rpcParametreleri(ekParams);
@@ -92,19 +113,22 @@ var Api = (function () {
     var anahtar = action + '|' + JSON.stringify(params) + '|' + gun;
     // Yonetici sekmelerinin kiri soforun okumasini etkilemez; yonetici okumalari hepsine bakar.
     var tazelik = yoneticiOkumasi(action) ? 'kopya_guncel_yonetici' : 'kopya_guncel';
-    return Veritabani.rpc('degisiklik_no', {}).then(function (d) {
+    var oku = !OKUMA_KAPILARI[action] ? Veritabani.rpc(action, params).then(function (y) { return redDenetle(y, Oturum.cift()); }) : Veritabani.rpc('degisiklik_no', {}).then(function (d) {
+      if (kayitVt && d && d.ok === true && d.kayit_yeri !== 'vt') redDenetle({ hata: 'kayit_yeri' }, Oturum.cift());
       // Kopya guncel degilse (itme basarisiz, denetci durdu) onbellek de kopya da kullanilmaz.
-      if (!d || d.ok !== true || !d.no || d[tazelik] !== true) throw new Error('degisiklik_no');
+      if (!d || d.ok !== true || !d.no || (!kayitVt && d[tazelik] !== true)) throw new Error('degisiklik_no');
       var nolar = OKUMA_KAPILARI[action].map(function (k) { return d.no[k]; }).join(',');
       var kayit = vtOnbellek[anahtar];
       if (kayit && kayit.nolar === nolar && Date.now() - kayit.zaman < VT_ONBELLEK_MS) return JSON.parse(kayit.metin);
       return Veritabani.rpc(action, params).then(function (y) {
-        if (!y || y.ok !== true || y.kopya_guncel !== true) throw new Error('kopya');
+        if (kayitVt && y.ok !== true) return redDenetle(y, Oturum.cift());
+        if (!y || y.ok !== true || (!kayitVt && y.kopya_guncel !== true)) throw new Error('kopya');
         Object.keys(vtOnbellek).forEach(function (k) { if (k.slice(-gun.length) !== gun) delete vtOnbellek[k]; });
         vtOnbellek[anahtar] = { metin: JSON.stringify(y), zaman: Date.now(), nolar: nolar };
         return y;
       });
-    }).then(function (y) {
+    });
+    return oku.then(function (y) {
       olcKaydet(etiket, t0, '');
       kaynakIsle(action, y);
       return y;
@@ -129,6 +153,7 @@ var Api = (function () {
   }
 
   function get(action, ekParams) {
+    if (kayitVtMi(action, Oturum.cift())) return vtGet(action, ekParams, true);
     var kaynak = OKUMA_KAPILARI[action] && typeof Veritabani !== 'undefined'
       ? Veritabani.kaynak(yoneticiOkumasi(action) ? 'yonetici' : undefined) : null;
     if (kaynak && kaynak === Veritabani.KOPYA) return vtGet(action, ekParams);
@@ -139,8 +164,28 @@ var Api = (function () {
     });
   }
 
-  function post(action, params, token) {
-    var govde = Object.assign({ action: action, token: token !== undefined ? token : Oturum.token() }, params || {});
+  // cift: kuyruktaki istek eklendigi ciftlige gider; verilmezse simdiki.
+  function post(action, params, token, cift) {
+    if (token === undefined) token = Oturum.token();
+    if (cift === undefined) cift = Oturum.cift();
+    params = Object.assign({}, params);
+    // Yaniti kaybolan istek ikinci yoldan ayni kimlikle gider, iki kez islenmez.
+    if (!params.istemci_islem_id && action !== 'konum' && action !== 'oturum_koprusu') {
+      params.istemci_islem_id = action + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
+    var yedek = function () { return sheetPost(action, params, token, cift); };
+    if (!kayitVtMi(action, cift)) return yedek();
+    var t0 = performance.now();
+    return Veritabani.yaz(action, params, token, cift).then(function (y) {
+      vtOnbellek = {};
+      redDenetle(y, cift);
+      olcKaydet(action + '[vt]', t0, y.ok ? '' : 'hata');
+      return y;
+    }).catch(function () { olcKaydet(action + '[vt]', t0, 'yedek'); return yedek(); });
+  }
+
+  function sheetPost(action, params, token, cift) {
+    var govde = Object.assign({ action: action }, token !== null ? { token: token } : {}, cift ? { cift: cift } : {}, params);
     return fetch(AYARLAR_CONFIG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -148,20 +193,15 @@ var Api = (function () {
     }).then(function (r) { return r.json(); });
   }
 
+  // Kimliksiz istekler (giris ekrani).
   function getGenel(action, ekParams) {
-    var p = new URLSearchParams(ekParams || {});
-    p.set('action', action);
-    return fetch(AYARLAR_CONFIG.API_URL + '?' + p.toString()).then(function (r) { return r.json(); });
+    return fetch(getUrl(action, ekParams, true)).then(function (r) { return r.json(); });
   }
 
-  function postGenel(action, params) {
-    var govde = Object.assign({ action: action }, params || {});
-    return fetch(AYARLAR_CONFIG.API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(govde)
-    }).then(function (r) { return r.json(); });
-  }
+  function postGenel(action, params) { return sheetPost(action, params, null, Oturum.cift()); }
 
-  return { get: get, post: post, getGenel: getGenel, postGenel: postGenel };
+  // Kayit veritabaninda mi (son sunucu yanitina gore): yalniz orada calisan ekranlar icin.
+  function kayitVt() { return kayitVtMi('', Oturum.cift()); }
+
+  return { get: get, post: post, kayitVt: kayitVt, getGenel: getGenel, postGenel: postGenel };
 })();

@@ -173,7 +173,7 @@ function aynaIsHesabiEtkiler_(aralik) {
 function aynaDuzenlendi(e) {
   try {
     var ad = e && e.range && e.range.getSheet().getName();
-    if (!ad) return;
+    if (!ad || !kayitSheetteMi_()) return;
     var bagli = Object.prototype.hasOwnProperty.call(AYNA_DUZENLEME_SEKMELERI, ad);
     if (!bagli && !Object.prototype.hasOwnProperty.call(AYNA_SEKMELERI, ad)) return;
     if (!supabaseAyarliMi_()) return;

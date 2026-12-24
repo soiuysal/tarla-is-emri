@@ -1,5 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,16 +16,46 @@ function gocDosyalari() {
 const gocNo = (dosya) => dosya.slice(0, 3);
 
 /**
+ * Gocler bir kez sifirdan uygulanir, sonraki testler o bos veritabaninin kopyasiyla baslar (birkac kat hizli).
+ * Kopyanin adi goc metinlerinin ozeti ve gundur: bir goc degisirse kopya kullanilmaz, yeniden kurulur.
+ * Icinde yalniz sema vardir, veri yoktur. FIELDMATE_SABLONSUZ=1 kopyayi kapatir.
+ */
+const SABLON_ONEK = 'fieldmate-goc-';
+function sablonYolu(sqller) {
+  const ozet = createHash('sha256').update(new Date().toISOString().slice(0, 10));
+  for (const m of sqller) ozet.update(m).update('\0');
+  return join(tmpdir(), SABLON_ONEK + ozet.digest('hex').slice(0, 32) + '.tar');
+}
+async function sablonYaz(db, yol) {
+  const gecici = yol + '.' + process.pid + '.' + Math.random().toString(36).slice(2);
+  try {
+    writeFileSync(gecici, Buffer.from(await (await db.dumpDataDir('none')).arrayBuffer()));
+    renameSync(gecici, yol); // yarim dosya hicbir an gorunmez
+    for (const d of readdirSync(tmpdir())) {
+      const eski = join(tmpdir(), d);
+      if (d.startsWith(SABLON_ONEK) && Date.now() - statSync(eski).mtimeMs > 2 * 3600000) unlinkSync(eski);
+    }
+  } catch { /* kopya yalniz hiz icindir; yazilamazsa testler sifirdan kurar */ }
+}
+
+/**
  * auth taklidi + gocler sirayla uygulanmis bos bir bellek ici veritabani.
  * sonGoc verilirse numarasi o veya daha kucuk olanlar uygulanir (ornek '016').
  */
 export async function yeniVeritabani({ sonGoc } = {}) {
-  const db = new PGlite();
-  await db.exec(readFileSync(join(burasi, 'auth_stub.sql'), 'utf8'));
-  for (const d of gocDosyalari()) {
-    if (sonGoc && gocNo(d) > sonGoc) break;
-    await db.exec(readFileSync(join(GOC_KLASORU, d), 'utf8'));
+  const sqller = [join(burasi, 'auth_stub.sql'), ...gocDosyalari().filter((d) => !sonGoc || gocNo(d) <= sonGoc).map((d) => join(GOC_KLASORU, d))]
+    .map((yol) => readFileSync(yol, 'utf8'));
+  const yol = process.env.FIELDMATE_SABLONSUZ ? null : sablonYolu(sqller);
+  let sablon = null;
+  try { if (yol) sablon = readFileSync(yol); } catch { /* henuz yok */ }
+  if (sablon) {
+    const db = new PGlite({ loadDataDir: new Blob([sablon]) });
+    await db.waitReady;
+    return db;
   }
+  const db = new PGlite();
+  for (const m of sqller) await db.exec(m);
+  if (yol) await sablonYaz(db, yol);
   return db;
 }
 

@@ -93,6 +93,19 @@ var YoneticiSoforler = (function () {
     return b;
   }
 
+  // Pasif kisi giris yapamaz; kayitlari durur. Yalniz kayit veritabanindayken (oncesinde Sheet'ten yapilir).
+  function aktifYap(ad, aktif, buton, mesaj, yenile) {
+    buton.disabled = true;
+    mesaj.textContent = 'Kaydediliyor…';
+    Api.post('sofor_guncelle', { istemci_islem_id: Kuyruk.uuid(), ad: ad, aktif: aktif ? 'Evet' : 'Hayır' }).then(function (yanit) {
+      if (!yanit.ok) throw new Error('yanit');
+      yenile(ad + (aktif ? ' yeniden etkin, aynı koduyla girebilir.' : ' pasife alındı.'));
+    }).catch(function () {
+      buton.disabled = false;
+      mesaj.textContent = 'Kaydedilemedi. İnternet bağlantını kontrol et.';
+    });
+  }
+
   function kart(sofor, yenile) {
     var b = yeni('section', 'ayar-bolum');
     var avatar = yeni('div', 'ayar-avatar');
@@ -115,6 +128,23 @@ var YoneticiSoforler = (function () {
         kodYenile(sofor.ad, buton, mesaj);
       });
     });
+    if (Api.kayitVt()) {
+      var pasif = dugme(b, 'buton-tehlike', 'Pasife al', function () {
+        Arayuz.onayAc(sofor.ad + ' pasife alınsın mı? Artık uygulamaya giremez. Eski işleri ve kayıtları silinmez, istediğinde geri açabilirsin.', function () {
+          aktifYap(sofor.ad, false, pasif, mesaj, yenile);
+        });
+      });
+    }
+    var mesaj = yeni('p', 'ayar-mesaj');
+    b.appendChild(mesaj);
+    return b;
+  }
+
+  function pasifKart(ad, yenile) {
+    var b = yeni('section', 'ayar-bolum');
+    b.appendChild(yeni('h3', '', ad));
+    b.appendChild(yeni('p', 'ayar-not', 'Pasif: uygulamaya giremez.'));
+    var buton = dugme(b, 'buton-ikincil', 'Yeniden etkinleştir', function () { aktifYap(ad, true, buton, mesaj, yenile); });
     var mesaj = yeni('p', 'ayar-mesaj');
     b.appendChild(mesaj);
     return b;
@@ -154,6 +184,7 @@ var YoneticiSoforler = (function () {
           liste.appendChild(yeni('p', 'ayar-mesaj', 'Kayıtlı ekip arkadaşı yok. Yukarıdan ekleyebilirsin.'));
         }
         yanit.soforler.forEach(function (s) { liste.appendChild(kart(s, yukle)); });
+        if (Api.kayitVt()) (yanit.pasifler || []).forEach(function (ad) { liste.appendChild(pasifKart(ad, yukle)); });
       }).catch(function () {
         liste.innerHTML = '';
         liste.appendChild(yeni('p', 'ayar-mesaj', 'Şoförler yüklenemedi. İnternet bağlantını kontrol et.'));

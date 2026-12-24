@@ -269,7 +269,7 @@ test('soforun calistirabildigi okumalar hassas tablolara uzanmaz', async () => {
         for (const x of f) if (x.sema === 'isletme' && new RegExp(`\\b${x.ad}\\s*\\(`).test(g.govde)) sira.push('isletme.' + x.ad);
       }
     }
-    return [...gorulen].filter((ad) => f.some((x) => `${x.sema}.${x.ad}` === ad && /ayna_servisler|ayna_tarla_kadastro/.test(x.govde)));
+    return [...gorulen].filter((ad) => f.some((x) => `${x.sema}.${x.ad}` === ad && /\b(ayna|kaynak|vt)_(servisler|tarla_kadastro)\b|\bisletme\.(servisler|sofor_bilgileri|cihaz_oturumlari)\b/.test(x.govde)));
   };
   assert.deepEqual(uzanan(['api.durum', 'api.tarlalar', 'api.degisiklik_no']), []);
   // Tarama gercekten buluyor mu.

@@ -17,13 +17,8 @@ function soforSatiriBul_(token) {
   var sheet = sablonSheetGetir_(SEKME.SOFORLER);
   var baslik = BASLIKLAR.Soforler;
   var veriler = sayfaSatirlari_(sheet, baslik.length);
-  var tokenIdx = baslik.indexOf('token'), aktifIdx = baslik.indexOf('aktif');
-  for (var i = 0; i < veriler.length; i++) {
-    if (veriler[i][tokenIdx] === token && veriler[i][aktifIdx] === 'Evet') {
-      return { sheet: sheet, satirNo: i + 2, veri: veriler[i] };
-    }
-  }
-  return null;
+  var i = soforSatirNo_(veriler, baslik, token);
+  return i > -1 ? { sheet: sheet, satirNo: i + 2, veri: veriler[i] } : null;
 }
 
 // Duz metin yazilir: "+90..." formul sayilmaz, bastaki sifir kaybolmaz.

@@ -6,6 +6,7 @@
 // dosyada sadece "Tarla Koordinatlari" sekmesi acilir.
 
 function tarlalariIceAktar() {
+  if (sheetMenusuKapali_()) return;
   var planId = ozellikGetirVeSor_('MAHSUL_PLANI_ID',
     '"2027 Mahsul Plani" dosyasinin Drive ID\'sini yapistirin (dosyanin URL\'sindeki /d/ ile /edit arasindaki kisim):');
   var geoId = ozellikGetirVeSor_('GEOJSON_ID',

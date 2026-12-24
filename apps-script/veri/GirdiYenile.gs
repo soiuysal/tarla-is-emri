@@ -64,6 +64,7 @@ function isSecenekleriTaze_(girdiler, ekAdlar) {
 
 // Menu: hemen yeniler ve sekmeye elle duzenleme uyarisi koyar.
 function girdileriYenile() {
+  if (sheetMenusuKapali_()) return;
   var sonuc = girdiKilitliYenile_(30000);
   if (sonuc.ok) {
     PropertiesService.getScriptProperties().setProperty('girdi_ozet', sonuc.ozet);

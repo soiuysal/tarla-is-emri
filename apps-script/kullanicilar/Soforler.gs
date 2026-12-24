@@ -10,6 +10,7 @@ function koduYaz_(sheet, satirNo, kod) {
 }
 
 function yeniSoforEkle() {
+  if (sheetMenusuKapali_()) return;
   var ui = SpreadsheetApp.getUi();
   var adCevap = ui.prompt('Yeni sofor', 'Soforun adini yazin:', ui.ButtonSet.OK_CANCEL);
   if (adCevap.getSelectedButton() !== ui.Button.OK || !adCevap.getResponseText()) return;
@@ -55,6 +56,7 @@ function soforKodunuYenile_(ad) {
 }
 
 function soforKoduYenile() {
+  if (sheetMenusuKapali_()) return;
   var ui = SpreadsheetApp.getUi();
   var adCevap = ui.prompt('Sofor kodunu yenile', 'Soforun adini tam olarak yazin:', ui.ButtonSet.OK_CANCEL);
   if (adCevap.getSelectedButton() !== ui.Button.OK || !adCevap.getResponseText()) return;

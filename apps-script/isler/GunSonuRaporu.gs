@@ -111,10 +111,11 @@ function gunSonuVerisi_(isler, tamamlanan, suren, bekleyen, bugun, birimler, gec
 
 // Zamanlayicinin calistirdigi fonksiyon.
 function gunSonuRaporuGonder() {
+  if (kayitYeri_() === 'gecis') return; // isaret ilerlemez, yarinki rapora girer
   var ozellikler = PropertiesService.getScriptProperties();
   var simdi = gunSonuMetin_(new Date());
   var onceki = ozellikler.getProperty(GUN_SONU_ISARET_) || simdi.slice(0, 10) + 'T00:00:00';
-  var v = gunSonuVeriOku_();
+  var v = gunSonuVeriOku_(onceki);
   if (v.ayarlar.gun_sonu_raporu !== 'Hayır' && v.ayarlar.yonetici_eposta) {
     var rapor = gunSonuRaporuOlustur_(v.isler, v.kayitlar, onceki, simdi, v.birimler);
     // Gonderim hata verirse isaret ilerlemez; ayni isler yarinki rapora girer.
@@ -127,7 +128,7 @@ function gunSonuRaporuGonder() {
 function gunSonuOrnekGonder() {
   var simdi = gunSonuMetin_(new Date());
   var onceki = gunSonuMetin_(new Date(new Date().getTime() - 30 * 86400000));
-  var v = gunSonuVeriOku_();
+  var v = gunSonuVeriOku_(onceki);
   var rapor = gunSonuRaporuOlustur_(v.isler, v.kayitlar, onceki, simdi, v.birimler);
   if (rapor && v.ayarlar.yonetici_eposta) gunSonuMailGonder_(v, rapor, 'ÖRNEK - ' + rapor.konu);
   SpreadsheetApp.getUi().alert(rapor ? 'Ornek rapor e-postana gonderildi.' : 'Son 30 gunde is hareketi yok, ornek olusturulamadi.');
@@ -140,7 +141,12 @@ function gunSonuMetin_(v, bicim) {
 }
 
 // Kilit yalniz okuma suresince tutulur; harita ve hava beklerken soforler yazabilir.
-function gunSonuVeriOku_() {
+function gunSonuVeriOku_(onceki) {
+  if (kayitYeri_() === 'vt') {
+    var y = supabaseServisRpc_('gun_sonu_verisi', { p_ciftlik_kod: CIFTLIK_KODU, p_onceki: onceki || '' });
+    if (!y || y.ok !== true) throw new Error('gun_sonu_verisi alinamadi');
+    return y;
+  }
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {

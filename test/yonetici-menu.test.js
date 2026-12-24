@@ -7,7 +7,7 @@ const vm = require('vm');
 
 const KOD = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'uygulama', 'yonetici-menu.js'), 'utf8');
 
-function kur(sheetUrl) {
+function kur(sheetUrl, vt = false) {
   const kayitlar = [];
   const ctx = vm.createContext({ Kabuk: { ekranEkle: (k) => kayitlar.push(k) } });
   vm.runInContext(KOD, ctx);
@@ -19,12 +19,12 @@ function kur(sheetUrl) {
     isler: { ac: bos, kapat: bos },
     soforler: bos,
     makineler: { ac: bos, geri: () => false },
-    sheetUrl: () => sheetUrl
+    sheetUrl: () => sheetUrl, listeler: bos, kayitVt: () => vt
   });
   return kayitlar;
 }
 
-test('dokuz satir (CKS menude gizli), dogru sira, baslik ve grup', () => {
+test('on satir (CKS menude gizli), dogru sira, baslik ve grup', () => {
   const k = kur(null);
   assert.deepStrictEqual(
     k.map((s) => [s.kod, s.baslik, s.grup || null]),
@@ -37,6 +37,7 @@ test('dokuz satir (CKS menude gizli), dogru sira, baslik ve grup', () => {
       ['makineler', 'Makineler', 'Ekip ve ekipman'],
       ['finans', 'Finans', 'Para'],
       ['hava', 'Hava tahmini', 'Diğer'],
+      ['listeler', 'Ayarlar ve listeler', 'Diğer'],
       ['sheet', "Sheet'i aç", 'Diğer']
     ]
   );
@@ -50,6 +51,11 @@ test('Finans ve Hava ayri sayfa, Sheet yeni sekmede', () => {
   assert.strictEqual(bul('finans').href, 'finans.html');
   assert.strictEqual(bul('hava').href, 'hava.html');
   assert.strictEqual(bul('sheet').yeniSekme, true);
+});
+
+test('kayit veritabanindayken Ayarlar ve listeler gorunur, Sheet satiri gizlenir', () => {
+  const gorunen = (vt) => kur('https://docs.google.com/x', vt).filter((s) => ['listeler', 'sheet'].includes(s.kod) && s.gorunur()).map((s) => s.kod);
+  assert.deepStrictEqual([gorunen(false), gorunen(true)], [['sheet'], ['listeler']]);
 });
 
 test('Sheet satiri yalniz adres bilinince gorunur', () => {

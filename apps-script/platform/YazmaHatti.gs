@@ -32,6 +32,8 @@ function yaziEylemi_(eylem, params, kimlik) {
 }
 
 function kilitliEylem_(eylem, params, kimlik, islemId) {
+  // Kilit beklenirken gecis baslamis olabilir: tasinan sekmeye arkadan yazilmaz.
+  if (!kayitSheetteMi_()) return { ok: false, hata: 'sunucu_yogun' };
   if (eylem !== 'konum' && eylem !== 'tarla_ekle' && islemId && kayitVarMi_(islemId)) {
     return { ok: true, tekrar: true };
   }

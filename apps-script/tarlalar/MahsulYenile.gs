@@ -73,6 +73,9 @@ function mahsulYenileIsle_(params) {
 
 // Ileri tarihli ekimler gunu gelince haritaya yansisin diye her gece calisir; Girdiler sekmesini de onarir.
 function gunlukMahsulYenile() {
+  var yer = kayitYeri_();
+  if (yer === 'vt') { veritabaniIstegi_('rpc/guncel_mahsul_yenile', {}); return; } // haritaya veritabani tetikleyicisi tasir
+  if (yer !== 'sheet') return;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
   try {

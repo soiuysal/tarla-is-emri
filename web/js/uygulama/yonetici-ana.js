@@ -49,7 +49,7 @@ var YoneticiAna = (function () {
     yoneticiKartiKapat();
     Promise.all([
       'js/tarlalar/tarla-veri.js', 'js/tarlalar/tarla-detay-urun.js', 'js/tarlalar/tarla-detay-sinir.js',
-      'js/tarlalar/tarla-detay-yonetim.js', 'js/tarlalar/tarla-detay-kisiler.js', 'js/tarlalar/tarla-detay-isler.js'
+      'js/tarlalar/tarla-detay-yonetim.js', 'js/tarlalar/tarla-detay-kisiler.js', 'js/tarlalar/tarla-detay-isler.js', 'js/tarlalar/tarla-detay-not.js'
     ].map(betikYukle)).then(function () { return betikYukle('js/tarlalar/tarla-detay.js'); }).then(function () {
       TarlaDetay.ac(tarla, {
         toast: Arayuz.toastGoster,
@@ -136,8 +136,9 @@ var YoneticiAna = (function () {
       hal.yoneticiMakineler = yanit.makineler || [];
       hal.konumlar = yanit.konumlar || [];
       hal.yoneticiYenilemeSaniye = yanit.yenileme_saniye || 20;
-      if ((yanit.sheet_url || null) !== (hal.sheetUrl || null)) {
+      if ((yanit.sheet_url || null) !== (hal.sheetUrl || null) || Api.kayitVt() !== !!hal.kayitVt) {
         hal.sheetUrl = yanit.sheet_url || null;
+        hal.kayitVt = Api.kayitVt();
         Kabuk.menuyuYenile();
       }
       yoneticiEkraniGuncelle();
@@ -324,9 +325,7 @@ var YoneticiAna = (function () {
             .then(function () { return Promise.all([betikYukle('js/cks/cks-ekran.js'), Uygulama.stilYukle('css/cks-yonetici.css')]); })
             .then(function () { CksEkran.ac(kap); });
         },
-        soforler: function (kap) {
-          return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); });
-        },
+        soforler: function (kap) { return betikYukle('js/kullanicilar/yonetici-soforler.js').then(function () { YoneticiSoforler.ac(kap); }); },
         makineler: {
           ac: function (kap) {
             return Promise.all([
@@ -337,6 +336,8 @@ var YoneticiAna = (function () {
           },
           geri: function () { return typeof YoneticiMakineler !== 'undefined' && YoneticiMakineler.geri(); }
         },
+        listeler: function (kap) { return betikYukle('js/uygulama/yonetici-listeler.js').then(function () { YoneticiListeler.ac(kap); }); },
+        kayitVt: Api.kayitVt,
         sheetUrl: function () { return hal.sheetUrl || null; }
       });
       yoneticiMenuBasligi();

@@ -44,7 +44,7 @@ function kur({ oturum = true } = {}) {
   const soz = (liste, id) => new Promise((coz, reddet) => liste.push({ id, coz, reddet }));
   let B;
   const ctx = vm.createContext({
-    console, Arayuz,
+    console, Arayuz, Api: { kayitVt: () => false },
     document: { getElementById: () => kap },
     TarlaDetaySinir: { kur: (b) => { B = b; return { haritaKur() {}, adFormu() {} }; } },
     TarlaVeri: {
@@ -53,7 +53,7 @@ function kur({ oturum = true } = {}) {
       detayGetir: (t) => soz(istek.detay, t.tarla_id)
     }
   });
-  ['tarla-detay-urun.js', 'tarla-detay-yonetim.js', 'tarla-detay-kisiler.js', 'tarla-detay-isler.js', 'tarla-detay.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
+  ['tarla-detay-urun.js', 'tarla-detay-yonetim.js', 'tarla-detay-kisiler.js', 'tarla-detay-isler.js', 'tarla-detay-not.js', 'tarla-detay.js'].forEach((f) => vm.runInContext(oku(f), ctx, { filename: f }));
   const metin = (ad) => kap.querySelector('#td-' + ad).innerHTML;
   const alan = (ad) => { const m = kap.querySelector('#td-kadastro').querySelector('#td-parseller').innerHTML.match(new RegExp('data-kadastro="' + ad + '"[^>]*value="([^"]*)"')); return m && m[1]; };
   return {

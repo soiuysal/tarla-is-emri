@@ -52,6 +52,7 @@
 - Motion ≤200 ms and only to explain a change; respect `prefers-reduced-motion`.
 
 ## 11.6 Playbook: adding or changing a screen
+- A screen that exists in only one mode asks `Api.kayitVt()` (15).
 - Say who uses it (driver or manager) and what the one main action is.
 - Driver or shared file: check hard rules 1–4 and 7 in the root `CLAUDE.md`. Manager-only code is lazy-loaded with `betikYukle()`, never added to `index.html`.
 - Reuse tokens, components and format helpers above before writing new CSS.
