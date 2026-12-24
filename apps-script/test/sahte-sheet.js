@@ -19,6 +19,7 @@ function sahteSayfa(ad, satirlar, siki = false) {
     insertColumnsAfter: (sonra, adet) => { maxKolon += adet; },
     getMaxRows: () => 1000,
     appendRow: (r) => d.push(r.slice()),
+    deleteRow: (no) => { d.splice(no - 1, 1); },
     getRange(satir, sutun, ns = 1, nc = 1) {
       // siki: canli Sheet gibi sayfa genisligi disindaki aralik hata verir.
       if (siki && sutun + nc - 1 > maxKolon) throw new Error('aralik sayfanin disinda');
