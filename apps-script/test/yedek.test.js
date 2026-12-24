@@ -126,3 +126,9 @@ test('gunlukYedekKur_: eski haftalik tetikleyicinin yerine tek gunluk tetikleyic
   assert.deepStrictEqual(o.tetik.map((t) => t.ad), ['baska', 'finansYedegiAl_']);
   assert.deepStrictEqual(o.tetik[1].tur, ['timeBased()', 'inTimezone(Europe/Istanbul)', 'everyDays(1)', 'atHour(2)']);
 });
+
+test('gunYedegiVarMi_: yalniz bugunun dosyasi sayilir', () => {
+  const ad = (t) => 'Tarım Yedek ' + new Date(t).toISOString().slice(0, 10) + '.json';
+  assert.strictEqual(yedekOrtami({}, { dosyalar: [ad(Date.now() - 86400000)] }).g.gunYedegiVarMi_(), false);
+  assert.strictEqual(yedekOrtami({}, { dosyalar: [ad(Date.now())] }).g.gunYedegiVarMi_(), true);
+});

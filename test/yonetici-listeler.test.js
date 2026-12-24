@@ -19,10 +19,10 @@ function oge(etiket) {
 }
 const hepsi = (o) => [o].concat(...o.children.map(hepsi));
 const LISTELER = { ok: true,
-  is_turleri: [{ is_turu: 'Ekim', girdi_gerekir: true, kisaltma: 'EK', kullanimda: true }, { is_turu: 'Çit', girdi_gerekir: false, kisaltma: '', kullanimda: false }],
+  is_turleri: [{ is_turu: 'Ekim', girdi_gerekir: 'Evet', kisaltma: 'EK', kullanimda: true }, { is_turu: 'Çit', girdi_gerekir: 'Hayır', kisaltma: '', kullanimda: false }],
   is_hizlari: [{ is_turu: 'Ekim', alt_tur: '', dekar_saat: 25.5 }],
   ayarlar: { yonetici_eposta: 'y@ornek.test', gun_sonu_raporu: 'Evet', yenileme_saniye: '20' },
-  tarla_ekleri: [{ tarla_id: 'T002', ad: 'Gizli tarla', aktif: false, ic_not: '' }, { tarla_id: 'T001', ad: 'Notlu', aktif: true, ic_not: 'x' }] };
+  tarla_ekleri: [{ tarla_id: 'T002', ad: 'Gizli tarla', aktif: 'Hayır', ic_not: '' }, { tarla_id: 'T001', ad: 'Notlu', aktif: 'Evet', ic_not: 'x' }] };
 
 function kur({ dosya = 'js/uygulama/yonetici-listeler.js', cevap = () => ({ ok: true }), liste = () => LISTELER, vt = true } = {}) {
   const ekran = oge('div'), onaylar = [], gonderilen = [];
@@ -41,6 +41,7 @@ function kur({ dosya = 'js/uygulama/yonetici-listeler.js', cevap = () => ({ ok: 
 test('is turleri: ekleme, duzenleme ve yalniz kullanilmayani silme tam eylemle gider', async () => {
   const o = kur();
   await o.ac();
+  assert.ok(o.metinler().includes('EK · ürün seçilir') && o.metinler().includes('ürün seçilmez'));
   assert.strictEqual(hepsi(o.ekran).filter((x) => x.textContent === 'Sil').length, 2, 'Çit ve hiz satiri; Ekim islerde kullaniliyor');
   o.dugme('+ Yeni iş türü').click();
   o.alan('Ad').value = ' Çapa '; o.alan('Kısaltma (en fazla 6 harf)').value = 'ÇA'; o.alan('Bu işte ürün seçilir').checked = false;
@@ -132,7 +133,7 @@ test('tarla karti: ic not kaydedilir, tarla onayla haritadan gizlenir; Sheet tey
   const calistir = async (vt) => {
     const el = oge('div'), onaylar = [], gonderilen = [], degisen = [];
     const ctx = vm.createContext({ document: { createElement: oge }, Kuyruk: { uuid: () => 'k' }, Arayuz: { onayAc: (m, e) => onaylar.push({ m, e }) },
-      Api: { kayitVt: () => vt, get: async () => ({ ok: true, tarla_ekleri: [{ tarla_id: 'T001', aktif: true, ic_not: 'taşlı' }] }), post: async (e, p) => { gonderilen.push([e, json(p)]); return { ok: true }; } } });
+      Api: { kayitVt: () => vt, get: async () => ({ ok: true, tarla_ekleri: [{ tarla_id: 'T001', aktif: 'Evet', ic_not: 'taşlı' }] }), post: async (e, p) => { gonderilen.push([e, json(p)]); return { ok: true }; } } });
     vm.runInContext(oku('js/tarlalar/tarla-detay-not.js'), ctx);
     const B = { ctx: { tarla: { tarla_id: 'T001', ad: 'Dere' }, secenek: { toast() {}, tarlaDegisti: (id) => degisen.push(id) } }, bolum: () => el, kapat() { degisen.push('kapandi'); } };
     ctx.TarlaDetayNot.kur(B).notCiz(); await bekle();

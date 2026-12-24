@@ -46,7 +46,9 @@ var TarlaDetayNot = {
         kaydet.addEventListener('click', function () {
           gonder(kaydet, { ic_not: alan.value.trim() }, function () { ctx.secenek.toast('Not kaydedildi.', 'bilgi'); });
         });
-        el.appendChild(kaydet);
+        var dugmeler = yeni('div', 'ayar-liste');
+        el.appendChild(dugmeler);
+        dugmeler.appendChild(kaydet);
 
         var gizle = yeni('button', 'buton buton-ikincil', 'Haritadan gizle');
         gizle.type = 'button';
@@ -59,7 +61,7 @@ var TarlaDetayNot = {
             });
           });
         });
-        el.appendChild(gizle);
+        dugmeler.appendChild(gizle);
       }).catch(function () { /* bolum bos kalir; tarla yeniden acilinca denenir */ });
     }
 

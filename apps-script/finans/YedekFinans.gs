@@ -106,6 +106,14 @@ function yedekDosyasiYaz_(klasor, zaman, tablolar) {
   });
 }
 
+// Bugunun (Istanbul) geri yuklenebilen dosyasi var mi (ayna/Gecis.gs).
+function gunYedegiVarMi_() {
+  var ad = 'Tarım Yedek ' + Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd') + '.json';
+  var it = yedekKlasoru_(SpreadsheetApp.openById(yedekOzellik_('YEDEK_SHEET_ID'))).getFiles();
+  while (it.hasNext()) if (it.next().getName() === ad) return true;
+  return false;
+}
+
 function yedekIsletmeOku_(tablo) {
   var yanit = supabaseServisRpc_('yedek_oku', { p_tablo: tablo });
   if (!yanit || yanit.ok !== true || !Array.isArray(yanit.satirlar)) throw new Error('isletme.' + tablo + ' okunamadi');

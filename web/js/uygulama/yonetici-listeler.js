@@ -121,12 +121,12 @@ var YoneticiListeler = (function () {
           var ad = metinAlani(f, 'Ad', t ? t.is_turu : '', 40);
           ad.readOnly = !!t;
           var kisa = metinAlani(f, 'Kısaltma (en fazla 6 harf)', t ? t.kisaltma : '', 6);
-          var girdi = onayAlani(f, 'Bu işte ürün seçilir', t ? t.girdi_gerekir : true);
+          var girdi = onayAlani(f, 'Bu işte ürün seçilir', !t || t.girdi_gerekir === 'Evet');
           return function () { return { is_turu: ad.value.trim(), kisaltma: kisa.value.trim(), girdi_gerekir: girdi.checked ? 'Evet' : 'Hayır' }; };
         });
       }
       y.is_turleri.forEach(function (t) {
-        var s = satir(b.liste, t.is_turu, [t.kisaltma, t.girdi_gerekir ? 'ürün seçilir' : 'ürün seçilmez'].filter(Boolean).join(' · '));
+        var s = satir(b.liste, t.is_turu, [t.kisaltma, t.girdi_gerekir === 'Evet' ? 'ürün seçilir' : 'ürün seçilmez'].filter(Boolean).join(' · '));
         dugme(s, 'buton-ikincil', 'Düzenle', function () { form(t); });
         if (!t.kullanimda) silDugmesi(b, s, t.is_turu + ' iş türü silinsin mi? Bu türe ait iş hızları da silinir.', 'is_turu_kaydet', { is_turu: t.is_turu, sil: true });
       });
@@ -187,7 +187,7 @@ var YoneticiListeler = (function () {
     }
 
     function gizlileriCiz(y) {
-      var gizli = y.tarla_ekleri.filter(function (t) { return !t.aktif; });
+      var gizli = y.tarla_ekleri.filter(function (t) { return t.aktif !== 'Evet'; });
       if (!gizli.length) return;
       var b = bolum('Haritada gizlenen tarlalar');
       gizli.forEach(function (t) {

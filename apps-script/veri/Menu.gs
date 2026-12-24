@@ -23,5 +23,9 @@ function onOpen() {
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Kopya')
       .addItem('Kopyayı kur', 'kopyayiKur')
       .addItem('Kopyayı baştan kur', 'kopyayiBastanKur'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Geçiş')
+      .addItem('Prova yap', 'gecisProvasi')
+      .addItem('Geçişi yap', 'gecisYap')
+      .addItem("Sheet'e geri dön", 'gecisGeriDon'))
     .addToUi();
 }

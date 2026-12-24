@@ -33,6 +33,13 @@ function sahteSayfa(ad, satirlar, siki = false) {
         getValues: () => Array.from({ length: ns }, (_, i) => Array.from({ length: nc }, (_, j) => hucre(satir - 1 + i, sutun - 1 + j))),
         setValue(v) { yaz(satir - 1, sutun - 1, v); return aralik; },
         setValues(v) { v.forEach((r, i) => r.forEach((x, j) => yaz(satir - 1 + i, sutun - 1 + j, x))); return aralik; },
+        // Canlidaki gibi: bosaltilan son satirlar getLastRow'dan duser.
+        clearContent() {
+          for (let i = 0; i < ns; i++) for (let j = 0; j < nc; j++) if (d[satir - 1 + i]) d[satir - 1 + i][sutun - 1 + j] = '';
+          while (d.length && d[d.length - 1].every((x) => x === '' || x === undefined)) d.pop();
+          return aralik;
+        },
+        clearDataValidations: () => aralik,
         setFontWeight: () => aralik,
         setBackground: () => aralik,
         setNumberFormat(b) {

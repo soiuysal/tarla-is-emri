@@ -55,7 +55,8 @@ function istekIsle_(e, yontem) {
     if (!tanim) return jsonYanit_({ ok: false, hata: 'bilinmeyen_eylem' });
     if (tanim.yontem !== yontem) return jsonYanit_({ ok: false, hata: 'yontem_hatali' });
     if (tanim.roller.indexOf(kimlik.rol) === -1) return jsonYanit_({ ok: false, hata: 'yetkisiz' });
-    if (yer === 'gecis' && tanim.yazar) return jsonYanit_({ ok: false, hata: 'sunucu_yogun' }); // telefon saklar, sonra yeniden dener
+    // Tasima surerken yazma yok; geri donuste sekmeler yarim dolu, okuma da yok.
+    if (yer === 'gecis' && (tanim.yazar || PropertiesService.getScriptProperties().getProperty('GECIS_YON') === 'geri')) return jsonYanit_({ ok: false, hata: 'sunucu_yogun' });
     sekmeGenislikleriniGarantile_(); // yeni sutunlu yayindan sonra dar sekme okumayi bozmasin
 
     var sonuc = tanim.yazar ? yaziEylemi_(action, params, kimlik) : tanim.isle(params, kimlik);
