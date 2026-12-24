@@ -281,6 +281,11 @@ create function api.tasima_uygula(p_ciftlik_kod text) returns jsonb
     insert into isletme.cihaz_oturumlari (token_ozet, ciftlik_id, kisi_id)
       select h_metin(veri -> 'token_ozet'), v_c, h_metin(veri -> 'kisi_id')::uuid from isletme.tasima_ham
        where ciftlik_id = v_c and sekme = 'Soforler' and h_metin(veri -> 'token_ozet') <> '';
+    -- Onceki geciste giris yapmis telefonlar (geri donusten sonra Apps Script'te duran ozetler).
+    insert into isletme.cihaz_oturumlari (token_ozet, ciftlik_id, kisi_id)
+      select distinct o, v_c, h_metin(veri -> 'kisi_id')::uuid from isletme.tasima_ham, regexp_split_to_table(h_metin(veri -> 'cihaz_ozetleri'), ',') o
+       where ciftlik_id = v_c and sekme = 'Soforler' and o ~ '^[0-9a-f]{64}$'
+      on conflict (token_ozet) do nothing;
     insert into isletme.konumlar (ciftlik_id, kisi_id, sofor, enlem, boylam, dogruluk_m, zaman)
       select v_c, h_metin(s.veri -> 'kisi_id')::uuid, h_metin(k.veri -> 'sofor'), h_sayi(k.veri -> 'enlem'), h_sayi(k.veri -> 'boylam'),
         h_sayi(k.veri -> 'dogruluk_m'), h_an(k.veri -> 'zaman')
@@ -411,6 +416,7 @@ create function api.arsiv_oku(p_ciftlik_kod text, p_sekme text) returns jsonb
     when 'Bakim_Anlatimlari' then select jsonb_agg(to_jsonb(a) - 'ciftlik_id' order by a.plan_id) into v from isletme.bakim_anlatimlari a where a.ciftlik_id = v_c;
     when 'Is_Makineleri' then select jsonb_agg(jsonb_build_object('is_id', is_id, 'sofor', sofor, 'traktor_id', coalesce(traktor_id, ''), 'ekipman_id', coalesce(ekipman_id, ''), 'zaman', z_an(zaman)) order by sira) into v from isletme.is_makineleri where ciftlik_id = v_c;
     when 'Makine_Belgeleri' then select jsonb_agg(jsonb_build_object('belge_id', belge_id, 'makine_id', makine_id, 'ad', ad, 'dosya_id', dosya_id, 'zaman', z_an(zaman), 'aktif', z_evet(aktif)) order by sira) into v from isletme.makine_belgeleri where ciftlik_id = v_c;
+    when 'Cihazlar' then select jsonb_agg(jsonb_build_object('kisi_id', kisi_id, 'token_ozet', token_ozet) order by olusturma, token_ozet) into v from isletme.cihaz_oturumlari where ciftlik_id = v_c;
     else return jsonb_build_object('ok', false, 'hata', 'bilinmeyen_sekme');
     end case;
     return jsonb_build_object('ok', true, 'satirlar', coalesce(v, '[]'));

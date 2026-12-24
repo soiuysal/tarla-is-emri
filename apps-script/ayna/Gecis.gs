@@ -2,6 +2,7 @@
 // Kural: yazma hep tek yerde aciktir. Gecis surerken Apps Script tarafi KAYIT_YERI = 'gecis' ile kapali kalir;
 // telefonlar isteklerini saklar. Menuden calisir: "Gecis" alt menusu.
 // Script Properties: GECIS_PROVA (son temiz provanin gunu), GECIS_BASLADI (ms), GECIS_YON ('vt' | 'geri'),
+// 'cihazlar_<kisi_id>' (geri donuste: gecisten sonra giris yapan telefonlarin ozetleri, platform/Auth.gs),
 // GECIS_ZAMANI (gecisin Istanbul saati; sonradan degisen sofor kodlarini bulmak icin).
 
 var GECIS_SEKMELERI = ['Tarlalar', 'Is_Turleri', 'Is_Hizlari', 'Ayarlar', 'Soforler', 'Konumlar', 'Is_Emirleri', 'Servisler', 'Makineler',
@@ -20,7 +21,7 @@ function gecisHatasi_(mesaj) { return { ok: false, mesaj: mesaj }; }
 function gecisHamSatirlar_(sekme) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sekme);
   if (!sheet) return [];
-  var baslik = BASLIKLAR[sekme].slice(0, sheet.getMaxColumns());
+  var baslik = BASLIKLAR[sekme].slice(0, sheet.getMaxColumns()), cihazlar = sekme === 'Soforler' ? cihazOzetleri_() : {};
   return sayfaSatirlari_(sheet, baslik.length).map(function (r, i) {
     var veri = {};
     baslik.forEach(function (k, j) { veri[k] = r[j]; });
@@ -30,6 +31,7 @@ function gecisHamSatirlar_(sekme) {
         veri.kod_tuz = Utilities.getUuid();
         veri.kod_ozet = sha256Hex_(veri.kod_tuz + ('0000' + veri.kod).slice(-4));
       }
+      if (cihazlar[veri.kisi_id]) veri.cihaz_ozetleri = cihazlar[veri.kisi_id];
       delete veri.token;
       delete veri.kod;
     }
@@ -90,14 +92,18 @@ function gecisKapat_(yer) {
   var o = gecisOzellikleri_();
   o.setProperty('KAYIT_YERI', yer);
   o.deleteProperty('GECIS_YON');
-  gecisHavaTetikleyicisi_(yer === 'vt');
+  return gecisHavaTetikleyicisi_(yer === 'vt');
 }
 
+// Kurulamazsa eklenecek uyari doner; hava eksik kalir, kayitlar etkilenmez.
 function gecisHavaTetikleyicisi_(kur) {
   try {
     ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'havaDoldur') ScriptApp.deleteTrigger(t); });
     if (kur) ScriptApp.newTrigger('havaDoldur').timeBased().everyMinutes(15).create();
-  } catch (e) { Logger.log('havaDoldur tetikleyicisi: ' + e.message); } // hava eksik kalir, kayitlar etkilenmez
+    return '';
+  } catch (e) {
+    return '\n\nHava bilgisi zamanlayıcısı kurulamadı; işlere hava yazılmaz. "Geçişi yap" menüsünü yeniden çalıştırınca tamamlanır.';
+  }
 }
 
 function gecisVtYeri_() {
@@ -113,25 +119,42 @@ function gecisVtYeriYap_(yer) {
 
 var GECIS_ASILI = 'Veritabanına ulaşılamıyor. Kayıt şu anda kapalı, telefonlar girilenleri saklıyor. 10 dakika sonra bu menüyü yeniden çalıştır; kaldığı yerden tamamlanır ya da geri alınır.';
 
+// Telefonlarin kullandigi yayin yeni kodu mu calistiriyor? Menuler son kodu, yayin ise dagitilmis surumu calistirir:
+// eski surum KAYIT_YERI'ni bilmez ve yazmaya devam ederdi. Bilinmeyen `cift` degerini yalniz yeni kod reddeder.
+function gecisYayinGuncelMi_() {
+  try {
+    var ayar = UrlFetchApp.fetch(ORTAK_SOFOR_LINKI.split('?')[0] + 'js/platform/config.js', { muteHttpExceptions: true }).getContentText();
+    var adres = /API_URL:\s*'(https:[^']+)'/.exec(ayar);
+    var y = JSON.parse(UrlFetchApp.fetch(adres[1] + '?action=sofor_profilleri&cift=yok', { muteHttpExceptions: true }).getContentText());
+    return y.ok === false && y.hata === 'yetkisiz';
+  } catch (e) { return false; }
+}
+
 // Yarida kesilmis bir calisma varsa sonuclandirir.
-function gecisYarimKalan_() {
+function gecisYarimKalan_(vazgec) {
   var o = gecisOzellikleri_();
   if (Date.now() - (Number(o.getProperty('GECIS_BASLADI')) || 0) < GECIS_SURE_MS) return gecisHatasi_('Geçiş şu anda sürüyor. 10 dakika sonra yeniden dene.');
-  if (o.getProperty('GECIS_YON') === 'geri') return gecisGeriDoldur_();
+  if (o.getProperty('GECIS_YON') === 'geri') {
+    if (!vazgec) return gecisGeriDoldur_();
+    // Veritabanindaki satirlara dokunulmamisti: geri donus bitemiyorsa cikis yolu budur.
+    if (!gecisVtYeriYap_('vt')) return gecisHatasi_(GECIS_ASILI);
+    return { ok: true, mesaj: 'Yarıda kalan geri dönüşten vazgeçildi. Kayıtlar veritabanında, uygulama çalışıyor.' + gecisKapat_('vt') };
+  }
   var yer = gecisVtYeri_();
   if (!yer) return gecisHatasi_(GECIS_ASILI);
-  gecisKapat_(yer);
-  return yer === 'vt' ? { ok: true, mesaj: 'Yarıda kalan geçiş tamamlandı. Kayıtlar artık veritabanında.' }
+  var uyari = gecisKapat_(yer);
+  return yer === 'vt' ? { ok: true, mesaj: 'Yarıda kalan geçiş tamamlandı. Kayıtlar artık veritabanında.' + uyari }
     : gecisHatasi_('Yarıda kalan geçiş geri alındı, kayıtlar Sheet\'te. İstersen yeniden başlat.');
 }
 
 function gecisYap_() {
   var yer = kayitYeri_();
-  if (yer === 'vt') return gecisHatasi_('Kayıtlar zaten veritabanında.');
-  if (yer === 'gecis') return gecisYarimKalan_();
+  if (yer === 'vt') return gecisHatasi_('Kayıtlar zaten veritabanında.' + gecisHavaTetikleyicisi_(true));
+  if (yer === 'gecis') return gecisYarimKalan_(true);
   var o = gecisOzellikleri_();
   if (o.getProperty('GECIS_PROVA') !== aynaIstanbulGunu_()) return gecisHatasi_('Önce bugün temiz bir prova gerekiyor: "Prova yap".');
   if (!gunYedegiVarMi_()) return gecisHatasi_('Bugünün yedek dosyası bulunamadı. Önce "Yedegi simdi al" menüsünü çalıştır.');
+  if (!gecisYayinGuncelMi_()) return gecisHatasi_('Telefonların kullandığı yayın yeni sürümde değil ya da ona ulaşılamadı. Önce yayın güncellenmeli.');
 
   gecisBaslat_('vt');
   var y;
@@ -152,8 +175,7 @@ function gecisYap_() {
     gecisKapat_('sheet');
     return gecisHatasi_('Geçiş yapılmadı: veritabanı açılamadı. Kayıtlar Sheet\'te ve her şey eskisi gibi çalışıyor.');
   }
-  gecisKapat_('vt');
-  return { ok: true, mesaj: 'Geçiş tamam. Kayıtlar artık veritabanında; bu dosya eski hâliyle arşiv olarak kalıyor.' };
+  return { ok: true, mesaj: 'Geçiş tamam. Kayıtlar artık veritabanında; bu dosya eski hâliyle arşiv olarak kalıyor.' + gecisKapat_('vt') };
 }
 
 // ---- veritabani -> Sheet ----
@@ -183,13 +205,15 @@ function gecisSekmeYaz_(sekme, satirlar) {
   var degerler = satirlar.map(function (s) {
     var once = korunan && eski[s[korunan.anahtar]];
     var satir = baslik.map(function (k, j) {
-      if (korunan && korunan.kolonlar.indexOf(k) > -1) return once ? once[j] : '';
+      if (korunan && korunan.kolonlar.indexOf(k) > -1) return !once ? '' : k === 'ada' || k === 'parsel' ? gecisHucre_(k, once[j]) : once[j]; // "12/3" tarih olmasin
       return gecisHucre_(k, s[k]);
     });
     if (birimler) satir[baslik.indexOf('toplam_ozet')] = toplamOzetMetni_(baslik, satir, birimler);
     return satir;
   });
   var eskiSatir = Math.max(sheet.getLastRow() - 1, 0);
+  var eksikSatir = degerler.length + 1 - sheet.getMaxRows();
+  if (eksikSatir > 0) sheet.insertRowsAfter(sheet.getMaxRows(), eksikSatir);
   // Once uzerine yazilir, sonra yalniz artan satirlar bosaltilir: arada kesilirse korunan hucreler kaybolmaz.
   if (degerler.length) {
     var alan = sheet.getRange(2, 1, degerler.length, baslik.length);
@@ -199,13 +223,25 @@ function gecisSekmeYaz_(sekme, satirlar) {
   }
   if (eskiSatir > degerler.length) sheet.getRange(degerler.length + 2, 1, eskiSatir - degerler.length, baslik.length).clearContent();
   SpreadsheetApp.flush();
-  if (sheet.getLastRow() - 1 !== degerler.length && !(degerler.length === 0 && sheet.getLastRow() <= 1)) throw new Error(sekme + ' eksik yazildi');
+  // Baslik disindaki sutunlarda kalan elle yazilmis hucre sayilmaz.
+  var dolu = sayfaSatirlari_(sheet, baslik.length).filter(function (r) { return r.some(function (h) { return h !== '' && h !== undefined; }); }).length;
+  if (dolu !== degerler.length) throw new Error(sekme + ' eksik yazildi');
 }
 
 function gecisBirimleri_() {
   var b = BASLIKLAR.Girdiler, birimler = {};
   sayfaSatirlari_(sablonSheetGetir_('Girdiler'), b.length).forEach(function (r) { birimler[r[b.indexOf('girdi_adi')]] = r[b.indexOf('birim')]; });
   return birimler;
+}
+
+// Gecisten sonra giris yapan telefonlar cikmasin: anahtarlarinin ozeti kisiyle birlikte saklanir.
+function gecisCihazlariYaz_(cihazlar) {
+  var o = gecisOzellikleri_(), sheettekiler = {}, kisiler = {}, b = BASLIKLAR.Soforler;
+  Object.keys(cihazOzetleri_()).forEach(function (k) { o.deleteProperty('cihazlar_' + k); });
+  sayfaSatirlari_(sablonSheetGetir_(SEKME.SOFORLER), b.length).forEach(function (r) { if (r[b.indexOf('token')]) sheettekiler[sha256Hex_(r[b.indexOf('token')])] = true; });
+  cihazlar.forEach(function (c) { if (!sheettekiler[c.token_ozet]) (kisiler[c.kisi_id] = kisiler[c.kisi_id] || []).push(c.token_ozet); });
+  // Bir ozellik en cok 9 KB: kisi basina son 100 giris.
+  Object.keys(kisiler).forEach(function (k) { o.setProperty('cihazlar_' + k, kisiler[k].slice(-100).join(',')); });
 }
 
 // Gecisten sonra eklenen ya da kodu degisen etkin sofore yeni kod: kodun kendisi veritabaninda yok, yalniz ozeti var.
@@ -245,13 +281,14 @@ function gecisGeriDoldur_() {
   var kodlar;
   try {
     var arsiv = {};
-    GECIS_SEKMELERI.forEach(function (sekme) { // once hepsi okunur
+    GECIS_SEKMELERI.concat('Cihazlar').forEach(function (sekme) { // once hepsi okunur
       var y = supabaseServisRpc_('arsiv_oku', { p_ciftlik_kod: CIFTLIK_KODU, p_sekme: sekme });
       if (!y || y.ok !== true || !Array.isArray(y.satirlar)) throw new Error(sekme + ' okunamadi');
       arsiv[sekme] = y.satirlar;
     });
     if (!arsiv.Tarlalar.length) throw new Error('arsiv bos');
     GECIS_SEKMELERI.forEach(function (sekme) { gecisSekmeYaz_(sekme, arsiv[sekme]); });
+    gecisCihazlariYaz_(arsiv.Cihazlar);
     kodlar = gecisKodlariTamamla_(arsiv.Kayitlar);
   } catch (e) {
     return gecisVtdeKal_(e.message);

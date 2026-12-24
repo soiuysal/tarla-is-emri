@@ -11,13 +11,15 @@ const ort = await yazmaOrtami({ vt: false });
 const { o, db, vt, adim } = ort, g = o.g;
 const oz = g.PropertiesService.getScriptProperties();
 g.gunYedegiVarMi_ = () => true;
+g.gecisYayinGuncelMi_ = () => true;
 g.sekmeGenislikleriniGarantile_(); // canlida her istekte calisir
 g.Utilities.Charset = { UTF_8: 'utf8' };
 g.Utilities.DigestAlgorithm = { MD5: 'md5', SHA_256: 'sha256' };
 g.Utilities.computeDigest = (alg, s) => [...createHash(alg).update(s, 'utf8').digest()].map((b) => (b > 127 ? b - 256 : b));
 g.isEmirleriAcilirListeler_ = () => {};
-g.gecisHavaTetikleyicisi_ = () => {};
+g.gecisHavaTetikleyicisi_ = () => '';
 
+const YENI_TELEFON = 'gecisten-sonra-giris-yapan-telefon';
 let cagrilar = [], arsiv = {};
 g.supabaseServisRpc_ = (ad, govde) => {
   cagrilar.push([ad, d(govde)]);
@@ -58,7 +60,10 @@ test('gecisten sonra yapilanlar geri donuste eksiksiz Sheet te; iki taraf ayni i
   await tamam('Yonetici', 'sofor_ekle', { ad: 'Can', telefon: '0500 9' });
   await tamam('Yonetici', 'sofor_kod_yenile', { ad: 'Ali' });
   await tamam('Yonetici', 'is_turu_kaydet', { is_turu: 'Çapa', girdi_gerekir: 'Hayır' });
-  for (const s of SEKMELER) arsiv[s] = (await servis(db, 'arsiv_oku', { p_ciftlik_kod: 'pilot', p_sekme: s })).satirlar;
+  const [ali] = await sor(db, 'select kod_tuz from isletme.sofor_bilgileri where kisi_id = $1', [KISI.Ali]);
+  await sor(db, 'update isletme.sofor_bilgileri set kod_ozet = $2 where kisi_id = $1', [KISI.Ali, sha(ali.kod_tuz + '1234')]);
+  assert.deepEqual(await servis(db, 'giris_dene', { p_ciftlik_kod: 'pilot', p_ad: 'Ali', p_kod: '1234', p_token_ozet: sha(YENI_TELEFON) }), { ok: true });
+  for (const s of [...SEKMELER, 'Cihazlar']) arsiv[s] = (await servis(db, 'arsiv_oku', { p_ciftlik_kod: 'pilot', p_sekme: s })).satirlar;
 
   const y = g.gecisGeriDon_();
   assert.ok(y.ok, y.mesaj);
@@ -81,4 +86,7 @@ test('geri donusten sonra yeniden gecis: yeni kayitlarla da fark yok', async () 
   assert.ok(g.gecisProvasi_().ok);
   await oynat();
   assert.deepEqual(await sor(db, 'select kisi_id from isletme.cihaz_oturumlari where token_ozet = $1', [sha('gizli-token-Hakkı')]), [{ kisi_id: KISI.Hakkı }]);
+  // Gecisten sonra giris yapan telefon geri donuste Apps Script'te, yeni geciste veritabaninda taninir.
+  assert.equal(d(g.tokenDogrula_(YENI_TELEFON)).ad, 'Ali');
+  assert.deepEqual(await sor(db, 'select kisi_id from isletme.cihaz_oturumlari where token_ozet = $1', [sha(YENI_TELEFON)]), [{ kisi_id: KISI.Ali }]);
 });

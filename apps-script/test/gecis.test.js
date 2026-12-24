@@ -28,6 +28,10 @@ function kur({ yedek = true, prova = true, yer, vt = 'sheet', ek = {} } = {}) {
   g.gunYedegiVarMi_ = () => yedek;
   g.isEmirleriAcilirListeler_ = () => izler.push('acilir_liste');
   g.girdiKilitliYenile_ = () => { izler.push('urunler'); return { ok: true }; };
+  // Telefonlarin kullandigi adres: uygulamanin config.js'i ve orada yazan yayin.
+  const yayin = { cevap: { ok: false, hata: 'yetkisiz' }, istek: [] };
+  g.UrlFetchApp = { fetch: (url) => { yayin.istek.push(url); if (yayin.kopuk) throw new Error('ag');
+    return { getResponseCode: () => 200, getContentText: () => (/config\.js/.test(url) ? "var AYARLAR_CONFIG = {\n  API_URL: 'https://yayin.test/exec'\n};" : JSON.stringify(yayin.cevap)) }; } };
   const kopya = [];
   g.aynaTumunuIt_ = () => { kopya.push(oz.KAYIT_YERI || 'sheet'); return sunucu.kopyaHata ? { ok: false, basarisiz: ['Tarlalar'] } : { ok: true }; };
   // Sahte veritabani: kayit yeri ve sekmeler. bozuk[ad] = n: n'inci cagridan itibaren ulasilamaz; islenir: yaniti kaybolur ama is yapilir.
@@ -54,7 +58,7 @@ function kur({ yedek = true, prova = true, yer, vt = 'sheet', ek = {} } = {}) {
   sekme('Kayitlar', []);
   sekme('Girdiler', [{ girdi_adi: 'Üre', birim: 'kg' }]);
   Object.keys(o.B).filter((s) => !o.sayfalar[s]).forEach((s) => sekme(s, []));
-  return Object.assign(o, { oz, izler, sunucu, tetik, kopya, yerler: () => [oz.KAYIT_YERI || 'sheet', sunucu.yer], sheet: () => JSON.stringify(Object.fromEntries(Object.entries(o.sayfalar).map(([k, v]) => [k, v.d]))) });
+  return Object.assign(o, { oz, izler, sunucu, tetik, kopya, yayin, yerler: () => [oz.KAYIT_YERI || 'sheet', sunucu.yer], sheet: () => JSON.stringify(Object.fromEntries(Object.entries(o.sayfalar).map(([k, v]) => [k, v.d]))) });
 }
 // Kayit yalniz bir yerde yazilabilir: ikisi de 'sheet' ya da ikisi de 'vt'; degilse Apps Script 'gecis'te (kimse yazamaz).
 const tekYer = (o) => { const [a, v] = o.yerler(); assert.ok(a === v || a === 'gecis', `${a} / ${v}`); };
@@ -164,7 +168,7 @@ test('geri donus: once iki taraf da yazmayi durdurur; satirlar dolar, Sheet te k
   assert.ok(o.izler.indexOf('yer:sheet') > o.izler.lastIndexOf('arsiv_oku:Is_Makineleri'));
   assert.deepStrictEqual([o.yerler(), o.tetik, o.kopya], [['sheet', 'sheet'], ['baska'], ['sheet']]);
   const t = [1, 2, 3].map((i) => ['tarla_id', 'ad', 'ada', 'parsel', 'aktif'].map((k) => o.oku('Tarlalar', i, k)));
-  assert.deepStrictEqual(t, [['T002', 'Tepe yeni', '44', '5', 'Hayır'], ['T003', 'Yeni tarla', '', '', 'Evet'], ['T001', 'Dere', '12', '3', 'Evet']]);
+  assert.deepStrictEqual(t, [['T002', 'Tepe yeni', "'44", "'5", 'Hayır'], ['T003', 'Yeni tarla', '', '', 'Evet'], ['T001', 'Dere', "'12", "'3", 'Evet']], 'ada/parsel metin kalir: 12/3 tarihe donmez');
   assert.strictEqual(o.oku('Tarlalar', 1, 'geometri'), '{"type":"Polygon"}');
   assert.strictEqual(o.oku('Tarlalar', 1, 'ic_not'), "'=1+1", 'formul calismaz');
   assert.strictEqual(o.oku('Is_Emirleri', 1, 'planlanan_tarih').toISOString(), '2026-12-20T09:00:00.000Z');
@@ -203,13 +207,22 @@ test('geri donus bozulursa kayit veritabaninda kalir; yarida kesilirse bastan do
   assert.strictEqual(yazma.g.gecisGeriDon_().ok, false);
   assert.deepStrictEqual(yazma.yerler(), ['vt', 'vt']);
   yazma.sayfalar.Kayitlar.getRange = asil;
-  // Yarida kesildi: iki taraf da kapali kaldi. Yeniden calistirinca satirlar bastan yazilir, "gecis" secilse de.
-  for (const ad of ['gecisGeriDon_', 'gecisYap_']) {
+  // Yarida kesildi: iki taraf da kapali kaldi. Yeniden calistirinca satirlar bastan yazilir.
+  {
     const o = geriKur();
     Object.assign(o.oz, { KAYIT_YERI: 'gecis', GECIS_YON: 'geri', GECIS_BASLADI: '1' }); o.sunucu.yer = 'sheet';
-    assert.ok(o.g[ad]().ok, ad);
+    assert.ok(o.g.gecisGeriDon_().ok);
     assert.strictEqual(o.oku('Is_Emirleri', 2, 'is_id'), 'IE-2');
     assert.deepStrictEqual(o.yerler(), ['sheet', 'sheet']);
+  }
+  {
+    // Geri donus hep yarida kaliyorsa cikis yolu: "Gecisi yap" vazgecer; veritabanindaki satirlara dokunulmamisti.
+    const o = geriKur();
+    Object.assign(o.oz, { KAYIT_YERI: 'gecis', GECIS_YON: 'geri', GECIS_BASLADI: '1' }); o.sunucu.yer = 'sheet';
+    const y = o.g.gecisYap_();
+    assert.ok(y.ok && /vazge/i.test(y.mesaj), y.mesaj);
+    assert.deepStrictEqual(o.yerler(), ['vt', 'vt']);
+    assert.ok(!o.izler.some((x) => /^(arsiv_oku|tasima)/.test(x)));
   }
   const kopuk = geriKur();
   kopuk.sunucu.bozuk.kayit_yeri_degistir = 1;
@@ -229,7 +242,59 @@ test('geri donus: bos arsiv Sheet i bosaltamaz; yazarken kesilirse korunan hucre
   assert.strictEqual(o.g.gecisGeriDon_().ok, false);
   o.sayfalar.Tarlalar.getRange = asil;
   assert.ok(o.g.gecisGeriDon_().ok);
-  assert.deepStrictEqual([o.oku('Tarlalar', 3, 'ada'), o.oku('Soforler', 1, 'token')], ['12', 'gizli-token-h']);
+  assert.deepStrictEqual([o.oku('Tarlalar', 3, 'ada'), o.oku('Soforler', 1, 'token')], ["'12", 'gizli-token-h']);
+});
+
+test('gecis: telefonlarin kullandigi yayin yeni kodu calistirmiyorsa baslamaz', () => {
+  const eski = kur();
+  eski.yayin.cevap = { ok: true, profiller: [] };
+  const y = eski.g.gecisYap_();
+  assert.ok(!y.ok && /yayın/i.test(y.mesaj), y.mesaj);
+  assert.ok(eski.yayin.istek[1].startsWith('https://yayin.test/exec?'));
+  assert.deepStrictEqual([eski.izler, eski.yerler()], [[], ['sheet', 'sheet']]);
+  const kopuk = kur();
+  kopuk.yayin.kopuk = true;
+  assert.strictEqual(kopuk.g.gecisYap_().ok, false);
+  assert.deepStrictEqual(kopuk.izler, []);
+});
+
+test('hava tetikleyicisi kurulamazsa soylenir; menu yeniden calisinca tamamlanir', () => {
+  const o = kur(), kurucu = o.g.ScriptApp.newTrigger;
+  o.g.ScriptApp.newTrigger = () => { throw new Error('kota'); };
+  assert.match(o.g.gecisYap_().mesaj, /hava/i);
+  assert.deepStrictEqual([o.yerler(), o.tetik], [['vt', 'vt'], []]);
+  o.g.ScriptApp.newTrigger = kurucu;
+  o.g.gecisYap_();
+  assert.deepStrictEqual(o.tetik, ['havaDoldur']);
+});
+
+test('geri donus: sekmenin satir sayisi yetmezse buyutulur; baslik disindaki hucre saymayi bozmaz', () => {
+  const kayit = (i) => ({ zaman: '2026-12-01T08:00:00', is_id: 'IE-1', sofor: 'Hakkı', eylem: 'basla', deger: String(i) });
+  const o = geriKur({ Kayitlar: Array.from({ length: 60 }, (_, i) => kayit(i)) });
+  o.sayfalar.Kayitlar.satirSiniri(20);
+  const not = Array(o.B.Tarlalar.length + 2).fill(''); not[o.B.Tarlalar.length + 1] = 'elle not';
+  while (o.sayfalar.Tarlalar.d.length < 9) o.sayfalar.Tarlalar.d.push([]);
+  o.sayfalar.Tarlalar.d.push(not);
+  const y = o.g.gecisGeriDon_();
+  assert.ok(y.ok, y.mesaj);
+  assert.strictEqual(o.oku('Kayitlar', 60, 'sofor'), 'Hakkı');
+});
+
+test('geri donus: gecisten sonra giris yapan telefon calismaya devam eder, sakladigi is kaybolmaz', () => {
+  const cihaz = 'gecisten-sonraki-cihaz-anahtari', istek = (o, token) => JSON.parse(o.g.doGet({ parameter: { action: 'durum', token } }));
+  const o = geriKur({ Cihazlar: [{ kisi_id: HAKKI, token_ozet: sha('gizli-token-h') }, { kisi_id: HAKKI, token_ozet: sha(cihaz) }] });
+  Object.assign(o.oz, { KAYIT_YERI: 'gecis', GECIS_YON: 'geri' });
+  assert.deepStrictEqual(istek(o, cihaz), { ok: false, hata: 'sunucu_yogun' }, 'surerken: telefon istegi saklar');
+  o.oz.KAYIT_YERI = 'vt';
+  assert.ok(o.g.gecisGeriDon_().ok);
+  assert.strictEqual(istek(o, cihaz).ok, true);
+  assert.strictEqual(istek(o, 'baska-anahtar').hata, 'yetkisiz');
+  assert.strictEqual(o.g.soforSatiriBul_(cihaz).satirNo, 2);
+  assert.ok(!JSON.stringify(o.oz).includes(cihaz));
+  // Yeniden gecilirse bu telefon da aktarilir; pasif soforun cihazi gecmez.
+  assert.deepStrictEqual(json(o.g.gecisHamSatirlar_('Soforler'))[0].veri.cihaz_ozetleri, sha(cihaz));
+  o.sayfalar.Soforler.d[1][o.B.Soforler.indexOf('aktif')] = 'Hayır';
+  assert.strictEqual(istek(o, cihaz).hata, 'yetkisiz');
 });
 
 test('geri donus surerken yarim dolu sekmeler okunmaz', () => {

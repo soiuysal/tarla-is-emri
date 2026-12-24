@@ -17,7 +17,7 @@
 ## 15.2 Tables and rights (045)
 - Real columns instead of Sheet cells; rows keep their ids and `sira`. `kayitlar` is append-only; `islemler` holds the first answer per `istemci_islem_id`; `konumlar` one row per person, no history.
 - No session may write a table. Reading is by RLS and column grants: not granted are `ic_not`, `kaynak`, driver phones, code hashes, device hashes, log rows, `makineler.ic_not`, serial number, plate.
-- Policies compare `ciftlik_id` with the subquery `isletme.izinli_ciftlikler(<door>)`, so the permission is checked once per query. Never call `izin_kapsami(ciftlik_id, …)` in a policy of these tables: it runs per row (5,000 jobs took 2 s; `hiz.test.mjs`).
+- Policies compare `ciftlik_id` with the subquery `isletme.izinli_ciftlikler(<door>)`, so the permission is checked once per query. Never call `izin_kapsami(ciftlik_id, …)` in a policy of these tables: it runs per row (5,000 jobs took 2 s; `hiz.test.mjs`). Migration 049 gives the `ayna_*` policies the same form; who sees what is unchanged (`politika-esitlik.test.mjs`).
 - Codes and device tokens are stored only as SHA-256 (code with a salt per person). Neither is in the backup, so restoring a backup needs new driver codes.
 - Money, rent, owners and tenure have no column here. `ada`/`parsel` are recorded only in `public.tarla_kadastro`.
 
@@ -36,7 +36,8 @@
 
 ## 15.5 Apps Script as gateway (`Gecit.gs`)
 - In `vt` every request goes to `api.eylem_adina`; the Sheet is not touched. Drive files (`makine_ruhsat`, `makine_kilavuz`, `bakim_resim`), sign-in, `oturum_koprusu`, mails, weather and the backup stay here.
-- Unreachable database, or a farm not yet `vt` there: `sunucu_yogun`, so phones keep the request. In `gecis`: writes get `sunucu_yogun`, reads work; during the way back reads get it too, because tabs are half filled.
+- Unreachable database, or a farm not yet `vt` there: `sunucu_yogun`, so phones keep the request. In `gecis`: writes get `sunucu_yogun`, reads work. During the way back every request gets it, before the token is checked: tabs are half filled, and a `yetkisiz` would make a phone drop its queue.
+- A file whose database answer is lost: the call is repeated once with the same id, and the Drive file is trashed only after a definite refusal (`gecitDosyasi_`).
 - In `vt` the `onEdit` rules, copy triggers and Sheet menus that write do nothing (`sheetMenusuKapali_` tells the user).
 - `havaDoldur` (every 15 minutes, only in `vt`): weather for completed jobs that wait for it.
 
@@ -48,9 +49,10 @@
 
 ## 15.7 Menu "Geçiş" (`Gecis.gs`)
 - "Prova yap": sends all 16 tabs, places them, compares with a fresh copy. Shows counts, or tab/row/column of every problem. Changes nothing live. Refused once the record is not in the Sheet.
-- "Geçişi yap": needs a clean rehearsal and a backup file from the same day. Order: `gecis` → running write finishes → tabs → place → compare → database `vt` → `vt` → weather trigger. A fault before the database step returns to `sheet`; a lost answer is resolved by reading the database value.
-- "Sheet'e geri dön": `gecis` → database `sheet` → all tabs read, then written → new codes → `sheet` → lists, products and copy refreshed. A fault returns to `vt`. `ada`, `parsel`, `token`, `kod`, `link` cells are kept by id. Drivers added or given a new code after the switch get a new code, shown once in the final message.
-- Interrupted (time limit): stays in `gecis`, nobody can write, phones keep their requests. Running either menu item again after 7 minutes finishes or undoes it.
+- "Geçişi yap": needs a clean rehearsal and a backup file from the same day, and the published web app must already run this code (`gecisYayinGuncelMi_` asks the address in the app's `config.js`; menus run the pushed code, phones the deployed version). Order: `gecis` → running write finishes → tabs → place → compare → database `vt` → `vt` → weather trigger. A fault before the database step returns to `sheet`; a lost answer is resolved by reading the database value.
+- "Sheet'e geri dön": `gecis` → database `sheet` → all tabs read, then written → new codes → `sheet` → lists, products and copy refreshed. A fault returns to `vt`. `ada`, `parsel`, `token`, `kod`, `link` cells are kept by id. Phones that signed in after the switch stay signed in: their token hashes are kept as Script Properties `cihazlar_<kisi_id>` (`soforSatirNo_`) and go back to the database at the next switch. Drivers added or given a new code after the switch get a new code, shown once in the final message.
+- Interrupted (time limit): stays in `gecis`, nobody can write, phones keep their requests. Running the menu again after 7 minutes finishes or undoes it. After an interrupted way back, "Sheet'e geri dön" starts it over and "Geçişi yap" gives it up (the database rows were not touched).
+- Weather trigger missing: the message says so; "Geçişi yap" again installs it.
 - Rows that Sheets would turn into numbers, dates or formulas are written as text (`gecisMetni_`).
 
 ## 15.8 Trial farm `deneme`
@@ -60,6 +62,9 @@
 
 ## Known issues
 - The manager's full job list and `tarla_isleri` grow with the number of jobs (15.4); revisit above about 3,000 jobs.
+- Deploy order is mandatory: migrations, then web, then Apps Script. The other way round the daily backup stops (`bilinmeyen_tablo`).
+- The trial farm gets no weather before the switch (the trigger is installed by it).
+- Not measured on real Google: run time of the way back against the 6-minute limit.
 - After the switch the Sheet shows the old state; hand edits there have no effect.
 
 ## Design history

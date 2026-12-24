@@ -88,7 +88,8 @@ function gecitGirisi_(ciftlik, params) {
 }
 
 // Dosya Drive'a Apps Script'le yazilir, veritabanina yalniz kimligi gider. Yetki once sorulur (makine_detay
-// yalniz yoneticiye acik). Kayda gecmeyen dosya cope atilir.
+// yalniz yoneticiye acik). Yanit kaybolursa istek ayni kimlikle bir kez yinelenir; dosya yalniz kayda gecmedigi
+// kesinse cope atilir (belirsizse sahipsiz kalmasi, kayitli dosyanin silinmesinden iyidir).
 function gecitDosyasi_(cagir, eylem, p) {
   var kilavuz = eylem === 'makine_kilavuz';
   var parca = makineDosyasiCoz_(p.dosya, kilavuz ? KILAVUZ_EN_COK_UZUNLUK : RUHSAT_EN_COK_UZUNLUK);
@@ -100,7 +101,8 @@ function gecitDosyasi_(cagir, eylem, p) {
   if (!detay.ok) return detay;
   var dosya = kilavuz ? kilavuzDosyasiYaz_(detay.makine, kilavuzAdi_(p.dosya_adi), parca) : ruhsatDosyasiYaz_(detay.makine, parca);
   p.dosya_id = dosya.getId();
-  var y = cagir(eylem, p);
-  if (!y.ok || y.tekrar) dosya.setTrashed(true);
+  var y = cagir(eylem, p), belirsiz = y.hata === 'sunucu_yogun';
+  if (belirsiz) y = cagir(eylem, p);
+  if (y.ok ? y.tekrar && !belirsiz : y.hata !== 'sunucu_yogun') dosya.setTrashed(true);
   return y;
 }

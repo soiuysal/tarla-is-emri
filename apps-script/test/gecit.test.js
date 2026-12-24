@@ -130,6 +130,20 @@ test('deneme ciftligi: kendi anahtariyla, pilot sheet iken de veritabanina; anah
   assert.strictEqual(o.get({ action: 'durum', token: DT, cift: 'deneme' }).ok, true, 'pilotun gecisi denemeyi durdurmaz');
 });
 
+test('vt: dosya kaydinin yaniti kaybolursa ayni istek yinelenir; kaydedilmis dosya cope atilmaz', () => {
+  const o = kur('vt'), dosya = 'data:image/jpeg;base64,QUJD';
+  let n = 0;
+  const yanit = (ikinci) => (p) => (p.p_eylem === 'makine_detay' ? { ok: true, makine: { makine_id: 'M001', ad: 'Traktör' } } : ++n === 1 ? undefined : ikinci);
+  const iste = () => { n = 0; return o.post({ action: 'makine_ruhsat', token: YT, makine_id: 'M001', dosya, istemci_islem_id: 'r-9' }); };
+  o.yanitlar.eylem_adina = yanit({ ok: true, tekrar: true });
+  assert.strictEqual(iste().ok, true);
+  o.yanitlar.eylem_adina = yanit(undefined);
+  assert.strictEqual(iste().hata, 'sunucu_yogun');
+  o.yanitlar.eylem_adina = yanit({ ok: false, hata: 'makine_yok' });
+  assert.strictEqual(iste().hata, 'makine_yok');
+  assert.deepStrictEqual(o.dosyalar.map((f) => f.cop), [false, false, true]);
+});
+
 test('vt: ruhsat ve kilavuz; once yetki, sonra Drive, veritabanina yalniz dosya kimligi', () => {
   const o = kur('vt'), dosya = 'data:application/pdf;base64,QUJD';
   o.yanitlar.eylem_adina = (g) => (g.p_eylem === 'makine_detay' ? { ok: true, makine: { makine_id: 'M001', ad: 'MF' } } : { ok: true });
@@ -146,11 +160,11 @@ test('vt: ruhsat ve kilavuz; once yetki, sonra Drive, veritabanina yalniz dosya 
   o.post({ action: 'makine_ruhsat', token: YT, makine_id: 'M001', dosya: '', dosya_id: 'baskasinin' });
   assert.strictEqual(o.cagrilar.at(-1).govde.p_params.dosya_id, '');
   assert.deepStrictEqual(o.post({ action: 'makine_ruhsat', token: YT, makine_id: 'M001', dosya: 'data:text/html;base64,QUJD' }), { ok: false, hata: 'dosya_gecersiz' });
-  // Yetkisiz: dosya yazilmaz. Kayit yazilamazsa ya da istek tekrarsa yeni dosya copte.
+  // Yetkisiz: dosya yazilmaz. Kayit kesin reddedilirse ya da istek tekrarsa yeni dosya copte.
   o.yanitlar.eylem_adina = { ok: false, hata: 'yetkisiz' };
   assert.deepStrictEqual(o.post({ action: 'makine_ruhsat', token: 'sofor-anahtari', makine_id: 'M001', dosya }), { ok: false, hata: 'yetkisiz' });
   assert.strictEqual(o.dosyalar.length, 2);
-  for (const son of [undefined, { ok: true, tekrar: true }]) {
+  for (const son of [{ ok: false, hata: 'makine_yok' }, { ok: true, tekrar: true }]) {
     o.yanitlar.eylem_adina = (g) => (g.p_eylem === 'makine_detay' ? { ok: true, makine: { makine_id: 'M001', ad: 'MF' } } : son);
     o.post({ action: 'makine_ruhsat', token: YT, makine_id: 'M001', dosya });
     assert.strictEqual(o.dosyalar.at(-1).cop, true);

@@ -20,6 +20,21 @@ create or replace function isletme.izin_kapsami(p_ciftlik uuid, p_kapi text, p_e
      where u.kisi_id = (select isletme.oturum_kisi()) and u.ciftlik_id = p_ciftlik and u.aktif
     having count(*) > 0
   $$;
+create or replace function isletme.izinli_ciftlikler(p_kapi text, p_hepsi boolean default false) returns uuid[]
+  language sql stable security definer set search_path = isletme, pg_temp
+  as $$ select coalesce(array_agg(u.ciftlik_id), '{}') from isletme.uyelikler u where u.kisi_id = (select isletme.oturum_kisi()) and u.aktif
+          and case when p_hepsi then isletme.izin_kapsami(u.ciftlik_id, p_kapi, 'okur') = 'hepsi' else isletme.izin_kapsami(u.ciftlik_id, p_kapi, 'okur') is not null end $$;
+-- Kopya tablolarinin politikalari da ayni bicime gecer: satir basina denetim, yukaridaki ek sorguyla iki kat yavaslardi. Kural degismez.
+do $$
+declare r record; v text;
+begin
+  for r in select p.tablename as t, p.qual as q from pg_policies p where p.schemaname = 'isletme' and p.policyname = 'oku' and p.tablename like 'ayna\_%' loop
+    v := regexp_replace(r.q, $x$\(?(isletme\.)?izin_kapsami\(ciftlik_id, '([a-z._]+)'::text, 'okur'::text\) IS NOT NULL\)?$x$, $x$(ciftlik_id = any ((select isletme.izinli_ciftlikler('\2'))::uuid[]))$x$, 'g');
+    v := regexp_replace(v, $x$\(?(isletme\.)?izin_kapsami\(ciftlik_id, '([a-z._]+)'::text, 'okur'::text\) = 'hepsi'::text\)?$x$, $x$(ciftlik_id = any ((select isletme.izinli_ciftlikler('\2', true))::uuid[]))$x$, 'g');
+    if v like '%izin_kapsami%' then raise exception 'politika cevrilemedi: % %', r.t, r.q; end if;
+    execute format('alter policy oku on isletme.%I using (%s)', r.t, v);
+  end loop;
+end $$;
 create or replace function isletme.aktif_ciftlik(p_ciftlik uuid) returns uuid
   language plpgsql stable security definer set search_path = isletme, pg_temp
   as $$
