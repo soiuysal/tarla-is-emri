@@ -96,3 +96,30 @@ test('gecersiz konum yazilmaz; gecmis tutulmaz', async () => {
   for (const e of [40.1, 40.2]) assert.deepEqual(await vt('Ali', 'konum', { enlem: e, boylam: 26.1 }), { ok: true });
   assert.deepEqual(await sor(db, 'select enlem from isletme.konumlar where kisi_id = $1', [KISI.Ali]), [{ enlem: 40.2 }]);
 });
+
+// Asistanin onay karti: baska bir fonksiyon, yoneticinin oturumuyla, tek islemde birden cok kez cagirir.
+test('yaz baska bir fonksiyonun icinden tek islemde birden cok kez cagrilir; hata firlatilirsa hepsi geri alinir', async () => {
+  await db.exec(`create function api.deneme_kart(p jsonb, p_hepsi boolean) returns jsonb language plpgsql security definer set search_path = isletme, pg_temp as $$
+    declare e jsonb; y jsonb; r jsonb := '[]';
+    begin
+      for e in select * from jsonb_array_elements(p) loop
+        y := api.yaz(e ->> 'eylem', e -> 'params'); r := r || y;
+        if p_hepsi and not (y ->> 'ok')::boolean then raise exception 'kart_uygulanamadi'; end if;
+      end loop;
+      return r;
+    end $$; grant execute on function api.deneme_kart(jsonb, boolean) to authenticated`);
+  const kart = (adimlar, hepsi) => oku('Yonetici', 'deneme_kart($1, $2)', [JSON.stringify(adimlar), hepsi]);
+  const yeni = () => ({ eylem: 'is_olustur', params: { planlanan_tarih: o.gun(1), is_turu: 'Ekim', tarla_idler: ['T002'], istemci_islem_id: ISLEM() } });
+  const say = async () => (await sor(db, 'select count(*)::int as n from isletme.is_emirleri'))[0].n;
+  const once = await say(), iki = [yeni(), yeni()];
+  assert.deepEqual((await kart(iki, true)).map((y) => y.ok), [true, true]);
+  assert.equal(await say(), once + 2);
+  assert.deepEqual((await kart(iki, true)).map((y) => y.tekrar), [true, true]);
+  // Mantik hatasi firlatilmaz: donen `ok` denetlenmezse onceki adimlar kalir, firlatilirsa hepsi geri alinir.
+  const bozuk = { eylem: 'is_olustur', params: { istemci_islem_id: ISLEM() } };
+  await assert.rejects(kart([yeni(), bozuk], true), /kart_uygulanamadi/);
+  assert.equal(await say(), once + 2);
+  assert.deepEqual((await kart([yeni(), bozuk], false)).map((y) => y.ok), [true, false]);
+  assert.equal(await say(), once + 3);
+  await db.exec('drop function api.deneme_kart(jsonb, boolean)');
+});
