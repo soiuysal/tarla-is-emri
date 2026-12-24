@@ -1,4 +1,4 @@
--- Fieldmate, goc 046: tahmini motor saati, saat sorusu ve bakim durumu (docs/features/12-machinery.md 12.3-12.5).
+-- Fieldmate, goc 047: tahmini motor saati, saat sorusu ve bakim durumu (docs/features/12-machinery.md 12.3-12.5).
 -- Kurallar apps-script/makineler/{BakimDurumu,IsMakine}.gs ile ayni. Hicbir sonuc saklanmaz, her okumada hesaplanir.
 -- Bu dosyadaki fonksiyonlar hicbir oturuma acik degildir; izin denetleyen kapilar sonraki goclerde.
 

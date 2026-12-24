@@ -1,4 +1,4 @@
-// Goc 044: Sheet'te kalan her seyin asil tablolari. Ciftlik `sheet` iken kimse okumaz; yazma yalniz fonksiyonlarla.
+// Goc 045: Sheet'te kalan her seyin asil tablolari. Ciftlik `sheet` iken kimse okumaz; yazma yalniz fonksiyonlarla.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { yeniVeritabani, kullaniciOlarak, sor } from '../yardimci.mjs';

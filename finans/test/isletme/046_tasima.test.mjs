@@ -1,4 +1,4 @@
-// Goc 045: Sheet -> yeni tablolar. Sorunlu tek hucre varsa hicbir sey yazilmaz; geri donus okumasi sekmeyi aynen verir.
+// Goc 046: Sheet -> yeni tablolar. Sorunlu tek hucre varsa hicbir sey yazilmaz; geri donus okumasi sekmeyi aynen verir.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { yeniVeritabani, sor } from '../yardimci.mjs';

@@ -1,4 +1,4 @@
--- Fieldmate, goc 045: Sheet'ten yeni tablolara aktarma (prova ve gecis) ve geri donus icin okuma. Yalniz servis anahtari.
+-- Fieldmate, goc 046: Sheet'ten yeni tablolara aktarma (prova ve gecis) ve geri donus icin okuma. Yalniz servis anahtari.
 -- Kural: tek bir hucre bile beklenen bicimde degilse hicbir satir yazilmaz; sorun sekme, satir, sutun ve kodla bildirilir,
 -- hucrenin degeri yanita girmez. Ciftlik `vt` iken aktarma calismaz (canli kayitlarin uzerine yazilmasin).
 

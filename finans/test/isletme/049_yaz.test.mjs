@@ -1,4 +1,4 @@
-// Goc 048: yazma kapisi. Yetki, tek sefer isleme, es zamanli dokunus, Apps Script gecidi.
+// Goc 049: yazma kapisi. Yetki, tek sefer isleme, es zamanli dokunus, Apps Script gecidi.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sor, kullaniciOlarak } from '../yardimci.mjs';

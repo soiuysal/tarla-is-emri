@@ -1,4 +1,4 @@
--- Fieldmate, goc 050: sofor girisi ve ayarlari, tarla eylemleri, listeler; tarla bilgisinin finansla ayni islemde esitlenmesi.
+-- Fieldmate, goc 051: sofor girisi ve ayarlari, tarla eylemleri, listeler; tarla bilgisinin finansla ayni islemde esitlenmesi.
 -- Kurallar apps-script/kullanicilar/{Soforler,SoforAyarlar}.gs ve apps-script/tarlalar/*.gs (01 §1.7-1.8, 03).
 -- DIKKAT: public tablolarina yazan parcalar search_path = public ile calisir; oradaki eski tetikleyiciler
 -- tablolari semasiz anar, isletme yolu ile cagrilirsa isletme.tarlalar'a yazarlardi.

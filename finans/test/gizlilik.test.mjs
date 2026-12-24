@@ -53,7 +53,7 @@ test('veritabani istemcisi yalniz api semasindaki izinli okuma fonksiyonlarina g
   const profiller = [...icerik.matchAll(/['"](?:Content|Accept)-Profile['"]\s*:\s*([^,}\n]+)/g)].map((m) => m[1].trim());
   assert.ok(profiller.length >= 1, 'Content-Profile basligi yok');
   assert.ok(profiller.every((p) => p === "'api'"), `api disi sema: ${profiller}`);
-  // rpc adlari listesi tam olarak bu adlar; rol denetimi fonksiyonlarin icinde (036, 048, 051); liste disi ad reddedilir (test/veritabani.test.js).
+  // rpc adlari listesi tam olarak bu adlar; rol denetimi fonksiyonlarin icinde (036, 049, 052); liste disi ad reddedilir (test/veritabani.test.js).
   const liste = icerik.match(/RPC_ADLARI\s*=\s*\[([^\]]*)\]/);
   assert.ok(liste, 'RPC_ADLARI listesi yok');
   const adlar = [...liste[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);

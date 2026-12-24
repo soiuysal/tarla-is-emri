@@ -1,4 +1,4 @@
--- Fieldmate, goc 051: kalan okumalar. Uygulama (her iki rol) ve Apps Script'in arka plan isleri (servis anahtari).
+-- Fieldmate, goc 052: kalan okumalar. Uygulama (her iki rol) ve Apps Script'in arka plan isleri (servis anahtari).
 -- Yanit anahtarlari Apps Script ile ayni: isler/EylemGecmis.gs, makineler/{EylemMakineOku,EylemSoforMakine}.gs, kullanicilar/SoforAyarlar.gs.
 -- Sofora giden alanlar tek tek yazilidir: ic_not, alim yili, ruhsat, kitapcik, kayit notu ve gizli servis gitmez.
 

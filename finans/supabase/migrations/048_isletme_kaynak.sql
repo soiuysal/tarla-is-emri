@@ -1,4 +1,4 @@
--- Fieldmate, goc 047: okuma fonksiyonlarinin kaynagi. isletme.kaynak_<x> gorunumleri `vt` ciftlikte yeni tablolari,
+-- Fieldmate, goc 048: okuma fonksiyonlarinin kaynagi. isletme.kaynak_<x> gorunumleri `vt` ciftlikte yeni tablolari,
 -- `sheet` ciftlikte bugunku kopyayi (ayna_<x>) ayni (ciftlik_id, anahtar, veri) bicimiyle verir. Boylece durum, tarlalar,
 -- makine_listesi, bakim_ozet, is_secenekleri ve tarla_isleri govdeleri degismez, yalniz kaynak adlari degisir.
 -- Gorunumler security_invoker: iki kaynagin RLS'i ve sutun yetkileri gecerli.

@@ -4,7 +4,7 @@
 
 **Door:** `ayna` (switch tools), `platform` (gateway, app routing), schema `isletme` / `api` in `finans/`.
 
-**Files:** migrations 044–051; `apps-script/platform/Gecit.gs`, `ayna/Gecis.gs`; `web/js/platform/veritabani.js`, `api.js`, `kuyruk.js`, `oturum.js`; `web/js/uygulama/yonetici-listeler.js`, `web/js/tarlalar/tarla-detay-not.js`; `finans/araclar/deneme-ciftligi.sql`. Tests: `finans/test/isletme/`, `apps-script/test/gecit.test.js`, `gecis.test.js`, `test/kayit-yeri.test.js`, `yonetici-listeler.test.js`, `deneme-finans.test.js`.
+**Files:** migrations 045–052; `apps-script/platform/Gecit.gs`, `ayna/Gecis.gs`; `web/js/platform/veritabani.js`, `api.js`, `kuyruk.js`, `oturum.js`; `web/js/uygulama/yonetici-listeler.js`, `web/js/tarlalar/tarla-detay-not.js`; `finans/araclar/deneme-ciftligi.sql`. Tests: `finans/test/isletme/`, `apps-script/test/gecit.test.js`, `gecis.test.js`, `test/kayit-yeri.test.js`, `yonetici-listeler.test.js`, `deneme-finans.test.js`.
 
 **Depends on:** 1 (API), 8 (queue, sessions), 13 (copy). Status: built, not live; `docs/roadmap.md`.
 
@@ -14,21 +14,21 @@
 - Allowed pairs: `sheet`/`sheet`, `vt`/`vt`, or `gecis` with either. **Never let both sides accept writes.** `yaziEylemi_` checks the mode again under the script lock, so a write that waited for the lock cannot land in the Sheet during the move.
 - `durum` and `degisiklik_no` carry `kayit_yeri` only when it is `vt`; missing means `sheet`. The app stores it per farm (`tarla_kayit_yeri`) and changes path without a reload.
 
-## 15.2 Tables and rights (044)
+## 15.2 Tables and rights (045)
 - Real columns instead of Sheet cells; rows keep their ids and `sira`. `kayitlar` is append-only; `islemler` holds the first answer per `istemci_islem_id`; `konumlar` one row per person, no history.
 - No session may write a table. Reading is by RLS and column grants: not granted are `ic_not`, `kaynak`, driver phones, code hashes, device hashes, log rows, `makineler.ic_not`, serial number, plate.
 - Policies compare `ciftlik_id` with the subquery `isletme.izinli_ciftlikler(<door>)`, so the permission is checked once per query. Never call `izin_kapsami(ciftlik_id, …)` in a policy of these tables: it runs per row (5,000 jobs took 2 s; `hiz.test.mjs`).
 - Codes and device tokens are stored only as SHA-256 (code with a salt per person). Neither is in the backup, so restoring a backup needs new driver codes.
 - Money, rent, owners and tenure have no column here. `ada`/`parsel` are recorded only in `public.tarla_kadastro`.
 
-## 15.3 Writing (048–050)
+## 15.3 Writing (049–051)
 - One function per action, `isletme.e_<action>`; the catalogue `isletme.eylemler` holds roles, whether an id is required, service-only actions and answer fields that are not stored (`kod`).
 - Two doors, same function: `api.yaz` (session of the phone) and `api.eylem_adina` (service key; Apps Script gateway, names the person by device-token hash or `kisi_id`). The person comes from the session or the hash, never from the request.
 - Same `istemci_islem_id` through either door: written once, the stored answer is returned with `tekrar`.
 - Rules (undo window, second completer, machine choice, limits, error names) equal the Apps Script handlers; `yazma-esitlik`, `makine-esitlik`, `tarla-kisi-esitlik` run every action on both and compare answers, screens and logs. Change both sides together until the Sheet is closed.
 - A field write updates `public.tarlalar` (finance) through a trigger; a crop goes to the crop record and comes back. Only the pilot farm is connected to finance (`finans_ciftlik()`).
 
-## 15.4 Reading (046, 047, 051)
+## 15.4 Reading (047, 048, 052)
 - `isletme.kaynak_<tab>` views return the new tables for a `vt` farm and the copy (`ayna_*`) for a `sheet` farm, in the same shape; the six older read functions use them unchanged. New reads (`gecmis`, `sofor_makineler`, `makine_detay`, `makine_fotolari`, `bakim_anlatim`, `ayarlarim`, `sofor_listesi`, `listeler`) check the role inside.
 - Computed machine values (hours, maintenance state) are calculated on read, not stored.
 - `isletme.is_adaylari` picks the jobs the exact filter can show before their bodies are built. It must stay a superset of that filter.

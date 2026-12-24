@@ -1,4 +1,4 @@
--- Fieldmate, goc 044: isletme kayitlarinin asil tablolari (tarlalar, isler, makineler, kisiler, konum, kayitlar, listeler).
+-- Fieldmate, goc 045: isletme kayitlarinin asil tablolari (tarlalar, isler, makineler, kisiler, konum, kayitlar, listeler).
 -- Plan: docs/superpowers/plans/2026-12-24-tek-gecis.md. `ciftlikler.kayit_yeri` 'sheet' oldukca bu tablolari kimse okumaz.
 -- Yazma yalniz api fonksiyonlariyla (security definer); oturumlar yalniz listelenen sutunlari RLS altinda okur.
 

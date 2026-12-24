@@ -1,4 +1,4 @@
--- Fieldmate, goc 048: yazma kapisi api.yaz, Apps Script gecidi api.eylem_adina ve is eylemleri (04-work-orders, 07-location).
+-- Fieldmate, goc 049: yazma kapisi api.yaz, Apps Script gecidi api.eylem_adina ve is eylemleri (04-work-orders, 07-location).
 -- Kurallar apps-script/isler/{EylemSoforIs,EylemIsOlustur,EylemIsGuncelle,EylemIsIsaretle}.gs ve platform/YazmaHatti.gs ile ayni.
 -- Her yazma: kimlik -> ciftlik -> rol -> ciftlik kilidi -> kayit yeri -> tekrar mi -> eylem -> kayit, tek islemde.
 

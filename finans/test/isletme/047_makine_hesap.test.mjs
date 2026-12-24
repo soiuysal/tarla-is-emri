@@ -1,4 +1,4 @@
-// Goc 046: tahmini saat, saat sorusu ve bakim durumu SQL'de Apps Script ile ayni sonucu ayni sirada verir.
+// Goc 047: tahmini saat, saat sorusu ve bakim durumu SQL'de Apps Script ile ayni sonucu ayni sirada verir.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sor } from '../yardimci.mjs';

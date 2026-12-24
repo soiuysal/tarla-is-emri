@@ -1,4 +1,4 @@
--- Fieldmate, goc 049: makine eylemleri (docs/features/12-machinery.md). Kurallar apps-script/makineler/{Makine,EylemMakineYaz,IsMakine}.gs.
+-- Fieldmate, goc 050: makine eylemleri (docs/features/12-machinery.md). Kurallar apps-script/makineler/{Makine,EylemMakineYaz,IsMakine}.gs.
 insert into isletme.eylemler (eylem, roller, servis) values ('is_makine', '{sofor}', false), ('saat_gir', '{sofor}', false), ('makine_kaydet', '{yonetici}', false),
   ('makine_foto', '{yonetici}', false), ('makine_ruhsat', '{yonetici}', true), ('makine_kilavuz', '{yonetici}', true), ('servis_kaydet', '{yonetici}', false),
   ('saat_ekle', '{yonetici}', false), ('saat_gecersiz', '{yonetici}', false), ('bakim_plani_kaydet', '{yonetici}', false),

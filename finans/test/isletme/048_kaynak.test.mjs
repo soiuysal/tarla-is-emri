@@ -1,4 +1,4 @@
-// Goc 047: ayni okuma fonksiyonlari `vt` ciftlikte yeni tablolardan okur ve Apps Script'in Sheet'ten verdigi yaniti verir.
+// Goc 048: ayni okuma fonksiyonlari `vt` ciftlikte yeni tablolardan okur ve Apps Script'in Sheet'ten verdigi yaniti verir.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sor, kullaniciOlarak } from '../yardimci.mjs';

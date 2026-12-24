@@ -1,4 +1,4 @@
-// Goc 051: kalan okumalar. Apps Script'in yanitiyla ayni; yanlis rol ve sofora gizli alanlar.
+// Goc 052: kalan okumalar. Apps Script'in yanitiyla ayni; yanlis rol ve sofora gizli alanlar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sor, kullaniciOlarak } from '../yardimci.mjs';
