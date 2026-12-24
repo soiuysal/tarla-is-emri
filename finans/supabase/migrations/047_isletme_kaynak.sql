@@ -27,11 +27,9 @@ create view isletme.vt_is_emirleri with (security_invoker = true) as
       'sira', i.sira, '_tarla_id', coalesce(i.tarla_id, ''), '_grup_id', i.grup_id, '_baslama_kaynagi', i.baslama_kaynagi,
       '_tamamlama_kaynagi', i.tamamlama_kaynagi)
       || case when i.hava is null then '{}' else (select jsonb_object_agg(case h.key when 'durum' then 'hava_durumu' else 'hava_' || h.key end, h.value) from jsonb_each(i.hava) h) end
-      || coalesce(g.veri, '{}') as veri
-    from isletme.is_emirleri i
-    left join (select x.ciftlik_id, x.is_id, jsonb_object_agg('girdi_' || x.sira, x.girdi_adi)
-                 || jsonb_object_agg('doz_' || x.sira, coalesce(to_jsonb(x.doz), '""')) as veri
-                 from isletme.is_girdileri x group by 1, 2) g on g.ciftlik_id = i.ciftlik_id and g.is_id = i.is_id;
+      || coalesce((select jsonb_object_agg('girdi_' || x.sira, x.girdi_adi) || jsonb_object_agg('doz_' || x.sira, coalesce(to_jsonb(x.doz), '""'))
+                     from isletme.is_girdileri x where x.ciftlik_id = i.ciftlik_id and x.is_id = i.is_id), '{}') as veri
+    from isletme.is_emirleri i;
 create view isletme.vt_konumlar with (security_invoker = true) as
   select k.ciftlik_id, k.sofor as anahtar, jsonb_build_object('sofor', k.sofor, 'enlem', k.enlem, 'boylam', k.boylam,
       'zaman', to_char(k.zaman at time zone 'Europe/Istanbul', 'YYYY-MM-DD"T"HH24:MI:SS'), 'sira', 0) as veri from isletme.konumlar k;
@@ -157,6 +155,29 @@ create or replace function isletme.bakim_bugun(p_ciftlik uuid) returns boolean
                           and b.veri ->> 'gun' is distinct from isletme.bugun()::text))
   $$;
 
+-- Is listesi: `vt` ciftlikte once aday isler secilir, yalniz onlarin govdesi kurulur (binlerce eski is her istekte hazirlanmasin).
+-- Asil suzgec asagida aynen durur; adaylar onun ust kumesidir. null: suzme yok (`sheet` ciftlik ya da `tumu`).
+create function isletme.is_adaylari(p_c uuid, p_tumu boolean, p_aralik boolean, p_baslangic text, p_bitis text, p_bugun text) returns text[]
+  language sql stable set search_path = isletme, pg_temp
+  as $$
+    select case when p_tumu or not isletme.vt_mi(p_c) then null else (
+      select coalesce(array_agg(i.is_id), '{}') from isletme.is_emirleri i where i.ciftlik_id = p_c and case
+        when p_aralik then to_char(i.planlanan_tarih, 'YYYY-MM-DD') <= p_bitis collate "C"
+          and to_char(greatest(i.planlanan_tarih, i.bitis_tarihi), 'YYYY-MM-DD') >= p_baslangic collate "C"
+        when i.durum = 'İptal' then false
+        when i.durum = 'Tamamlandı' then to_char(i.tamamlanma_zamani at time zone 'Europe/Istanbul', 'YYYY-MM-DD') = p_bugun
+        else true end) end $$;
+do $$
+declare v_eski text := pg_get_functiondef('isletme.durum_isleri(uuid,text,text,boolean,text,text,text)'::regprocedure); v_yeni text;
+begin
+  v_yeni := replace(v_eski, E'         where a.ciftlik_id = p_c\n      ) e', E'         where a.ciftlik_id = p_c and (v_adaylar is null or a.anahtar = any (v_adaylar))\n      ) e');
+  if v_yeni = v_eski then raise exception 'durum_isleri suzgeci bulunamadi'; end if;
+  v_eski := v_yeni;
+  v_yeni := replace(v_eski, 'v_tur jsonb; v_birim jsonb;', 'v_adaylar text[] := isletme.is_adaylari(p_c, v_tumu, v_aralik, p_baslangic, v_bitis, p_bugun); v_tur jsonb; v_birim jsonb;');
+  if v_yeni = v_eski then raise exception 'durum_isleri tanimi bulunamadi'; end if;
+  execute v_yeni;
+end $$;
+
 -- kayit_yeri yalniz `vt` iken yanitta: uygulama yazmalarini nereye gonderecegini buradan ogrenir, yoksa Apps Script.
 create function isletme.kayit_yeri_eki(p_ciftlik uuid) returns jsonb
   language sql stable set search_path = isletme, pg_temp
@@ -273,9 +294,10 @@ grant select on isletme.vt_tarlalar, isletme.vt_is_turleri, isletme.vt_is_emirle
 revoke all on function isletme.vt_ciftlikler(), isletme.bugun(), isletme.saat_sorusu_satirlari(uuid), isletme.makine_saati_satirlari(uuid),
   isletme.bakim_satirlari(uuid), isletme.girdi_satirlari(), isletme.gor_saat_sorulari(uuid), isletme.gor_makine_saatleri(uuid),
   isletme.gor_bakim_durumlari(uuid), isletme.gor_girdiler(uuid), isletme.vt_mi(uuid), isletme.kayit_yeri_eki(uuid), isletme.urun_tetik(),
+  isletme.is_adaylari(uuid, boolean, boolean, text, text, text),
   isletme.hucre_ayni(text, jsonb, jsonb), isletme.karsilastir_satirlari(uuid), api.tasima_karsilastir(text),
   api.durum(uuid, boolean, text, text) from public, anon, authenticated;
 grant execute on function isletme.vt_ciftlikler(), isletme.gor_saat_sorulari(uuid), isletme.gor_makine_saatleri(uuid),
   isletme.gor_bakim_durumlari(uuid), isletme.gor_girdiler(uuid), isletme.vt_mi(uuid), isletme.kayit_yeri_eki(uuid),
-  api.durum(uuid, boolean, text, text) to authenticated;
+  api.durum(uuid, boolean, text, text), isletme.is_adaylari(uuid, boolean, boolean, text, text, text) to authenticated;
 grant execute on function api.tasima_karsilastir(text) to service_role;

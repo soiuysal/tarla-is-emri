@@ -147,21 +147,30 @@ grant select on isletme.is_turleri, isletme.is_emirleri, isletme.is_girdileri, i
 grant select (ciftlik_id, sofor, enlem, boylam, zaman) on isletme.konumlar to authenticated;
 grant select (ciftlik_id, makine_id, sira, ad, tur, ekipman_turu, marka, model, sayac, durum, aktif) on isletme.makineler to authenticated;
 
-create policy oku on isletme.tarlalar for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'tarlalar', 'okur') is not null);
-create policy oku on isletme.is_turleri for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'isler.havuz', 'okur') is not null);
-create policy oku on isletme.is_emirleri for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'isler.havuz', 'okur') is not null);
-create policy oku on isletme.is_girdileri for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'isler.havuz', 'okur') is not null);
-create policy oku on isletme.konumlar for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'konum', 'okur') is not null);
-create policy oku on isletme.makineler for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'makineler.sofor', 'okur') is not null
-  or isletme.izin_kapsami(ciftlik_id, 'makineler', 'okur') is not null);
-create policy oku on isletme.is_makineleri for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'makineler.sofor', 'okur') is not null
-  or isletme.izin_kapsami(ciftlik_id, 'makineler', 'okur') is not null);
-create policy oku on isletme.servisler for select to authenticated using (isletme.izin_kapsami(ciftlik_id, 'makineler', 'okur') is not null
-  and isletme.izin_kapsami(ciftlik_id, 'hassas.telefon', 'okur') = 'hepsi');
+-- Cagiranin bu kapiyi okuyabildigi ciftlikler. Politikalarda alt sorgu olarak durur: satir basina degil, sorgu basina bir kez calisir.
+create function isletme.izinli_ciftlikler(p_kapi text, p_hepsi boolean default false) returns uuid[]
+  language sql stable security definer set search_path = isletme, pg_temp
+  as $$ select coalesce(array_agg(u.ciftlik_id), '{}') from isletme.uyelikler u join isletme.kisiler k using (kisi_id)
+          where k.auth_kullanici_id = auth.uid() and u.aktif
+            and case when p_hepsi then isletme.izin_kapsami(u.ciftlik_id, p_kapi, 'okur') = 'hepsi' else isletme.izin_kapsami(u.ciftlik_id, p_kapi, 'okur') is not null end $$;
+revoke all on function isletme.izinli_ciftlikler(text, boolean) from public, anon, authenticated;
+grant execute on function isletme.izinli_ciftlikler(text, boolean) to authenticated;
+
+create policy oku on isletme.tarlalar for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('tarlalar'))::uuid[]));
+create policy oku on isletme.is_turleri for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('isler.havuz'))::uuid[]));
+create policy oku on isletme.is_emirleri for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('isler.havuz'))::uuid[]));
+create policy oku on isletme.is_girdileri for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('isler.havuz'))::uuid[]));
+create policy oku on isletme.konumlar for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('konum'))::uuid[]));
+create policy oku on isletme.makineler for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('makineler.sofor'))::uuid[])
+  or ciftlik_id = any ((select isletme.izinli_ciftlikler('makineler'))::uuid[]));
+create policy oku on isletme.is_makineleri for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('makineler.sofor'))::uuid[])
+  or ciftlik_id = any ((select isletme.izinli_ciftlikler('makineler'))::uuid[]));
+create policy oku on isletme.servisler for select to authenticated using (ciftlik_id = any ((select isletme.izinli_ciftlikler('makineler'))::uuid[])
+  and ciftlik_id = any ((select isletme.izinli_ciftlikler('hassas.telefon', true))::uuid[]));
 create policy oku on isletme.ayarlar for select to authenticated using (
   (anahtar in ('yenileme_saniye', 'konum_saniye', 'saat_dilimi', 'okuma_kaynagi', 'yonetici_okuma_kaynagi')
-    and isletme.izin_kapsami(ciftlik_id, 'tarlalar', 'okur') is not null)
-  or isletme.izin_kapsami(ciftlik_id, 'yetki', 'okur') is not null);
+    and ciftlik_id = any ((select isletme.izinli_ciftlikler('tarlalar'))::uuid[]))
+  or ciftlik_id = any ((select isletme.izinli_ciftlikler('yetki'))::uuid[]));
 
 -- ---- Degisiklik numaralari: cumle basina bir artis ----
 create function isletme.kapi_arttir(p_ciftlik uuid, p_kapi text) returns void
