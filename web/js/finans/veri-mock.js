@@ -316,7 +316,7 @@ export const veri = {
   async satisTarihleriniAl() { return { satisTarihleri: structuredClone(S.satis), mahsuller: ['Ayçiçeği', 'Buğday', 'Kanola'] }; },
   async satisTarihleriniKaydet(sezonId, satis) { S.satis = satis.filter((s) => s.tarih).map((s) => ({ ...s })); },
   async paraMaliyeti() {
-    return { yillik: 33.02, krediPayi: 30, krediFaizi: 27.33, krediTutari: 1500000, odenen: 5000000, mevduatNet: 35.46, mevduatBrut: 42.98, stopaj: 17.5, hafta: '2026-12-11' };
+    return { yillik: 32.29, krediPayi: 30, krediFaizi: 27.33, krediTutari: 1500000, odenen: 5000000, mevduatNet: 34.41, mevduatBrut: 42.98, stopaj: 17.5, hafta: '2026-12-11' };
   },
   async kredileriListele() { return structuredClone(S.krediler.filter((k) => !k.iptal)).sort((a, b) => b.kullanim_tarihi.localeCompare(a.kullanim_tarihi)); },
   async krediEkle(k) {

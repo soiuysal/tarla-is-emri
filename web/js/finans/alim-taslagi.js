@@ -1,5 +1,6 @@
 // Alim taslagi: dogrulama ve vade/firsat on hesabi (kaydetmeden). Tarayici ve Node'da calisir.
-// Hesaplar sunucudaki SQL fonksiyonlariyla (vade_faizi, firsat_hesapla, vade_kiyasi) ayni formulu kullanir.
+// Vade faizi sunucudaki vade_faizi ile ayni formul. firsatMaliyeti ve vadeKiyasiOnizleme basit faizlidir ve hicbir ekranda
+// kullanilmaz; gecerli kiyas sunucudaki vade_kiyasi'dir (mevduat kismi bilesik, 044).
 
 const yuvarla = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);

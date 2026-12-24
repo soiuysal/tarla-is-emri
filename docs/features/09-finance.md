@@ -26,11 +26,11 @@
 ## 9.3 Cost model (three layers, no double counting)
 1. Goods cost: weighted average, VAT included.
 2. Payment-term interest: purchase date → due date, fixed, on the purchase total.
-3. Opportunity cost of money: payment day → crop sale, at the rate valid on the payment day.
+3. Opportunity cost of money: payment day → crop sale, at the rate valid on the payment day. The loan part is simple interest, the deposit part compounds (044, owner 2026-12-24), in `firsat_hesapla`; over 365 days it equals the yearly rate shown on Maliyet.
 - The rate is computed, never typed (043, owner 2026-12-23): loan share × loan rate + (1 − loan share) × net deposit rate, in `para_maliyeti(date)`; `finansman_orani(date)` keeps its signature, so every report uses it. Loan rate = amount-weighted average of the loans used in that season; loan share = those loans ÷ money paid in the season (purchase and rent payments, without mahsup and in-kind), at most 100%, and 100% when a loan exists but nothing is paid yet. No loan: deposit rate only.
 - Term purchases are not in the loan share: their interest is already layer 2 and layer 3 starts when they are paid.
 - The share is recomputed as loans and payments are entered, so earlier payments move during the season; it settles when the season ends (only records dated in the season count).
-- Deposit rate: `mevduat_faizleri`, weekly TCMB EVDS `TP.TRY.MT02` (new TL deposits up to 3 months, gross) minus withholding tax. The payment day uses the last week on or before it, or the first stored week if the data starts later. New weeks take the tax from `ayarlar` key `mevduat_stopaj_yuzde` (17.5 at creation); stored weeks keep theirs. When the law changes, update that key.
+- Deposit rate: `mevduat_faizleri`, weekly TCMB EVDS `TP.TRY.MT02` (new TL deposits up to 3 months, gross, published as a yearly **compound** rate). `mevduat_net_yillik` models a 32-day account renewed with its interest: 32-day return, minus withholding tax at every renewal, compounded back to a year. The tax depends on the term of the account, not on how long the money stays, so the up-to-6-months rate applies. The payment day uses the last week on or before it, or the first stored week if the data starts later. New weeks take the tax from `ayarlar` key `mevduat_stopaj_yuzde` (17.5 at creation); stored weeks keep theirs. When the law changes, update that key.
 - Fetch: `apps-script/finans/MevduatFaizi.gs`, at the start of the daily backup and from the menu ("Mevduat faizini simdi al"); reads from 1 September each time, so missed weeks fill themselves. A failure never stops the backup; the last stored week stays in use. Needs Script Property `EVDS_API_KEY`.
 - `finansman_oranlari` (typed rates) is only a fallback while `mevduat_faizleri` is empty; no screen writes it.
 - UI: one line on Maliyet ("Paranın maliyeti: yılda %…", tap for the calculation, `maliyetSatiri` in `paranin-maliyeti.js`, sentences in `rapor/para-maliyeti-metin.js`); the form on Krediler is gone.
@@ -183,7 +183,6 @@
 
 ## Known issues
 - Cost of money: a loan carried over from an earlier season is not in the loan share. The withholding tax is not fetched; it must be updated by hand (`mevduat_stopaj_yuzde`).
-- Cost of money: the first real TCMB fetch (series and values) is not checked yet (2026-12-24).
 - A field card change that waits for next season cannot be forced into the current season from the card; use the Kira tab. The automatic season opening (039) is first used live on 2027-09-01.
 - Contract end dates live in two places: `kira_sozlesmeleri.bitis` and, per parcel, `tarla_kadastro.sozlesme_bitis` (ÇKS, 14). Which one is the record is not decided; 039 reads and writes neither parcel date.
 - Legacy `.dugme` button classes remain next to the new shell buttons (`finans-ortak.css`).

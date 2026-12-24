@@ -2,6 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { yeniVeritabani, sor, kullaniciOlarak, tabloKurallariniDogrula } from '../yardimci.mjs';
 
+// Beklenen net mevduat: 32 gunluk hesap, her vadede stopaj, faiziyle yeniden yatar (044). Yillik bilesik %.
+const net = (brut, stopaj) => {
+  const vade = ((1 + brut / 100) ** (32 / 365) - 1) * (1 - stopaj / 100);
+  return ((1 + vade) ** (365 / 32) - 1) * 100;
+};
+const yakin = (a, b, pay = 0.001) => assert.ok(Math.abs(Number(a) - b) <= pay, `${a} ~ ${b}`);
+
 async function ortam({ faiz = true } = {}) {
   const db = await yeniVeritabani();
   const [m] = await sor(db, "insert into muhataplar (ad, tur) values ('Bayi A', 'tedarikci') returning id");
@@ -23,10 +30,11 @@ async function ortam({ faiz = true } = {}) {
   return o;
 }
 
-test('kredi yoksa yalniz net mevduat faizi: 45 x 0,80 = 36', async () => {
+test('kredi yoksa yalniz net mevduat faizi (aylik yenilenen, bilesik)', async () => {
   const o = await ortam();
   await o.ode(await o.alim(1000), 1000);
-  assert.equal(await o.oran(), 36);
+  yakin(await o.oran(), net(45, 20));
+  yakin(await o.oran(), 34.744, 0.01); // elle hesap
 });
 
 test('kredi payi = sezon kredileri / sezonda odenen para', async () => {
@@ -35,8 +43,8 @@ test('kredi payi = sezon kredileri / sezonda odenen para', async () => {
   await o.kredi(300000, 50);
   const a = await o.ayrinti();
   assert.equal(Number(a.kredi_payi_yuzde), 30);
-  assert.equal(Number(a.yillik_yuzde), 40.2); // 0,3x50 + 0,7x36
-  assert.equal(await o.oran(), 40.2);
+  yakin(a.yillik_yuzde, 0.3 * 50 + 0.7 * net(45, 20));
+  assert.equal(await o.oran(), Number(a.yillik_yuzde));
 });
 
 test('kredi faizi tutara gore agirlikli; iptal ve baska sezon kredisi sayilmaz', async () => {
@@ -66,7 +74,7 @@ test('odenmemis vadeli alim ve mahsup payi degistirmez', async () => {
   await o.alim(5000000, { odeme_sekli: 'vadeli', vade_tarihi: '2027-07-15', faiz_yillik_yuzde: 30 });
   await o.ode(await o.alim(700000), 700000, 'mahsup');
   assert.equal(Number((await o.ayrinti()).odenen_tutar), 1000000);
-  assert.equal(await o.oran(), 40.2);
+  yakin(await o.oran(), 0.3 * 50 + 0.7 * net(45, 20));
 });
 
 test('kira odemesi odenen paraya girer, urunle odenen girmez', async () => {
@@ -80,10 +88,10 @@ test('kira odemesi odenen paraya girer, urunle odenen girmez', async () => {
 
 test('odeme gununde bilinen son hafta; veriden onceki gunde en eski hafta; veri kesilirse son hafta', async () => {
   const o = await ortam();
-  assert.equal(await o.oran('2026-11-05'), 40);
-  assert.equal(await o.oran('2026-11-06'), 36);
-  assert.equal(await o.oran('2026-09-10'), 40);
-  assert.equal(await o.oran('2027-08-01'), 36);
+  yakin(await o.oran('2026-11-05'), net(50, 20));
+  yakin(await o.oran('2026-11-06'), net(45, 20));
+  yakin(await o.oran('2026-09-10'), net(50, 20));
+  yakin(await o.oran('2027-08-01'), net(45, 20));
 });
 
 test('mevduat verisi yoksa eski elle oran, o da yoksa hata', async () => {
