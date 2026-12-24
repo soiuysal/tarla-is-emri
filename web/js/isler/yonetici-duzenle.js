@@ -52,6 +52,7 @@ var IsDuzenle = (function () {
   }
 
   function alanlar(opts, secenek) {
+    var tur = ortak(opts.isler, function (i) { return i.is_turu; });
     var govde = form().querySelector('[data-f="govde"]');
     if (!govde) return;
     var isler = opts.isler;
@@ -118,7 +119,7 @@ var IsDuzenle = (function () {
       degistiyse('planlanan_tarih', deger('bas'), bas);
       degistiyse('bitis_tarihi', deger('bit'), bit);
       var yeniAlt = IsAlanlari.altOku(govde);
-      degistiyse('alt_tur', yeniAlt, altTur);
+      if (yeniAlt !== null) degistiyse('alt_tur', yeniAlt, altTur);
       if (d.alt_tur !== undefined && isler.some(function (i) { return IsAlanlari.altTurEksik(i.is_turu, yeniAlt); })) { opts.toast('Ne yapılacağını yaz.', 'hata'); return; }
       degistiyse('plan_notu', deger('not'), not);
       if (suGoster) {
@@ -126,6 +127,11 @@ var IsDuzenle = (function () {
         degistiyse('su_lt_da', deger('su'), su);
       }
       if (kutu && !kutu.classList.contains('gizli') && JSON.stringify(girdiler()) !== ilkGirdiler) d.girdiler = girdiler();
+      // Ilaclamada alt tur sorulmaz: urunler degisince kategorilerinden yazilir.
+      if (tur === IsAlanlari.URUNDEN && d.girdiler) {
+        var urundenAlt = IsAlanlari.urundenAlt(d.girdiler, secenek.girdiler);
+        if ((urundenAlt || !d.girdiler.length) && urundenAlt !== altTur) d.alt_tur = urundenAlt;
+      }
       if (JSON.stringify(MakineSecim.planliOku(govde)) !== ilkMakineler) d.planli_makineler = MakineSecim.planliOku(govde);
       if (!Object.keys(d).length) { opts.toast('Değişiklik yok.', 'bilgi'); return; }
       if (coklu) Arayuz.onayAc(isler.length + ' iş güncellensin mi?', gonder);

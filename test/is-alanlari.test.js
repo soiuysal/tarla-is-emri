@@ -28,8 +28,8 @@ test('Diger: serbest ve zorunlu; baska turlerde serbest ve istege bagli', () => 
   const diger = A.altTurHtml('Diğer', '');
   assert.ok(diger.includes('Ne yapılacak?'));
   assert.ok(!diger.includes('<select'));
-  const ilac = A.altTurHtml('İlaçlama', 'Herbisit');
-  assert.ok(ilac.includes('isteğe bağlı') && ilac.includes('value="Herbisit"') && !ilac.includes('<select'));
+  const gubre = A.altTurHtml('Gübreleme', 'Üst gübre');
+  assert.ok(gubre.includes('isteğe bağlı') && gubre.includes('value="Üst gübre"') && !gubre.includes('<select'));
   assert.strictEqual(A.altTurEksik('Diğer', '  '), true);
   assert.strictEqual(A.altTurEksik('Diğer', 'Saha ziyareti'), false);
   assert.strictEqual(A.altTurEksik('Hasat', ''), false);
@@ -48,4 +48,14 @@ test('girdi: istenen kadar satir acik, en cok 6', () => {
 
 test('urun adi HTML olarak kacirilir', () => {
   assert.ok(A.girdilerHtml(['<b>'], []).includes('&lt;b&gt;'));
+});
+
+test('ilaclamada alt tur sorulmaz, urunlerin kategorisinden yazilir', () => {
+  assert.strictEqual(A.altTurHtml('İlaçlama', ''), '');
+  const urunler = [{ ad: 'Enforcer', kategori: 'Herbisit' }, { ad: 'Defi', kategori: 'Herbisit' }, { ad: 'Znp', kategori: 'Yaprak gübresi' }, { ad: 'Adsız' }];
+  const sec = (...adlar) => adlar.map((ad) => ({ ad, doz: '' }));
+  assert.strictEqual(A.urundenAlt(sec('Enforcer', 'Defi'), urunler), 'Herbisit');
+  assert.strictEqual(A.urundenAlt(sec('Enforcer', 'Znp', 'Adsız', 'Yok'), urunler), 'Herbisit + Yaprak gübresi');
+  assert.strictEqual(A.urundenAlt([], urunler), '');
+  assert.ok(A.urundenAlt(sec('a', 'b'), [{ ad: 'a', kategori: 'x'.repeat(40) }, { ad: 'b', kategori: 'y'.repeat(40) }]).length <= 60);
 });

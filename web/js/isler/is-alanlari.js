@@ -3,6 +3,7 @@
 
 var IsAlanlari = (function () {
   var DIGER = 'Diğer'; // is turu; sunucudaki adla ayni
+  var URUNDEN = 'İlaçlama'; // alt turu secilen urunlerin kategorisidir (depoda urun eklenirken secilir)
   var ELLE = 'Diğer (elle yaz)';
   var EN_COK_GIRDI = 6;
   var EN_COK_ALT = 60;
@@ -22,6 +23,7 @@ var IsAlanlari = (function () {
 
   // deger: null = duzenlenen islerde farkli.
   function altTurHtml(isTuru, deger) {
+    if (isTuru === URUNDEN) return '';
     var liste = ALT_TURLER[isTuru];
     var yer = deger === null ? AYNI : '';
     if (isTuru === DIGER) return metinKutusu('Ne yapılacak?', deger, yer || 'örn. saha ziyareti', '', '');
@@ -42,7 +44,19 @@ var IsAlanlari = (function () {
     });
   }
 
+  // girdiler: [{ad}], urunler: [{ad, kategori}]. "Herbisit + Yaprak gübresi".
+  function urundenAlt(girdiler, urunler) {
+    var sonuc = [];
+    girdiler.forEach(function (g) {
+      var u = urunler.filter(function (x) { return x.ad === g.ad; })[0];
+      if (u && u.kategori && sonuc.indexOf(u.kategori) === -1) sonuc.push(u.kategori);
+    });
+    return sonuc.join(' + ').slice(0, EN_COK_ALT);
+  }
+
+  // null: formda alt tur alani yok.
   function altOku(kapsayici) {
+    if (!kapsayici.querySelector('[data-f="alt"]')) return null;
     var secim = kapsayici.querySelector('[data-f="alt-secim"]');
     if (secim && secim.value !== ELLE) return secim.value;
     return kapsayici.querySelector('[data-f="alt"]').value.trim();
@@ -113,7 +127,7 @@ var IsAlanlari = (function () {
   }
 
   return {
-    DIGER: DIGER, EN_COK_GIRDI: EN_COK_GIRDI,
+    DIGER: DIGER, URUNDEN: URUNDEN, urundenAlt: urundenAlt, EN_COK_GIRDI: EN_COK_GIRDI,
     altTurHtml: altTurHtml, altBagla: altBagla, altOku: altOku, altTurEksik: altTurEksik,
     girdilerHtml: girdilerHtml, girdiBagla: girdiBagla, girdiOku: girdiOku, fotolariKoy: fotolariKoy
   };

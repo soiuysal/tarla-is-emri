@@ -39,7 +39,7 @@
 ## 4.5 Manager create / update / cancel
 - `is_olustur`: one work order per selected field; blank doses are filled from the field's crop.
 - Job form fields are shared by create and edit (`web/js/isler/is-alanlari.js`):
-  - Sub-type: `Toprak işleme` offers a list (Pulluk, Çizel, Diskaro, Kültivatör, Tırmık, Merdane, or typed text), optional; other types take free text.
+  - Sub-type: `Toprak işleme` offers a list (Pulluk, Çizel, Diskaro, Kültivatör, Tırmık, Merdane, or typed text), optional; `İlaçlama` has no field: `alt_tur` is written from the chosen products' categories (Herbisit, Fungisit, İnsektisit, Yaprak gübresi; set when the product is added to stock), joined with ` + `, and rewritten when the products are edited; other types take free text.
   - `Diğer` job type is a field job not in the list; what to do goes into `alt_tur` and is required (`alt_tur_gerekli` on create, both sides; on edit the form checks it). Jobs without fields are not this.
   - Product rows show only for types with `girdi_gerekir`; one row, `+ Girdi ekle` up to 6. The database holds 6 (054); the Sheet has 3 columns, so Apps Script still refuses more and going back to the Sheet drops rows 4–6.
   - Machines show small profile photos (`makine_fotolari`), names only if they cannot load.

@@ -239,12 +239,13 @@ var TopluFormlar = (function () {
         planlanan_tarih: govde.querySelector('[data-f="tarih"]').value,
         bitis_tarihi: govde.querySelector('[data-f="bitis"]').value,
         is_turu: govde.querySelector('[data-f="tur"]').value,
-        alt_tur: IsAlanlari.altOku(govde),
+        alt_tur: IsAlanlari.altOku(govde) || '',
         girdiler: girdiler(),
         plan_notu: govde.querySelector('[data-f="not"]').value.trim(),
         planli_makineler: MakineSecim.planliOku(govde),
         istemci_islem_id: id
       };
+      if (istek.is_turu === IsAlanlari.URUNDEN) istek.alt_tur = IsAlanlari.urundenAlt(istek.girdiler, secenekler.girdiler);
       var su = govde.querySelector('[data-f="su"]').value.trim();
       if (istek.is_turu === SU_IS_TURU && su) {
         if (!/^\d+([.,]\d+)?$/.test(su)) { o.toast(HATALAR.su_gecersiz, 'hata'); return; }
