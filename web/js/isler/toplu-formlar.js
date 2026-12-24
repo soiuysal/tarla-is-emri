@@ -69,7 +69,7 @@ var TopluFormlar = (function () {
   function formAc(o, baslik, govde) {
     var form = formKutusu();
     var secili = o.secili;
-    form.innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← ' + o.geriYazisi + '</button>' +
+    form.innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri" aria-label="' + o.geriYazisi + ' ekranına dön"><svg class="ik" aria-hidden="true"><use href="#ik-geri"/></svg></button>' +
       '<div class="td-baslik"><h2>' + baslik + '</h2></div></div>' +
       '<div class="td-govde"><section class="td-kart">' + govde + '</section>' + secimOzetiHtml(secili) + '</div>';
     form.classList.remove('gizli');

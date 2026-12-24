@@ -11,28 +11,7 @@
   overflow-y: auto;
   background: var(--govde-zemin);
 }
-.td-ust {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 14px;
-  background: var(--zemin);
-  border-bottom: 1px solid var(--kenarlik);
-}
-.td-ust h2 { margin: 0; font-size: 18px; }
-.td-geri {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1.5px solid var(--kenarlik);
-  border-radius: 8px;
-  background: var(--zemin);
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-}
+/* Ustteki serit (.td-ust, .td-geri): ust-cubuk.css. */
 .td-govde { max-width: 720px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .td-kart { background: var(--zemin); border-radius: 12px; padding: 14px; }
 .td-kart h3 { margin: 0 0 8px; font-size: 15px; color: var(--marka); }
@@ -87,7 +66,10 @@
 
 #td-harita { height: 260px; border-radius: 8px; z-index: 0; }
 .td-baslik { flex: 1; min-width: 0; }
-.td-baslik h2 .td-sil { font-weight: 400; }
+#td-yeni-ad { margin-top: 8px; }
+.td-baslik .olcum-eylemler { margin: 8px 0; }
+.td-baslik .olcum-eylemler button { background: none; color: var(--ust-yazi); border: 1px solid currentColor; }
+.td-baslik #td-ad-kaydet { background: var(--zemin); color: var(--marka); border-color: var(--zemin); }
 .td-orta { width: 12px; height: 12px; margin: 5px; border-radius: 50%; background: var(--marka); border: 2px solid var(--zemin); opacity: 0.85; }
 .td-kisi { padding: 8px 0; border-top: 1px solid var(--kenarlik); font-size: 14px; }
 .td-kisi-eylem { margin-top: 6px; }

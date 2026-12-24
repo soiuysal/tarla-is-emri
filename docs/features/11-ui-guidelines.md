@@ -76,6 +76,13 @@
 - The bottom stack sits 40 px above the map bottom (two-line attribution on phones) plus the safe area. The Tarla ekle menu opens above the button.
 - While Ölç, Seç or Tarla çiz is open its panel takes the screen edge and all three buttons hide; they return when it closes.
 
+## 11.10 Top bar (every page)
+- Owner, 2026-12-24: the logo never moves and every page has the same blue bar. One file, `web/css/ust-cubuk.css`, holds all sizes and places; do not override them elsewhere (`test/ust-cubuk.test.js`).
+- Layout: 56 px tall plus safe area, `--ust-zemin`; 48 px button at the left (☰ in the main app, ‹ on pages you go back from), 36 px white logo square at x = 56 px, page name at x = 104 px (18 px, bold, one line, ellipsis), at most one page-specific thing on the right (weather badge, season, `.uc-dugme`).
+- Home shows the full logo; its picture part is sized to land on the same spot as the square.
+- Users: `#ust-bar.kabuklu` (manager shell), `.ust-cubuk` with `.uc-geri` / `.uc-logo` / `.uc-baslik` / `.uc-sag` (`hava.html`, all three bars of `finans.html`), `.td-ust` (field detail and full-screen job forms; the logo is drawn with `::before`). A new page uses `.ust-cubuk`; a new full-screen form uses `.td-ust`.
+- Not covered: the driver home bar (no menu button, location and profile need the room) and "← Geri" of sub-pages inside a shell screen, which sits under the bar.
+
 ## 11.7 External design skills
 - `tasteskill` (anti-slop skill, installed per machine) targets marketing sites. Borrow only: one system chosen for the subject, real consistent icons, concrete copy, calm interaction, equal edges.
 - Do not run its gate or apply its hero, photo, motion or effect rules here.

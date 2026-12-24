@@ -30,30 +30,6 @@ button { font-family: inherit; cursor: pointer; }
 
 .gizli { display: none; }
 
-#hava-ust-bar {
-  background: var(--zemin);
-  border-bottom: 1px solid var(--kenarlik);
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-#hava-geri {
-  border: none;
-  background: none;
-  color: var(--marka);
-  font-size: 15px;
-  font-weight: 700;
-  min-height: 40px;
-  padding: 0 6px;
-}
-
-#hava-ust-bar strong { font-size: 16px; }
-
 main { padding: 12px 14px 28px; max-width: 720px; margin: 0 auto; }
 
 h2 {

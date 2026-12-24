@@ -7,13 +7,12 @@
 }
 #menu-buton .ik, #kabuk-menu-kapat .ik { width: 26px; height: 26px; }
 #kabuk-menu-kapat { color: var(--metin); }
-#ust-bar.kabuklu { justify-content: flex-start; flex-wrap: nowrap; padding-left: 4px; }
+/* Cubugun olculeri ve yerleri ust-cubuk.css icinde (her sayfada ayni). */
 #ust-bar.kabuklu #ust-logo, #ust-bar.kabuklu #ozet-satir { display: none; }
 
 /* Ana ekranda tam logo (resim + Fieldmate yazisi); baska ekranda simge + ekranin adi. */
-#ust-bar.kabuklu.ana-ekranda #ust-logo { display: block; order: -2; }
+#ust-bar.kabuklu.ana-ekranda #ust-logo { order: -2; }
 #ust-bar.kabuklu.ana-ekranda #ust-logo-isaret, #ust-bar.kabuklu.ana-ekranda #ekran-baslik { display: none; }
-#ust-bar.kabuklu #hava-widget { margin-left: auto; }
 
 /* Rozet sag kenarda: acilir kutu saga hizalanir, ekrandan tasmaz. */
 #ust-bar.kabuklu #hava-menu { left: auto; right: 0; max-width: calc(100vw - 24px); }
@@ -22,8 +21,7 @@
 
 /* Logonun yalniz resimli kismi; yazi yerine ekranin adi durur. */
 #ust-logo-isaret { display: none; }
-#ust-bar.kabuklu #ust-logo-isaret { display: block; order: -2; height: 28px; width: auto; flex: none; background: var(--logo-zemin); padding: 4px; border-radius: 8px; box-sizing: content-box; }
-#ekran-baslik { margin: 0; font-size: 18px; font-weight: 700; color: var(--ust-yazi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#ust-bar.kabuklu #ust-logo-isaret { order: -2; }
 .ikon-tanim { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* Haritanin kendi katmanlari (Leaflet 400-1000) yan menunun ustune cikmasin. */

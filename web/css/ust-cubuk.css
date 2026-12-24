@@ -1,0 +1,55 @@
+/* TEK UST CUBUK (11.10): her sayfada ayni mavi serit, ayni yerler.
+   [48 px tus: menu ya da geri] [36 px logo karesi] [sayfa adi] ... [sagda sayfaya ozel]
+   Kullananlar: index.html (#ust-bar.kabuklu), hava.html ve finans.html (.ust-cubuk),
+   tam ekran formlar ve tarla detayi (.td-ust). Olcu degisecekse yalniz burada degisir. */
+#ust-bar.kabuklu, .ust-cubuk, .td-ust {
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 0;
+  box-sizing: border-box; min-height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0 4px;
+  background: var(--ust-zemin); color: var(--ust-yazi); border-bottom: none;
+}
+.ust-cubuk, .td-ust { position: sticky; top: 0; z-index: 20; }
+
+/* Sol tus: menu (ana uygulama) ya da geri */
+#ust-bar.kabuklu #menu-buton, .ust-cubuk .uc-geri, .td-ust .td-geri {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; margin: 0 4px 0 0;
+  border: none; border-radius: 8px; background: none; color: var(--ust-yazi); cursor: pointer;
+}
+#ust-bar.kabuklu #menu-buton svg, .uc-geri svg, .td-ust .td-geri svg { width: 26px; height: 26px; margin: 0; }
+
+/* Logo karesi. .td-ust icinde ayri resim yok, ayni kare ::before ile cizilir. */
+#ust-bar.kabuklu #ust-logo-isaret, .uc-logo, .td-ust::before {
+  display: block; flex: none; box-sizing: border-box; width: 36px; height: 36px; margin: 0; padding: 4px;
+  border-radius: 8px; background: var(--logo-zemin); object-fit: contain;
+}
+.td-ust::before {
+  content: ''; order: 1;
+  background: var(--logo-zemin) url(../icons/logo-mark.svg) center / 28px 28px no-repeat;
+}
+.td-ust .td-geri { order: 0; }
+.td-ust .td-baslik { order: 2; }
+
+/* Ana ekrandaki tam logo: icindeki resim, oteki sayfalardaki kareyle ayni noktaya ve boya gelir. */
+#ust-bar.kabuklu.ana-ekranda #ust-logo {
+  display: block; flex: none; box-sizing: border-box; height: 36px; width: auto; margin: 0;
+  padding: 3.5px 10px 3.5px 3.5px; border-radius: 8px; background: var(--logo-zemin);
+}
+
+/* Sayfa adi */
+#ust-bar.kabuklu #ekran-baslik, .uc-baslik, .td-ust .td-baslik { margin: 0 0 0 12px; min-width: 0; }
+#ust-bar.kabuklu #ekran-baslik, .uc-baslik, .td-ust h2 {
+  font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--ust-yazi);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.td-ust h2 { margin: 0; }
+.td-ust .td-alt { margin: 0; color: var(--ust-yazi); opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Sagda sayfaya ozel tek sey: hava rozeti, sezon secimi */
+#ust-bar.kabuklu #hava-widget, .uc-sag { margin-left: auto; padding-left: 8px; flex: none; }
+
+/* Cubuk icindeki kucuk ikincil dugme */
+.uc-dugme {
+  order: 3; flex: none; margin-left: 8px; min-height: 40px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid currentColor; background: none; color: var(--ust-yazi); font-size: 14px; font-weight: 700;
+}

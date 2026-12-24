@@ -127,6 +127,7 @@ var TarlaDetaySinir = {
 
     function adFormu() {
       var el = B.bolum('baslik');
+      document.getElementById('td-ad-duzenle').classList.add('gizli');
       el.innerHTML = '<input id="td-yeni-ad" class="tc-girdi" maxlength="80" value="' + B.esc(B.ctx.tarla.ad) + '">' +
         '<div class="olcum-eylemler"><button type="button" id="td-ad-vazgec">Vazgeç</button><button type="button" id="td-ad-kaydet" class="tc-birincil-satir">Adı kaydet</button></div>';
       el.querySelector('#td-ad-vazgec').addEventListener('click', function () { B.ac(B.ctx.tarla, B.ctx.secenek); });

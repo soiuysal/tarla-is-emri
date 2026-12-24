@@ -53,9 +53,10 @@ var TarlaDetay = (function () {
     var el = kap();
     el.classList.remove('gizli');
     el.innerHTML =
-      '<div class="td-ust"><button type="button" id="td-kapat" class="td-geri">← Harita</button>' +
-      '<div class="td-baslik" id="td-baslik"><h2>' + esc(tarla.ad) + ' <button type="button" id="td-ad-duzenle" class="td-sil">✎ Ad</button></h2>' +
-      '<div class="td-alt">' + esc([tarla.tarla_id, tarla.koy, tarla.alan_da ? sayi(tarla.alan_da) + ' da' : ''].filter(Boolean).join(' · ')) + '</div></div></div>' +
+      '<div class="td-ust"><button type="button" id="td-kapat" class="td-geri" aria-label="Geri"><svg class="ik" aria-hidden="true"><use href="#ik-geri"/></svg></button>' +
+      '<div class="td-baslik" id="td-baslik"><h2>' + esc(tarla.ad) + '</h2>' +
+      '<div class="td-alt">' + esc([tarla.tarla_id, tarla.koy, tarla.alan_da ? sayi(tarla.alan_da) + ' da' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<button type="button" id="td-ad-duzenle" class="uc-dugme" aria-label="Tarla adını değiştir">✎ Ad</button></div>' +
       '<div class="td-govde">' +
       '<section class="td-kart"><div id="td-harita"></div><div id="td-harita-eylem"></div>' +
       (tarla.yol_tarifi_url ? '<a class="td-link td-yol" href="' + esc(tarla.yol_tarifi_url) + '" target="_blank" rel="noopener">Yol tarifi ↗</a>' : '') + '</section>' +

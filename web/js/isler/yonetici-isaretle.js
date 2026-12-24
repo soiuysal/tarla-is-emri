@@ -24,7 +24,7 @@ var IsIsaretle = (function () {
   function ac(opts) {
     var isler = opts.isler;
     var baslik = opts.hedef === 'Başlandı' ? 'Başladı işaretle' : 'Tamamlandı işaretle';
-    form().innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← Geri</button>' +
+    form().innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri" aria-label="Geri"><svg class="ik" aria-hidden="true"><use href="#ik-geri"/></svg></button>' +
       '<div class="td-baslik"><h2>' + baslik + '</h2><div class="td-alt">' +
       (isler.length > 1 ? isler.length + ' iş' : esc(isler[0].is_turu)) + '</div></div></div>' +
       '<div class="td-govde"><section class="td-kart"><div data-f="govde" class="td-bos">Yükleniyor…</div></section>' +

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="css/finans-ortak.css">
   <link rel="stylesheet" href="css/finans-rapor.css">
   <link rel="stylesheet" href="css/finans-defter.css">
+  <link rel="stylesheet" href="css/ust-cubuk.css">
+  <meta name="theme-color" content="#0b4f66">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -26,32 +28,40 @@
 
   <section id="acilis-bolumu" class="orta-kutu"><p>Yükleniyor…</p></section>
 
-  <section id="giris-bolumu" class="orta-kutu" hidden>
-    <a class="ana-donus" href="index.html">← Fieldmate</a>
-    <h1>Fieldmate Finans</h1>
+  <section id="giris-bolumu" hidden>
+    <header class="ust-cubuk">
+      <a class="uc-geri" href="index.html" aria-label="Fieldmate ana ekranına dön"><svg aria-hidden="true"><use href="#ik-geri"/></svg></a>
+      <img class="uc-logo" src="icons/logo-mark.svg" width="36" height="36" alt="Fieldmate">
+      <h1 class="uc-baslik">Finans</h1>
+    </header>
+    <div class="orta-kutu">
     <form id="giris-formu">
       <label class="alan"><span class="alan-etiket">E-posta</span>
         <input id="giris-eposta" type="email" autocomplete="email" inputmode="email" required></label>
       <button id="giris-dugmesi" type="submit" class="buton buton-birincil">Giriş bağlantısı gönder</button>
       <p id="giris-mesaji" role="status"></p>
     </form>
+    </div>
   </section>
 
-  <section id="yetkisiz-bolumu" class="orta-kutu" hidden>
-    <a class="ana-donus" href="index.html">← Fieldmate</a>
-    <h1>Fieldmate Finans</h1>
+  <section id="yetkisiz-bolumu" hidden>
+    <header class="ust-cubuk">
+      <a class="uc-geri" href="index.html" aria-label="Fieldmate ana ekranına dön"><svg aria-hidden="true"><use href="#ik-geri"/></svg></a>
+      <img class="uc-logo" src="icons/logo-mark.svg" width="36" height="36" alt="Fieldmate">
+      <h1 class="uc-baslik">Finans</h1>
+    </header>
+    <div class="orta-kutu">
     <p>Bu sayfa yalnızca yöneticiye açıktır.</p>
     <button type="button" class="buton buton-ikincil cikis-dugmesi">Çıkış</button>
+    </div>
   </section>
 
   <div id="uygulama-bolumu" hidden>
-    <header class="ust-bar">
-      <div class="ust-sol">
-        <a id="geri-baglantisi" class="geri-tusu" href="index.html" aria-label="Fieldmate ana ekranına dön"><svg aria-hidden="true"><use href="#ik-geri"/></svg></a>
-        <img class="ust-logo" src="icons/logo.svg" alt="Fieldmate">
-      </div>
-      <h1 id="ekran-adi" class="ekran-adi"></h1>
-      <label class="sezon"><span class="sezon-etiket">Sezon</span> <select id="sezon-secici"></select></label>
+    <header class="ust-cubuk">
+      <a id="geri-baglantisi" class="uc-geri" href="index.html" aria-label="Fieldmate ana ekranına dön"><svg aria-hidden="true"><use href="#ik-geri"/></svg></a>
+      <img class="uc-logo" src="icons/logo-mark.svg" width="36" height="36" alt="Fieldmate">
+      <h1 id="ekran-adi" class="uc-baslik"></h1>
+      <label class="uc-sag sezon"><span class="sezon-etiket">Sezon</span> <select id="sezon-secici"></select></label>
     </header>
     <main id="ekran"></main>
     <nav id="alt-bar" aria-label="Bölümler"></nav>

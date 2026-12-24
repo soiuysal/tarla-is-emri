@@ -17,6 +17,7 @@
 ## 10.2 Top-bar badge (`hava-widget.js`)
 - Lives in the shared `#ust-bar`, so drivers and manager both see it. Started in `uygulama/baslat.js` only when the session is valid (`Oturum.gecerliMi()`).
 - Shows icon + rounded °C. Tap opens `#hava-menu` with "📈 Hava tahminini gör" → `hava.html`; outside tap closes it. In manager mode the badge sits at the right edge, so the menu is right-aligned (`#ust-bar.kabuklu #hava-menu`) and never leaves the screen.
+- `hava.html` uses the shared top bar (11.10) with a back button; `#hava-geri` goes back in history.
 - Refresh every 30 min, independent of the 20 s `durum` loop; on becoming visible, refresh only if the cache is older than 30 min.
 - Offline/failure: shows the cached value (`Depo` key `hava`); if older than 1 h (`BAYATLIK_ESIGI_MS`) appends the time ("☀️ 18° · 10:42"). No cache at all: "🌡️ --°". The badge is never blank.
 - The four `hava-*.js` files (including `hava-ilaclama.js`) are precached by `sw.js`.

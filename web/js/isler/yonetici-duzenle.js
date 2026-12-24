@@ -37,7 +37,7 @@ var IsDuzenle = (function () {
   function ac(opts) {
     var isler = opts.isler;
     var tur = ortak(isler, function (i) { return i.is_turu; });
-    form().innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri">← Geri</button>' +
+    form().innerHTML = '<div class="td-ust"><button type="button" class="td-geri" data-f="geri" aria-label="Geri"><svg class="ik" aria-hidden="true"><use href="#ik-geri"/></svg></button>' +
       '<div class="td-baslik"><h2>' + (isler.length > 1 ? isler.length + ' işi düzenle' : 'İşi düzenle') + '</h2>' +
       '<div class="td-alt">' + esc(tur || 'Farklı iş türleri') + '</div></div></div>' +
       '<div class="td-govde"><section class="td-kart"><div data-f="govde" class="td-bos">Yükleniyor…</div></section>' +
