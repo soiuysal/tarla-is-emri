@@ -20,6 +20,7 @@
 - `tarlaDuzenleIsle_` calls `isEmriKodlariniDoldur_()` before renaming, then `flush()`.
 
 ## 3.3 Draw / add / edit (manager only)
+- In `vt` mode (15): `ada`/`parsel` typed here go to `public.tarla_kadastro` (a field with several parcels answers `parsel_coklu`: edit them in the field card). The internal note and hiding or showing a field are edited in the app (`tarla_ek`).
 - `tarla_ekle`: a field drawn in the app (`tarla-ciz.js`), `kaynak = uygulama`. Idempotent via `tarlaEkleOncekiSonuc_`.
 - `tarla_guncelle`: only for `kaynak = uygulama` rows (otherwise `tarla_kaynakli`); allowed fields are in `TARLA_GUNCELLE_ALANLAR`.
 - `tarla_duzenle`: changes the name and/or boundary of any field. A boundary edit on an imported field sets `kaynak = sinir`. It recomputes the area and totals of **open** work orders only; completed and cancelled ones keep the old area. A hand-entered `yol_tarifi_url` is kept.

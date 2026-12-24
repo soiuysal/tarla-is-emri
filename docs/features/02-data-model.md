@@ -18,6 +18,7 @@
 - Other Script Properties: `YONETICI_TOKEN`, `TARIM_KLASOR_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
 
 ## 2.2 Operasyon Sheet "Tarım Operasyon"
+- Record of the operational data only while `kayit_yeri` = `sheet`. After the switch the tabs are an archive and the tables in schema `isletme` are the record (15.2); the columns below keep their meaning there.
 In the same Drive folder; owner's account only, **never shared with drivers**, and it contains **no price, rent or owner columns**. Column order: `BASLIKLAR`. Non-obvious semantics:
 - **Tarlalar:** `tarla_id` (`T001`…, assigned once, never changes); `ad` (unique display name); `alan_da` (worked area, owner may correct it); `yol_tarifi_url` (owner may replace it with an entry point); `geometri` (GeoJSON geometry as a JSON string); `aktif` (Hayır = hidden on maps); `ic_not` (manager only); `kaynak` (see 2.3); `kaynak_ad` (source name of a renamed field).
 - **Girdiler:** no price column; filled from the database, a hand-added row is erased (2.4).
@@ -57,6 +58,7 @@ In the same Drive folder; owner's account only, **never shared with drivers**, a
 - The dose is only the value a new job starts with; different fields may get different doses (owner, 2026-12-23). Finished jobs are never recomputed from it. Finance also uses it to split a counted usage between crops (9.3).
 
 ## 2.5 Menu "Operasyon" (`veri/Menu.gs`)
+- Submenu "Geçiş": 15.7. After the switch every menu item that writes to the Sheet only shows a notice.
 Import fields · Refresh products (2.4) · New driver (`kullanicilar/Soforler.gs` `yeniSoforEkle`, shows the code once; the manager app does the same via `sofor_ekle`) · Renew driver code (`soforKoduYenile`) · Today's summary (info dialog, `isler/Ozet.gs` `bugununOzeti`).
 
 ## Known issues

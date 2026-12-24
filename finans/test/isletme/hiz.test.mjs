@@ -1,4 +1,5 @@
-// Hiz siniri: 5.000 is ve 20.000 kayitla soforun listesi ve yazmalar 100 ms altinda. Digerleri yalniz olculur;
+// Hiz siniri: 5.000 is ve 20.000 kayitla soforun listesi 25 ms, yazmalar 3 ms (2026-12-24, bos makine).
+// Sinir 500 ms: takim yuk altinda kosar; satir basina izin denetimi geri gelirse sure 2 saniyeyi asar. Digerleri yalniz olculur;
 // yoneticinin butun isleri (`tumu`) ve tarla_isleri is sayisiyla uzar (1.000 is yaklasik 0,25 sn).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,5 +33,5 @@ test('5.000 is, 20.000 kayit: durum ve tamamla hizli', async (t) => {
     geri_al: await olc(async (i) => assert.equal(d(await oku('Hakkı', 'yaz($1, $2)', ['geri_al', JSON.stringify({ is_id: 'HZ-' + (i + 1), istemci_islem_id: 'g' + i })])).ok, true)),
   };
   t.diagnostic(JSON.stringify(sonuc));
-  for (const k of ['durum', 'durum_aralik', 'basla', 'tamamla', 'geri_al']) assert.ok(sonuc[k] < 100, k + ' ' + sonuc[k]);
+  for (const k of ['durum', 'durum_aralik', 'basla', 'tamamla', 'geri_al']) assert.ok(sonuc[k] < 500, k + ' ' + sonuc[k]);
 });

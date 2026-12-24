@@ -62,6 +62,7 @@ Read the matching doc before changing a feature. Each feature is a door: its cod
 | 12.x | `docs/features/12-machinery.md` | `makineler` | Machines, hour readings, maintenance plans/logbook, service contacts |
 | 13.x | `docs/features/13-copy.md` | `ayna` | Supabase read copy of the Sheet: push paths, triggers, nightly compare |
 | 14.x | `docs/features/14-cks.md` | `cks` | ÇKS beyan list, çıkarma/ekleme dilekçes, Excel/print, taahhütname |
+| 15.x | `docs/features/15-record-place.md` | `ayna`, `platform` | `kayit_yeri` (Sheet or database), direct writes, Apps Script gateway, menu "Geçiş", trial farm |
 
 ## Documentation rules (keep this structure)
 - Changing behaviour, a rule or an edge case → update the matching `docs/features/NN-*.md` in the **same commit** as the code.

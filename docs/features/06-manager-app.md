@@ -27,7 +27,7 @@
 
 ## 6.2 Field card, history, Sheet link
 - Tapping a field shows today's jobs (Istanbul day) with "Geri al" and the full `Kayitlar` history (`gecmis`). Directions are a small round icon at the bottom right of the card (`.yol-tarifi-simge`, `#ik-yol-tarifi`; owner 2026-12-13), not a full-width button; the driver card keeps its big "Yol tarifi" button. Weather at completion is not shown on this card, only in job details (4.9).
-- "Sheet'i aç" is a menu row (6.0) using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo); the owner rarely uses it, so it is no longer on the map.
+- "Sheet'i aç" is a menu row (6.0) using `sheet_url` from the authenticated `durum` response (never hard-coded in the repo); the owner rarely uses it, so it is no longer on the map. In `vt` mode it is hidden and "Ayarlar ve listeler" appears (15.6).
 
 ## 6.3 Select mode (`yonetici-secim.js`; bulk forms in `toplu-formlar.js`, shared with Tarlalarım 3.6)
 - Pick fields on the map; see total area and crop split.
@@ -66,7 +66,7 @@
 - Menu row "Şoförler" (6.0) opens the list: photo, name, phone (tap to call), the owner's private note, "Bilgileri güncelle", "Kodu yenile" with confirm.
 - "+ Yeni ekip arkadaşı" opens a form (ad, telefon, not) → `sofor_ekle`; the new 4-digit code is shown once for the owner to pass on. "Bilgileri güncelle" opens the same form inside the card with the name locked (it is the key for jobs, locations and login) → `sofor_guncelle` (telefon, not).
 - The note (max 300 chars) is manager-only: it is returned only by `sofor_listesi` and never by driver endpoints (`sofor_profilleri`, `ayarlarim`); tests cover it. No money, ID numbers or IBAN here (hard rules 1, 2, 7): those would go to the finance module.
-- Open driver sessions stay logged in after a code renewal. Deactivating a driver is still done in the Sheet (`aktif` column).
+- Open driver sessions stay logged in after a code renewal. Deactivating: in the Sheet (`aktif` column); in `vt` mode with "Pasife al" / "Yeniden etkinleştir" on this screen, which also signs the driver out and deletes the last location.
 
 ## Machinery screen
 - Menu row "Makineler" (6.0); see 12.2.

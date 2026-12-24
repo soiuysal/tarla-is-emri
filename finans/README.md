@@ -42,7 +42,7 @@ cd finans && npm install && npm test
 - **`Tarım Yedek <tarih>.json`** ("Tarım Yedek" Sheet'inin klasöründe): geri yüklenebilen asıl yedek. Son 14 gün ve son 12 ayın ilk dosyası tutulur.
 - **"Tarım Yedek" Sheet'i:** aynı verinin göz atılabilen son hâli.
 
-Son yedek zamanı `ayarlar.son_yedek_zamani` olarak yazılır; finans ana sayfası 48 saatten eskiyse uyarır. Yedekte **olmayanlar:** T.C. kimlik numaraları, giriş hesapları, Drive'daki fotoğraf ve belgeler, Sheet'teki iş ve makine kayıtları (onların aslı hâlâ Sheet).
+Son yedek zamanı `ayarlar.son_yedek_zamani` olarak yazılır; finans ana sayfası 48 saatten eskiyse uyarır. Yedekte **olmayanlar:** T.C. kimlik numaraları, giriş hesapları, Drive'daki fotoğraf ve belgeler, giriş kodları. İş, tarla ve makine kayıtları kayıt yeri veritabanı olunca (dok. 15) yedeğe kendiliğinden girer; o zamana kadar asılları Sheet'tedir.
 
 "Yedek DURDURULDU" hatası, bir tablonun beklenmedik biçimde boşaldığını söyler ve eski yedeğe dokunmaz. Tablo bilerek boşaltıldıysa "Tarım Yedek" Sheet'indeki `Durum` sekmesinin son satırında o tablonun sayısı 0 yapılır (`alimlar: 22` → `alimlar: 0`) ve yedek yeniden alınır. Toplam satır sayısı yarıdan fazla düştüyse (başka bir "DURDURULDU" iletisi) aynı satırın 3. sütunundaki toplam da yeni sayıya indirilir.
 
@@ -52,6 +52,8 @@ Son yedek zamanı `ayarlar.son_yedek_zamani` olarak yazılır; finans ana sayfas
 2. Dene (canlıya dokunmaz, yalnız tablo adları ve satır sayıları basar, eksik tabloyu da söyler): `node finans/araclar/yedek-dene.mjs <dosya>`
 3. Canlıya yükleme hazır bir komut değildir: `araclar/yedek-yukle.mjs` içindeki aynı adımlar canlı bağlantıyla, Iso'nun onayıyla ve önce o anki hâlin yedeği alınarak yapılır. Yüklenen tabloların mevcut satırları silinir.
 4. İndirilen dosyayı sil.
+
+Yedekte giriş kodları ve cihaz anahtarları yoktur (özetleri bile). Yedekten dönüldükten sonra yönetici her şoföre "Şoförler" ekranından yeni kod verir, şoförler yeniden giriş yapar.
 
 ## Canlıya alma sırası (tek defter, dilim 1)
 
